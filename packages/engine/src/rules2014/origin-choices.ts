@@ -1,7 +1,7 @@
 // Shared 2014 origin mechanics, dynamic Dragonborn Breath Weapon (ORC-495),
 // and declarative origin choice/pool builders (ORC-541).
 
-import type { Modifier } from "../core/modifiers.ts";
+import type { Modifier, ModifierGrant } from "../core/modifiers.ts";
 import { nameToKey, type Option, option, type Selection, selection } from "../core/template.ts";
 import type {
   BreathWeaponSpec2014,
@@ -12,9 +12,31 @@ import type {
   OriginOptionChoice2014,
   OriginOptionPool2014,
 } from "../format/srd51-schema.ts";
-import { ABILITIES_2014, ABILITY_CAP_2014, type Ability2014, type Built2014, m2014, type SpecialAttack2014, type SpecialSpeedKind2014 } from "./built.ts";
+import {
+  ABILITIES_2014,
+  ABILITY_CAP_2014,
+  type Ability2014,
+  type Built2014,
+  m2014,
+  type OriginSlotKind2014,
+  type SpecialAttack2014,
+  type SpecialSpeedKind2014,
+} from "./built.ts";
 import { ABILITY_NAMES_2014, type FeatOptionBuilder2014 } from "./class-selections.ts";
 import { type Content2014, grantFor2014, recordsOf2014 } from "./content.ts";
+import {
+  choiceSlotScope2014,
+  grantSlotId2014,
+  isRaceRecord2014,
+  nestedOriginContext2014,
+  type OriginSlotScope2014,
+  type OriginSlots2014,
+  originPoolOptions2014,
+  originSlotSelections2014,
+  originSlots2014,
+  raceAbilityGrantKey2014,
+  unlessSwapped2014,
+} from "./custom-origin.ts";
 import { addUnique2014, grantSkillModifiers2014, languagePoolOptions2014, skillPoolOptions2014, toolPoolOptions2014 } from "./pool-helpers.ts";
 import { type PendingFeature2014, stepAt2014 } from "./resources.ts";
 import { buildCantripDamageBonusModifiers2014, buildInnateSpellModifiers2014 } from "./spell-helpers.ts";
@@ -44,6 +66,8 @@ export interface OriginContext2014 {
   sourceName: string;
   idPrefix: string;
   choicePath: readonly string[];
+  /** Set under a race or subrace, whose grants have Custom Origin slots. */
+  slots?: OriginSlotScope2014;
 }
 
 function normalizeFeatureUses(uses: OriginFeatureSpec2014["uses"]): FeatureUsesSpec2014 | undefined {
@@ -151,31 +175,36 @@ function applyIdentityAndDefenseMechanics(ctx: OriginContext2014, mech: OriginMe
   return mods;
 }
 
+function abilityIncreaseModifiers(ctx: OriginContext2014, mech: OriginMechanics2014, slots: OriginSlots2014): Modifier<Built2014>[] {
+  return (mech.abilityIncreases ?? []).map(({ ability, amount, max }, index) => {
+    // Only an increase of the race can collide with a moved one.
+    const extra = isRaceRecord2014(ctx.recordType) ? ({ grantKey: raceAbilityGrantKey2014(ability), grantMode: "fixed" } as const) : undefined;
+    const grant = { ...grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, undefined, extra), choicePath: ctx.choicePath };
+    const increase = { ability, amount, max: max ?? ABILITY_CAP_2014, source: ctx.sourceKey, grant };
+    return unlessSwapped2014(slots.get(grantSlotId2014("ability", index)), m2014.push("abilityIncreases", increase, { name: ctx.sourceName, grant }));
+  });
+}
+
 /** Compiles declarative `OriginMechanics2014` fields into `Built2014` modifiers. */
 export function applyOriginMechanics2014(ctx: OriginContext2014, mech: OriginMechanics2014): Modifier<Built2014>[] {
   const name = ctx.sourceName;
-  const abilityGrant = { ...grantFor2014(ctx.content, ctx.recordKey, ctx.recordType), choicePath: ctx.choicePath };
+  const slots = originSlots2014(ctx, mech);
   const profGrant = (grantKey: string) => ({
     ...grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, name, { grantKey, grantMode: "fixed" }),
     choicePath: ctx.choicePath,
   });
   const mods: Modifier<Built2014>[] = [...applyIdentityAndDefenseMechanics(ctx, mech)];
+  const swappable = (kind: OriginSlotKind2014, value: string, make: (options: { name: string; grant: ModifierGrant }) => Modifier<Built2014>[]) =>
+    make({ name, grant: profGrant(`${kind}:${value}`) }).map((modifier) => unlessSwapped2014(slots.get(grantSlotId2014(kind, value)), modifier));
 
-  for (const inc of mech.abilityIncreases ?? []) {
-    mods.push(
-      m2014.push(
-        "abilityIncreases",
-        { ability: inc.ability, amount: inc.amount, max: inc.max ?? ABILITY_CAP_2014, source: ctx.sourceKey, grant: abilityGrant },
-        { name, grant: abilityGrant },
-      ),
-    );
-  }
+  mods.push(...abilityIncreaseModifiers(ctx, mech, slots));
   for (const save of mech.savingThrowProficiencies ?? []) mods.push(addUnique2014("savingThrowProficiencies", save, { name }));
-  for (const skill of mech.skillProficiencies ?? []) mods.push(...grantSkillModifiers2014(skill, { name, grant: profGrant(`skill:${skill}`) }));
-  for (const tool of mech.toolProficiencies ?? []) mods.push(addUnique2014("toolProficiencies", tool, { name, grant: profGrant(`tool:${tool}`) }));
-  for (const weapon of mech.weaponProficiencies ?? []) mods.push(addUnique2014("weaponProficiencies", weapon, { name, grant: profGrant(`weapon:${weapon}`) }));
+  for (const skill of mech.skillProficiencies ?? []) mods.push(...swappable("skill", skill, (options) => grantSkillModifiers2014(skill, options)));
+  for (const tool of mech.toolProficiencies ?? []) mods.push(...swappable("tool", tool, (options) => [addUnique2014("toolProficiencies", tool, options)]));
+  for (const weapon of mech.weaponProficiencies ?? [])
+    mods.push(...swappable("weapon", weapon, (options) => [addUnique2014("weaponProficiencies", weapon, options)]));
   for (const armor of mech.armorProficiencies ?? []) mods.push(addUnique2014("armorProficiencies", armor, { name, grant: profGrant(`armor:${armor}`) }));
-  for (const lang of mech.languages ?? []) mods.push(addUnique2014("languages", lang, { name, grant: profGrant(`language:${lang}`) }));
+  for (const lang of mech.languages ?? []) mods.push(...swappable("language", lang, (options) => [addUnique2014("languages", lang, options)]));
   for (const formula of mech.armorClassFormulas ?? []) mods.push(m2014.push("armorClassFormulas", formula, { name }));
   if (mech.twoWeaponFighting) mods.push(m2014.set("twoWeaponFighting", true, { name }));
   if (mech.innateSpells?.length) mods.push(...buildInnateSpellModifiers2014(ctx.sourceKey, name, mech.innateSpells));
@@ -292,7 +321,10 @@ function buildOriginExplicitOption(
     name: opt.name,
     ...(opt.text ? { help: opt.text } : {}),
     modifiers: mods,
-    selections: (opt.choices ?? []).map((nested) => buildOriginChoiceSelection2014(optCtx, nested, buildFeatOption)),
+    selections: [
+      ...(opt.choices ?? []).map((nested) => buildOriginChoiceSelection2014(nestedOriginContext2014(optCtx, opt), nested, buildFeatOption)),
+      ...originSlotSelections2014(optCtx, opt),
+    ],
   });
 }
 
@@ -302,9 +334,12 @@ export function buildOriginChoiceSelection2014(
   choice: OriginChoiceSpec2014,
   buildFeatOption: FeatOptionBuilder2014,
 ): Selection<Built2014> {
-  const explicit = (choice.options ?? []).map((opt) => buildOriginExplicitOption(ctx, choice, opt, buildFeatOption));
   const pool = choice.optionPool;
-  const pooled = pool ? buildOriginPoolOptions(ctx, choice, pool, buildFeatOption) : [];
+  const built = pool ? buildOriginPoolOptions(ctx, choice, pool, buildFeatOption) : [];
+  // The feats are the one lazy pool, and feats have no slots.
+  const slots = choiceSlotScope2014(ctx, choice, typeof built === "function" ? [] : built);
+  const pooled = typeof built === "function" ? built : originPoolOptions2014(ctx, choice, built, slots);
+  const explicit = (choice.options ?? []).map((opt) => buildOriginExplicitOption({ ...ctx, slots }, choice, opt, buildFeatOption));
   const options = typeof pooled === "function" ? () => [...explicit, ...pooled()] : [...explicit, ...pooled];
   const kind = choice.kind ?? (pool ? ORIGIN_POOL_KIND_DEFAULTS[pool.kind] : undefined);
   const tags = choice.tags ?? (kind ? [kind] : []);

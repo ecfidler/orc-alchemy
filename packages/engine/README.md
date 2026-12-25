@@ -59,10 +59,16 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
     compile 2014 races, subraces, backgrounds, feats, Eldritch Invocations,
     Pact Boons, and dynamic Dragonborn Breath Weapon scaling (ORC-541,
     ORC-495).
-  - `equipment.ts`, `magic-items.ts`, and `item-uses-suggestions.ts` convert
-    armor, weapons, gear, treasure, magic items, attunement gating, and
-    4-level item uses. The app reads the text of a homebrew magic item with
-    `readItemUses` of `item-uses-suggestions.ts`
+  - `custom-origin.ts` makes the Custom Origin slots of a race, and
+    `editable-record.ts` copies a record for `characterCustom` (ORC-139).
+  - `equipment.ts` and `magic-items.ts` convert armor, weapons, gear,
+    treasure, magic items, and attunement gating.
+  - `item-types.ts` and `item-facts.ts` read what the entity stores of its
+    items: quantity, equipped flag, facts, and uses. `inventory-rows.ts` makes
+    one inventory row for each item, and `worn-pair.ts` selects the armor and
+    the shield that the character wears (ORC-571).
+  - `item-uses-suggestions.ts` finds the uses in an item text. The app reads
+    the text of a homebrew magic item with its `readItemUses`
     (`@orc-alchemy/engine/2014/item-uses-suggestions`), which loads no other
     module.
   - `spell-slots.ts`, `spellcasting.ts`, and `cantrip-attacks.ts` compute

@@ -3,9 +3,9 @@
 // (ORC-240, ORC-541).
 
 import type { Modifier, ModifierOptions } from "../core/modifiers.ts";
-import { type Option, option, type Selection } from "../core/template.ts";
+import { type Option, option, type Prereq, type Selection } from "../core/template.ts";
 import type { ToolCategory2014 } from "../format/srd51-schema.ts";
-import { type Built2014, m2014, SKILLS_2014, type Skill2014 } from "./built.ts";
+import { type Built2014, m2014, type OriginSlotKind2014, type OriginSwap2014, SKILLS_2014, type Skill2014 } from "./built.ts";
 import { type Content2014, findRecord2014, grantFor2014, recordsOf2014 } from "./content.ts";
 
 type StringListKey2014 =
@@ -59,6 +59,26 @@ export interface ProficiencyPoolContext2014 {
   gate?: ModifierOptions<Built2014>;
 }
 
+/** Whether a Custom Origin pick gives the value `to` of the kind. */
+export const isSwapTarget2014 = (swaps: readonly OriginSwap2014[], kind: OriginSlotKind2014, to: string) =>
+  swaps.some((swap) => swap.toKind === kind && swap.to === to);
+
+/** The label and the failure of an option whose value the character has already. */
+export function alreadyHeld2014(kind: Exclude<OriginSlotKind2014, "ability">, value: string, name: string): Pick<Prereq<Built2014>, "label" | "failure"> {
+  return kind === "language"
+    ? { label: `Does not know ${name} already`, failure: { code: "already-known", required: value } }
+    : { label: `Not already proficient in ${name}`, failure: { code: "already-proficient", required: value } };
+}
+
+/** A pick of a value that a Custom Origin pick gives would do nothing. */
+function notSwappedInPrereq(kind: "language" | "tool", value: string, name: string): Prereq<Built2014> {
+  return {
+    ...alreadyHeld2014(kind, value, name),
+    canChoose: (b) => !isSwapTarget2014(b.originSwaps, kind, value),
+    stillValid: () => true,
+  };
+}
+
 /** Builds skill-proficiency pool options with already-proficient prereqs and grant provenance. */
 export function skillPoolOptions2014(ctx: ProficiencyPoolContext2014, from?: readonly Skill2014[]): Option<Built2014>[] {
   const modName = ctx.modName ?? ctx.featureName;
@@ -103,6 +123,21 @@ export function toolPoolOptions2014(
       name,
       grant,
       modifiers: [addUnique2014("toolProficiencies", key, { ...ctx.gate, name: modName, grant })],
+      prereqs: [notSwappedInPrereq("tool", key, name)],
+    });
+  });
+}
+
+/** Builds an option for each weapon. */
+export function weaponPoolOptions2014(ctx: ProficiencyPoolContext2014): Option<Built2014>[] {
+  const modName = ctx.modName ?? ctx.featureName;
+  return recordsOf2014(ctx.content, "weapons").map(({ key, record }) => {
+    const grant = grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, ctx.featureName, { grantKey: `weapon:${key}`, grantMode: "picked" });
+    return option<Built2014>({
+      key,
+      name: record.name,
+      grant,
+      modifiers: [addUnique2014("weaponProficiencies", key, { ...ctx.gate, name: modName, grant })],
     });
   });
 }
@@ -119,6 +154,7 @@ export function languagePoolOptions2014(ctx: ProficiencyPoolContext2014, pool: {
         name: record.name,
         grant,
         modifiers: [addUnique2014("languages", key, { ...ctx.gate, name: modName, grant })],
+        prereqs: [notSwappedInPrereq("language", key, record.name)],
       });
     });
 }

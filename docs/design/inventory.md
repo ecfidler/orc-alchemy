@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T03:04:39Z }
+generated: { by: claude-code/agent, at: 2026-12-25T00:21:55Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -113,7 +113,8 @@ The **identity** of an item is a term of this spec only. See
   categories) in one place: the 2014 content of the port,
   `packages/engine/content/srd51.json`. See
   [The item data](#the-item-data).
-* One engine change: Dueling with no weapon hands. See
+* One engine change, which comes with the 2014 port: Dueling with no
+  weapon hands. See
   [The engine release](#the-engine-release).
 * The builder preview and each other read-only sheet show the box, the
   popup and the Items tab. Their controls change nothing in the record.
@@ -243,8 +244,8 @@ Equip. Attuned is the equipped state of such an item: it changes the
 sheet and counts in the attunement limit of 3.[^orc-523] [^orc-531]
 
 * Attune sets the stored flag `equipped?` and adds the item to
-  `attuned-magic-items`. The end of an attunement clears the two. This
-  is a rule of the app, with no engine change.
+  `attuned-magic-items`. The end of an attunement clears the two. The
+  2014 port reads the stored flag as the attunement too (ORC-571).
 * A weapon or an armor that needs attunement is in use only when it is
   attuned.
 * **Past the limit.** Attune always works. When more than 3 items are
@@ -1265,15 +1266,16 @@ type ItemFacts = {
 
 # The engine release
 
-The engine changes in one release, in the fork `ecfidler/orcpub`.
+The changes come with the 2014 port (ORC-571), not with a release of
+`@pubdoor/dmv`. The app gets them at the cutover (ORC-543).
 
-* **Dueling** (`options.cljc`, the condition on `main-hand-weapon` and
-  `off-hand-weapon`): the +2 to damage applies to each one-handed melee
-  weapon, with no condition on the hands. The two-handed damage of a
-  versatile weapon does not get the +2.
+* **Dueling**: the +2 to damage applies to each one-handed melee weapon,
+  with no condition on the hands. The two-handed damage of a versatile
+  weapon does not get the +2.
 * The text of the feature still gives the rule. The homebrew option
-  "Dual Wielding: AC +1" no longer applies by itself and stays text.
-* The app pins the new version. The fixtures change with the release.
+  "Dual Wielding: AC +1" does not apply by itself and stays text.
+* The gear item with the key `vestements` has the name "Vestments". The
+  key stays, because saved characters store it.
 
 No other build ticket needs an engine change. The data errors that the
 map found in the engine (the counts of Eyes of Charming, the Staff of
@@ -1440,8 +1442,8 @@ order, Linear wins.
 
 1. **The data.** The items module with the identity, the facts value and
    the equipped rules. The item data from `srd51.json` and the uses of an
-   item (after the port ticket ORC-539). The engine release for Dueling.
-   The SRD costs in `srd51.json`.
+   item (after the port ticket ORC-539). The SRD costs in
+   `srd51.json`. Dueling comes with the port (ORC-571).
 2. **The popup to read.** The item view with the SRD text of gear, armor
    and weapon properties. The popup with its frame, list, item panel and
    header boxes.

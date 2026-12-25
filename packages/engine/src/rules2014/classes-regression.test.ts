@@ -42,7 +42,8 @@ describe("ORC-240 review regression tests", () => {
     ranger = select(ranger, subSel, "club", OPTS);
     const { built, problems } = evaluate(ranger, OPTS);
     expect(problems).toEqual([]);
-    expect(built.inventory.filter((i) => i.key === "club")).toHaveLength(2);
+    // One row for each identity, with the quantity of the last pick, as DMV keeps it (ORC-571).
+    expect(built.inventory.filter((i) => i.key === "club")).toMatchObject([{ identity: "weapons/club", quantity: 1 }]);
   });
 
   it("flags duplicate picks of a non-repeatable feat that defines explicit features", () => {

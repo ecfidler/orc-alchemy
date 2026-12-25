@@ -336,6 +336,8 @@ export const OriginChoiceSpec2014Schema: z.ZodType<OriginChoiceSpec2014> = z.laz
 export const RaceRecord2014Schema = z.strictObject({
   key: DmvKey,
   name: z.string().min(1),
+  /** The race that this record is a renamed copy of. The copy also offers the subraces of that race. */
+  copyOf: DmvKey.optional(),
   description: z.string().optional(),
   blocks: z.array(ProseBlock2014Schema).min(1).optional(),
   facts: RaceFacts2014Schema.optional(),
