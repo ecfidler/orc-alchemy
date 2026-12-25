@@ -18,8 +18,8 @@
 // in Node with the engine, and in the app's Import page and sheet.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { importCharacter, readServerEdn } from "@orc-alchemy/engine/2014/orcbrew";
 import { type APIRequestContext, expect, request, test } from "@playwright/test";
-import { emptyCharacter, evaluate, importCharacter, readServerEdn } from "@pubdoor/dmv";
 
 const oldApp = process.env.OLD_APP_URL ?? "https://localhost";
 const charactersDir = join(import.meta.dirname, "../../../fixtures/characters");
@@ -39,6 +39,15 @@ const goldens = readdirSync(charactersDir)
   });
 const expected = new Map(goldens.map((name) => [name, readJson(`${name}.expected.json`)]));
 const nameOf = (golden: string): string => expected.get(golden)["character-name"];
+/** The sheet of a character. The old server keeps prepared spells as a set, so their order has no meaning. */
+function builtOf(character: unknown) {
+  const { built } = importCharacter(character).evaluation;
+  return {
+    ...built,
+    preparedSpells: Object.fromEntries(Object.entries(built.preparedSpells).map(([key, spells]) => [key, [...spells].sort()])),
+    spellcasting: built.spellcasting.map((entry) => ({ ...entry, prepared: [...entry.prepared].sort() })),
+  };
+}
 
 /** Logs in to the old server as testadmin, and gives its token. */
 async function token(api: APIRequestContext): Promise<string> {
@@ -92,27 +101,35 @@ test("the bookmarklet exports the old server's characters, and the app imports t
   for (const golden of goldens) expect(bundle.characters[0]).toContain(`"${nameOf(golden)}"`);
   expect(readServerEdn(bundle.magicItems[0])).toEqual([]);
 
-  // 5. Each golden builds as its expected.json, as in the app's engine tests.
-  const built = readServerEdn(bundle.characters[0]).map((character) => evaluate(importCharacter(character).entity).built as Record<string, unknown>);
+  // 5. Each golden builds as its strict entity does. The engine's own tests
+  //    compare those sheets with golden/2014/ (accepted-sheets.test.ts).
+  const characters = readServerEdn(bundle.characters[0]);
+  for (const { issues, unresolved } of characters.map((character) => importCharacter(character))) expect.soft([...issues, ...unresolved]).toEqual([]);
+  const built = characters.map(builtOf);
   expect(built).toHaveLength(goldens.length + 1);
-  const byName = new Map(built.map((b) => [b["character-name"], b]));
-  for (const golden of goldens) expect.soft(byName.get(nameOf(golden)), golden).toEqual(expected.get(golden));
+  const byName = new Map(built.map((b) => [b.name, b]));
+  for (const golden of goldens) expect.soft(byName.get(nameOf(golden)), golden).toEqual(builtOf(readJson(`${golden}.strict.json`)));
 
-  // 6. The character saved through the old builder builds as the engine's new
-  //    character, except for the random name.
+  // 6. The character saved through the old builder is a level 1 barbarian.
   const goldenNames = new Set(goldens.map(nameOf));
-  const fromBuilder = built.filter((b) => !goldenNames.has(b["character-name"] as string));
+  const fromBuilder = built.filter((b) => !goldenNames.has(b.name));
   expect(fromBuilder).toHaveLength(1);
-  const { "character-name": builderName, ...builderBuilt } = fromBuilder[0];
-  const { "character-name": _, ...newCharacter } = evaluate(emptyCharacter()).built as Record<string, unknown>;
-  expect.soft(builderBuilt, "the old builder's new character").toEqual(newCharacter);
+  const { name: builderName, weapons, ...builderBuilt } = fromBuilder[0];
+  expect.soft(builderBuilt, "the old builder's new character").toMatchObject({
+    race: null,
+    classLevels: { barbarian: 1 },
+    baseAbilities: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 },
+    maxHitPoints: 13,
+    armorClass: 13,
+  });
+  expect.soft(weapons.map(({ key }) => key)).toEqual(["javelin"]);
 
   // 7. The app's Import page lists each character in the bundle, and a sheet
   //    shows the expected Armor Class and Hit Points (as e2e/sheet.spec.ts).
   await page.goto("/import");
-  await page.getByLabel("Import dmv-export bundle").setInputFiles({ name: "dmv-export.json", mimeType: "application/json", buffer: Buffer.from(text) });
+  await page.getByLabel("Import dmv-export.json").setInputFiles({ name: "dmv-export.json", mimeType: "application/json", buffer: Buffer.from(text) });
   await expect(page.getByRole("heading", { name: `Imported ${goldens.length + 1} characters` })).toBeVisible();
-  for (const name of [...goldenNames, builderName as string]) {
+  for (const name of [...goldenNames, builderName]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
 
@@ -140,7 +157,7 @@ test("a character's public URL downloads a file that imports in step 3", async (
   const fighter = expected.get("fighter-1");
   const character = readServerEdn(list)
     .map((c) => c as Record<string, unknown>)
-    .find((c) => evaluate(importCharacter(c).entity).built["character-name"] === fighter["character-name"]);
+    .find((c) => builtOf(c).name === fighter["character-name"]);
   expect(character, "the character list holds fighter-1").toBeDefined();
   const id = character!["~:db/id"];
   expect(id, "the character list gives each character's :db/id").toBeDefined();

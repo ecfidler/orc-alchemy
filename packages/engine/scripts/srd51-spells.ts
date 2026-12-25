@@ -1,5 +1,5 @@
 // Deterministic SRD 5.1 spell converter for packages/engine/content/srd51.json
-// (ORC-540, ORC-277). Converts all 319 spells from @pubdoor/dmv/dist/content/spells.json
+// (ORC-540, ORC-277). Converts all 319 spells from srd51-source/spells.json
 // with the 10 SRD 5.1 fixes (heroes-feast + 9 rewritten spells restored to CC-BY-4.0
 // SRD 5.1 text), explicit concentration/ritual/higherLevels/classes fields, and
 // structured attack/save/scaling data for every damage cantrip.

@@ -4,7 +4,7 @@ title: "00: Repository strategy"
 description: "Where the work happens: the engine is built and published from the fork, and the app is its own repository."
 tags: [plan, repositories]
 status: stable
-generated: { by: claude-code/agent, at: 2026-11-13T19:20:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
 ---
 
 # 00: Repository strategy
@@ -86,6 +86,10 @@ must stay self-contained, so it carries a snapshot under its own
 same change that bumps the engine pin.
 
 ## Phase B: the orc-alchemy monorepo
+
+> **ORC-243, 2026-12-25:** the monorepo does not use `@pubdoor/dmv` now. The
+> engine is `packages/engine`, `fixtures/` does not change, and `AGENTS.md`
+> gives the current rules. The text below is the plan as it was.
 
 Phase B happens in `ecfidler/orc-alchemy`, a Bun-workspaces monorepo that
 owns all the TypeScript projects. Alchemy 5e, the app, is one workspace

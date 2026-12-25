@@ -6,8 +6,9 @@ import { DRAGON_SCALE_COLORS, ONE_DAWN, swordVariants, THREE_CHARGES_DAWN } from
 import { MAGIC_ITEM_USES_PART2 } from "./srd51-magic-item-uses-part2.ts";
 
 /**
- * Six non-SRD items present in @pubdoor/dmv that stay out of srd51.json
- * under the SRD 5.1 license (ORC-527).
+ * Six items of @pubdoor/dmv with uses that are not in the SRD 5.1. They stay out
+ * of srd51-source/ and srd51.json (ORC-527). docs/design/compendium.md names the
+ * other names outside SRD 5.1, which the content keeps.
  */
 export const EXCLUDED_NON_SRD_MAGIC_ITEMS = [
   "driftglobe",
@@ -17,8 +18,6 @@ export const EXCLUDED_NON_SRD_MAGIC_ITEMS = [
   "rod-of-the-pact-keeper-3",
   "cloak-of-invisibility",
 ] as const;
-
-export const EXCLUDED_NON_SRD_SET: ReadonlySet<string> = new Set(EXCLUDED_NON_SRD_MAGIC_ITEMS);
 
 /** Seventeen single-use mundane gear items from ORC-527 (bare DMV keys). */
 export const CONSUMED_EQUIPMENT = [

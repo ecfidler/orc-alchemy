@@ -14,8 +14,7 @@ a test can check belongs in that check, not here.
   that folder of the app imports the engine, but each file can import the
   helpers of `@orc-alchemy/engine/2014/stored`, and a test file can import
   it all. The app has one engine, `@orc-alchemy/engine`, for both
-  editions. `@pubdoor/dmv` is only the test oracle until ORC-243, and the
-  exporter bookmarklet uses it. Code that reads or computes engine
+  editions. Code that reads or computes engine
   values for a component also goes in that folder.
 - **A storage test compares the whole record.** When a change must keep a
   stored value the same, the test compares the full stored record with the

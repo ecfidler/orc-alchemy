@@ -1,14 +1,16 @@
 // What the tests of the converted classes share: one character of a class on
-// the old engine and on this one, from the same picks.
+// the old engine, as recorded, and on this one, from the same picks.
 // Spec: docs/design/2014-engine.md ("`.orcbrew` pipeline, conflict
 // settlement, and static validation").
 
-import * as dmv from "@pubdoor/dmv";
-import { compareBuiltSheets } from "../../../scripts/diff-compare.ts";
 import { evaluate, listRecords } from "../../facade.ts";
+import { recordedOracle } from "../recorded-oracle.ts";
 import type { Homebrew, StoredMap } from "../stored.ts";
 import { transitToEntity2014 } from "../strict-entity.ts";
-import { type OldBuilt, type OldEntity, OTHER_FIELDS, packsOf, type Step, type TreeSelection, treeLines } from "./testing.ts";
+import { differentFields, type RecordedSheet } from "./recorded-sheets.ts";
+import { packsOf, type TreeSelection, treeLines } from "./testing.ts";
+
+const answer = recordedOracle("converted-classes");
 
 const TYPE = "~:orcpub.dnd.e5/";
 
@@ -37,28 +39,21 @@ export const TRICKS: Homebrew[string] = {
   ]),
 };
 
-/** A character on the two engines: the sheets, the problems, and the fields of the sheets that are not the same. */
-export function classCharacter(homebrew: Homebrew, classKey: string, level: number, steps: readonly Step[] = [], seed?: number) {
-  const theirs = { homebrew } as never;
-  let old = dmv.setClass(dmv.emptyCharacter(), 0, classKey, theirs) as OldEntity;
-  old = dmv.select(old, ["race"], "half-orc", theirs) as OldEntity;
-  for (let next = 1; next < level; next++) old = dmv.addLevel(old, classKey, theirs) as OldEntity;
-  for (const [path, key] of steps) old = dmv.select(old, path as never, key, theirs) as OldEntity;
-  if (seed !== undefined) old = dmv.autofill(old, { homebrew, seed, keepAll: true } as never) as OldEntity;
-  const oldBuilt = (dmv.evaluate(old, theirs) as unknown as { built: OldBuilt }).built;
-  const result = evaluate(transitToEntity2014(old), { rules: "2014", packs: packsOf(homebrew) });
-  const differences = compareBuiltSheets(oldBuilt as never, result.built)
-    .filter(({ field, intentional }) => !intentional && !OTHER_FIELDS.has(field) && field !== "classResources")
-    .map(({ field }) => field as string);
-  return { ...result, oldBuilt, differences };
+/**
+ * A character that the old engine made, a half-orc with one class, on this engine: its sheet, its problems, and the fields
+ * that are not the same on the sheet of the old engine. The answer has its picks.
+ */
+export function classCharacter(caseName: string, homebrew: Homebrew, level: number) {
+  const { entity, old } = answer<{ entity: StoredMap; old: RecordedSheet }>(`${caseName}, level ${level}`);
+  const result = evaluate(transitToEntity2014(entity), { rules: "2014", packs: packsOf(homebrew) });
+  return { ...result, differences: differentFields(old, result.built) };
 }
 
 /**
  * The trees of the pack classes and subclasses, on the old engine and on this one: for an SRD class, only the lines
  * that hold a subclass of the pack.
  */
-export function classTrees(homebrew: Homebrew, ours: readonly TreeSelection[]) {
-  const theirs = (dmv.buildTemplate(homebrew as never) as unknown as { shape: TreeSelection[] }).shape;
+export function classTrees(caseName: string, homebrew: Homebrew, ours: readonly TreeSelection[]) {
   const packs = packsOf(homebrew);
   const srd = new Set(listRecords("classes", { rules: "2014" }).map(({ key }) => key));
   const classes = listRecords("classes", { rules: "2014", packs }).map(({ key }) => key);
@@ -76,5 +71,12 @@ export function classTrees(homebrew: Homebrew, ours: readonly TreeSelection[]) {
       return srd.has(name) ? lines.filter((line) => subclasses.some((key) => `${line.split(" ")[0]}/`.includes(`${key}/`))) : lines;
     });
   };
-  return { old: linesOf(theirs).sort(), here: linesOf(ours).sort() };
+  // The answer has the lines without the path of their parent, under that path.
+  const old = answer<Record<string, string[]>>(`the trees of ${caseName}`);
+  return {
+    old: Object.entries(old)
+      .flatMap(([parent, lines]) => lines.map((line) => `${parent}/${line}`))
+      .sort(),
+    here: linesOf(ours).sort(),
+  };
 }

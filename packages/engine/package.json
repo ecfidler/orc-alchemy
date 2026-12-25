@@ -37,15 +37,12 @@
     "import-srd": "bun scripts/import-srd.ts",
     "import-srd51": "bun scripts/import-srd51.ts",
     "extract-srd-text": "bun scripts/extract-srd-text.ts",
-    "extract-srd51-cost-text": "bun scripts/extract-srd51-cost-text.ts",
-    "generate-corpus": "bun scripts/generate-corpus.ts",
-    "diff-report": "bun scripts/diff-report.ts"
+    "extract-srd51-cost-text": "bun scripts/extract-srd51-cost-text.ts"
   },
   "dependencies": {
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@pubdoor/dmv": "0.6.0",
     "@types/node": "^24.19.1",
     "typescript": "^5.0.0",
     "vitest": "^5.0.3"

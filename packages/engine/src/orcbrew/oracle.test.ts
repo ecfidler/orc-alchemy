@@ -1,18 +1,19 @@
-// The import half of the .orcbrew pipeline against the compiled 2014
-// engine, on each fixture and on small texts for the forms that no fixture
-// has. Spec: docs/design/2014-engine.md ("`.orcbrew` pipeline, conflict
+// The import half of the .orcbrew pipeline against the recorded answers of
+// the compiled 2014 engine, on each fixture and on small texts for the
+// forms that no fixture has. Spec: docs/design/2014-engine.md ("`.orcbrew` pipeline, conflict
 // settlement, and static validation").
 
-import { parseOrcbrew as oracle } from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
 import { parseEdn } from "../edn/index.ts";
 import { parseOrcbrew } from "./index.ts";
+import { recordedOracle } from "./recorded-oracle.ts";
 import { ednToStored, storedToEdn } from "./stored-edn.ts";
 import type { Homebrew } from "./stored-helpers.ts";
 import { bySortedText, FIXTURES, HAS_PRIVATE, PRIVATE, read, sorted } from "./testing.ts";
 import type { ParsedOrcbrew } from "./types.ts";
 
-const existing = oracle(read("duplicate-external-a.orcbrew"), { name: "a" }).data as Homebrew;
+const answer = recordedOracle("orcbrew");
+const existing = answer<Homebrew>("the loaded pack");
 
 type AnyResult = Pick<ParsedOrcbrew, "success" | "data" | "log" | "conflicts" | "skipped">;
 
@@ -27,7 +28,7 @@ function comparable({ success, data, log, conflicts, skipped }: AnyResult) {
       .sort(),
     changes: log.changes.map(({ details, ...change }) => ({ ...change, details: Array.isArray(details) ? bySortedText(details) : null })).map(sorted),
     errors: log.errors,
-    counts: [log["imported-count"], log["skipped-count"]],
+    counts: [log["imported-count"] ?? null, log["skipped-count"] ?? null],
     message: log.message.split("\n").sort(),
     report: Object.values(log["key-conflicts"] ?? {}).map(bySortedText),
     warnings: bySortedText(log["key-warnings"] ?? []),
@@ -36,20 +37,30 @@ function comparable({ success, data, log, conflicts, skipped }: AnyResult) {
   };
 }
 
-function expectOracle(text: string, options: { name?: string; strict?: boolean; existing?: Homebrew } = {}) {
-  const ours = parseOrcbrew(text, options);
-  expect(comparable(ours)).toEqual(comparable(oracle(text, options) as unknown as AnyResult));
-  return ours;
+type Options = { name?: string; strict?: boolean; existing?: Homebrew };
+
+/** The results of a text with each of some options: the first one in full, and of the others the fields that are not the same as in the one before. */
+function resultsOf(parse: (options: Options) => AnyResult, modes: readonly Options[]) {
+  const results = modes.map((options) => comparable(parse(options)));
+  return results.map((result, i) => {
+    const before: Partial<typeof result> = results[i - 1] ?? {};
+    return Object.fromEntries(Object.entries(result).filter(([field, value]) => JSON.stringify(value) !== JSON.stringify(before[field as "data"])));
+  });
 }
 
-const MODES = [false, true].flatMap((strict) => [undefined, existing].map((loaded) => ({ name: "b", strict, existing: loaded })));
+function expectOracle(name: string, text: string, modes: readonly Options[]) {
+  const ours = resultsOf((options) => parseOrcbrew(text, options), modes);
+  expect(ours).toEqual(answer(name));
+}
+
+const MODES: readonly Options[] = [{}, { strict: true }, { strict: true, existing }, { existing }].map((mode) => ({ name: "b", ...mode }));
 
 describe("each fixture gives the result of the compiled engine", () => {
   it("has the 19 fixtures", () => expect(FIXTURES).toHaveLength(19));
 
   it.each(FIXTURES)("%s", (file) => {
     const text = read(file);
-    for (const mode of MODES) expectOracle(text, mode);
+    expectOracle(file, text, MODES);
 
     const pack = file.replace(/\.orcbrew$/, "");
     const recorded = JSON.parse(read(`${pack}.template.json`)).import;
@@ -60,15 +71,15 @@ describe("each fixture gives the result of the compiled engine", () => {
     expect(ednToStored(storedToEdn(stored))).toEqual(stored);
   });
 
-  // A private export of the owner, which is not in the repository. Only counts can appear in a failure.
-  it.skipIf(!HAS_PRIVATE)("a private export", { timeout: 60_000 }, () => {
+  // A private export of the owner, which is not in the repository. Only booleans can appear in a failure.
+  it.skipIf(!HAS_PRIVATE)("a private export, which loads and has the same data after a print", { timeout: 60_000 }, () => {
     const text = read(PRIVATE);
     for (const mode of MODES) {
-      const ours = comparable(parseOrcbrew(text, mode));
-      const theirs = comparable(oracle(text, mode) as unknown as AnyResult);
-      const different = Object.keys(ours).filter((field) => JSON.stringify(ours[field as "data"]) !== JSON.stringify(theirs[field as "data"]));
-      expect(different).toEqual([]);
+      const { success, data } = parseOrcbrew(text, mode);
+      expect([success, data !== null]).toEqual([true, true]);
     }
+    const stored = ednToStored(parseEdn(text));
+    expect(JSON.stringify(ednToStored(storedToEdn(stored))) === JSON.stringify(stored)).toBe(true);
   });
 });
 
@@ -106,20 +117,21 @@ describe("forms that no fixture has", () => {
       "skill choices",
       `{${E5}classes {:c {:option-pack "P" :name "C" :profs {:skill-options {:options {:arcana true}} :multiclass-skill-options {:options {}}}}}}`,
     ],
-  ])("%s", (_name, text) => {
+  ])("%s", (name, text) => {
     // The strict text of the errors is in the comparison too.
-    for (const strict of [false, true]) expectOracle(text, { strict });
+    expectOracle(name, text, [{ strict: false }, { strict: true }]);
   });
 
   // The strict text writes an instant and the entries of such a map in another way.
   it("composite keys and dates", () => {
-    expectOracle(`{:a {[1] "\u2014" 5 :b} :i #inst "2020-01-01"}`);
+    expectOracle("composite keys and dates", `{:a {[1] "\u2014" 5 :b} :i #inst "2020-01-01"}`, [{}]);
   });
 
   it("keeps the content of a loaded pack that a file with more than one pack does not have", () => {
-    const loaded = oracle(`{"A" {${E5}spells {:old ${spell("")} :x ${spell("")}}} "Z" {}}`).data as Homebrew;
+    const loaded = parseOrcbrew(`{"A" {${E5}spells {:old ${spell("")} :x ${spell("")}}} "Z" {}}`).data as Homebrew;
     const text = `{"A" {${E5}spells {:x ${spell(":new true")}} ${E5}feats {}} "B" {}}`;
-    const { data, packs } = expectOracle(text, { existing: loaded });
+    expectOracle("two packs, next to a loaded one", text, [{ existing: loaded }]);
+    const { data, packs } = parseOrcbrew(text, { existing: loaded });
     expect(packs).toEqual(["A", "B"]);
     expect(Object.keys(data?.A?.["~:orcpub.dnd.e5/spells"] ?? {})).toEqual(["~:old", "~:x"]);
   });

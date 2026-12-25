@@ -1,9 +1,9 @@
 // New keys and conflict settlement of the .orcbrew pipeline: renameKey
-// against the compiled 2014 engine, and the choices of the user.
+// against the recorded answers of the compiled 2014 engine, and the choices
+// of the user.
 // Spec: docs/design/2014-engine.md ("`.orcbrew` pipeline, conflict
 // settlement, and static validation").
 
-import { renameKey as oracleRename } from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
 import {
   applyResolutions,
@@ -19,9 +19,11 @@ import {
   renameKey,
   settledBy,
 } from "./index.ts";
+import { recordedOracle } from "./recorded-oracle.ts";
 import { type Homebrew, itemAt, withoutItem } from "./stored-helpers.ts";
 import { HAS_PRIVATE, PRIVATE, read, sorted } from "./testing.ts";
 
+const answer = recordedOracle("settle");
 const E5 = "orcpub.dnd.e5/";
 
 function load(text: string, options: Parameters<typeof parseOrcbrew>[1] = {}): { homebrew: Homebrew; conflicts: KeyConflict[] } {
@@ -62,10 +64,9 @@ describe("renameKey", () => {
     // A key of the spell list that is not a class of the pack: the renamed class takes its place.
     ["a new key that a reference has", [rename("classes", "c", "wizard"), rename("classes", "d", "e")]],
     ["a new key that a reference has, with a second change", [rename("classes", "c", "wizard"), rename("classes", "wizard", "e")]],
-  ])("gives the result of the compiled engine for %s", (_name, renames) => {
+  ])("gives the result of the compiled engine for %s", (name, renames) => {
     const before = JSON.stringify(homebrew);
-    const theirs = oracleRename(homebrew, renames as Parameters<typeof oracleRename>[1]);
-    expect(sorted(renameKey(homebrew, renames))).toEqual(sorted(theirs));
+    expect(sorted(renameKey(homebrew, renames))).toEqual(answer(name));
     expect(JSON.stringify(homebrew)).toBe(before);
   });
 
@@ -75,7 +76,7 @@ describe("renameKey", () => {
     ["a key that a rename moved", [rename("classes", "c", "x"), rename("classes", "c", "y")]],
     ["a new key that is taken", [rename("classes", "c", "d")]],
     ["an empty key", [rename("classes", "c", " ")]],
-  ])("refuses %s with the message of the compiled engine", (_name, renames) => {
+  ])("refuses %s with the message of the compiled engine", (name, renames) => {
     const messageOf = (run: () => unknown) => {
       try {
         run();
@@ -84,8 +85,7 @@ describe("renameKey", () => {
       }
       throw new Error("Nothing is refused");
     };
-    const theirs = messageOf(() => oracleRename(homebrew, renames as Parameters<typeof oracleRename>[1]));
-    expect(messageOf(() => renameKey(homebrew, renames))).toBe(theirs);
+    expect(messageOf(() => renameKey(homebrew, renames))).toBe(answer(name));
   });
 
   // The compiled engine leaves this reference on the old key.

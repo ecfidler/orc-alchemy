@@ -1,20 +1,24 @@
-// The converter of the custom magic items against the compiled 2014 engine:
-// the options that each item gives, and a character that has them.
+// The converter of the custom magic items against the recorded answers of
+// the compiled 2014 engine: the options that each item gives, and a
+// character that has them.
 // Spec: docs/design/2014-engine.md ("Legacy DMV character and magic-item
 // import/export").
 
 import { readFileSync } from "node:fs";
-import * as dmv from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
-import { compareBuiltSheets } from "../../../scripts/diff-compare.ts";
 import { evaluate } from "../../facade.ts";
 import { loadPack2014 } from "../../format/srd51-load.ts";
 import type { MagicItemRecord2014 } from "../../format/srd51-schema.ts";
+import { projectSheet } from "../../rules2014/sheet-projection.ts";
+import { recordedOracle } from "../recorded-oracle.ts";
 import { readServerEdn } from "../server-edn.ts";
 import type { StoredMap, StoredValue } from "../stored.ts";
 import { transitToEntity2014 } from "../strict-entity.ts";
 import { CUSTOM_ITEMS_EDN } from "../testing.ts";
 import { convertMagicItems } from "./magic-items.ts";
+import { differentFields as fieldsOf, type RecordedSheet } from "./recorded-sheets.ts";
+
+const answer = recordedOracle("magic-items");
 
 const FIGHTER = JSON.parse(readFileSync(new URL("../../../../../fixtures/characters/fighter-5-custom-magic-items.strict.json", import.meta.url), "utf8"));
 
@@ -34,8 +38,8 @@ const stored = (type: string, name: string, fields: Record<string, StoredValue> 
 });
 const subtypes = (...keys: string[]) => ({ [`${M}subtypes`]: keys.map((key) => `~:${key}`) });
 
-const OLD_KEYS = new Set(dmv.keys.optionKeys());
-const oldKeys = (items: StoredMap[]) => dmv.keys.optionKeys(undefined, { magicItems: items }).filter((key: string) => !OLD_KEYS.has(key));
+/** The option keys that the old engine gives some items. */
+const oldKeys = (name: string) => answer<string[]>(`the keys of ${name}`);
 
 function one(item: StoredMap): MagicItemRecord2014 {
   const { pack, issues } = convertMagicItems([item]);
@@ -45,17 +49,23 @@ function one(item: StoredMap): MagicItemRecord2014 {
   return pack.magicItems[0];
 }
 
-/** The fighter on both engines with the items in the place of his own ones. */
-function onBoth(items: StoredMap[]) {
-  const { entity } = dmv.importCharacter(FIGHTER);
-  const old = dmv.evaluate(entity, { magicItems: items }).built;
-  const { built } = evaluate(transitToEntity2014(FIGHTER), { rules: "2014", packs: [convertMagicItems(items).pack] });
-  return { old, built, diffs: compareBuiltSheets(old, built).filter(({ intentional }) => intentional === undefined) };
+/** The fighter with the items in the place of his own ones. */
+const fighterWith = (items: StoredMap[]) => evaluate(transitToEntity2014(FIGHTER), { rules: "2014", packs: [convertMagicItems(items).pack] }).built;
+
+/** The sheet of the old engine for the fighter with no custom item. The answer of a case has only the fields that its items change. */
+const PLAIN = answer<RecordedSheet>("no item");
+
+/** The fighter on both engines, and the fields of his sheet that are not the same. */
+function onBoth(name: string, items: StoredMap[]) {
+  const changed = answer<RecordedSheet>(name);
+  const built = fighterWith(items);
+  const old: RecordedSheet = { ...changed, sheet: { ...PLAIN.sheet, ...changed.sheet } };
+  return { old: old.sheet, built, fields: fieldsOf(old, built) };
 }
 
 /** The fields that differ for this fighter also with no custom item. The worn armor of the entity is a custom one. */
-const ALWAYS = new Set(onBoth([]).diffs.map(({ field }) => field));
-const differentFields = (items: StoredMap[]) => onBoth(items).diffs.flatMap(({ field }) => (ALWAYS.has(field) ? [] : [field]));
+const ALWAYS = new Set(fieldsOf(PLAIN, fighterWith([])));
+const differentFields = (name: string, items: StoredMap[]) => onBoth(name, items).fields.filter((field) => !ALWAYS.has(field));
 
 describe("the custom items of the old server", () => {
   const items = readServerEdn(CUSTOM_ITEMS_EDN);
@@ -65,7 +75,7 @@ describe("the custom items of the old server", () => {
   it("give the option keys of the compiled engine, in a valid pack with no issues", () => {
     expect(issues).toEqual([]);
     expect(loadPack2014(JSON.parse(JSON.stringify(pack))).issues).toEqual([]);
-    expect([...byKey.keys()].sort()).toEqual(oldKeys(items).sort());
+    expect([...byKey.keys()].sort()).toEqual(oldKeys("the items of the server"));
   });
 
   it("have their names, lists, attunement, bonuses and modifiers", () => {
@@ -100,15 +110,13 @@ describe("the custom items of the old server", () => {
   });
 
   it("give the fighter the sheet of the compiled engine", () => {
-    const { built, diffs } = onBoth(items);
-    const fields = diffs.map(({ field }) => field);
+    const { old, built, fields } = onBoth("the items of the server", items);
     for (const field of ["abilities", "armorClass", "walk", "saveBonuses", "skillBonuses"]) expect(fields).not.toContain(field);
     expect(built.armorClass).toBe(22);
     expect(built.resistances).toContain("fire");
     // The greatsword is carried and not equipped. The old engine gives it an attack too.
-    const attacks = diffs.find(({ field }) => field === "weaponAttacks");
-    const equipped = attacks?.engine as unknown[];
-    expect(attacks?.dmv).toEqual([expect.objectContaining({ key: "emberbrand-greatsword" }), ...equipped]);
+    const equipped = projectSheet(built).weaponAttacks;
+    expect(old.weaponAttacks).toEqual([expect.objectContaining({ key: "emberbrand-greatsword" }), ...equipped]);
   });
 
   it("give the same pack for the same array", () => {
@@ -123,7 +131,7 @@ describe("the bases of a weapon and an armor", () => {
   it.each(cases.flatMap((keys) => ["weapon", "armor", "ring"].map((type) => ({ type, keys }))))("$type of $keys", ({ type, keys }) => {
     const items = [stored(type, "Example", keys.length > 0 ? subtypes(...keys) : {})];
     const { pack } = convertMagicItems(items);
-    expect(pack.magicItems.map(({ key }) => key).sort()).toEqual(oldKeys(items).sort());
+    expect(pack.magicItems.map(({ key }) => key).sort()).toEqual(oldKeys(`${type} of ${keys.join(" ")}`));
     expect(loadPack2014(JSON.parse(JSON.stringify(pack))).issues).toEqual([]);
   });
 
@@ -190,24 +198,24 @@ describe("the modifiers give the fighter the sheet of the compiled engine", () =
     { ...modifier("climbing-speed-equal-to-walking"), "~:orcpub.modifiers/args": [] },
   ])("$~:orcpub.modifiers/key", (effect) => {
     expect(convertMagicItems(circlet(effect)).issues).toEqual([]);
-    expect(differentFields(circlet(effect))).toEqual([]);
+    const name = JSON.stringify(effect).replaceAll(/~:orcpub[\w.]*\//g, "");
+    expect(differentFields(name, circlet(effect))).toEqual([]);
   });
 
   it("the defenses and the darkvision", () => {
-    const { old, built } = onBoth(
-      circlet(
-        modifier("damage-resistance", "~:cold"),
-        modifier("damage-immunity", "~:acid"),
-        modifier("damage-vulnerability", "~:fire"),
-        modifier("condition-immunity", "~:charmed"),
-        modifier("darkvision", 120),
-        modifier("darkvision-bonus", 30),
-      ),
+    const items = circlet(
+      modifier("damage-resistance", "~:cold"),
+      modifier("damage-immunity", "~:acid"),
+      modifier("damage-vulnerability", "~:fire"),
+      modifier("condition-immunity", "~:charmed"),
+      modifier("darkvision", 120),
+      modifier("darkvision-bonus", 30),
     );
-    const values = (list: unknown) => (list as { value: string }[]).map(({ value }) => value).sort();
-    expect([...built.resistances].sort()).toEqual(values(old.resistances));
-    expect(built.vulnerabilities).toEqual(values(old["damage-vulnerabilities"]));
-    expect(built.conditionImmunities).toEqual(values(old["condition-immunities"]));
+    const built = fighterWith(items);
+    const old = answer<{ resistances: string[]; vulnerabilities: string[]; conditionImmunities: string[]; darkvision: number }>("the defenses");
+    expect([...built.resistances].sort()).toEqual(old.resistances);
+    expect(built.vulnerabilities).toEqual(old.vulnerabilities);
+    expect(built.conditionImmunities).toEqual(old.conditionImmunities);
     expect(built.conditionImmunities).toEqual(["charmed"]);
     expect(built.immunities).toContain("acid");
     expect(built.darkvision).toBe(old.darkvision);
@@ -215,13 +223,13 @@ describe("the modifiers give the fighter the sheet of the compiled engine", () =
   });
 
   it("the effect of an item with no arguments applies here, and the old engine drops it", () => {
-    const { old, built } = onBoth(circlet(modifier("flying-speed-equal-to-walking")));
-    expect(old["base-flying-speed"]).toBe(0);
+    const { old, built } = onBoth("an effect with no arguments", circlet(modifier("flying-speed-equal-to-walking")));
+    expect(old.fly).toBe(0);
     expect(built.speeds.fly).toBe(built.speed);
   });
 
   it("an ability score stops at 30", () => {
-    expect(onBoth(circlet(modifier("ability", `${ABILITY}str`, 20))).built.abilities.str).toBe(30);
+    expect(fighterWith(circlet(modifier("ability", `${ABILITY}str`, 20))).abilities.str).toBe(30);
   });
 
   it("an effect that the engine cannot read gives an issue, and the others stay", () => {
@@ -240,7 +248,7 @@ describe("two items with the same key", () => {
   it("the last custom item counts, with an issue", () => {
     const items = [fast(5), fast(10)];
     expect(convertMagicItems(items).issues).toMatchObject([{ kind: "duplicate-key", reference: "circlet-of-the-hawk" }]);
-    expect(differentFields(items)).toEqual([]);
+    expect(differentFields("two items with one key", items)).toEqual([]);
   });
 
   it("an SRD item keeps its place, with an issue", () => {
