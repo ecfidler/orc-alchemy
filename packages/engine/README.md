@@ -59,6 +59,8 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
     compile 2014 races, subraces, backgrounds, feats, Eldritch Invocations,
     Pact Boons, and dynamic Dragonborn Breath Weapon scaling (ORC-541,
     ORC-495).
+  - `custom-origin.ts` makes the Custom Origin slots of a race, and
+    `editable-record.ts` copies a record for `characterCustom` (ORC-139).
   - `equipment.ts` and `magic-items.ts` convert armor, weapons, gear,
     treasure, magic items, and attunement gating.
   - `item-types.ts` and `item-facts.ts` read what the entity stores of its

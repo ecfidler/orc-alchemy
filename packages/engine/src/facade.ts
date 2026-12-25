@@ -13,6 +13,7 @@ import { type ChangeSpec, type HitPointsMethod, setHitPointsMethodShared, setLev
 import type { Built2014, Entity2014 } from "./rules2014/built.ts";
 import { isMonstersLoaded2014, isSrd51Loaded, loadMonsters2014, loadSrd51 } from "./rules2014/built-in.ts";
 import { type Content2014, type RecordEntry2014, type Srd51Catalogs, srd51Catalogs } from "./rules2014/content.ts";
+import { type EditableRecordIdentity2014, type EditableRecordType2014, editableRecord2014 } from "./rules2014/editable-record.ts";
 import { addCoins, setCoins, subtractCoins } from "./rules2014/equipment.ts";
 import {
   buildCharacter2014,
@@ -136,6 +137,21 @@ export function getRecord(
   const edition = resolveEdition(options.rules);
   if (edition === "2014") return getRecord2014(type as RecordType2014, keyOrReference, options as FacadeOptions2014);
   return getRecord2024(type as RecordType, keyOrReference, options as EvaluateOptions2024);
+}
+
+/**
+ * An editable copy of a 2014 race, subrace, background or feat, as a record for `characterCustom`, or undefined when no
+ * content has the key. Under the same key, the copy takes the place of the original. With `as`, it has its own key and name.
+ */
+export function editableRecord<T extends EditableRecordType2014>(
+  type: T,
+  key: string,
+  options: FacadeOptions2014,
+  as?: EditableRecordIdentity2014,
+): Records2014[T] | undefined {
+  // The types refuse 2024, and a caller without types gets an error in place of a 2014 record.
+  if (resolveEdition(options.rules) !== "2014") throw new Error("Editable records are for the 2014 rules only");
+  return editableRecord2014(type, key, options, as);
 }
 
 /** Returns true if any active selection of `entity` needs monster data. */
@@ -292,6 +308,8 @@ export function setLevelHitPoints<E extends Entity2014 | Entity2024>(entity: E, 
 export {
   addCoins,
   type ChangeSpec,
+  type EditableRecordIdentity2014,
+  type EditableRecordType2014,
   getPreparedSpells,
   type HitPointsMethod,
   isSrd51Loaded,
