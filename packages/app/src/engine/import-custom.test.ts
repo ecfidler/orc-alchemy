@@ -187,7 +187,7 @@ test("the import keeps valid custom items, and leaves out the rest with a reason
   expect(await read(custom)).toEqual({ custom, failures: [] });
   expect(await read([1])).toEqual({
     custom: undefined,
-    failures: ["Ser Aldric: The custom options were left out, because the file has them in a form that the app cannot read."],
+    failures: ["Ser Aldric: The custom options were left out because they could not be imported."],
   });
   expect(
     await read({
@@ -200,8 +200,8 @@ test("the import keeps valid custom items, and leaves out the rest with a reason
     custom: { [FEATS]: { "~:grappler-custom": { ...grappler, "~:option-pack": "Feat Pack" } } },
     failures: [
       "Ser Aldric: The custom feat no-name was left out: name is missing.",
-      "Ser Aldric: The custom feat text was left out, because the file has it in a form that the app cannot read.",
-      "Ser Aldric: The custom races were left out, because the file has them in a form that the app cannot read.",
+      "Ser Aldric: The custom feat text was left out because it could not be imported.",
+      "Ser Aldric: The custom races were left out because they could not be imported.",
       "Ser Aldric: The custom options of the type disabled? were left out: the app has no such content type.",
     ],
   });
@@ -241,8 +241,8 @@ test("the import leaves out an item whose key is not its map key, but not a back
   const { characters, failures } = readCharacterFile(text);
   expect(characters[0].custom).toEqual({ [`~:${BACKGROUND_TYPE}`]: { "~:acolyte-custom-": acolyte } });
   expect(failures).toEqual([
-    "Ser Aldric: The custom feat Grappler (Custom) was left out, because the file has it in a form that the app cannot read.",
-    "Ser Aldric: The custom race Human (Custom) was left out, because the file has it in a form that the app cannot read.",
+    "Ser Aldric: The custom feat Grappler (Custom) was left out because it could not be imported.",
+    "Ser Aldric: The custom race Human (Custom) was left out because it could not be imported.",
   ]);
 });
 
@@ -269,12 +269,12 @@ test("each change of an import has its text", () => {
     importErrorText(new CharacterImportError("does-not-build", "x")),
   ]).toEqual([
     CUSTOM_BUILD_FAILURE,
-    "Driftglobe is now a custom item, because it is not in the SRD 5.1 rules.",
-    "The spent uses of Rage were left out, because the character does not have this feature.",
-    "Skill Proficiency has more picks than the rules allow. They all stay, and the builder shows how many to remove.",
-    "Some details of the custom item Lamp were left out, because the app has no place for them: color, damage type, magical ac bonus, equipped.",
-    "Some details of a custom item with no name were left out, because the app has no place for them: name.",
-    "This character file is damaged, so the app cannot import it. Export the character again, then import the new file.",
-    "The app cannot work out the sheet of this character, so it did not import it. Export the character again, then import the new file.",
+    "Driftglobe is now a custom item.",
+    null,
+    null,
+    "Some details of the custom item Lamp were left out: color, damage type, magical ac bonus, equipped.",
+    "Some details of a custom item with no name were left out: name.",
+    "This character file is damaged, so it can't be imported. Export the character again, then import the new file.",
+    "There was an error with the character sheet, so it did not import. Export the character again, then import the new file.",
   ]);
 });

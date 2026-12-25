@@ -116,6 +116,9 @@ function importedCharacter(input: unknown, content: Content | undefined): { char
   return { character: { entity, play: storedPlay, ...(custom && { custom }), rules: "2014", legacyId, name, unresolved }, issues };
 }
 
+/** The lines of the import for its issues. */
+const issueLines = (issues: readonly CharacterImportIssue[]) => issues.map(importIssueText).filter((line) => line !== null);
+
 /**
  * One character, a strict entity or a dmv-character envelope, and what the
  * import changed or left out. A version 1 file has no custom content as doc
@@ -126,7 +129,7 @@ function importOne(value: unknown, content: Content | undefined): CharacterFile 
   try {
     const { character, issues } = importedCharacter(value, content);
     const name = character.name ?? "Unnamed character";
-    return { characters: [character], failures: issues.map((issue) => `${name}: ${importIssueText(issue)}`) };
+    return { characters: [character], failures: issueLines(issues).map((line) => `${name}: ${line}`) };
   } catch (error) {
     // The text for the user does not name the damaged part. The message of the engine has its path.
     if (error instanceof engine2014().CharacterImportError && error.code === "damaged-character") console.error(error.message);
@@ -153,7 +156,7 @@ function withoutOldUses(entity: unknown): unknown {
  */
 export function convertOldCharacter({ entity, custom }: { entity: unknown; custom?: object }, content: Content): SavedCharacter {
   const { character, issues } = importedCharacter({ format: "dmv-character", version: 2, entity: withoutOldUses(entity), custom }, content);
-  if (issues.length > 0) console.warn("The stored character changed in its new form:", issues.map(importIssueText));
+  if (issues.length > 0) console.warn("The stored character changed in its new form:", issues);
   return { entity: character.entity, play: character.play, ...(character.custom && { custom: character.custom }) };
 }
 
