@@ -136,6 +136,7 @@ export const base: Base<Built2024> = {
   spellAttackBonus: 0,
   spellSaveDcBonus: 0,
   spellcastingBlocked: false,
+  shortRestRecoveries: [],
   wildShape: null,
   metamagic: [],
   invocations: [],

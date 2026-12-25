@@ -272,6 +272,16 @@ describe("wild-shape", () => {
   });
 });
 
+describe("slot-recovery", () => {
+  // play/rest.test.ts has the Wizard and the Circle of the Land.
+  it("names the feature of the trait, and the class whose level sets the limit", () => {
+    const { issues, build } = speciesWith({ hook: "slot-recovery", args: { trait: "arcane-recovery", class: "test:plain" } });
+    expect(issues).toEqual([]);
+    const [recovery] = build(1)?.shortRestRecoveries ?? [];
+    expect(recovery).toEqual({ featureId: expect.stringMatching(/^test:.+\/arcane-recovery$/), classKey: "test:plain" });
+  });
+});
+
 describe("saving-throw-attack", () => {
   const args = {
     name: "Spit",

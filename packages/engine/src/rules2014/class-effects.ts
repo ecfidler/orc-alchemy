@@ -13,9 +13,17 @@ export interface EffectContext2014 {
   recordKey?: string;
   recordType?: string;
   grantMode?: "fixed" | "picked";
+  /** The id of the feature that has the effects. */
+  featureId?: string;
 }
 
-function applyCombatEffects(classKey: string, sourceName: string, effects: ClassEffectSpec2014, base: ModifierOptions<Built2014>): Modifier<Built2014>[] {
+function applyCombatEffects(
+  classKey: string,
+  sourceName: string,
+  effects: ClassEffectSpec2014,
+  base: ModifierOptions<Built2014>,
+  featureId: string | undefined,
+): Modifier<Built2014>[] {
   const mods: Modifier<Built2014>[] = [];
   if (effects.armorClassFormula) mods.push(m2014.push("armorClassFormulas", effects.armorClassFormula, base));
   if (effects.acBonus) mods.push(m2014.push("acBonuses", { ...effects.acBonus, source: sourceName }, base));
@@ -52,7 +60,10 @@ function applyCombatEffects(classKey: string, sourceName: string, effects: Class
     );
   }
   if (effects.cantripDamageBonus) mods.push(m2014.push("cantripDamageBonuses", { ...effects.cantripDamageBonus, source: sourceName }, base));
-  if (effects.shortRestRecovery) mods.push(m2014.push("shortRestRecoveries", { kind: effects.shortRestRecovery.kind, classKey, source: sourceName }, base));
+  // A recovery spends the use of its feature. The schema refuses one in the effects of a level, which have no feature.
+  if (effects.shortRestRecovery && featureId) {
+    mods.push(m2014.push("shortRestRecoveries", { kind: effects.shortRestRecovery.kind, featureId, classKey, source: sourceName }, base));
+  }
   return mods;
 }
 
@@ -125,7 +136,7 @@ export function applyClassEffects2014(
 ): Modifier<Built2014>[] {
   const base: ModifierOptions<Built2014> = { ...extra?.gate, name: sourceName };
   return [
-    ...applyCombatEffects(classKey, sourceName, effects, base),
+    ...applyCombatEffects(classKey, sourceName, effects, base, extra?.featureId),
     ...applyGrantAndDefenseEffects(content, classKey, sourceName, effects, choicePath, base, extra),
     ...applySpellEffects(content, classKey, sourceName, effects, base),
   ];

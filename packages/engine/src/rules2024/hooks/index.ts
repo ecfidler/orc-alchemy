@@ -26,6 +26,7 @@ import { metamagicHook } from "./metamagic.ts";
 import { saveBonusHook } from "./save-bonus.ts";
 import { savingThrowAttackHook } from "./saving-throw-attack.ts";
 import { skillBonusHook } from "./skill-bonus.ts";
+import { slotRecoveryHook } from "./slot-recovery.ts";
 import { speedHook } from "./speed.ts";
 import { spellbookAlwaysPreparedHook } from "./spellbook-always-prepared.ts";
 import { spellbookSpellsHook } from "./spellbook-spells.ts";
@@ -62,6 +63,7 @@ export const HOOKS: HookRegistry = registry([
   skillBonusHook,
   saveBonusHook,
   speedHook,
+  slotRecoveryHook,
   wildShapeHook,
   wildShapeFormsHook,
   spellbookSpellsHook,
