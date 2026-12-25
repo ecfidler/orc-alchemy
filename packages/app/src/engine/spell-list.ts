@@ -9,7 +9,6 @@
 import type { BuilderSelection } from "./builder.ts";
 import type { Ability, KnownSpell, Sheet, Spellcasting } from "./sheet.ts";
 import { ordinal } from "./sheet-text.ts";
-import { prepareKind } from "./spell-prepare.ts";
 import { type SpellLookup, spellName } from "./spell-records.ts";
 import { slotEntries } from "./spell-slots.ts";
 import { splitLevelPrefix } from "./spells.ts";
@@ -49,16 +48,16 @@ export interface SpellGroup<S extends ListSpell = ListedSpell> {
  * no group.
  */
 export function spellGroups(
-  spellcasting: Pick<Spellcasting, "casters" | "byLevel" | "slots" | "pact">,
+  spellcasting: Pick<Spellcasting, "byLevel" | "slots" | "pact">,
   lookup: SpellLookup | null,
   { unprepared = false }: { unprepared?: boolean } = {},
 ): SpellGroup[] {
-  const { casters, byLevel, slots, pact } = spellcasting;
+  const { byLevel, slots, pact } = spellcasting;
   const shown = new Map(
     byLevel.map(({ level, spells }) => [
       level,
       spells
-        .filter((spell) => unprepared || prepareKind({ ...spell, level }, casters) !== "can-change" || spell.prepared)
+        .filter((spell) => unprepared || spell.prepareKind !== "can-change" || spell.prepared)
         .map((spell): ListedSpell => ({ ...spell, level, name: lookup ? spellName(lookup, spell.key, spell.name) : spell.name }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     ]),

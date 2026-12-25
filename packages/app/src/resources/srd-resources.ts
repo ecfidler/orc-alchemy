@@ -1,20 +1,8 @@
-// The SRD resource data of the app (features-and-traits.md, "The SRD resources"; ORC-466, ORC-468): the levels of the
-// SRD selections, the seven SRD resources, and the features with a slot cost. The file holds names and numbers only:
+// The SRD resource data of the app (features-and-traits.md, "The SRD resources"; ORC-466, ORC-468): the seven SRD resources, and the features with a slot cost. The file holds names and numbers only:
 // an SRD resource takes its name and its text from the engine feature that it replaces. resources.ts reads it.
 import type { FeatureCost, FeatureSource } from "../engine/feature-identity.ts";
 import type { Scaling } from "./amount.ts";
 import data from "./srd-resources.json";
-
-/** The class level at which a selection of an SRD class or subclass gives its picks. The keys are those of the engine. */
-export interface SelectionLevel {
-  /** The class key, for example "ranger". */
-  class: string;
-  /** The subclass key, for a selection of a subclass, for example "hunter". */
-  subclass?: string;
-  /** The selection key, for example "fighting-style". */
-  selection: string;
-  level: number;
-}
 
 /** A feature of the engine, by its Feature source and its engine name, for example "Channel Divinity: Turn Undead". */
 export interface FeatureRef {
@@ -72,7 +60,6 @@ export interface SrdResourceRecord extends ResourceRecord {
 
 /** The SRD resource data file. */
 export interface SrdResources {
-  selectionLevels: SelectionLevel[];
   resources: SrdResourceRecord[];
   /** The features with a slot cost. A slot cost belongs to no resource. */
   slotCosts: FeatureRef[];
@@ -80,13 +67,3 @@ export interface SrdResources {
 
 // The JSON import widens each string union to string; the resources test checks each record against the engine.
 export const SRD_RESOURCES = data as SrdResources;
-
-/**
- * The level of the picks of a selection in the SRD data, or undefined when the data has no level for it. A selection
- * of a subclass matches only that subclass.
- */
-export function selectionLevel(classKey: string, selectionKey: string, subclass?: string): number | undefined {
-  return SRD_RESOURCES.selectionLevels.find(
-    (s) => s.class === classKey && s.selection === selectionKey && (s.subclass === undefined || s.subclass === subclass),
-  )?.level;
-}

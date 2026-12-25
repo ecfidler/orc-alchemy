@@ -7,9 +7,10 @@ import { beforeAll, expect, test } from "vitest";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { setSpentCounts, spentCounts } from "../engine/spent.ts";
-import { clericPaladin, sheetOf } from "../resources/test-characters.ts";
+import { clericPaladin } from "../resources/test-characters.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { playMocks, sheetTestHooks } from "./test-sheet.ts";
 
@@ -110,7 +111,7 @@ test("Add entries copies an entry at once; it stays in its app tab; Remove takes
   const sense = paladin.getByRole("checkbox", { name: "Divine Sense" });
   click(sense);
   expect(add.getByRole("status").textContent).toBe("2 entries in this tab");
-  expect(saved().userTabs?.[0].items).toEqual(["resource/cleric/channel-divinity", "class/paladin/Divine Sense"]);
+  expect(saved().userTabs?.[0].items).toEqual(["resource/cleric/channel-divinity", "class/paladin/divine-sense"]);
   click(add.getByRole("button", { name: "Done" }));
   expect(document.activeElement).toBe(addButton);
 
@@ -118,7 +119,7 @@ test("Add entries copies an entry at once; it stays in its app tab; Remove takes
   click(panel().getByRole("button", { name: "Remove Channel Divinity" }));
   expect(screen.queryByRole("alertdialog")).toBeNull();
   expect(statusLine()).toBe("Channel Divinity removed from Combat. It stays in its other tabs.");
-  expect(saved().userTabs?.[0].items).toEqual(["class/paladin/Divine Sense"]);
+  expect(saved().userTabs?.[0].items).toEqual(["class/paladin/divine-sense"]);
   expect(document.activeElement).toBe(panel().getByRole("button", { name: "Remove Divine Sense" }));
   // The entry is still in its app tab, and in play the user tab shows its entry in full.
   click(box().getByRole("tab", { name: "Paladin" }));
@@ -214,7 +215,7 @@ test("Delete asks also when the entries of the tab in the record do not show now
 test("Delete of a user tab with entries asks first; an empty one goes at once; the focus goes to the next row; an open deleted tab opens All", async () => {
   organize({
     userTabs: [
-      { id: "user/1", name: "Combat", items: ["class/paladin/Divine Sense"] },
+      { id: "user/1", name: "Combat", items: ["class/paladin/divine-sense"] },
       { id: "user/2", name: "Empty" },
       { id: "user/3", name: "Last" },
     ],
@@ -252,7 +253,7 @@ test("Reset is off with no organization", () => {
 test("Reset lists the lines that apply, removes the whole key, keeps closed entries and spent uses, and opens All from a user tab", async () => {
   const e = engine();
   const org: Organization = { hidden: ["background"], userTabs: [{ id: "user/1", name: "Combat" }], orders: { "class/cleric": ["x"] } };
-  const start = setSpentCounts(e, setClosedIds(e, character(org), ["class/paladin/Divine Sense"]), new Map([["shared/channel-divinity", 1]])) as StrictEntity;
+  const start = setSpentCounts(e, setClosedIds(e, character(org), ["class/paladin/divine-sense"]), new Map([["shared/channel-divinity", 1]])) as StrictEntity;
   render(<PlaySheet start={start} />);
   click(box().getByRole("button", { name: "Organize" }));
   click(box().getByRole("tab", { name: "Combat" }));
@@ -270,7 +271,7 @@ test("Reset lists the lines that apply, removes the whole key, keeps closed entr
   await act(async () => {});
   expect(saved()).toEqual({});
   expect(record?.["orc-alchemy.sheet/organization" as keyof StrictEntity]).toBeUndefined();
-  expect(closedIds(record as StrictEntity)).toEqual(["class/paladin/Divine Sense"]);
+  expect(closedIds(record as StrictEntity)).toEqual(["class/paladin/divine-sense"]);
   expect(spentCounts(record as StrictEntity).get("shared/channel-divinity")).toBe(1);
   expect(openTab()).toBe("All");
   expect(tabNames()).toEqual(["All", "Cleric", "Paladin", "Race", "Background"]);

@@ -9,7 +9,7 @@ import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { addNamedCustomItem, changeCustomItem, customItems, removeCustomItem, storedItems } from "../engine/equipment.ts";
 import { characterFile, exportBundle, readCharacterFile } from "../engine/import.ts";
 import { addAClass } from "../engine/new-character.ts";
-import { setFeatureSpent, spentCounts } from "../engine/spent.ts";
+import { setSpentCounts, spentCounts } from "../engine/spent.ts";
 import {
   allItemFacts,
   changeItemFacts,
@@ -171,7 +171,7 @@ test("a remove takes the facts of the item, and its spent count stays", () => {
   const e = engine();
   const identity = "other-magic-items/wand-of-web";
   let entity: StrictEntity = setItemFacts(e, cleric(), identity, { notes: "Sticky", uses: { amount: 7 } });
-  entity = setFeatureSpent(e, entity, [], `item/${identity}`, 2);
+  entity = setSpentCounts(e, entity, new Map([[`item/${identity}`, 2]])) as StrictEntity;
   const { entity: next, identity: removed, facts } = removeItemFacts(e, entity, identity);
   expect(removed).toBe(identity);
   expect(facts).toEqual({ notes: "Sticky", uses: { amount: 7 } });
@@ -184,7 +184,7 @@ test("a potion in Gear and a Potion of Healing in Magic items have two identitie
   let entity: StrictEntity = e.addInventoryItem(cleric(), "equipment", "potion-of-healing");
   entity = e.addInventoryItem(entity, "other-magic-items", "potion-of-healing");
   const quantity = storedItems(entity, "equipment").find((item) => item.key === "potion-of-healing")!.quantity;
-  entity = setFeatureSpent(e, entity, [], "item/other-magic-items/potion-of-healing", 1);
+  entity = setSpentCounts(e, entity, new Map([["item/other-magic-items/potion-of-healing", 1]])) as StrictEntity;
   expect(storedItems(entity, "equipment").find((item) => item.key === "potion-of-healing")!.quantity).toBe(quantity);
   expect([...spentCounts(entity)]).toEqual([["item/other-magic-items/potion-of-healing", 1]]);
 });

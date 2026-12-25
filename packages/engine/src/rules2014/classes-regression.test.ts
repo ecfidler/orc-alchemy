@@ -189,3 +189,37 @@ describe("the effects of a level (ORC-542)", () => {
     expect([parses({ sneakAttackDice: 1 }), parses({ shortRestRecovery: { kind: "arcane-recovery" } })]).toEqual([true, false]);
   });
 });
+
+describe("ORC-543 values that the 2014 sheet compares with the SRD 5.1", () => {
+  const at = (key: string, level: number) => setClassLevel(addClass(makeHero(), key, OPTS), key, level, OPTS);
+
+  it("the expertise of a rogue in one skill includes thieves' tools", () => {
+    const path = ["class", "rogue", "expertise"];
+    expect(evaluate(select(at("rogue", 1), path, "one-skill-thieves-tools", OPTS), OPTS).built.toolExpertise).toEqual(["thieves-tools"]);
+    expect(evaluate(select(at("rogue", 1), path, "two-skills", OPTS), OPTS).built.toolExpertise).toEqual([]);
+  });
+
+  it("a Spell Mastery spell is at will when it is prepared: the feature does not prepare it", () => {
+    let wizard = select(at("wizard", 18), ["class", "wizard", "wizard-spells-known"], "shield", OPTS);
+    wizard = select(wizard, ["class", "wizard", "levels", "level-18", "spell-mastery-level-1-spell"], "shield", OPTS);
+    const [caster] = evaluate(wizard, OPTS).built.spellcasting;
+    expect(caster?.alwaysPrepared).not.toContain("shield");
+    expect(caster?.specialSpells).toContainEqual(expect.objectContaining({ spell: "shield", atWill: true }));
+  });
+
+  it("the immunities to disease and to magical sleep", () => {
+    const immunities = (hero: Entity2014) => evaluate(hero, OPTS).built.immunities;
+    expect(immunities(at("paladin", 3))).toContain("disease");
+    expect(immunities(at("paladin", 2))).not.toContain("disease");
+    expect(immunities(at("monk", 10))).toEqual(expect.arrayContaining(["disease", "poison"]));
+    for (const race of ["elf", "half-elf"]) expect(immunities(select(makeHero(), ["race"], race, OPTS))).toContain("magical-sleep");
+    expect(immunities(select(makeHero(), ["race"], "human", OPTS))).toEqual([]);
+  });
+
+  it("the average hit points of a level are the average of the die, also with another number stored", () => {
+    const path = ["class", "warlock", "levels", "level-2", "hit-points"];
+    const maxWith = (option: string) => evaluate(select(at("warlock", 2), path, option, OPTS, 1), OPTS).built.maxHitPoints;
+    // Constitution 14: 8 + 2, then 5 + 2, and 1 + 2 for a roll of 1.
+    expect([maxWith("average"), maxWith("roll")]).toEqual([17, 13]);
+  });
+});

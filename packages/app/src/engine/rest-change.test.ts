@@ -5,22 +5,21 @@ import { FIRE, inventoryTestHooks, itemSheet, WEB, withStaffAndWand } from "../c
 import { setUsesByHand } from "../items/item-changes.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import {
-  inspiration,
   setConcentration,
   setConditions,
   setCurrentHitPoints,
   setDeathSaves,
   setExhaustion,
-  setFeatureUsesSpent,
   setHitDiceSpent,
   setInspiration,
   setTempHitPoints,
 } from "./play.ts";
-import { type DawnBack, dawnStart, dawnUses } from "./rest.ts";
-import { applyRest } from "./rest-apply.ts";
-import { toSheet } from "./sheet.ts";
-import { setSpentSlots, slotLayout } from "./spells.ts";
+import { applyPlay, slotsChange } from "./play-change.ts";
+import { dawnRest, dawnStart, type RestAction, restChange } from "./rest.ts";
+import { sheetOf } from "./sheet.ts";
+import type { SlotGroup } from "./spells.ts";
 import { setSpentCounts, spentCounts } from "./spent.ts";
+import { afterActions, playOf, withOldSpent } from "./test-play.ts";
 
 beforeAll(() => loadEngine());
 inventoryTestHooks();
@@ -28,20 +27,23 @@ inventoryTestHooks();
 const read = (file: string): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, file), "utf8"));
 /** Cleric 6 / paladin 3 / rogue 1 / wizard 1: 3 d10, 7 d8 and 1 d6, Constitution +1, 91 hit points. */
 const multiclass = () => read("../../e2e/cleric-6-paladin-3-rogue-1-wizard-1.strict.json");
-/** Wizard 3 / warlock 2: Constitution +1, 11 hit points; 2 d8 and 3 d6; 4 1st-level and 2 2nd-level slots, and 2 pact slots. */
+/** Wizard 3 / warlock 2: Constitution +1, 29 hit points; 2 d8 and 3 d6; 4 1st-level and 2 2nd-level slots, and 2 pact slots. */
 const wizardWarlock = () => read("../../e2e/wizard-3-warlock-2.strict.json");
 
-const built = (entity: StrictEntity) => engine().evaluate(entity).built;
-const sheetOf = (entity: StrictEntity) => toSheet(built(entity), entity);
-const spendSlots = (entity: StrictEntity, spent: [group: number | "pact", n: number][]) =>
-  spent.reduce((next, [group, n]) => setSpentSlots(engine(), next, slotLayout(built(entity)), group, n), entity as object);
+const spendSlots = (entity: StrictEntity, spent: [group: SlotGroup, n: number][]) =>
+  afterActions(
+    entity,
+    spent.map(([group, n]) => slotsChange(group, n)),
+  );
+const applyRest = (entity: StrictEntity, action: RestAction) => applyPlay(engine(), entity, undefined, restChange(action));
+type DawnBack = Extract<RestAction, { kind: "dawn" }>["back"];
 /** The entity with these spent counts by id, and the counts by id that it has (spent.ts). A count of 0 removes the entry. */
 const withSpent = (entity: StrictEntity, ...counts: [id: string, spent: number][]) =>
   setSpentCounts(engine(), entity, new Map([...spentCounts(entity), ...counts]));
-const ARCANE_RECOVERY = "class/wizard/Arcane Recovery";
-const DIVINE_SENSE = "class/paladin/Divine Sense";
+const ARCANE_RECOVERY = "class/wizard/arcane-recovery";
+const DIVINE_SENSE = "class/paladin/divine-sense";
 const shortRest = (entity: StrictEntity, dice: { die: number; roll: number }[], picks: [number, number][] = []) =>
-  applyRest(engine(), entity, sheetOf(entity), { kind: "short", dice, arcaneRecovery: new Map(picks) });
+  applyRest(entity, { kind: "short", dice, recovered: new Map([[ARCANE_RECOVERY, new Map(picks)]]) });
 
 test("a short rest spends the dice, heals by the Heal rule, gives back the uses of short-rest and rest, and writes the whole record at once", () => {
   // The spent uses are in the old key, as the app saved them before ORC-467: the rest moves them to the counts by id.
@@ -51,8 +53,8 @@ test("a short rest spends the dice, heals by the Heal rule, gives back the uses 
   entity = setDeathSaves(e, entity, { successes: 1, failures: 0 });
   entity = setTempHitPoints(e, entity, 3);
   entity = setHitDiceSpent(e, entity, new Map([[8, 1]]));
-  entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/rest", "Channel Divinity", 2);
-  entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/long-rest", "Divine Sense", 1);
+  entity = withOldSpent(entity, "orcpub.dnd.e5.units/rest", "Channel Divinity", 2);
+  entity = withOldSpent(entity, "orcpub.dnd.e5.units/long-rest", "Divine Sense", 1);
   entity = spendSlots(entity, [
     [1, 2],
     [2, 1],
@@ -86,34 +88,31 @@ test("a short rest spends the dice, heals by the Heal rule, gives back the uses 
 });
 
 test("a long rest gives back the uses of the features by their unit; a Dawn use and the count of an id that no feature has stay", () => {
-  const e = engine();
   // A record saved before ORC-467, with the old key.
-  let entity = setFeatureUsesSpent(e, multiclass(), "orcpub.dnd.e5.units/rest", "Channel Divinity", 1);
-  entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/long-rest", "Divine Sense", 2);
-  entity = setFeatureUsesSpent(e, entity, DAY, "Arcane Recovery", 1);
+  let entity = withOldSpent(multiclass(), "orcpub.dnd.e5.units/rest", "Channel Divinity", 1);
+  entity = withOldSpent(entity, "orcpub.dnd.e5.units/long-rest", "Divine Sense", 2);
+  entity = withOldSpent(entity, DAY, "Arcane Recovery", 1);
   // The old count of a feature that the character does not have does not move.
-  entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/long-rest", "Rage", 1);
+  entity = withOldSpent(entity, "orcpub.dnd.e5.units/long-rest", "Rage", 1);
   expect(longRest(entity, true, false).entity).toEqual(withSpent(multiclass(), [ARCANE_RECOVERY, 1]));
   // A rest that changes no count writes no count: the old key stays.
-  const dawnOnly = setFeatureUsesSpent(e, multiclass(), DAY, "Arcane Recovery", 1);
+  const dawnOnly = withOldSpent(multiclass(), DAY, "Arcane Recovery", 1);
   expect(shortRest(dawnOnly, []).entity).toEqual(dawnOnly);
-  // With the counts by id: the count of an id that no feature has now stays, also in the group long-rest. The engine
-  // feature Channel Divinity of the cleric is now the shared resource count (ORC-471): its old id stays as an id of
-  // no feature, and the shared count comes back.
-  const moved = withSpent(multiclass(), ["class/cleric/Channel Divinity", 2], ["shared/channel-divinity", 2], [DIVINE_SENSE, 1], ["class/barbarian/Rage", 1]);
-  expect(longRest(moved, true, true).entity).toEqual(withSpent(multiclass(), ["class/cleric/Channel Divinity", 2], ["class/barbarian/Rage", 1]));
+  // With the counts by id: the count of an id that no feature has now stays.
+  const moved = withSpent(multiclass(), ["class/gone/old-feature", 2], ["shared/channel-divinity", 2], [DIVINE_SENSE, 1], ["class/barbarian/rage", 1]);
+  expect(longRest(moved, true, true).entity).toEqual(withSpent(multiclass(), ["class/gone/old-feature", 2], ["class/barbarian/rage", 1]));
 });
 
 test("the pact slots come back; Arcane Recovery gives back the picked slots and spends its use; the dice stop at full hit points", () => {
   const e = engine();
   const start = wizardWarlock();
-  let entity = setCurrentHitPoints(e, start, 2);
+  let entity = setCurrentHitPoints(e, start, 20);
   entity = spendSlots(entity, [
     [1, 3],
     [2, 2],
     ["pact", 2],
   ]);
-  // Each d6 roll of 6 heals 7: 2 + 7 = 9, then the second die stops at the maximum of 11, so the d8 is past full hit points and is not spent.
+  // Each d6 roll of 6 heals 7: 20 + 7 = 27, then the second die stops at the maximum of 29, so the d8 is past full hit points and is not spent.
   const result = shortRest(
     entity,
     [
@@ -200,8 +199,7 @@ function tired() {
 }
 
 const longRest = (entity: StrictEntity, ate: boolean, dawn: boolean, back?: DawnBack) => {
-  const sheet = sheetOf(entity);
-  return applyRest(engine(), entity, sheet, { kind: "long", ate, dawn, back: back ?? dawnStart(dawnUses(sheet)) });
+  return applyRest(entity, { kind: "long", ate, dawn, back: back ?? dawnStart(dawnRest(sheetOf(entity)).uses) });
 };
 
 test("a long rest writes each change at once and keeps inspiration, the conditions and the round, minute and hour uses", () => {
@@ -242,9 +240,8 @@ test("the hit dice of a long rest: half the total, at least 1, the largest die f
 test("the Dawn dialog gives back the numbers of its fields, up to the spent count, and nothing else", () => {
   const e = engine();
   const start = tired();
-  const sheet = sheetOf(start);
-  const [arcane] = dawnUses(sheet);
-  const dawn = (back: DawnBack) => applyRest(e, start, sheet, { kind: "dawn", back });
+  const [arcane] = dawnRest(sheetOf(start)).uses;
+  const dawn = (back: DawnBack) => applyRest(start, { kind: "dawn", back });
   expect(dawn(new Map([[arcane?.id ?? "", 5]]))).toEqual({ entity: withSpent(start, [ARCANE_RECOVERY, 0]), status: "Dawn recharge finished." });
   // 0 back changes nothing.
   expect(dawn(new Map([[arcane?.id ?? "", 0]])).entity).toEqual(start);
@@ -257,7 +254,7 @@ test("the Dawn dialog gives back the numbers of its fields, up to the spent coun
 test("a long rest and a Dawn that change nothing keep the record as it is", () => {
   const entity = untouched(setCurrentHitPoints(engine(), wizardWarlock(), null));
   expect(longRest(entity, true, true)).toEqual({ entity, status: "Long rest finished." });
-  expect(applyRest(engine(), entity, sheetOf(entity), { kind: "dawn", back: new Map() })).toEqual({ entity, status: "Dawn recharge finished." });
+  expect(applyRest(entity, { kind: "dawn", back: new Map() })).toEqual({ entity, status: "Dawn recharge finished." });
 });
 
 test("a long rest at exhaustion level 4: with 'Ate and drank' the hit points go to full; without it, to the halved maximum as a number (ORC-323)", () => {
@@ -274,19 +271,17 @@ test("no rest changes inspiration: a short rest, a long rest and a Dawn keep it 
   const e = engine();
   for (const on of [true, false]) {
     const start = setInspiration(e, tired(), on);
-    const sheet = sheetOf(start);
     const rests = [
-      applyRest(e, start, sheet, { kind: "short", dice: [{ die: 8, roll: 5 }], arcaneRecovery: new Map() }),
+      applyRest(start, { kind: "short", dice: [{ die: 8, roll: 5 }], recovered: new Map() }),
       longRest(start, true, true),
-      applyRest(e, start, sheet, { kind: "dawn", back: dawnStart(dawnUses(sheet)) }),
+      applyRest(start, { kind: "dawn", back: dawnStart(dawnRest(sheetOf(start)).uses) }),
     ];
-    expect(rests.map((rest) => inspiration(rest.entity))).toEqual([on, on, on]);
+    expect(rests.map((rest) => playOf(rest.entity).inspiration)).toEqual([on, on, on]);
   }
 });
 
 /** The spent counts after a rest of the sheet with its items. */
-const spentAfter = (entity: StrictEntity, action: Parameters<typeof applyRest>[3]) =>
-  Object.fromEntries(spentCounts(applyRest(engine(), entity, itemSheet(entity), action).entity));
+const spentAfter = (entity: StrictEntity, action: RestAction) => Object.fromEntries(spentCounts(applyRest(entity, action).entity));
 
 test("Dawn gives back the numbers of the items: a roll above its highest result too and up to the spent count, a number up to its number (ORC-563)", () => {
   const entity = withStaffAndWand([FIRE, 10], [WEB, 7]);
@@ -300,7 +295,7 @@ test("Dawn gives back the numbers of the items: a roll above its highest result 
     ["1d3", 2],
     [3, 7],
   ] as const) {
-    expect(dawnStart(dawnUses(itemSheet(byHand(recover)))).get(FIRE)).toBe(3);
+    expect(dawnStart(dawnRest(itemSheet(byHand(recover))).uses).get(FIRE)).toBe(3);
     expect(spentAfter(byHand(recover), { kind: "dawn", back })).toEqual({ [FIRE]: left });
   }
 });
@@ -321,7 +316,7 @@ test("a short rest and a long rest give back the item uses of their recharge, wi
       uses: { amount: 10, recharge, recover: "1d6" },
       consumable: undefined,
     });
-  const short = { kind: "short", dice: [], arcaneRecovery: new Map() } as const;
+  const short = { kind: "short", dice: [], recovered: new Map() } as const;
   const long = { kind: "long", ate: true, dawn: true, back: new Map() } as const;
   expect(spentAfter(byHand("short-rest"), short)).toEqual({ [FIRE]: 3 });
   expect(spentAfter(byHand("short-rest"), long)).toEqual({ [FIRE]: 3 });
@@ -339,7 +334,7 @@ test("the stored count of a removed item does not change (ORC-563)", () => {
   ]);
   // Only the count of the Wand of Web goes.
   const expected = withStaffAndWand([removed, 4], [`${removed}/fear`, 1]);
-  const after = (action: Parameters<typeof applyRest>[3]) => applyRest(engine(), entity, itemSheet(entity), action).entity;
+  const after = (action: RestAction) => applyRest(entity, action).entity;
   expect(after({ kind: "dawn", back })).toEqual(expected);
   expect(after({ kind: "long", ate: true, dawn: true, back })).toEqual(expected);
 });

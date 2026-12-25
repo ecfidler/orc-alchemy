@@ -248,7 +248,7 @@ export function oldFacts(old: OldBuilt) {
     weapons: list(old["weapon-profs"]),
     armor: list(old["armor-profs"]),
     resistances: list(((old.resistances ?? []) as { value: string }[]).map(({ value }) => value)),
-    immunities: list(((old["damage-immunities"] ?? []) as { value: string }[]).map(({ value }) => value)),
+    immunities: list([old["damage-immunities"], old.immunities].flatMap((of) => (of ?? []) as { value: string }[]).map(({ value }) => value)),
     armorClass: ((old["armor-class-with-armor"] ?? []) as OldArmorClass[])
       .filter(({ shield }) => shield === null)
       .map(({ armor, ac }) => `${armor ?? "none"} ${ac}`)

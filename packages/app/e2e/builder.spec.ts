@@ -50,7 +50,7 @@ test("a new character becomes a dwarf acolyte fighter 1, and the summary card fo
   await stepButton(page, "Background").click();
   await pickIn(section(page, "Background"), "Acolyte");
   await expect(preview.getByLabel("Background", { exact: true })).toHaveText("Acolyte");
-  await expect(await openSheetPanel(page)).toContainText("Shelter the Faithful");
+  await expect(await openSheetPanel(page)).toContainText("Shelter of the Faithful");
   await closeSheetPanel(page);
 
   // Class: a fighter's hit die is d10, so 10 + Con +2, and +1 of the Hill Dwarf.

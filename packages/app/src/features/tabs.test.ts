@@ -7,9 +7,10 @@ import { beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import type { FeatureSource, SheetFeatureGroup } from "../engine/feature-identity.ts";
 import type { SheetFeature } from "../engine/sheet.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import { toSheet2024 } from "../engine/sheet-2024.ts";
 import type { InventoryItem } from "../items/inventory.ts";
-import { clericPaladin, sheetOf, singleClass } from "../resources/test-characters.ts";
+import { clericPaladin, singleClass } from "../resources/test-characters.ts";
 import { allRowIds } from "./closing.ts";
 import { type AppTab, allSections, appTabs, itemName, shortName, type TabItem, type TabSheet } from "./tabs.ts";
 
@@ -68,7 +69,7 @@ test("a cleric 6 / paladin 4 has the tabs All, Cleric, Paladin, Race, Background
 
 const INVOCATIONS = ["class", "warlock", "eldritch-invocations"];
 
-test("a warlock with two invocations has the pick group Eldritch Invocations; with one, a plain entry with its full name", () => {
+test("a warlock with two invocations has the pick group Eldritch Invocations; with one, a plain entry", () => {
   const e = engine();
   const one = e.select(singleClass("warlock", 2, "the-fiend"), INVOCATIONS, "beast-speech") as StrictEntity;
   const two = e.select(one, INVOCATIONS, "armor-of-shadows") as StrictEntity;
@@ -78,11 +79,11 @@ test("a warlock with two invocations has the pick group Eldritch Invocations; wi
     ["class/warlock", "Warlock"],
   ]);
   const group = tab(twoTabs, "class/warlock").items.find((item) => item.kind === "pick");
-  expect(group && show(group)).toBe("pick Eldritch Invocations: Eldritch Invocation: Armor of Shadows, Eldritch Invocation: Beast Speech");
+  expect(group && show(group)).toBe("pick Eldritch Invocations: Armor of Shadows, Beast Speech");
   expect(group?.kind === "pick" && group.id).toBe("pick/warlock/eldritch-invocations");
   const oneItems = tab(appTabs(sheetOf(one), "2014"), "class/warlock").items;
   expect(oneItems.some((item) => item.kind === "pick")).toBe(false);
-  expect(oneItems.map(show)).toContain("Eldritch Invocation: Beast Speech");
+  expect(oneItems.map(show)).toContain("Beast Speech");
 });
 
 const feature = (name: string, source: FeatureSource, level: number | null = null, group?: SheetFeatureGroup): SheetFeature => ({
@@ -235,7 +236,7 @@ test("a 2024 sheet has the Race tab as Species, and no group and no resource", (
 
 test("shortName removes the group name from the start or the end of the option name", () => {
   expect(shortName("Channel Divinity: Turn Undead", "Channel Divinity")).toBe("Turn Undead");
-  expect(shortName("Eldritch Invocation: Agonizing Blast", "Eldritch Invocations")).toBe("Agonizing Blast");
+  expect(shortName("Agonizing Blast", "Eldritch Invocations")).toBe("Agonizing Blast");
   expect(shortName("Archery Fighting Style", "Fighting Style")).toBe("Archery");
   expect(shortName("Empty Body: Invisibility", "Ki")).toBe("Empty Body: Invisibility");
   expect(shortName("Two Weapon Fighting", "Fighting Style")).toBe("Two Weapon Fighting");

@@ -4,7 +4,6 @@
 import { subclassChoice } from "../engine/class-detail.ts";
 import { engine, type StrictEntity } from "../engine/engine.ts";
 import { addFirstClass, newCharacter } from "../engine/new-character.ts";
-import { type Sheet, toSheet } from "../engine/sheet.ts";
 
 /** The standard scores, 15 in each ability, so that a class has its usual modifiers. */
 const withScores = (entity: StrictEntity) => {
@@ -47,8 +46,7 @@ export function paladinWarlock(): StrictEntity {
   return levelUp(engine().addClass(paladin5(), "warlock") as StrictEntity, "warlock", 1, 5, "the-fiend");
 }
 
-/** The sheet of a character, as the sheet page builds it. */
-export function sheetOf(entity: StrictEntity): Sheet {
-  const { built, selections } = engine().evaluate(entity);
-  return toSheet(built, entity, undefined, selections);
+/** A wizard 1 and druid 2, Circle of the Land: both slot recoveries of a Short Rest (ORC-543). */
+export function wizardDruid(): StrictEntity {
+  return levelUp(engine().addClass(singleClass("wizard", 1, "school-of-evocation"), "druid") as StrictEntity, "druid", 1, 2, "circle-of-the-land");
 }

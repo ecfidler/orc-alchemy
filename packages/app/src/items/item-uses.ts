@@ -21,7 +21,7 @@ export interface ItemCount {
   unit: string;
   /** When the uses come back: "Dawn (1d6 + 4)"; null for no recharge. */
   comesBack: string | null;
-  /** The recharge and what comes back, as the uses have them: the rests read them (item-rest.ts). */
+  /** The recharge and what comes back, as the uses have them: the engine reads them at a rest. */
   recharge?: ItemUses["recharge"];
   recover?: ItemUses["recover"];
 }

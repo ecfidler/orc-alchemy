@@ -63,7 +63,8 @@ function innateSpells(item: PackItem, { spells }: ConvertContext): InnateSpellSp
       ability: ability ?? "cha",
       ...(minLevel ? { minLevel } : {}),
       ...((known ?? castLevel ?? 0) === 0 ? { atWill: true } : {}),
-      ...(known && castLevel && castLevel > known && castLevel <= 9 ? { castLevel } : {}),
+      // A spell with no record has its level here too.
+      ...(castLevel && castLevel > (known ?? 0) && castLevel <= 9 ? { castLevel } : {}),
     };
   });
 }

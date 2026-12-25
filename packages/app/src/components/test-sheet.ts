@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeAll, vi } from "vitest";
+import { NO_DISADVANTAGE } from "../engine/conditions.ts";
+import { engine, type Homebrew, loadEngine } from "../engine/engine.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { loadSpellContent } from "../engine/spells.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -12,7 +14,10 @@ import { useHomebrew } from "../state/homebrew.ts";
 /** Adds the hooks of a sheet test file: the SRD spells load first, and each test ends with a clean page and state. */
 export function sheetTestHooks() {
   // The Spellcasting section shows spell names only once the SRD spells are loaded.
-  beforeAll(() => loadSpellContent());
+  beforeAll(async () => {
+    await loadEngine();
+    await loadSpellContent();
+  });
 
   afterEach(() => {
     cleanup();
@@ -63,7 +68,8 @@ export const sheet: Sheet = {
   exhaustion: 0,
   concentration: null,
   conditions: [],
-  conditionImmune: [],
+  conditionMenu: [],
+  disadvantage: NO_DISADVANTAGE,
   inspiration: false,
   hitDice: [{ die: 10, total: 3, left: 3 }],
   speeds: [{ feet: 25, label: null }],
@@ -80,6 +86,7 @@ export const sheet: Sheet = {
       proficient: true,
     },
   ],
+  cantripAttacks: [],
   specialAttacks: [],
   resistances: ["poison"],
   immunities: [],
@@ -96,9 +103,12 @@ export const sheet: Sheet = {
     byLevel: [
       {
         level: 0,
-        spells: [{ key: "guidance", name: "Guidance", source: "Hill Dwarf", ability: "wis", alwaysPrepared: false, prepared: false, castNote: null }],
+        spells: [
+          { key: "guidance", name: "Guidance", source: "Hill Dwarf", ability: "wis", prepareKind: "cantrip", ways: [], prepared: false, castNote: null },
+        ],
       },
     ],
+    prepareCounts: [],
     knownModes: {},
   },
   features: {
@@ -134,10 +144,24 @@ export const sheet: Sheet = {
   },
 };
 
+const fixtureText = (file: string) => readFileSync(join(import.meta.dirname, "../../../../fixtures", file), "utf8");
 /** A character fixture of the oracle, from `fixtures/characters/`. */
-const fixture = (file: string) => JSON.parse(readFileSync(join(import.meta.dirname, `../../../../fixtures/characters/${file}`), "utf8"));
+const fixture = (file: string) => JSON.parse(fixtureText(`characters/${file}`));
+/** The homebrew of a pack fixture. Call loadEngine first. */
+export const orcbrewOf = (name: string): Homebrew => engine().parseOrcbrew(fixtureText(`orcbrew/${name}.orcbrew`), { name }).data!;
 export const expectedOf = (name: string) => fixture(`${name}.expected.json`);
 export const strictOf = (name: string) => fixture(`${name}.strict.json`);
+
+const VALUES = "~:orcpub.entity.strict/values";
+/**
+ * The entity with no worn pair stored, and with the stored AC pick `pick` of a character saved before ORC-557; undefined
+ * for no pick.
+ */
+export function withAcPick(entity: Record<string, object>, pick?: unknown): object {
+  const values: Record<string, unknown> = { ...entity[VALUES], ...(pick === undefined ? {} : { "~:orc-alchemy.play/ac-pick": pick }) };
+  for (const key of ["worn-armor", "wielded-shield"]) delete values[`~:orcpub.dnd.e5.character/${key}`];
+  return { ...entity, [VALUES]: values };
+}
 
 /** The play handlers of the sheet page, as mocks. */
 export const playMocks = () => ({

@@ -2,7 +2,8 @@
 import { ShadedPanel } from "@orc-alchemy/ui";
 import { useRef } from "react";
 import { AC_MENU_TITLE, acBoxName, acMenu } from "../engine/ac-pick.ts";
-import { DEAD_CAUSE, deadOfExhaustion, maxCaption } from "../engine/conditions.ts";
+import { DEAD_CAUSE, maxCaption } from "../engine/conditions.ts";
+import { EXHAUSTION_LIMIT } from "../engine/play.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
@@ -78,7 +79,7 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
             current={sheet.currentHitPoints ?? sheet.maxHitPoints}
             // A character with no class has no hit points: the box is empty (ORC-342).
             max={sheet.classes.length > 0 ? sheet.maxHitPoints : null}
-            caption={maxCaption(sheet.exhaustion)}
+            caption={maxCaption(sheet)}
             temp={sheet.tempHitPoints}
             temporary={!preview}
             onAction={play && ((action) => play.onHitPoints(action.kind === "remove-temp" || !sheet.concentration ? action : { ...action, markName }))}
@@ -95,7 +96,7 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
           {!preview && (
             <DeathSavesBox
               saves={sheet.deathSaves}
-              deadOfExhaustion={deadOfExhaustion(sheet.exhaustion)}
+              deadOfExhaustion={sheet.exhaustion >= EXHAUSTION_LIMIT}
               onChange={play?.onDeathSaves}
               narrow={narrow}
               popupWidthOf={narrow ? vitals : null}

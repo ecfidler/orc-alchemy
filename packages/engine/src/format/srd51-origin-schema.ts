@@ -14,6 +14,7 @@ import {
   FeatureUsesSpec2014Schema,
   ItemRecharge,
   LevelStepSchema,
+  ResourceFact2014Schema,
   StartingEquipmentChoice2014Schema,
   TOOL_CATEGORIES_2014,
 } from "./srd51-class-parts-schema.ts";
@@ -489,6 +490,8 @@ export const InvocationRecord2014Schema = z.strictObject({
   section: FeatureSection2014Schema.optional(),
   repeatable: z.boolean().optional(),
   cantripDamageBonuses: z.array(CantripDamageBonusSpec2014Schema).optional(),
+  /** The facts of its feature. */
+  facts: z.array(ResourceFact2014Schema).min(1).optional(),
   skillProficiencies: z.array(SkillKey).optional(),
   darkvision: z.int().min(0).optional(),
   attacksPerAction: z.int().min(1).optional(),

@@ -2,11 +2,9 @@
 import { UNLIMITED, type Unlimited } from "../resources/amount.ts";
 import { type ResourceEntry, resourceEntries, restTag } from "../resources/sheet-resources.ts";
 import { dieName, type HitDie } from "./hit-dice.ts";
-import type { Sheet, SheetFeature, Speed, Spellcaster, WeaponAttack } from "./sheet.ts";
+import type { CantripAttack, Sheet, SheetFeature, Speed, Spellcaster, WeaponAttack } from "./sheet.ts";
 import { allFeatures, specialAttackParts, usesDisplay } from "./sheet-features.ts";
 import { ABILITY_NAMES, beamsNote, bonusStr, capitalized, weaponNotes } from "./sheet-text.ts";
-import { type CantripAttack, cantripAttacks } from "./spell-attacks.ts";
-import type { SpellLookup } from "./spell-records.ts";
 
 /** A value that changes, with the texts of the sheet. */
 export interface ValueChange {
@@ -64,8 +62,8 @@ export const casterName = (casters: readonly Spellcaster[]) => {
   return (caster: Spellcaster) => (several ? caster.name : null);
 };
 
-/** The numbers that change, in the order of the spec. The lookup gives the damage of the attack cantrips; a 2024 sheet has none. */
-export function numberChanges(before: Sheet, after: Sheet, lookup: SpellLookup | null): NumberLine[] {
+/** The numbers that change, in the order of the spec. */
+export function numberChanges(before: Sheet, after: Sheet): NumberLine[] {
   const lines: NumberLine[] = [
     single("Hit point maximum", countChange(null, before.maxHitPoints, after.maxHitPoints)),
     single("Current hit points", currentHitPointChange(before, after)),
@@ -77,7 +75,7 @@ export function numberChanges(before: Sheet, after: Sheet, lookup: SpellLookup |
     single("Initiative", changeOf(null, bonus(before.initiative), bonus(after.initiative))),
     single("Armor Class", countChange(null, before.armorClass, after.armorClass)),
     ...speedLines(before.speeds, after.speeds),
-    ...attackLines(before, after, lookup),
+    ...attackLines(before, after),
     ...casterLines(before, after),
     ...countLines(before, after),
   ];
@@ -180,16 +178,12 @@ function specialAttack(attack: SheetFeature): { attack: Value | null; damage: Va
  * Attack bonuses and damage: the weapons, the special attacks and the attack cantrips, in the order of Attacks. The
  * attack bonus and the DC of a cantrip are those of its caster, and a new cantrip or special attack is in another group.
  */
-function attackLines(before: Sheet, after: Sheet, lookup: SpellLookup | null): NumberLine[] {
+function attackLines(before: Sheet, after: Sheet): NumberLine[] {
   const weapons = pairs(before.weaponAttacks, after.weaponAttacks, (w) => w.key);
   const special = pairs(before.specialAttacks, after.specialAttacks, (a) => a.id).flatMap(([old, now]) =>
     old ? [{ name: now.name, old: specialAttack(old), now: specialAttack(now) }] : [],
   );
-  const cantrips = pairs(
-    cantripAttacks(before.spellcasting, before.totalLevel, lookup),
-    cantripAttacks(after.spellcasting, after.totalLevel, lookup),
-    (c) => c.key,
-  );
+  const cantrips = pairs(before.cantripAttacks, after.cantripAttacks, (c) => c.key);
   return [
     {
       label: "Attack bonuses",

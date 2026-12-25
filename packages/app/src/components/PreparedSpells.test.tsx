@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { type Sheet, toSheet } from "../engine/sheet.ts";
+import { type Sheet, sheetOf } from "../engine/sheet.ts";
 import { loadSpellContent, setPrepared } from "../engine/spells.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
@@ -14,7 +14,7 @@ import { openPreparer } from "./spells-step-testing.tsx";
 
 // The prepare section of the builder's Spells step has the rules of the Spells panel (ORC-288, docs/design/spells-panel.md
 // "The builder"): it shows the count and the names, and its "Prepare spells" button opens the panel itself (ORC-437).
-// These tests are in their own file because a vi.mock applies to the whole file: the mocks of toSheet and of the
+// These tests are in their own file because a vi.mock applies to the whole file: the mocks of sheetOf and of the
 // spell lookup below would otherwise touch the tests in Spells.test.tsx.
 
 /** When true, the sheet of the open character has no known prepare limit, as a homebrew class with no prepare count. */
@@ -23,10 +23,11 @@ vi.mock("../engine/sheet.ts", async (importOriginal) => {
   const sheet = await importOriginal<typeof import("../engine/sheet.ts")>();
   return {
     ...sheet,
-    toSheet: (...args: Parameters<typeof sheet.toSheet>): Sheet => {
-      const result = sheet.toSheet(...args);
+    sheetOf: (...args: Parameters<typeof sheet.sheetOf>): Sheet => {
+      const result = sheet.sheetOf(...args);
       if (!noLimit.on || !result.spellcasting) return result;
-      return { ...result, spellcasting: { ...result.spellcasting, casters: result.spellcasting.casters.map((caster) => ({ ...caster, canPrepare: null })) } };
+      const prepareCounts = result.spellcasting.prepareCounts.map((count) => ({ ...count, limit: null, state: "no-limit" as const, left: null }));
+      return { ...result, spellcasting: { ...result.spellcasting, prepareCounts } };
     },
   };
 });
@@ -90,7 +91,7 @@ const nameLines = (section: HTMLElement) =>
 
 /** The open panel of the entity on the sheet, in prepare mode. */
 async function openPanel(entity: StrictEntity) {
-  const sheet = toSheet(engine().evaluate(entity).built, entity);
+  const sheet = sheetOf(entity);
   const panel = (
     <SpellsPanel
       open

@@ -5,9 +5,10 @@
 // character and magic-item import/export").
 
 import { classSpellCountId, ownCountFeatures2014, playCounts } from "../play/counts.ts";
-import type { Built2014 } from "../rules2014/built.ts";
+import type { Built2014, Feature2014 } from "../rules2014/built.ts";
 import { type Content2014, findRecord2014 } from "../rules2014/content.ts";
 import { itemCountId2014 } from "../rules2014/item-facts.ts";
+import { contentFor2014, type EvaluateOptions2014 } from "../rules2014/options.ts";
 import { REMOVED_ITEMS } from "./removed-items.ts";
 import type { NamedUses, StoredUses } from "./strict-play.ts";
 
@@ -40,8 +41,21 @@ const KIND_OF_PREFIX: Readonly<Record<string, OldKind>> = {
   background: "background",
 };
 
-/** The old app shows an invocation with this text before its name. */
-const INVOCATION_PREFIX = "Eldritch Invocation: ";
+/** The old names of the features whose name in this engine is another one. */
+const OLD_FEATURE_NAMES: Readonly<Record<string, readonly string[]>> = {
+  "background/acolyte/shelter-of-the-faithful": ["Shelter the Faithful"],
+  "feat/grappler/grappler": ["Grappler Feat"],
+  "feat/grappler/pin": ["Grappler"],
+};
+
+/** The names of a feature in old records. The old engine has the kind of an invocation, a boon and a fighting style in the name. */
+function oldNamesOf({ id, name, pickGroup }: Pick<Feature2014, "id" | "name" | "pickGroup">): readonly string[] {
+  const part = id.split("/")[2];
+  if (part === "invocation") return [name, `Eldritch Invocation: ${name}`];
+  if (part === "boon") return [name, `Pact Boon: ${name}`];
+  if (pickGroup === "fighting-style") return [name, `${name} Fighting Style`, `${name} Style`];
+  return OLD_FEATURE_NAMES[id] ?? [name];
+}
 
 /** The features that are not one of the resources, each with its uses. */
 function featureCounts(built: Built2014): SpentCount[] {
@@ -49,13 +63,13 @@ function featureCounts(built: Built2014): SpentCount[] {
   const costs = new Map(
     built.spellcasting.flatMap((c) => c.specialSpells.flatMap(({ invocationCost: cost }) => (cost ? [[cost.featureId, cost.uses] as const] : []))),
   );
-  return ownCountFeatures2014(built).map(({ id, name, uses = costs.get(id) }) => {
-    const [prefix = "", owner = "", part] = id.split("/");
+  return ownCountFeatures2014(built).map(({ id, name, pickGroup, uses = costs.get(id) }) => {
+    const [prefix = "", owner = ""] = id.split("/");
     return {
       id,
       kind: KIND_OF_PREFIX[prefix] ?? "other",
       owners: [owner],
-      names: part === "invocation" ? [name, `${INVOCATION_PREFIX}${name}`] : [name],
+      names: oldNamesOf({ id, name, pickGroup }),
       ...uses,
     };
   });
@@ -122,6 +136,18 @@ function countsOfId(id: string, counts: readonly SpentCount[]): SpentCount[] {
   const sameKind = named.filter((count) => count.kind === kind && (owner === undefined || count.owners.includes(owner)));
   // The old engine did not know the place of a special attack, so a race feature can have the kind "other".
   return sameKind.length > 0 || kind !== "other" ? sameKind : named;
+}
+
+/** The first part of an id that has the name of a feature. The other ids, such as those of the resources and the pick groups, did not change. */
+const OLD_KINDS: ReadonlySet<string> = new Set<OldKind>(["class", "feat", "race", "background", "other"]);
+
+/**
+ * The id of this engine for an id that an old record has for a feature: `class/fighter/Second Wind` gives
+ * `class/fighter/second-wind`. An id that no feature of the character has stays the same.
+ */
+export function featureIdOf(id: string, built: Built2014, options?: EvaluateOptions2014): string {
+  if (!OLD_KINDS.has(id.split("/")[0] ?? "") || built.features.some((feature) => feature.id === id)) return id;
+  return countsOfId(id, spentCountsOf(built, contentFor2014(options), new Set()))[0]?.id ?? id;
 }
 
 /** The recharges of this engine for each unit of the old one. A "rest" is a short or a long rest. */

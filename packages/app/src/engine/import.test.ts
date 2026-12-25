@@ -7,7 +7,7 @@ import { getCharacter } from "../storage/characters.ts";
 import { magicItemKey } from "./content.ts";
 import { type Content, engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
 import { type CharacterFileEntry, characterFile, exportBundle, readBundleHomebrew, readBundleMagicItems, readCharacterFile } from "./import.ts";
-import { toSheet } from "./sheet.ts";
+import { sheetOf } from "./sheet.ts";
 
 const fixturesDir = join(import.meta.dirname, "../../../../fixtures");
 const strictFiles = ["characters", "legacy"].flatMap((dir) =>
@@ -374,7 +374,7 @@ test("a Hunter Ranger with Evasion imports and builds a sheet", async () => {
     failures,
   } = readCharacterFile(text);
   expect(failures).toEqual([]);
-  const sheet = toSheet(engine().evaluate(character.entity).built, character.entity);
-  expect(sheet.features.traits.find((t) => t.text.startsWith("When you are subjected to an effect"))?.name).toBe("Evasion");
+  const sheet = sheetOf(character.entity);
+  expect(sheet.features.traits.find((t) => t.name === "Evasion")?.text).toMatch(/^When subjected to an effect/);
   expect(await getCharacter(await addCharacter(character.entity, character.rules, character.legacyId))).toBeDefined();
 });

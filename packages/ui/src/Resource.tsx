@@ -65,7 +65,7 @@ export function ResourceOption({ name, mark, children, cost, open = true, onOpen
           </ClosingName>
           {mark !== undefined && <span className="ui-use-bubble-mark">{mark}</span>}
         </span>
-        {open && children !== undefined && <span className="ui-closes-text">{children}</span>}
+        {open && children !== undefined && <div className="ui-closes-text">{children}</div>}
       </div>
       {cost}
     </div>

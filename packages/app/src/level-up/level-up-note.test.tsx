@@ -7,8 +7,9 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { CUSTOM_PACK } from "../engine/custom.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { setConcentration, setCurrentHitPoints } from "../engine/play.ts";
-import { setSpentSlots, slotLayout } from "../engine/spells.ts";
+import { slotsChange } from "../engine/play-change.ts";
 import { character, pick } from "../engine/test-level-up.ts";
+import { afterActions } from "../engine/test-play.ts";
 import { flushAutosave, useCharacter } from "../state/character.ts";
 import {
   bard2,
@@ -185,7 +186,7 @@ test("when the user clicks the X of the note, then the note goes away and the ch
 test("given a level with Sleep replaced by Shatter, when the user clicks Undo, then the character is as before, the toast says so, and the record has it", async () => {
   const e = engine();
   let before = pick(wren(), { [KNOWN]: ["sleep"] });
-  before = setSpentSlots(e, before, slotLayout(e.evaluate(before).built), 1, 2) as StrictEntity;
+  before = afterActions(before, [slotsChange(1, 2)]) as StrictEntity;
   before = setCurrentHitPoints(e, before, 6) as StrictEntity;
   const { record, saved } = await levelOnSheet(before, () =>
     act(() =>

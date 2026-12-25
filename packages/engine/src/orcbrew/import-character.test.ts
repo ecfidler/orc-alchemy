@@ -13,6 +13,7 @@ import {
   type CharacterImportError,
   convertMagicItems,
   exportCharacter,
+  featureIdOf,
   type Homebrew,
   type ImportedCharacter,
   importCharacter,
@@ -73,6 +74,40 @@ describe.each(FIXTURES)("the fixture %s/%s", (folder, name) => {
     expect(JSON.stringify(file)).not.toContain("~:");
     expect(importCharacter(file, { packs })).toEqual(imported);
     expect(importCharacter(JSON.stringify(file), { packs })).toEqual(imported);
+  });
+});
+
+describe("the evaluation of an imported character", () => {
+  const strict = () => structuredClone(readStrict("characters", "fighter-20"));
+
+  it("is the one of the imported entity with its options", () => {
+    const { entity, evaluation, options } = importCharacter(strict());
+    expect(evaluation.built).toEqual(evaluate(entity, { ...options, rules: "2014" }).built);
+  });
+
+  it("is the same object after a change of the play state, and another one after a change of a choice", () => {
+    const { evaluation } = importCharacter(strict());
+    const hurt = importCharacter(withValues(strict(), { "current-hit-points": 3 }));
+    expect(hurt.play.currentHp).toBe(3);
+    expect(hurt.evaluation).toBe(evaluation);
+    expect(importCharacter(readStrict("characters", "fighter-5")).evaluation).not.toBe(evaluation);
+  });
+});
+
+describe("featureIdOf", () => {
+  it.each([
+    ["warlock-10-drow", "class/warlock/Eldritch Invocation: Agonizing Blast", "class/warlock/invocation/agonizing-blast"],
+    ["warlock-10-drow", "race/Fey Ancestry", "race/elf/fey-ancestry"],
+    ["fighter-20", "class/fighter/Second Wind", "class/fighter/second-wind"],
+    ["scaled-uses-fighter-6-barbarian-1", "class/fighter/Defense Fighting Style", "class/fighter/defense"],
+    ["scaled-uses-fighter-6-barbarian-1", "background/Shelter the Faithful", "background/acolyte/shelter-of-the-faithful"],
+    // An id of this engine, an id of a group and an id that no feature has stay.
+    ["fighter-20", "class/fighter/second-wind", "class/fighter/second-wind"],
+    ["fighter-20", "resource/monk/ki", "resource/monk/ki"],
+    ["fighter-20", "class/fighter/Gone", "class/fighter/Gone"],
+  ])("of %s: %s is %s", (name, old, id) => {
+    const { evaluation, options } = importCharacter(readStrict("characters", name));
+    expect(featureIdOf(old, evaluation.built, options)).toBe(id);
   });
 });
 

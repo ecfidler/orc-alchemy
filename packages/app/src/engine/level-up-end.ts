@@ -2,31 +2,24 @@
 // a level does to damage or to what is spent. The rule of the app: what the level adds is ready to use, and the rest
 // stays as it was.
 
-import { shownMaxHitPoints } from "./conditions.ts";
-import type { Engine, StrictEntity } from "./engine.ts";
+import { type Character2014, characterOf, withPlay } from "./character-2014.ts";
+import type { Content, Engine, StrictEntity } from "./engine.ts";
+import { engine2014 } from "./engine-2014.ts";
 import type { LevelUpState } from "./level-up.ts";
-import { currentHitPoints, exhaustion, setCurrentHitPoints } from "./play.ts";
-import { toSheet } from "./sheet.ts";
+import { sheetOf } from "./sheet.ts";
 import { type SheetChanges, sheetChanges } from "./sheet-changes.ts";
 import type { Replaced } from "./sheet-changes-spells.ts";
-import type { SheetContent } from "./sheet-content.ts";
 import type { SpellLookup } from "./spell-records.ts";
-import { setAllSpentSlots, slotLayout, slotPositions, spentByGroup } from "./spells.ts";
 
-/** The draft with the current hit points risen by the rise of the maximum that shows. */
-function withHitPoints(e: Engine, before: LevelUpState, after: LevelUpState): StrictEntity {
-  const exhaustionLevel = exhaustion(before.entity);
-  const full = after.built["max-hit-points"] ?? 0;
-  const from = shownMaxHitPoints(before.built["max-hit-points"] ?? 0, exhaustionLevel);
-  const to = shownMaxHitPoints(full, exhaustionLevel);
-  const current = currentHitPoints(before.entity, from);
-  // Null is full, and stays full at the new maximum. At 0 the character stays there: a level is not healing.
-  if (current === null || current === 0) return after.entity;
-  // The maximum can fall: a level with no hit points yet and a negative Constitution modifier. That does not take a
-  // character to 0.
-  const next = Math.max(1, current + to - from);
-  // Null only at the maximum of the engine, as in the Hit points popup (hit-points.ts).
-  return setCurrentHitPoints(e, after.entity, next >= full ? null : next) as StrictEntity;
+/** The current hit points after the level: they rise with the maximum that shows. */
+function hitPointsAfter(before: Character2014, after: Character2014): number {
+  const { maxHitPointsAt, playValues } = engine2014();
+  const { maxHitPoints: from, currentHitPoints: current } = playValues(before.play, before);
+  const to = maxHitPointsAt(after, before.play.exhaustion);
+  // Full stays full at the new maximum. At 0 the character stays there: a level is not healing. A level gives at least
+  // 1 hit point, so the maximum does not fall.
+  if (current >= from) return to;
+  return current === 0 ? 0 : current + to - from;
 }
 
 /**
@@ -36,10 +29,11 @@ function withHitPoints(e: Engine, before: LevelUpState, after: LevelUpState): St
  * state is in the draft as it was. Known limit: a stored count of uses or hit dice above the total before the level, as
  * after a lower level in the builder, is read against the new total, as in the builder.
  */
-export function levelUpEnd(e: Engine, before: LevelUpState, after: LevelUpState): StrictEntity {
-  const entity = withHitPoints(e, before, after);
-  if (slotPositions(before.entity).size === 0) return entity;
-  return setAllSpentSlots(e, entity, slotLayout(after.built), spentByGroup(before.entity, slotLayout(before.built))) as StrictEntity;
+export function levelUpEnd(e: Engine, { entity: beforeEntity }: LevelUpState, { entity: draft }: LevelUpState, content: Content): StrictEntity {
+  const before = characterOf(beforeEntity, content);
+  const after = characterOf(draft, content);
+  const play = { ...after.play, currentHp: hitPointsAfter(before, after), slotsSpent: before.play.slotsSpent };
+  return withPlay(e, draft, play, after);
 }
 
 /** What the level changes on the sheet: from the sheet of the character before it to the sheet that levelUpEnd gives. `replaced` has the replacements of the level (replacedPicks). */
@@ -47,7 +41,7 @@ export const levelUpChanges = (
   e: Engine,
   before: LevelUpState,
   after: LevelUpState,
-  content: SheetContent | null,
+  content: Content,
   lookup: SpellLookup | null,
   replaced: readonly Replaced[] = [],
-): SheetChanges => sheetChanges(toSheet(before.built, before.entity, content), toSheet(after.built, levelUpEnd(e, before, after), content), lookup, replaced);
+): SheetChanges => sheetChanges(sheetOf(before.entity, content), sheetOf(levelUpEnd(e, before, after, content), content), lookup, replaced);

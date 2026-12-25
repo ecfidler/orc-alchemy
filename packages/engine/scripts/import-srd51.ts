@@ -418,7 +418,8 @@ function convertOneMagicItem(
   equipByKey: ReadonlyMap<string, EquipmentRecord2014>,
 ): MagicItemRecord2014 {
   const key = String(raw.key);
-  const rawName = String(raw["orcpub.dnd.e5.magic-items/name"] ?? raw.name);
+  // An item that is made for each base item has the name of its base only here: "Longsword +1", not "Weapon, +1".
+  const rawName = String(raw.name ?? raw["orcpub.dnd.e5.magic-items/name"]);
   const name = rawName.replace(/Cloak of Arachnidia/g, "Cloak of Arachnida");
   const rawAtt = raw["orcpub.dnd.e5.magic-items/attunement"];
   const attReq = formatAttunementRequirement(rawAtt, raw["orcpub.dnd.e5.magic-items/attunement-details"]);

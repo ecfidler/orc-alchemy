@@ -11,7 +11,6 @@ import { replacedPicks } from "../engine/level-up-replacement.ts";
 import type { SheetChanges } from "../engine/sheet-changes.ts";
 import type { NumberLine, ValueChange } from "../engine/sheet-changes-numbers.ts";
 import type { Replaced, SpellLine } from "../engine/sheet-changes-spells.ts";
-import { useSheetContent } from "../engine/sheet-content.ts";
 import { useBuilderContent } from "../state/builder-character.tsx";
 import { useSpellLookup } from "../state/spell-records.ts";
 import { FromTo } from "./FromTo.tsx";
@@ -21,9 +20,9 @@ import { SummaryGroup } from "./SummaryGroup.tsx";
 
 /** What changes from the sheet of the open character to the sheet that the end of the popup gives. */
 function useSheetChanges({ before, after }: LevelUpFrame, replaced: Replaced[]): SheetChanges {
-  const sheetContent = useSheetContent(after.built, useBuilderContent());
+  const content = useBuilderContent();
   const lookup = useSpellLookup();
-  return useMemo(() => levelUpChanges(engine(), before, after, sheetContent, lookup, replaced), [before, after, sheetContent, lookup, replaced]);
+  return useMemo(() => levelUpChanges(engine(), before, after, content, lookup, replaced), [before, after, content, lookup, replaced]);
 }
 
 /** The list. It shows when the texts of the features are there, so that no group moves the others down. */

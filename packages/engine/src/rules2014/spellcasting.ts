@@ -5,11 +5,12 @@
 
 import type { Modifier, ModifierOptions, Reader } from "../core/modifiers.ts";
 import { type Option, option, type Prereq, type Selection, selection } from "../core/template.ts";
-import type { ClassOptionPool2014, ClassSpellcastingRecord2014, SpellRecord2014 } from "../format/srd51-schema.ts";
+import type { ClassEffectSpec2014, ClassOptionPool2014, ClassSpellcastingRecord2014, SpellRecord2014 } from "../format/srd51-schema.ts";
 import { ADD_ORDER_2014, type Built2014, type ClassSpellcasting2014, type ClassSpellEntry2014, type KnownMode2014, m2014 } from "./built.ts";
 import { type Content2014, findRecord2014, grantFor2014, recordsOf2014 } from "./content.ts";
 import {
   appendKnownSpell2014,
+  appendSpecialSpell,
   classSpellEntryModifier2014,
   dedupeSpellKeys2014,
   preparedSpellCount2014,
@@ -62,17 +63,29 @@ export function alwaysPreparedSpellsModifier2014(
   });
 }
 
-/** Modifier adding cantrips and spells that the class knows, at any spell level. */
+/**
+ * Modifier adding cantrips and spells that the class knows, at any spell level. A spell with no record keeps its level in
+ * a special entry.
+ */
 export function knownSpellsModifier2014(
   content: Content2014,
   classKey: string,
-  spellKeys: readonly string[],
+  knownSpells: NonNullable<ClassEffectSpec2014["knownSpells"]>,
+  source: string,
   options?: ModifierOptions<Built2014>,
 ): Modifier<Built2014> {
-  const spells = spellKeys.map((key) => ({ key, isCantrip: findRecord2014(content, "spells", key)?.level === 0 }));
+  const spells = knownSpells.map((known) => {
+    const { spell: key, level: ownLevel } = typeof known === "string" ? { spell: known, level: undefined } : known;
+    const record = findRecord2014(content, "spells", key);
+    return { key, isCantrip: (record?.level ?? ownLevel) === 0, unknownLevel: record ? undefined : ownLevel };
+  });
   return m2014.update(
     "spellcasting",
-    (entries) => spells.reduce<readonly ClassSpellcasting2014[]>((all, { key, isCantrip }) => appendKnownSpell2014(all, classKey, key, isCantrip), entries),
+    (entries) =>
+      spells.reduce<readonly ClassSpellcasting2014[]>((all, { key, isCantrip, unknownLevel: level }) => {
+        const known = appendKnownSpell2014(all, classKey, key, isCantrip);
+        return level === undefined ? known : appendSpecialSpell(known, classKey, { spell: key, source, level });
+      }, entries),
     { ...options, order: ADD_ORDER_2014 },
   );
 }
@@ -303,7 +316,7 @@ export function spellMasterySelections2014(content: Content2014, classKey: strin
     const key = `spell-mastery-level-${spellLevel}-spell`;
     const title = `Spell Mastery Level ${spellLevel} Spell`;
     const options = matchingSpellOptions(content, classKey, title, (s) => s.level === spellLevel && s.classes.includes(spellListKey), {
-      makeSpecial: (s) => ({ spell: s.key, source: key, level: spellLevel, atWill: true, alwaysPrepared: true, castNote: "At will (Spell Mastery)" }),
+      makeSpecial: (s) => ({ spell: s.key, source: key, level: spellLevel, atWill: true, castNote: "At will (Spell Mastery)" }),
     });
     return makeSpellSelection(key, title, ["level", `level-${level}`, "spell", "spells", "spell-mastery"], options, { min: 1, max: 1 });
   });

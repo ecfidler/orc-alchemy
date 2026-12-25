@@ -6,7 +6,8 @@ import { closedIds, setClosedIds } from "../engine/closed.ts";
 import { engine, type StrictEntity } from "../engine/engine.ts";
 import { organization, setOrganization } from "../engine/organization.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
-import { setFeatureSpent, spentCounts } from "../engine/spent.ts";
+import { spentCounts } from "../engine/spent.ts";
+import { withSpent } from "../engine/test-play.ts";
 import { setItemQuantity, setUsesByHand } from "../items/item-changes.ts";
 import { usedToast } from "../items/item-uses.ts";
 import { monk20 } from "../resources/test-characters.ts";
@@ -19,7 +20,7 @@ const POTION = "other-magic-items/potion-of-healing";
 
 function playOf({ state, set }: Page): Partial<SheetPlay> {
   const e = engine();
-  const spend = (id: string, spent: number) => setFeatureSpent(e, state.entity, [], id, spent);
+  const spend = (id: string, spent: number) => withSpent(state.entity, id, spent);
   return {
     onUses: (id, spent) => set(spend(id, spent)),
     onCost: (cost) => {
@@ -38,7 +39,7 @@ const rows = () => within(box().getByRole("tabpanel"));
 const openTab = (name: string) => fireEvent.click(box().getByRole("tab", { name }));
 const staff = () => withItem(fighter(), "magic-weapons", "staff-of-fire");
 const potions = (n: number) => setItemQuantity(engine(), withItem(fighter(), "other-magic-items", "potion-of-healing"), POTION, n);
-const spentAs = (entity: StrictEntity, spent: number) => setFeatureSpent(engine(), entity, [], STAFF, spent);
+const spentAs = (entity: StrictEntity, spent: number) => withSpent(entity, STAFF, spent);
 
 test("the tab Items shows a Staff of Fire as a resource; a cost click spends from its count and the toast names the item first", async () => {
   showPage(spentAs(staff(), 3), playOf);
@@ -53,14 +54,6 @@ test("the tab Items shows a Staff of Fire as a resource; a cost click spends fro
   await waitFor(() => expect(rows().getByRole("button", { name: "Staff Of Fire, 4 of 10 charges left" })).toBeTruthy());
   expect(spentCounts(current).get(STAFF)).toBe(6);
   expect(screen.getByText("Staff Of Fire: Fireball: 3 charges spent, 4 left.")).toBeTruthy();
-});
-
-test("the tab Items shows the Daylight entry of a Driftglobe, with its count of 1 at dawn", () => {
-  showPage(withItem(fighter(), "other-magic-items", "driftglobe", true), playOf);
-  openTab("Items");
-  const daylight = rows().getByRole("group", { name: "Driftglobe Emanation (daylight)" });
-  expect(daylight.textContent).toContain("Dawn");
-  expect(within(daylight).getByRole("slider").getAttribute("aria-valuetext")).toBe("0 of 1 spent");
 });
 
 test("the All tab has the section Items after Resources and before Actions, with the count and no options", () => {

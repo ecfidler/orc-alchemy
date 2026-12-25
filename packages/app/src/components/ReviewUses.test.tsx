@@ -9,7 +9,7 @@ import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import { itemAt } from "../engine/content.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { exportOrcbrew } from "../engine/orcbrew-export.ts";
-import { toSheet } from "../engine/sheet.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import { toEdn } from "../engine/test-edn.ts";
 import { orcbrewHomebrew, useHomebrew } from "../state/homebrew.ts";
 import { reloadSkipped, SKIPPED_USES_KEY, setSkipped, useSkippedUses } from "../state/skipped-uses.ts";
@@ -423,11 +423,11 @@ test("after Save, the sheet shows the bubble of a saved feature, and an .orcbrew
   const e = engine();
   const homebrew = useHomebrew.getState().homebrew!;
   const character = e.select(e.emptyCharacter(), ["race"], "tidecaller", { homebrew });
-  const sheet = toSheet(e.evaluate(character, { homebrew }).built, character);
+  const sheet = sheetOf(character, { homebrew });
   expect(sheet.features.actions.find((f) => f.name === "Tidal Surge")?.uses).toEqual({
     amount: 1,
     recharge: "Long rest",
-    units: "orcpub.dnd.e5.units/long-rest",
+    units: "long-rest",
     name: "Tidal Surge",
     spent: 0,
   });

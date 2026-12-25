@@ -2,6 +2,7 @@
 // packages/engine/content/srd51.json (ORC-541).
 
 import type { BoonRecord2014, ClassSpellGrant2014, InvocationPrereq2014, InvocationRecord2014 } from "../src/format/srd51-origin-schema.ts";
+import { INVOCATION_FACTS } from "./srd51-feature-facts.ts";
 import { SRD51_BOON_PROSE, SRD51_INVOCATION_PROSE } from "./srd51-origins-prose-2.ts";
 
 function atWillGrant(spell: string, castNote: string, level?: number): ClassSpellGrant2014 {
@@ -29,6 +30,7 @@ function invocation(
     name,
     ...(prose.prerequisiteText ? { prerequisiteText: prose.prerequisiteText } : {}),
     blocks: prose.blocks,
+    ...(INVOCATION_FACTS[key] ? { facts: INVOCATION_FACTS[key] } : {}),
     ...extra,
   };
 }

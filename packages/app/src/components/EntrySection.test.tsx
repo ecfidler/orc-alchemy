@@ -1,20 +1,17 @@
 // The tests of the "Features & traits" section of the character sheet. Each test renders the whole sheet.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
-import { beforeAll, expect, test, vi } from "vitest";
-import { applySlotCost } from "../engine/cast-apply.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { type Sheet, type SheetFeature, toSheet } from "../engine/sheet.ts";
+import { expect, test, vi } from "vitest";
+import { slotCostChange } from "../engine/cast.ts";
+import { engine, type StrictEntity } from "../engine/engine.ts";
+import { applyPlay, type PlayAction, slotsChange, usesChange } from "../engine/play-change.ts";
+import { type Sheet, type SheetFeature, sheetOf } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
-import { type SlotGroup, setSpentSlots } from "../engine/spells.ts";
-import { setFeatureSpent } from "../engine/spent.ts";
-import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
-import { clericPaladin, monk20, paladin5, paladinWarlock, sheetOf, singleClass } from "../resources/test-characters.ts";
+import { clericPaladin, monk20, paladin5, paladinWarlock, singleClass } from "../resources/test-characters.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
-import { expectedOf, playMocks, sheet, sheetTestHooks } from "./test-sheet.ts";
+import { orcbrewOf, playMocks, sheet, sheetTestHooks, strictOf } from "./test-sheet.ts";
 
 sheetTestHooks();
-beforeAll(() => loadEngine());
 
 const LONG_REST = "orcpub.dnd.e5.units/long-rest";
 /** The uses of a sheet feature, with the unit and name of its record key. */
@@ -39,6 +36,21 @@ const usesFeatures = (spent: { wind?: number; hands?: number } = {}) => ({
   ],
 });
 const bubbleOf = (name: string) => within(screen.getByRole("group", { name }));
+
+test("a feature shows its facts under its text, in a bubble and in a plain entry; a closed one hides them (ORC-543)", () => {
+  const facts = [{ label: "Extra attacks", value: "2" }];
+  const actions = [
+    { ...action("Extra Attack", "Attack twice."), facts },
+    { ...action("Second Wind", "Regain hit points.", usesOf("Second Wind", 1, "Short rest", "short-rest")), facts },
+  ];
+  render(<CharacterSheet sheet={{ ...sheet, features: { ...sheet.features, actions } }} />);
+  const values = () => screen.queryAllByText("Extra attacks").map((label) => label.closest("div")!.textContent);
+  expect(values()).toEqual(["Extra attacks 2", "Extra attacks 2"]);
+  fireEvent.click(screen.getByRole("button", { name: "Extra Attack, open" }));
+  expect(values()).toEqual(["Extra attacks 2"]);
+  fireEvent.click(bubbleOf("Second Wind").getByRole("button", { name: "Second Wind, open" }));
+  expect(values()).toEqual([]);
+});
 
 test("a limited-use feature sits in a use bubble, with circles, a pool for more than 8 uses, or no circles each turn", () => {
   render(<CharacterSheet sheet={{ ...sheet, features: usesFeatures({ wind: 1, hands: 5 }) }} />);
@@ -77,7 +89,7 @@ test("with play, the circles and the pool write the spent uses with play.onUses 
 
 // ORC-203: a typed homebrew feature draws the same bubble as an engine entry. sheet.test.ts and e2e check the sections.
 test("scaled-uses draws its homebrew uses as the engine's: circles, a pool above 8, and no bubble for 0 uses or fewer", () => {
-  render(<CharacterSheet sheet={toSheet(expectedOf("scaled-uses-fighter-6-barbarian-1"), {})} />);
+  render(<CharacterSheet sheet={sheetOf(strictOf("scaled-uses-fighter-6-barbarian-1"), { homebrew: orcbrewOf("scaled-uses") })} />);
   expect(bubbleOf("Action Surge").getByRole("img", { name: "Action Surge uses spent: 0 of 1" })).toBeTruthy();
   expect(bubbleOf("Stormcaller").getByRole("img", { name: "Stormcaller uses spent: 0 of 3" })).toBeTruthy();
   expect(bubbleOf("Rolling Gait").getByRole("img").querySelectorAll(".ui-slot-circle")).toHaveLength(7);
@@ -97,7 +109,12 @@ function PlaySheet({ start }: { start: StrictEntity }) {
   const [entity, setEntity] = useState(start);
   const [status, setStatus] = useState({ text: "", key: 0 });
   const say = (text: string) => setStatus((last) => ({ text, key: last.key + 1 }));
-  const write = (id: string, spent: number) => setEntity((now) => setFeatureSpent(engine(), now, sheetSpentFeatures(sheetOf(now)), id, spent));
+  const run = (action: PlayAction) => {
+    const next = applyPlay(engine(), entity, undefined, action);
+    setEntity(next.entity);
+    return next.status;
+  };
+  const write = (id: string, spent: number) => run(usesChange(id, spent));
   const play: SheetPlay = {
     ...playMocks(),
     status: status.text,
@@ -107,19 +124,13 @@ function PlaySheet({ start }: { start: StrictEntity }) {
       say("");
     },
     onCost: (cost) => {
-      if ("slot" in cost) {
-        const next = applySlotCost(engine(), entity, sheetOf(entity), cost);
-        setEntity(next.entity);
-        return say(next.status);
-      }
+      if ("slot" in cost) return say(run(slotCostChange(cost)));
       if (cost.spent !== null) write(cost.id, cost.spent);
       say(cost.status);
     },
   };
   const sheet = sheetOf(entity);
-  const layout = sheet.spellcasting ?? { slots: [], pact: null };
-  const spendSlots = (group: SlotGroup, spent: number) => setEntity((now) => setSpentSlots(engine(), now, layout, group, spent));
-  return <CharacterSheet sheet={sheet} play={play} onSpendSlots={spendSlots} />;
+  return <CharacterSheet sheet={sheet} play={play} onSpendSlots={(group, spent) => run(slotsChange(group, spent))} />;
 }
 
 const box = () => within(screen.getByRole("group", { name: "Features & traits" }));

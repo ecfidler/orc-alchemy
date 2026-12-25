@@ -7,9 +7,9 @@
 
 import { type Built2024, type Content, findRecord, isProficient, type RecordType, referenceTo, SPEED_KINDS, SRD_PACK } from "@orc-alchemy/engine";
 import { BUILT_IN } from "@orc-alchemy/engine/2024/built-in";
+import { NO_DISADVANTAGE } from "./conditions.ts";
 import type { FeatureSource } from "./feature-identity.ts";
 import { featureId } from "./feature-path.ts";
-import { hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";
 import type { KnownSpell, Named, Sheet, SheetFeature, SheetItem, Spellcaster, Spellcasting } from "./sheet.ts";
 import { ABILITIES, byKey, byName, keyToName, SKILLS } from "./sheet-text.ts";
 
@@ -158,27 +158,29 @@ function toSpellcasting2024(built: Built2024, content: Content): Spellcasting | 
 
   const spells: { level: number; spell: KnownSpell }[] = [
     ...built.spellcasting.flatMap((entry) =>
-      [...entry.cantrips, ...entry.prepared].map((spell) => ({
+      [...entry.cantrips, ...entry.prepared].map((spell): { level: number; spell: KnownSpell } => ({
         level: spell.level,
         spell: {
           key: spell.spell,
           name: spell.name,
           source: className(entry.class),
           ability: entry.ability,
-          alwaysPrepared: false,
+          prepareKind: spell.level > 0 ? "can-change" : "cantrip",
+          ways: [],
           prepared: spell.level > 0,
           castNote: null,
         },
       })),
     ),
-    ...built.spells.map((spell) => ({
+    ...built.spells.map((spell): { level: number; spell: KnownSpell } => ({
       level: spell.level,
       spell: {
         key: spell.spell,
         name: spell.name,
         source: sourceName(spell.source),
         ability: spell.ability,
-        alwaysPrepared: spell.level > 0,
+        prepareKind: spell.level > 0 ? "always" : "cantrip",
+        ways: [],
         prepared: spell.level > 0,
         castNote: spell.atWill ? "At will" : castNoteOf(spell.uses),
       },
@@ -194,6 +196,7 @@ function toSpellcasting2024(built: Built2024, content: Content): Spellcasting | 
       level,
       spells: byKey(spells.filter((s) => s.level === level).map((s) => s.spell)),
     })),
+    prepareCounts: [],
     // Each 2024 caster class prepares spells from its list; none knows its whole list.
     knownModes: {},
     ...(built.spellcastingBlocked ? { blocked: true as const } : {}),
@@ -281,8 +284,11 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     concentration: null,
     inspiration: false,
     conditions: [],
-    conditionImmune: [],
-    hitDice: hitDiceLeft(hitDiceTotals(classes), new Map()),
+    conditionMenu: [],
+    disadvantage: NO_DISADVANTAGE,
+    hitDice: Object.entries(built.hitPointDice)
+      .map(([die, total]) => ({ die: Number(die.slice(1)), total, left: total }))
+      .sort((a, b) => b.die - a.die),
     speeds: [
       { feet: built.speed, label: null },
       ...SPECIAL_SPEED_KINDS.flatMap((kind) => {
@@ -310,6 +316,8 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
         };
       }),
     ),
+    // The box shows no cantrips for a 2024 character yet.
+    cantripAttacks: [],
     specialAttacks: byName(
       built.savingThrowAttacks.map((attack) => ({
         id: featureId({ kind: "other" }, attack.name),

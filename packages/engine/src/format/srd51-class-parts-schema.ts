@@ -78,10 +78,35 @@ export const ResourceUnit2014Schema = z.strictObject({
 });
 export type ResourceUnit2014 = z.infer<typeof ResourceUnit2014Schema>;
 
-export const ResourceFact2014Schema = z.strictObject({
-  label: z.string().min(1),
-  steps: z.array(LevelStepSchema(z.string().min(1))).min(1),
+/** The number of a fact: the sum of its terms, rounded down unless `roundUp`, and at least `min`. */
+export const FactNumber2014Schema = z.strictObject({
+  plus: z.int().optional(),
+  /** Times the level: the class level of a class feature. */
+  level: z.number().positive().optional(),
+  /** Times the proficiency bonus. */
+  proficiency: z.number().positive().optional(),
+  /** The modifier of the ability, or the highest one of more abilities. */
+  abilities: z.array(Ability).min(1).optional(),
+  /** The score of the ability, not its modifier. */
+  score: Ability.optional(),
+  roundUp: z.boolean().optional(),
+  min: z.int().optional(),
 });
+export type FactNumber2014 = z.infer<typeof FactNumber2014Schema>;
+
+/**
+ * A fact of a resource or a feature. In the text of a step, `{n}` is the number and `{+n}` is the number with its sign,
+ * for example "1d10{+n}". A fact with neither has no `number`.
+ */
+export const ResourceFact2014Schema = z
+  .strictObject({
+    label: z.string().min(1),
+    steps: z.array(LevelStepSchema(z.string().min(1))).min(1),
+    number: FactNumber2014Schema.optional(),
+  })
+  .refine(({ steps, number }) => steps.some(({ value }) => /\{\+?n\}/.test(value)) === (number !== undefined), {
+    message: "A fact with a number has {n} or {+n} in a step, and a fact without one has none",
+  });
 export type ResourceFact2014 = z.infer<typeof ResourceFact2014Schema>;
 
 export const ResourceOptionSpec2014Schema = z.union([
@@ -146,6 +171,10 @@ export const SHORT_REST_RECOVERY_KINDS_2014 = ["arcane-recovery", "natural-recov
 export const ShortRestRecoveryKind2014Schema = z.enum(SHORT_REST_RECOVERY_KINDS_2014);
 export type ShortRestRecoveryKind2014 = z.infer<typeof ShortRestRecoveryKind2014Schema>;
 
+/** An immunity to a condition that counts only when these creatures cause it. */
+export const LimitedConditionImmunity2014Schema = z.strictObject({ condition: DmvKey, against: z.string().min(1) });
+export type LimitedConditionImmunity2014 = z.infer<typeof LimitedConditionImmunity2014Schema>;
+
 export const ClassEffectSpec2014Schema = z.strictObject({
   armorClassFormula: ArmorClassFormula2014Schema.optional(),
   acBonus: z
@@ -190,19 +219,22 @@ export const ClassEffectSpec2014Schema = z.strictObject({
   armorProficiencies: z.array(DmvKey).optional(),
   weaponProficiencies: z.array(DmvKey).optional(),
   toolProficiencies: z.array(DmvKey).optional(),
+  toolExpertise: z.array(DmvKey).optional(),
   skillProficiencies: z.array(SkillKey).optional(),
   languages: z.array(DmvKey).optional(),
   resistances: z.array(DmvKey).optional(),
   immunities: z.array(DmvKey).optional(),
   conditionImmunities: z.array(DmvKey).optional(),
+  /** Immunities that count against some creatures only, for example "elementals or fey". */
+  limitedConditionImmunities: z.array(LimitedConditionImmunity2014Schema).optional(),
   jackOfAllTrades: z.boolean().optional(),
   remarkableAthlete: z.boolean().optional(),
   martialArtsDie: z.int().min(1).optional(),
   sneakAttackDice: z.int().min(1).optional(),
   alwaysPreparedSpells: z.array(DmvKey).optional(),
   expandedSpells: z.array(DmvKey).optional(),
-  /** Cantrips and spells that the class knows. A class that prepares its spells must prepare them too. */
-  knownSpells: z.array(DmvKey).optional(),
+  /** Cantrips and spells that the class knows. A spell that can have no record has its level. A class that prepares its spells must prepare them too. */
+  knownSpells: z.array(z.union([DmvKey, z.strictObject({ spell: DmvKey, level: z.int().min(0).max(9) })])).optional(),
   cantripDamageBonus: z
     .strictObject({
       spell: DmvKey.optional(),
@@ -228,6 +260,7 @@ export const ClassFeatureSpec2014Schema = z.strictObject({
   text: z.string(),
   section: FeatureSection2014Schema,
   uses: FeatureUsesSpec2014Schema.optional(),
+  facts: z.array(ResourceFact2014Schema).min(1).optional(),
   cost: FeatureCost2014Schema.optional(),
   pickGroup: z.string().min(1).optional(),
   effects: ClassEffectSpec2014Schema.optional(),
@@ -361,12 +394,20 @@ export const ClassOptionPool2014Schema = z.discriminatedUnion("kind", [
 ]);
 export type ClassOptionPool2014 = z.infer<typeof ClassOptionPool2014Schema>;
 
+const PickFactSpec2014Schema = z.strictObject({
+  /** The key of the feature: its `key`, or the key of its name. */
+  feature: DmvKey,
+  label: z.string().min(1),
+});
+export type PickFactSpec2014 = z.infer<typeof PickFactSpec2014Schema>;
+
 export interface ClassOptionChoice2014 {
   key: string;
   name: string;
   text?: string;
   section?: (typeof FEATURE_SECTIONS_2014)[number];
   uses?: FeatureUsesSpec2014;
+  facts?: ResourceFact2014[];
   cost?: FeatureCost2014;
   effects?: ClassEffectSpec2014;
   choices?: ClassChoiceSpec2014[];
@@ -384,6 +425,8 @@ export interface ClassChoiceSpec2014 {
   multiselect?: boolean;
   ref?: string[];
   pickGroup?: string;
+  /** The names of the picks are one fact of this feature of the class or subclass, for example the terrains of Natural Explorer. */
+  pickFact?: PickFactSpec2014;
   kind?: string;
   tags?: string[];
   onlyFirstClass?: boolean;
@@ -401,6 +444,7 @@ export const ClassOptionChoice2014Schema: z.ZodType<ClassOptionChoice2014> = z.l
     text: z.string().optional(),
     section: FeatureSection2014Schema.optional(),
     uses: FeatureUsesSpec2014Schema.optional(),
+    facts: z.array(ResourceFact2014Schema).min(1).optional(),
     cost: FeatureCost2014Schema.optional(),
     effects: ClassEffectSpec2014Schema.optional(),
     choices: z.array(ClassChoiceSpec2014Schema).optional(),
@@ -420,6 +464,7 @@ export const ClassChoiceSpec2014Schema: z.ZodType<ClassChoiceSpec2014> = z.lazy(
     multiselect: z.boolean().optional(),
     ref: z.array(z.string().min(1)).optional(),
     pickGroup: z.string().min(1).optional(),
+    pickFact: PickFactSpec2014Schema.optional(),
     kind: z.string().min(1).optional(),
     tags: z.array(z.string().min(1)).optional(),
     onlyFirstClass: z.boolean().optional(),

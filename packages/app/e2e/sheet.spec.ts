@@ -209,7 +209,7 @@ async function importScaledUses(page: Page) {
 
 /** The feature names under a heading of "Features & traits": each bubble's title, or a plain feature's bold name. */
 const sectionNames = (page: Page, title: string) =>
-  page.getByRole("heading", { level: 3, name: title, exact: true }).locator("..").locator(".ui-use-bubble-title, p > b").allTextContents();
+  page.getByRole("heading", { level: 3, name: title, exact: true }).locator("..").locator(".ui-use-bubble-title, [data-closes] > b").allTextContents();
 
 // ORC-203: the engine puts every pack feature in traits; the sheet sorts them by type.
 test("scaled-uses shows its typed pack features in the Actions, Bonus Actions and Reactions sections", async ({ page }) => {
@@ -221,12 +221,14 @@ test("scaled-uses shows its typed pack features in the Actions, Bonus Actions an
   expect(await sectionNames(page, "Reactions")).toEqual(["Brine Ward"]);
   expect(await sectionNames(page, "Features, Traits, and Feats")).toEqual([
     "Deep Lungs",
-    "Defense Fighting Style",
+    "Defense",
+    "Extra Attack",
     "Riptide",
     "Salt Sense",
     "Sea Legs",
-    "Shelter the Faithful",
+    "Shelter of the Faithful",
     "Steady Footing",
+    "Unarmored Defense",
   ]);
   await expect(page.getByRole("group", { name: "Crashing Wave" }).getByRole("button", { name: "Crashing Wave, 30 of 30 left" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Brine Ward" }).getByRole("slider", { name: "Brine Ward" })).toHaveAttribute("aria-valuetext", "0 of 1 spent");

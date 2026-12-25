@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T04:49:28Z }
+generated: { by: claude-code/agent, at: 2026-12-25T09:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -255,9 +255,9 @@ Scenarios:
 | Identity | `name`, `race`, `subrace`, `size`, `creatureType`, `background`, `alignment`, `speed`, `speeds`, `darkvision`, and `originSwaps`, the Custom Origin picks. |
 | Abilities | `baseAbilities`, `abilityIncreases` (with provenance), `abilityMinimums`, `abilityMinimumBoosts`, `abilities`, `abilityModifiers`. Constants: `STANDARD_ARRAY` `[15, 14, 13, 12, 10, 8]`, 27-point buy (8 to 15), 4d6-drop-lowest, ASI cap 20, manual bounds 1 to 30. |
 | Classes, HP, and Hit Dice | `classes`, `classLevels`, `subclasses`, `totalLevel`, `proficiencyBonus`, `hitPointsPerLevel`, `classHitPoints`, `maxHitPoints`, `hitPointDice`. |
-| Proficiencies and defenses | `savingThrowProficiencies`, `saveBonuses`, `skillProficiencies`, `expertise`, `skillBonuses`, `passivePerception`, `passiveInvestigation`, `toolProficiencies`, `toolExpertise`, `weaponProficiencies`, `armorProficiencies`, `languages`, `resistances`, `immunities`, `vulnerabilities`, `conditionImmunities`. |
+| Proficiencies and defenses | `savingThrowProficiencies`, `saveBonuses`, `skillProficiencies`, `expertise`, `skillBonuses`, `passivePerception`, `passiveInvestigation`, `toolProficiencies`, `toolExpertise`, `weaponProficiencies`, `armorProficiencies`, `languages`, `resistances`, `immunities`, `vulnerabilities`, `conditionImmunities`, `limitedConditionImmunities`. |
 | Armor Class and attacks | `wornArmor`, `shield`, `armorClassOptions`, `armorClassFormula`, `baseArmorClass`, `armorClass` (with natural-armor formulas such as Lizardfolk `13 + DEX` and Tortle `17`), `initiative`, `attacksPerAction`, `weaponAttacks` (damage dice, versatile dice, off-hand/dual-wield, damage type, display name), `cantripAttacks`, `specialAttacks` (typed melee, ranged, and area geometry). |
-| Features and resources | `features` (`id`, `source`, `level`, `pickGroup`, `section`: `"action" | "bonus-action" | "reaction" | "trait"`, evaluated scaled `uses`); `resources` (7 SRD class resources, pack resources, shared pools, option costs, and slot-cost features). |
+| Features and resources | `features` (`id`, `source`, `level`, `pickGroup`, `section`: `"action" | "bonus-action" | "reaction" | "trait"`, evaluated scaled `uses`, evaluated `facts`); `resources` (7 SRD class resources, pack resources, shared pools, option costs, and slot-cost features). |
 | Spellcasting | `spellcasting` (ability, `saveDc`, `attackBonus`, `knownMode`: `"schedule" | "all" | "acquire"`, cantrips, known/spellbook/prepared spells, `alwaysPrepared`, `ritualOnly`, `atWill`, `invocationCost`, `castNote`); `innateSpells` (race and feat spells with `saveDc`, `attackBonus`, structured uses, cast notes); separate `spellSlots` (9 levels) and `pactSlots`. |
 | Equipment, weight, and magic items | `inventory`, `magicItems`, `attunedItems` (no cap; the app marks more than 3), `itemUses`, `coins` (`cp`, `sp`, `ep`, `gp`, `pp`), `totalGoldValue`, `totalWeight`, `carryingCapacity`, `encumbranceStatus`. |
 
@@ -272,7 +272,7 @@ ORC-539 implements the 2014 core character calculations:
 - Ability scores support Standard Array `[15, 14, 13, 12, 10, 8]`, 27-point buy (8 to 15), 4d6-drop-lowest, and manual entry (bounds `1` to `30`). Ability Score Improvements cap at 20 unless a feature raises the cap.
 - `setAbilityScores` throws `MutationError` for a manual score outside `1` to `30`. `evaluate()` clamps imported out-of-range scores to `1..30` and reports a problem.
 - Proficiency bonus is `2 + Math.floor((totalLevel - 1) / 4)`.
-- Hit points grant the maximum hit die at character level 1 and use `averageHitPoints(die) = die / 2 + 1` in average HP mode. The engine reconciles per-level and per-class HP and aggregates `hitPointDice` by die size.
+- Hit points grant the maximum hit die at character level 1 and use `averageHitPoints(die) = die / 2 + 1` in average HP mode. A level whose pick is "average" always counts this number, also when the record stores another one. The engine reconciles per-level and per-class HP and aggregates `hitPointDice` by die size.
 - Armor Class computes all valid formulas into `armorClassOptions` and picks the highest default for `baseArmorClass` and `armorClass`. Natural-armor formulas include Lizardfolk (`13 + DEX`) and Tortle (`17`), and Tortle wins when both apply.
 - The worn armor and shield follow [Inventory § How the app reads a saved character](inventory.md#how-the-app-reads-a-saved-character): the stored pair, else the old AC pick when it names an option, else the option with the highest AC. On a tie, an option with armor wins.
 - `weaponAttacks` computes attack bonuses, damage dice, versatile dice, off-hand/dual-wield lines, magic bonuses, damage types, and display names. It lists only the equipped weapons ([Inventory § Equipped](inventory.md#equipped)).
@@ -329,6 +329,39 @@ Scenarios:
 * **Given** a level 5 Paladin, **when** `evaluate()` runs, **then** Divine Smite appears as a slot-cost feature linked to spell slots rather than a counted pool.
 * **Given** a level 3 Champion Fighter with a Fighting Style, **when** `evaluate()` runs, **then** each feature carries `id`, `source`, `level`, `pickGroup`, and `section`.
 * **Given** a homebrew subclass that gives one selection at levels 3 and 7, **when** `evaluate()` runs for a level 7 character with both picks, **then** both picked features have `level: 3`.
+
+### The facts of a feature
+
+`Feature2014.facts` is a list of `{ label, value }`: the numbers of the feature for this character (ORC-543). The text of a feature is the SRD text and does not change, so each number that depends on the character is a fact.
+
+- The class records hold the facts as data (`facts` on a feature, on an option of a choice, and on an invocation). The scripts in `packages/engine/scripts/` write them, and `evaluate()` computes the values.
+- A fact has a label and steps by class level, as a fact of a resource has. A step can hold a number: `{n}` shows it, and `{+n}` shows it with its sign.
+- The number is a sum of a constant, a multiple of the class level, a share of the proficiency bonus and the modifier or score of an ability. With more than one ability it takes the highest. It can round up and can have a minimum.
+- A choice whose picks have no feature of their own can name a feature with `pickFact` (`feature`, `label`). The names of the picks are then one fact of that feature. The favored enemies and terrains of the Ranger and the land of the Circle of the Land use it.
+- A fact with no step at the current level is not in the list. A feature with no facts has no `facts`.
+
+Scenarios:
+
+* **Given** a level 11 Rogue, **when** `evaluate()` runs, **then** Sneak Attack has the fact "Extra damage" with `6d6`.
+* **Given** a level 5 Cleric with Wisdom 16, **when** `evaluate()` runs, **then** Turn Undead has the fact "Save DC" with `14`.
+* **Given** a Cleric at level 11 and at level 20, **when** `evaluate()` runs, **then** the fact "Chance" of Divine Intervention is `11%` and `100%`.
+* **Given** a level 6 Ranger with the picks Forest and Coast, **when** `evaluate()` runs, **then** Natural Explorer has the fact "Favored terrains" with `Forest, Coast`.
+
+### Uses for each turn
+
+A feature that works one time in each turn, such as Sneak Attack or Divine Strike, has `uses` with the recharge `turn`. The play state does not count them: `playCounts` has no entry for them, and no rest changes them.
+
+Scenarios:
+
+* **Given** a level 1 Rogue, **when** `evaluate()` runs, **then** Sneak Attack has `uses` with the recharge `turn`, and `playCounts` has no count for it.
+
+### Limited condition immunities
+
+`limitedConditionImmunities` holds an immunity to a condition from some sources only, as `{ condition, against }`. Nature's Ward gives immunity to charmed and frightened by elementals or fey. Such a condition is not in `conditionImmunities`, so the character can still get it.
+
+Scenarios:
+
+* **Given** a level 10 Circle of the Land Druid, **when** `evaluate()` runs, **then** `limitedConditionImmunities` has charmed and frightened against "elementals or fey", and `conditionImmunities` has neither.
 
 ## Races, subraces, backgrounds, feats, invocations, boons, and monsters
 
@@ -689,7 +722,7 @@ Scenarios:
 
 ORC-242 implements legacy character and magic-item import and export plus 2014 `autofill`:
 
-- `importCharacter(input, { packs })` reads one character: an old-app strict entity, a `dmv-character` envelope of version 1, 2 or 3, or server EDN (`readServerEdn` for `dmv-export.json` and bookmarklet E2E). It returns `{ entity, play, custom, legacyId, name, unresolved, issues }`. `issues` holds codes and data, and the app writes the texts:
+- `importCharacter(input, { packs })` reads one character: an old-app strict entity, a `dmv-character` envelope of version 1, 2 or 3, or server EDN (`readServerEdn` for `dmv-export.json` and bookmarklet E2E). It returns `{ entity, play, custom, legacyId, name, unresolved, issues, evaluation, options }`. `evaluation` is the result of `evaluate` for the entity, so a caller does not build the character again. The engine keeps the last four evaluations for each content, and a change of the play state alone uses one of them. `issues` holds codes and data, and the app writes the texts:
   - `custom-content` and `custom-does-not-build`: custom content that was left out.
   - `converted-item`: an old item that became a custom item.
   - `unknown-feature-uses`: spent uses of a feature that the character does not have. They stay as stored in `values.other`.
@@ -697,7 +730,7 @@ ORC-242 implements legacy character and magic-item import and export plus 2014 `
   - `custom-item-fields`: fields of a custom item that the engine does not know or cannot read.
 - The texts and numbers that the player writes on the sheet go to `values.details` under typed names. A value that the engine does not know stays in `values.other` under its stored key, so an import loses nothing silently.
 - `exportCharacter({ entity, play, custom, legacyId })` writes version 3 of the `dmv-character` file: plain JSON with the entity and the play state, and `custom` in its stored form. `importCharacter` checks each part of a version 3 file and gives the same character back.
-- The play state of an import has the ids of this engine. The older ids by name (`class/fighter/Second Wind`) change to ids by key. No count is above its limit, unless a race, a class or a feat of the character is missing: then the limits are not known, and the counts stay. Negative current hit points read as 0.
+- The play state of an import has the ids of this engine. The older ids by name (`class/fighter/Second Wind`) change to ids by key. `featureIdOf(id, built, options)` gives the same change for one id that an app stores. No count is above its limit, unless a race, a class or a feat of the character is missing: then the limits are not known, and the counts stay. Negative current hit points read as 0.
 - An old item outside the SRD 5.1 becomes a custom item (`convertRemovedItems`), as [Magic item charges, uses, and attunement](#magic-item-charges-uses-and-attunement) says.
 - Legacy magic-item import reads server EDN through `readServerEdn` and validates each item with `validate.magicItem`. `convertMagicItems(items)` gives a content pack with the items for `packs`. An item with the key of an SRD item is left out with an issue, because the SRD item wins.
 - `validate` has one check for each of the 14 record types of the old engine, with the same problems.

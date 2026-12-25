@@ -5,7 +5,7 @@ import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { type PrepareSpell, type SpellRef, toSheet } from "../engine/sheet.ts";
+import { type PrepareSpell, type SpellRef, sheetOf } from "../engine/sheet.ts";
 import { loadSpellContent, setPrepared } from "../engine/spells.ts";
 import { SpellsPanel } from "./SpellsPanel.tsx";
 
@@ -57,7 +57,7 @@ async function renderLive(start: StrictEntity, at?: SpellRef) {
   const entities: StrictEntity[] = [];
   function Live() {
     const [entity, setEntity] = useState(start);
-    const sheet = toSheet(engine().evaluate(entity).built, entity);
+    const sheet = sheetOf(entity);
     const prepare: PrepareSpell = (spell, prepared) =>
       setEntity((current) => {
         const next = setPrepared(engine(), current, spell.source, spell.key, prepared);
@@ -162,7 +162,7 @@ test("a spell on the cleric and the druid lists is two rows, each with its tag; 
   fireEvent.click(box("Healing Word, Druid"));
   expect(box("Healing Word, Druid").getAttribute("aria-checked")).toBe("true");
   expect(box("Healing Word, Cleric").getAttribute("aria-checked")).toBe("true");
-  const prepared = (entity: StrictEntity) => toSheet(engine().evaluate(entity).built, entity).spellcasting!.byLevel[1]!.spells;
+  const prepared = (entity: StrictEntity) => sheetOf(entity).spellcasting!.byLevel[1]!.spells;
   const healingWord = (entity: StrictEntity) =>
     prepared(entity)
       .filter((spell) => spell.key === "healing-word")

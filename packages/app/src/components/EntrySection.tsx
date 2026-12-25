@@ -1,12 +1,13 @@
 // The sections of the All tab of "Features & traits" (features-and-traits.md, "The All tab"), and each feature, in a use
 // bubble when it has uses. A tab other than All draws its plain entries with Features too, with their type marks.
-import { ClosingName, LetterMark, UseBubble } from "@orc-alchemy/ui";
+import { ClosingName, FactLine, LetterMark, UseBubble } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import type { SheetFeatureType } from "../engine/feature-identity.ts";
 import type { SheetFeature } from "../engine/sheet.ts";
 import { type FeatureSection, recoveryTag, usesDisplay } from "../engine/sheet-features.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { type Closer, openProps } from "../features/closing.ts";
+import { SheetText } from "./LongText.tsx";
 import { type CostForm, type Costs, optionCost } from "./ResourceEntries.tsx";
 
 /** The heading of each section of "Features & traits". */
@@ -108,16 +109,17 @@ export function Features({
             title={item.name}
             mark={mark}
             tag={recoveryTag(item.uses)}
+            facts={item.facts}
             action={cost ?? undefined}
             {...bubbleUses(item.id, item.uses, onUses)}
             {...closing}
           >
             {item.category && <FeatCategory category={item.category} />}
-            {item.text}
+            <SheetText name={item.name} text={item.text} />
           </UseBubble>
         ) : (
           <WithCost key={`${i}-${item.name}`} cost={cost}>
-            <p className="grid gap-px" data-closes={closer ? "" : undefined}>
+            <div className="grid min-w-0 gap-px" data-closes={closer ? "" : undefined}>
               <b className="font-semibold">
                 <ClosingName name={item.name} {...closing}>
                   {item.name}
@@ -131,8 +133,13 @@ export function Features({
                   </>
                 )}
               </b>
-              {open && <span className="ui-closes-text">{item.text}</span>}
-            </p>
+              {open && (
+                <div className="ui-closes-text">
+                  <SheetText name={item.name} text={item.text} />
+                  {item.facts && <FactLine facts={item.facts} />}
+                </div>
+              )}
+            </div>
           </WithCost>
         );
       })}
