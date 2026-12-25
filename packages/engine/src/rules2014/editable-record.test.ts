@@ -169,6 +169,7 @@ describe("a renamed copy", () => {
     const { built, problems } = evaluate(characterWith("feats", "my-grappler", options), options);
     expect(built.features.some((f) => f.id === "feat/my-grappler/grappler")).toBe(true);
     expect(problems).toEqual([]);
-    for (const type of ["subraces", "backgrounds", "feats"] as const) expect(options.characterCustom?.[type][0]).not.toHaveProperty("copyOf");
+    const custom = options.characterCustom as Pack2014;
+    for (const type of ["subraces", "backgrounds", "feats"] as const) expect(custom[type][0]).not.toHaveProperty("copyOf");
   });
 });

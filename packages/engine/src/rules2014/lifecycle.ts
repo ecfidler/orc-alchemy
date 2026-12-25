@@ -8,11 +8,10 @@ import { MutationError, type PreviewResult } from "../core/mutations.ts";
 import type { Template } from "../core/template.ts";
 import { type ChangeSpec, replaceClassOptionInPlace } from "../lifecycle-shared.ts";
 import { type Built2014, type Entity2014, type EntityValues2014, MAX_CHARACTER_LEVEL_2014 } from "./built.ts";
-import { contentFor2014, type MutationOptions2014, prepareBuild2014, templateFor2014 } from "./evaluate.ts";
+import { type MutationOptions2014, prepareBuild2014 } from "./evaluate.ts";
+import { contentFor2014, DEFAULT_OPTIONS_2014, templateFor2014 } from "./options.ts";
 
 export type ChangeSpec2014 = ChangeSpec;
-
-const DEFAULT_OPTIONS_2014: MutationOptions2014 = { rules: "2014" };
 
 function buildContext(entity: Entity2014, options: MutationOptions2014) {
   return prepareBuild2014(entity, contentFor2014(options), templateFor2014(options));

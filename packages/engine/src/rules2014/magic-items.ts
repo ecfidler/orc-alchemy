@@ -22,6 +22,7 @@ import {
 } from "./built.ts";
 import { type Content2014, findRecord2014, grantFor2014, layerOf2014, recordsOf2014 } from "./content.ts";
 import { readItemValue2014 } from "./item-facts.ts";
+import { gated2014 } from "./pool-helpers.ts";
 
 const BELT_OF_GIANT_STRENGTH_SET: ReadonlySet<string> = new Set(BELT_OF_GIANT_STRENGTH_KEYS);
 
@@ -168,6 +169,10 @@ function convertSpeedModifier(
   );
 }
 
+/** `modifier` while the character has each of the items `keys`. */
+const withRequiredItems = (keys: readonly string[] | undefined, modifier: Modifier<Built2014>): Modifier<Built2014> =>
+  keys ? gated2014(modifier, { deps: ["magicItems"], when: (q) => hasRequiredItems(q("magicItems"), keys) }) : modifier;
+
 function convertOneModifier(
   record: MagicItemRecord2014,
   mod: MagicItemModifier2014,
@@ -180,32 +185,20 @@ function convertOneModifier(
       return convertAcModifier(record, mod, gate);
     case "ability-increase": {
       const cap = mod.max ?? (mod.raisesMax ? MAX_ABILITY_SCORE : ABILITY_CAP_2014);
-      const reqs = mod.requiresItems;
       return [
-        m2014.push(
-          "abilityIncreases",
-          { ability: mod.ability, amount: mod.value, max: cap, source: record.key, grant },
-          {
-            deps: reqs ? [...gate.deps, "magicItems"] : gate.deps,
-            when: (q) => (!gate.when || gate.when(q)) && (!reqs || hasRequiredItems(q("magicItems"), reqs)),
-            name: record.name,
-          },
+        withRequiredItems(
+          mod.requiresItems,
+          m2014.push("abilityIncreases", { ability: mod.ability, amount: mod.value, max: cap, source: record.key, grant }, opts),
         ),
       ];
     }
     case "ability-minimum":
       return [m2014.push("abilityMinimums", { ability: mod.ability, minimum: mod.value, source: record.key }, opts)];
     case "ability-minimum-boost": {
-      const reqs = mod.requiresItems;
       return [
-        m2014.push(
-          "abilityMinimumBoosts",
-          { ability: mod.ability, amount: mod.value, max: mod.max, sources: mod.sources, source: record.key },
-          {
-            deps: reqs ? [...gate.deps, "magicItems"] : gate.deps,
-            when: (q) => (!gate.when || gate.when(q)) && (!reqs || hasRequiredItems(q("magicItems"), reqs)),
-            name: record.name,
-          },
+        withRequiredItems(
+          mod.requiresItems,
+          m2014.push("abilityMinimumBoosts", { ability: mod.ability, amount: mod.value, max: mod.max, sources: mod.sources, source: record.key }, opts),
         ),
       ];
     }

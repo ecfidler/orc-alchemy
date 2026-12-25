@@ -18,6 +18,7 @@ import { type Content2014, findRecord2014, grantFor2014, recordsOf2014 } from ".
 import type { OriginContext2014 } from "./origin-choices.ts";
 import {
   alreadyHeld2014,
+  gated2014,
   isSwapTarget2014,
   languagePoolOptions2014,
   type ProficiencyPoolContext2014,
@@ -140,13 +141,7 @@ const isSwapped = (swaps: readonly OriginSwap2014[], slot: OriginSlot2014) => sw
 
 /** `modifier` while `slot` has no pick. Without a slot, the modifier as it is. */
 export function unlessSwapped2014(slot: OriginSlot2014 | undefined, modifier: Modifier<Built2014>): Modifier<Built2014> {
-  if (!slot) return modifier;
-  const { when } = modifier;
-  return {
-    ...modifier,
-    deps: [...modifier.deps, "originSwaps"],
-    when: (q) => !isSwapped(q("originSwaps"), slot) && (!when || when(q)),
-  };
+  return slot ? gated2014(modifier, { deps: ["originSwaps"], when: (q) => !isSwapped(q("originSwaps"), slot) }) : modifier;
 }
 
 const raceIncreasesOn = (built: Built2014, ability: Ability2014) =>
@@ -178,7 +173,11 @@ function swapModifier(slot: OriginSlot2014, toKind: OriginSlotKind2014, to: stri
 function abilityOptions(ctx: OriginContext2014, slot: OriginSlot2014): Option<Built2014>[] {
   const { amount = 1, max = ABILITY_CAP_2014 } = slot;
   return ABILITIES_2014.filter((ability) => ability !== slot.value).map((ability) => {
-    const grant = grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, slot.name, { grantKey: raceAbilityGrantKey2014(ability), grantMode: "picked" });
+    const grant = grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, slot.name, {
+      parentKey: ctx.parentKey,
+      grantKey: raceAbilityGrantKey2014(ability),
+      grantMode: "picked",
+    });
     const choicePath = [...slot.path, ability];
     const name = `${ABILITY_NAMES_2014[ability]} +${amount}`;
     return option<Built2014>({
@@ -196,8 +195,8 @@ function abilityOptions(ctx: OriginContext2014, slot: OriginSlot2014): Option<Bu
 
 function slotOptions(ctx: OriginContext2014, slot: OriginSlot2014): Option<Built2014>[] {
   if (slot.kind === "ability") return abilityOptions(ctx, slot);
-  const { content, recordKey, recordType, sourceName } = ctx;
-  const poolCtx: ProficiencyPoolContext2014 = { content, recordKey, recordType, featureName: slot.name, modName: sourceName };
+  const { content, recordKey, parentKey, recordType, sourceName } = ctx;
+  const poolCtx: ProficiencyPoolContext2014 = { content, recordKey, parentKey, recordType, featureName: slot.name, modName: sourceName };
   const swaps = (options: Option<Built2014>[], kind: ListKind, keyPrefix = "") =>
     options
       .filter((opt) => kind !== slot.kind || opt.key !== slot.value)
@@ -207,7 +206,7 @@ function slotOptions(ctx: OriginContext2014, slot: OriginSlot2014): Option<Built
         modifiers: [...opt.modifiers, swapModifier(slot, kind, opt.key, sourceName)],
         prereqs: [notHeldPrereq(kind, opt.key, opt.name)],
       }));
-  if (slot.kind === "language") return swaps(languagePoolOptions2014(poolCtx, {}), "language");
+  if (slot.kind === "language") return swaps(languagePoolOptions2014(poolCtx, { byRecordKey: true }), "language");
   if (slot.kind === "skill") return swaps(skillPoolOptions2014(poolCtx), "skill");
   const tools = toolPoolOptions2014(poolCtx, {});
   if (slot.kind === "tool") return swaps(tools, "tool");
@@ -286,7 +285,7 @@ function claimModifier(ctx: OriginContext2014, slot: OriginSlot2014, name: strin
     deps: ["originSwaps"],
     when: (q) => isSwapTarget2014(q("originSwaps"), kind, value),
     name,
-    grant: grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, slot.name, { grantKey, grantMode: "fixed" }),
+    grant: grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, slot.name, { parentKey: ctx.parentKey, grantKey, grantMode: "fixed" }),
   });
 }
 

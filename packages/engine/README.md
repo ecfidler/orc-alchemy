@@ -32,11 +32,18 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
 - `edn/` is the pure-TypeScript EDN lexer, parser, and printer with exact
   1-indexed line and column numbers on parse errors, plus `.orcbrew` pack
   map validation (ORC-125).
+- `orcbrew/` is the pipeline of the 2014 homebrew packs (ORC-241): it reads,
+  checks and writes `.orcbrew` files, settles key conflicts, and prunes the
+  custom content of a character. The packs stay in their stored form, and
+  `orcbrew/convert/` makes engine records from them in memory. The main
+  entry point exports the pipeline, and the subpath `./2014/orcbrew` also
+  exports the helpers for the stored form.
 - `format/` is the content format for both editions:
   - `schema.ts` (Zod 4) and `load.ts` validate and upgrade 2024 packs;
     `keys.ts` is the 2024 reference key scheme. The spec is
     [`docs/design/2024-content-format.md`](../../docs/design/2024-content-format.md).
-  - `srd51-schema.ts`, `srd51-class-schema.ts`, `srd51-origin-schema.ts`,
+  - `srd51-schema.ts`, `srd51-class-schema.ts`,
+    `srd51-class-parts-schema.ts`, `srd51-origin-schema.ts`,
     `srd51-monster-schema.ts`, and `srd51-load.ts` validate 2014 (SRD 5.1)
     content packs, classes, subclasses, origins, invocations, boons,
     monsters, and resources with bare DMV keys (Contract C3).
@@ -48,15 +55,17 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
     Points, Armor Class options, weapon attacks, carrying capacity, coinage,
     and informational encumbrance.
   - `built-in.ts` loads `content/srd51.json` and `srd51-monsters` lazily.
+  - `options.ts` reads `packs` and `characterCustom`, converts the stored
+    `.orcbrew` packs among them, and keeps the last contents and templates.
   - `content.ts` resolves records with 3-layer precedence
     (`characterCustom` > enabled packs > built-in SRD 5.1) and exposes
     `srd51Catalogs`.
-  - `class-builder.ts`, `class-effects.ts`, `class-selections.ts`, and
-    `resources.ts` compile 2014 classes, subclasses, declarative effects,
+  - `class-builder.ts`, `class-mechanics.ts`, `class-effects.ts`,
+    `class-selections.ts`, and `resources.ts` compile 2014 classes, subclasses, declarative effects,
     choices, starting equipment, scaled feature uses, and shared resource
     pools (ORC-240).
-  - `origin-builder.ts`, `origin-choices.ts`, and `invocation-builder.ts`
-    compile 2014 races, subraces, backgrounds, feats, Eldritch Invocations,
+  - `origin-builder.ts`, `origin-choices.ts`, `origin-bonuses.ts`, and
+    `invocation-builder.ts` compile 2014 races, subraces, backgrounds, feats, Eldritch Invocations,
     Pact Boons, and dynamic Dragonborn Breath Weapon scaling (ORC-541,
     ORC-495).
   - `custom-origin.ts` makes the Custom Origin slots of a race, and

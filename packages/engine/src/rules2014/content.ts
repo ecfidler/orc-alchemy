@@ -48,8 +48,21 @@ function isPackEnvelope(custom: Record<string, unknown>): boolean {
   return typeof custom.rules === "string" && typeof custom.pack === "object" && custom.pack !== null && !Array.isArray(custom.pack);
 }
 
-function findInPack<T extends RecordType2014>(pack: Pack2014 | undefined, type: T, key: string): Records2014[T] | undefined {
-  return (pack?.[type] as Records2014[T][] | undefined)?.find((record) => record.key === key);
+/** The key by which a lookup finds a record: its option key, or its key in the homebrew pack (ORC-402). */
+type LookupKey = "key" | "storedKey";
+
+/** The race of a subrace, or the class of a subclass. */
+const parentOf = (record: { key: string; raceKey?: string; classKey?: string }): string | undefined => record.raceKey ?? record.classKey;
+
+function findInPack<T extends RecordType2014>(
+  pack: Pack2014 | undefined,
+  type: T,
+  key: string,
+  { by = "key", parentKey }: { by?: LookupKey; parentKey?: string } = {},
+): Records2014[T] | undefined {
+  return (pack?.[type] as Records2014[T][] | undefined)?.find(
+    (record) => (record as Partial<Record<LookupKey, string>>)[by] === key && (parentKey === undefined || parentOf(record) === parentKey),
+  );
 }
 
 function hasKeyInAnyType(pack: Pack2014, key: string): boolean {
@@ -69,34 +82,53 @@ function splitPacks(packs: readonly Pack2014[]): { builtInPacks: Pack2014[]; use
 /**
  * Finds the record of `type` with bare DMV key `key`, following strict 3-layer
  * precedence: `characterCustom` > last enabled user pack > built-in `srd51`.
+ * When no layer has the key, a record of a homebrew pack that has it as its
+ * stored key matches (ORC-402). Two races can each have a subrace with the
+ * same key, and two classes a subclass: `parentKey`, the race or the class,
+ * tells them apart.
  */
-export function findRecord2014<T extends RecordType2014>(content: Content2014, type: T, key: string): Records2014[T] | undefined {
+export function findRecord2014<T extends RecordType2014>(content: Content2014, type: T, key: string, parentKey?: string): Records2014[T] | undefined {
+  const find = (by: LookupKey) => findBy(content, type, key, { by, parentKey });
+  return find("key") ?? (KEYED_BY_NAME_TYPES_2014.has(type) ? find("storedKey") : undefined);
+}
+
+function findBy<T extends RecordType2014>(
+  content: Content2014,
+  type: T,
+  key: string,
+  lookup: { by: LookupKey; parentKey?: string },
+): Records2014[T] | undefined {
   const { builtInPacks, userPacks } = splitPacks(content.packs);
   let builtIn: Records2014[T] | undefined;
   for (let i = builtInPacks.length - 1; i >= 0; i -= 1) {
-    const match = findInPack(builtInPacks[i], type, key);
+    const match = findInPack(builtInPacks[i], type, key, { parentKey: lookup.parentKey });
     if (match) {
       builtIn = match;
       break;
     }
   }
   return resolveByPrecedence({
-    characterCustom: findInPack(content.characterCustom, type, key),
-    userPacks: userPacks.map((pack) => findInPack(pack, type, key)),
+    characterCustom: findInPack(content.characterCustom, type, key, lookup),
+    userPacks: userPacks.map((pack) => findInPack(pack, type, key, lookup)),
     builtIn,
   })?.value;
 }
 
+/** What makes a record the same in two layers. Two races, or two classes, can each have an option with the same key. */
+function identityOf(record: { key: string; raceKey?: string; classKey?: string }): string {
+  return `${parentOf(record) ?? ""}/${record.key}`;
+}
+
 /**
  * Returns every record of `type` in `content` with bare DMV keys.
- * Precedence deduplicates by bare key: `characterCustom` > last enabled user pack > built-in `srd51`.
+ * Precedence deduplicates by bare key, and for a subrace or a subclass also by its race or class: `characterCustom` > last enabled user pack > built-in `srd51`.
  */
 export function recordsOf2014<T extends RecordType2014>(content: Content2014, type: T): RecordEntry2014<T>[] {
   const { builtInPacks, userPacks } = splitPacks(content.packs);
   const byKey = new Map<string, RecordEntry2014<T>>();
   const addPack = (pack: Pack2014) => {
     for (const record of pack[type] as Records2014[T][]) {
-      byKey.set(record.key, { key: record.key, reference: record.key, record });
+      byKey.set(identityOf(record), { key: record.key, reference: record.key, record });
     }
   };
   for (const pack of builtInPacks) addPack(pack);
@@ -107,18 +139,25 @@ export function recordsOf2014<T extends RecordType2014>(content: Content2014, ty
 
 /**
  * Resolves which content layer owns bare key `key` (plus `packId` when from a
- * user pack, and bare `recordKey`).
+ * user pack, and bare `recordKey`). `parentKey` is the race of a subrace, or
+ * the class of a subclass.
  */
-export function layerOf2014(content: Content2014, key: string, type?: RecordType2014): { layer: ContentLayer; packId?: string; recordKey: string } {
+export function layerOf2014(
+  content: Content2014,
+  key: string,
+  type?: RecordType2014,
+  parentKey?: string,
+): { layer: ContentLayer; packId?: string; recordKey: string } {
   if (content.characterCustom) {
-    const inCustom = type !== undefined ? findInPack(content.characterCustom, type, key) !== undefined : hasKeyInAnyType(content.characterCustom, key);
+    const inCustom =
+      type !== undefined ? findInPack(content.characterCustom, type, key, { parentKey }) !== undefined : hasKeyInAnyType(content.characterCustom, key);
     if (inCustom) return { layer: "characterCustom", recordKey: key };
   }
 
   for (let i = content.packs.length - 1; i >= 0; i -= 1) {
     const candidate = content.packs[i];
     if (isBuiltInPack(candidate.pack.id)) continue;
-    const found = type !== undefined ? findInPack(candidate, type, key) !== undefined : hasKeyInAnyType(candidate, key);
+    const found = type !== undefined ? findInPack(candidate, type, key, { parentKey }) !== undefined : hasKeyInAnyType(candidate, key);
     if (found) return { layer: "pack", packId: candidate.pack.id, recordKey: key };
   }
 
@@ -131,9 +170,9 @@ export function grantFor2014(
   key: string,
   recordType: string,
   featureName?: string,
-  extra?: { grantKey?: string; grantMode?: "fixed" | "picked" },
+  extra?: { parentKey?: string; grantKey?: string; grantMode?: "fixed" | "picked" },
 ): OptionGrant {
-  const { layer, packId, recordKey } = layerOf2014(content, key, isRecordType2014(recordType) ? recordType : undefined);
+  const { layer, packId, recordKey } = layerOf2014(content, key, isRecordType2014(recordType) ? recordType : undefined, extra?.parentKey);
   return {
     layer,
     ...(packId !== undefined ? { packId } : {}),
@@ -156,6 +195,7 @@ export function pruneCharacterCustom2014<T extends Record<string, unknown>>(enti
     keyedByNameTypes: KEYED_BY_NAME_TYPES_2014,
     metadataKeys: isPack ? CONTENT_PACK_METADATA_KEYS : undefined,
     preserveEmptyArrays: isPack,
+    otherKeysOf: (_type, _key, { storedKey }) => [storedKey],
   });
 }
 
