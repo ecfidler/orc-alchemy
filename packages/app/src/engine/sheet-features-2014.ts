@@ -206,7 +206,7 @@ export function toSpecialAttacks({ built }: Character2014): SheetFeature[] {
     const damage = attack.damage === undefined ? null : [attack.damage.replace(/-/g, "−"), attack.damageType, "damage"].filter(Boolean).join(" ");
     const save = attack.save === undefined ? null : `DC${attack.saveDc} ${attack.save} save`;
     return {
-      id: `attack/${attack.source}/${attack.key}`,
+      id: engine2014().specialAttackId(attack.source, attack.key),
       source: feature ? sourceOf(feature, built) : { kind: "other" },
       level: null,
       type: "none",

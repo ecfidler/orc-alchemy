@@ -25,7 +25,7 @@ export type StoredUses = { by: "id"; counts: Readonly<Record<string, number>> } 
 type PlayValue = (typeof PLAY_VALUES)[number];
 
 /** The play state as an old record holds it. */
-export interface StoredPlay {
+export interface OldPlay {
   /** Null for full hit points. */
   currentHp: number | null;
   tempHp: number;
@@ -109,7 +109,7 @@ function readConditions(value: StoredValue | undefined): ConditionKey[] {
 }
 
 /** The play state of a strict entity. A value that is not valid gives the state of a rested character. */
-export function storedPlayOf(raw: StoredMap): StoredPlay {
+export function oldPlayOf(raw: StoredMap): OldPlay {
   const { values } = partsOf(raw);
   const byName = valuesByName(mapOf(values));
   const get = (name: PlayValue) => byName.get(name)?.value;

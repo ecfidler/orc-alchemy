@@ -2,29 +2,20 @@
 import "fake-indexeddb/auto";
 import { notBusy, optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { CUSTOM_PACK } from "../engine/custom.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
+import { afterEach, beforeAll, expect, test } from "vitest";
+import { CUSTOM_PACK, characterContent } from "../engine/custom.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { characterFile, readCharacterFile } from "../engine/import.ts";
-import { newCharacter } from "../engine/new-character.ts";
+import { buildCharacter } from "../engine/test-characters.ts";
 import { itemSize } from "../items/facts.ts";
 import { useCharacter } from "../state/character.ts";
 import { CARRY_SIZE } from "./CarrySize.tsx";
 import { inventoryPart, openBuilder } from "./test-builder-inventory.tsx";
 import { pickIn, section } from "./test-pick.ts";
 
-// A test sets `races` to hold or to fail the load of the SRD races.
-const srdLoad = vi.hoisted(() => ({ races: null as Promise<never> | null }));
-vi.mock("../engine/srd-lists.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../engine/srd-lists.ts")>();
-  return { ...actual, srdList: (name: Parameters<typeof actual.srdList>[0]) => (name === "races" && srdLoad.races) || actual.srdList(name) };
-});
-
 beforeAll(() => loadEngine());
-afterEach(() => {
-  srdLoad.races = null;
-  cleanup();
-});
+afterEach(cleanup);
 
 const entity = () => useCharacter.getState().entity!;
 const field = () => screen.getByRole("combobox", { name: CARRY_SIZE });
@@ -32,7 +23,7 @@ const goTo = (step: string) => fireEvent.click(within(screen.getByRole("navigati
 const rail = () => screen.getByRole("navigation", { name: "Steps" }).textContent;
 
 test("the field shows after the pick of a race, with the size of the race and the six sizes, and no mark", async () => {
-  openBuilder(newCharacter(engine()), "Race");
+  openBuilder(buildCharacter([]), "Race");
   expect(screen.queryByText(CARRY_SIZE)).toBeNull();
   await pickIn(section("Race"), "Halfling");
   await notBusy();
@@ -42,7 +33,7 @@ test("the field shows after the pick of a race, with the size of the race and th
 });
 
 test("a pick of another size is stored, changes the capacity and goes with a file; the size of the race removes it, so the field follows the race", async () => {
-  openBuilder(engine().select(newCharacter(engine()), ["race"], "dwarf"), "Race");
+  openBuilder(buildCharacter([], [[["race"], "dwarf"]]), "Race");
   await waitFor(() => expect(field().textContent).toBe("Medium"));
   const before = rail();
   await pickOption(field(), "Large");
@@ -50,7 +41,9 @@ test("a pick of another size is stored, changes the capacity and goes with a fil
   expect(field().textContent).toBe("Large");
   // It is not a pick: the rail has the same marks.
   expect(rail()).toBe(before);
-  expect(itemSize(readCharacterFile(JSON.stringify(characterFile({ entity: entity() }))).characters[0]!.entity)).toBe("large");
+  expect(itemSize(readCharacterFile(JSON.stringify(characterFile({ entity: entity(), play: useCharacter.getState().play! }))).characters[0]!.entity)).toBe(
+    "large",
+  );
 
   // The capacity has the factor of the size: Strength 15 × 15 lb. × 2.
   const capacity = async () => {
@@ -64,11 +57,11 @@ test("a pick of another size is stored, changes the capacity and goes with a fil
   await waitFor(() => expect(field().textContent).toBe("Large"));
   await pickOption(field(), "Medium");
   expect(itemSize(entity())).toBeNull();
-  expect(JSON.stringify(entity())).not.toContain("orc-alchemy.items/size");
+  expect(JSON.stringify(entity())).not.toContain("carryingSizeOverride");
   expect(large).toBe(2 * (await capacity()));
 
   // With nothing stored, the field follows a change of the race.
-  useCharacter.getState().update((now) => engine().select(now, ["race"], "gnome"));
+  useCharacter.getState().update((now) => engine2014().select(now, ["race"], "gnome"));
   await waitFor(() => expect(field().textContent).toBe("Small"));
 });
 
@@ -76,27 +69,7 @@ test("a custom race of the character has the size of its record", async () => {
   const RACES = "~:orcpub.dnd.e5/races";
   const giant = { "~:key": "~:giantkin", "~:name": "Giantkin", "~:size": "~:large", "~:speed": 30, "~:option-pack": CUSTOM_PACK };
   const custom = { [RACES]: { "~:giantkin": giant } };
-  const homebrew = { [CUSTOM_PACK]: custom };
-  const picked = engine().select(newCharacter(engine()), ["race"], "giantkin", { homebrew });
-  openBuilder(picked, "Race");
-  useCharacter.getState().load("custom-race", picked, false, custom);
+  const picked = buildCharacter([], [[["race"], "giantkin"]], undefined, characterContent({ homebrew: undefined }, custom));
+  openBuilder({ ...picked, custom }, "Race");
   await waitFor(() => expect(field().textContent).toBe("Large"));
-});
-
-test("until the size of the race is known, the field is disabled, so that the size of the race is not stored", async () => {
-  srdLoad.races = new Promise<never>(() => {});
-  openBuilder(engine().select(newCharacter(engine()), ["race"], "halfling"), "Race");
-  await screen.findByRole("combobox", { name: CARRY_SIZE });
-  expect(field()).toBeDisabled();
-});
-
-test("after a failed load, the field works with no start value, and stores the pick", async () => {
-  const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  srdLoad.races = Promise.reject(new Error("Failed to fetch"));
-  openBuilder(engine().select(newCharacter(engine()), ["race"], "halfling"), "Race");
-  await waitFor(() => expect(field()).toBeEnabled());
-  expect(field().textContent).not.toMatch(/Small|Medium/);
-  await pickOption(field(), "Medium");
-  expect(itemSize(entity())).toBe("medium");
-  log.mockRestore();
 });

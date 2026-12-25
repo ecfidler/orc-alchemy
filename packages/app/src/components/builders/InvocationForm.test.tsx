@@ -3,8 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, builderSteps } from "../../engine/builder.ts";
+import { evaluationOf } from "../../engine/character-2014.ts";
 import { itemAt } from "../../engine/content.ts";
-import { buildTemplate, engine, loadEngine } from "../../engine/engine.ts";
+import { engine, loadEngine } from "../../engine/engine.ts";
+import { buildCharacter } from "../../engine/test-characters.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 
@@ -79,9 +81,8 @@ test("the eldritch invocation is stored as the old save stores it, Edit loads it
   expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 
   const { homebrew } = useHomebrew.getState().content;
-  let character = engine().setClass(engine().emptyCharacter(), 0, "warlock", { homebrew });
-  character = engine().addLevel(character, "warlock", { homebrew });
-  const steps = builderSteps(engine().evaluate(character, { homebrew }).selections, buildTemplate(homebrew).shape);
+  const { entity } = buildCharacter([["warlock", 2]], [], undefined, { homebrew });
+  const steps = builderSteps(evaluationOf(entity, { homebrew }).selections);
   const choices = find(
     steps.flatMap((s) => s.selections),
     "eldritch-invocations",

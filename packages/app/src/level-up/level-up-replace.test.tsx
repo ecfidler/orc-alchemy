@@ -4,10 +4,12 @@ import "fake-indexeddb/auto";
 import { answerConfirmDialog, notBusy } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
-import { loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
 import { loadSpellContent } from "../engine/spells.ts";
 import { toEdn } from "../engine/test-edn.ts";
 import { character } from "../engine/test-level-up.ts";
+import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { able, closeApp, openHitPoints, openPage, openPopup, openStep, openSummary, popup, popupClosed, press, railNames } from "./test-level-up-popup.tsx";
 
@@ -18,7 +20,7 @@ beforeAll(async () => {
 beforeEach(() => useHomebrew.setState(useHomebrew.getInitialState()));
 afterEach(closeApp);
 
-async function openSpells(entity: StrictEntity) {
+async function openSpells(entity: Entity2014) {
   const page = await openPage(entity);
   await openHitPoints();
   openStep("Spells");
@@ -73,7 +75,7 @@ test("a Ranger 6 has the page Spells with only Replace a spell, and its step has
 });
 
 test("Sleep and Shatter: the old name is struck out, and the character at the end knows Shatter and not Sleep", async () => {
-  const { built } = await openSpells(bard());
+  await openSpells(bard());
   const old = await openList("Choose: Spell to replace");
   // Only the spells from before the level.
   expect(within(old).getAllByRole("checkbox", { name: /^Chosen: / })).toHaveLength(5);
@@ -98,7 +100,9 @@ test("Sleep and Shatter: the old name is struck out, and the character at the en
   openSummary();
   press("Level up");
   await popupClosed();
-  const known = Object.values(built()["spells-known"] ?? {}).flatMap((level) => level.__entries.map(([, spell]) => (spell as { key: string }).key));
+  const known = engine2014()
+    .optionsAt(useCharacter.getState().entity!, ["class", "bard", "bard-spells-known"])
+    .map(({ key }) => key);
   expect(known).toContain("shatter");
   expect(known).not.toContain("sleep");
 });
@@ -162,9 +166,9 @@ test("a Warlock replaces Agonizing Blast with Devil's Sight; a spell can go at t
   openSummary();
   press("Level up");
   await popupClosed();
-  const names = (built().traits ?? []).map(({ name }) => name);
-  expect(names).toContain("Eldritch Invocation: Devil's Sight");
-  expect(names).not.toContain("Eldritch Invocation: Agonizing Blast");
+  const names = built().features.map(({ name }) => name);
+  expect(names).toContain("Devil's Sight");
+  expect(names).not.toContain("Agonizing Blast");
 });
 
 test("the Book of Ancient Secrets with Alarm: the question lists Alarm; Cancel leaves no new invocation, and Replace makes it", async () => {
@@ -219,7 +223,9 @@ test("on a narrow part, the text of the invocation stays open while the pick ask
 test("a new Book of Ancient Secrets opens its rituals below the part, and Keep the old invocation asks before Alarm goes", async () => {
   const picks = { "class/warlock/levels/level-3/pact-boon": ["pact-of-the-tome"], [INVOCATIONS]: ["eldritch-sight", "beast-speech"] };
   await openSpells(character("warlock", 5, picks));
-  done(await pickInvocation("Choose: Invocation to replace", "Beast Speech"));
+  const old = await pickInvocation("Choose: Invocation to replace", "Beast Speech");
+  await notBusy();
+  done(old);
   const next = await pickInvocation("Choose: New invocation", "Book of Ancient Secrets");
   await notBusy();
   done(next);

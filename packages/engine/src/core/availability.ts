@@ -5,7 +5,7 @@
 import { type ActiveSelection, actualPath, availableSelections, build, countRemaining, failedPrereqs, type SelectionSource, selectedKeys } from "./build.ts";
 import { type ChoiceTree, optionsAt, type Path, removeOption, type StrictEntity } from "./entity.ts";
 import { compareOptionalNumberAscLast } from "./order.ts";
-import type { Option, Prereq, PrereqFailure, Template } from "./template.ts";
+import type { Option, Prereq, PrereqFailure, SelectionSlot, Template } from "./template.ts";
 
 /** One option in an offered selection, with its availability and failure reasons. */
 export interface AvailableOption {
@@ -16,6 +16,8 @@ export interface AvailableOption {
   spellLevel?: number;
   available: boolean;
   hidden: boolean;
+  /** Set when the option has a prerequisite, met or not. */
+  conditional?: true;
   unmetPrereqs: PrereqFailure[];
 }
 
@@ -26,6 +28,8 @@ export interface AvailableSelection {
   help?: string;
   order?: number;
   kind: string;
+  /** Set when a pick swaps a value: a slot of Custom Origin. */
+  slot?: SelectionSlot;
   tags: string[];
   sources: SelectionSource[];
   path: string[];
@@ -73,6 +77,7 @@ function describeOption<S>(option: Option<S>, targetBuilt: S, useStillValid: boo
     ...(option.spellLevel !== undefined ? { spellLevel: option.spellLevel } : {}),
     available: unmetPrereqs.length === 0,
     hidden: failing.some((p) => p.hideIfFail === true),
+    ...(option.prereqs.length > 0 ? { conditional: true as const } : {}),
     unmetPrereqs,
   };
 }
@@ -103,6 +108,7 @@ export function describeSelections<S>(entity: StrictEntity<NoInfer<S>>, built: S
       ...(selection.help !== undefined ? { help: selection.help } : {}),
       ...(selection.order !== undefined ? { order: selection.order } : {}),
       kind: selection.kind ?? selection.tags[0] ?? selection.key,
+      ...(selection.slot ? { slot: { ...selection.slot } } : {}),
       tags: [...selection.tags],
       sources,
       path: [...selection.path],

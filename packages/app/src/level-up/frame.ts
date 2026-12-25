@@ -1,8 +1,6 @@
 // What the pages of the Level up popup show (docs/design/level-up.md, "The pages"), from the character before the level
 // and the draft of the run.
 import { useMemo } from "react";
-import { useBuilderSteps } from "../engine/builder.ts";
-import { type Engine, useEvaluation } from "../engine/engine.ts";
 import {
   type LevelUpChoice,
   type LevelUpHitPoints,
@@ -13,6 +11,7 @@ import {
   levelUpClass,
   levelUpHitPoints,
   levelUpPages,
+  levelUpState,
   type Replacement,
 } from "../engine/level-up.ts";
 import { type ReplacementList, replacementLists } from "../engine/level-up-replacement.ts";
@@ -42,14 +41,13 @@ export interface LevelUpFrame {
 /** The frame of the run; `classPage` is true when the page Class shows. Call it under the BuilderCharacterProvider of its draft. */
 export function useLevelUpFrame(before: LevelUpState, { classKey, replacements }: LevelUpRun, classPage: boolean): LevelUpFrame {
   const entity = useBuilderCharacter((character) => character.entity)!;
+  const play = useBuilderCharacter((character) => character.play)!;
   const content = useBuilderContent();
-  const { built, selections } = useEvaluation(entity, content) as ReturnType<Engine["evaluate"]>;
-  const steps = useBuilderSteps(selections, content);
+  const after = useMemo(() => levelUpState({ entity, play }, content), [entity, play, content]);
   return useMemo(() => {
-    const after: LevelUpState = { entity, built, steps };
-    const choices = levelUpChoices(before.steps, steps, replacements);
+    const choices = levelUpChoices(before.steps, after.steps, replacements);
     const hitPoints = levelUpHitPoints(before, after, classKey);
-    const lists = replacementLists(before.steps, steps, classKey, replacements);
+    const lists = replacementLists(before.steps, after.steps, classKey, replacements);
     const also: LevelUpPageId[] = [];
     if (classPage) also.push("class");
     if (lists.length > 0) also.push("spells");
@@ -63,5 +61,5 @@ export function useLevelUpFrame(before: LevelUpState, { classKey, replacements }
       replacementLists: lists,
       pages: levelUpPages(choices, hitPoints, also),
     };
-  }, [before, classKey, replacements, classPage, entity, built, steps]);
+  }, [before, classKey, replacements, classPage, after]);
 }

@@ -39,11 +39,12 @@ function combineRows(rows: readonly InventoryItem2014[]): CombinedRow {
 /** The row with the picked facts, or undefined for a removed item. A stored item keeps its own state. */
 function withPickedFacts({ row, from }: CombinedRow, facts: ItemFactsMap2014, identity: string): InventoryItem2014 | undefined {
   const picked = facts[identity]?.picked;
-  if (!picked || from === "stored") return row;
+  if (from === "stored") return row;
+  if (!picked) return { ...row, given: true };
   if (from === "given" && picked.removed) return undefined;
   const quantity = picked.quantity === undefined ? row.quantity : Math.max(0, Math.trunc(picked.quantity));
   const equipped = from === "given" && row.equipped !== undefined ? (picked.equipped ?? row.equipped) : row.equipped;
-  return { ...row, quantity, ...(equipped === undefined ? {} : { equipped }) };
+  return { ...row, quantity, given: true, ...(equipped === undefined ? {} : { equipped }) };
 }
 
 function finishRows(

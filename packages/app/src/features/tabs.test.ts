@@ -4,22 +4,18 @@
 import { evaluate } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
 import type { FeatureSource, SheetFeatureGroup } from "../engine/feature-identity.ts";
 import type { SheetFeature } from "../engine/sheet.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { toSheet2024 } from "../engine/sheet-2024.ts";
+import { withPicks } from "../engine/test-characters.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import { clericPaladin, singleClass } from "../resources/test-characters.ts";
 import { allRowIds } from "./closing.ts";
 import { type AppTab, allSections, appTabs, itemName, shortName, type TabItem, type TabSheet } from "./tabs.ts";
 
 beforeAll(() => loadEngine());
-
-const withRaceAndBackground = (entity: StrictEntity) => {
-  const e = engine();
-  return e.select(e.select(entity, ["race"], "elf"), ["background"], "acolyte") as StrictEntity;
-};
 
 const tabIds = (tabs: AppTab[]) => tabs.map((tab) => [tab.id, tab.label]);
 const tab = (tabs: AppTab[], id: string) => tabs.find((t) => t.id === id)!;
@@ -34,7 +30,12 @@ const show = (item: TabItem) =>
         : item.feature.name;
 
 test("a cleric 6 / paladin 4 has the tabs All, Cleric, Paladin, Race, Background, and a Channel Divinity group with the shared count in each class tab", () => {
-  const sheet = sheetOf(withRaceAndBackground(clericPaladin()));
+  const sheet = sheetOf(
+    withPicks(clericPaladin(), [
+      [["race"], "elf"],
+      [["background"], "acolyte"],
+    ]),
+  );
   const tabs = appTabs(sheet, "2014");
   expect(tabIds(tabs)).toEqual([
     ["all", "All"],
@@ -70,9 +71,8 @@ test("a cleric 6 / paladin 4 has the tabs All, Cleric, Paladin, Race, Background
 const INVOCATIONS = ["class", "warlock", "eldritch-invocations"];
 
 test("a warlock with two invocations has the pick group Eldritch Invocations; with one, a plain entry", () => {
-  const e = engine();
-  const one = e.select(singleClass("warlock", 2, "the-fiend"), INVOCATIONS, "beast-speech") as StrictEntity;
-  const two = e.select(one, INVOCATIONS, "armor-of-shadows") as StrictEntity;
+  const one = withPicks(singleClass("warlock", 2, "the-fiend"), [[INVOCATIONS, "beast-speech"]]);
+  const two = withPicks(one, [[INVOCATIONS, "armor-of-shadows"]]);
   const twoTabs = appTabs(sheetOf(two), "2014");
   expect(tabIds(twoTabs)).toEqual([
     ["all", "All"],

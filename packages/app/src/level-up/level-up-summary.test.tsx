@@ -3,7 +3,8 @@ import "fake-indexeddb/auto";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { sheetChanges } from "../engine/sheet-changes.ts";
 import { character } from "../engine/test-level-up.ts";
 import { closeApp, hero, lastDraft, openChanges, openHitPoints, openPage, openPopup, popup, press, read, summaryOf } from "./test-level-up-popup.tsx";
@@ -49,15 +50,14 @@ test("when a Monk 4 levels up to 5, then Damage has the Unarmed Strike with its 
 
 test("when only Charisma rises, then the line Ability scores has its old and new score", async () => {
   const row = "class/bard/levels/level-4/asi-or-feat";
-  const cha = "orcpub.dnd.e5.character/cha";
-  await summaryOf(hero("bard", 3), { [row]: ["ability-score-improvement"], [`${row}/ability-score-improvement/asi`]: [cha, cha] });
+  await summaryOf(hero("bard", 3), { [row]: ["ability-score-improvement"], [`${row}/ability-score-improvement/asi`]: ["cha", "cha"] });
   expect(readLine("Ability scores")).toBe("Ability scores Charisma 8 (−1) to 10 (+0)");
 });
 
 test("given three weapons, when their attack bonuses rise, then the line says 3 attacks increased; when they fall, it says 3 values changed", async () => {
-  const e = engine();
   let fighter = hero("fighter", 4);
-  for (const weapon of ["longsword", "mace", "handaxe"]) fighter = e.addInventoryItem(fighter, "weapons", weapon) as StrictEntity;
+  for (const weapon of ["longsword", "mace", "handaxe"])
+    fighter = engine2014().select(fighter, ["weapons"], weapon, undefined, { quantity: 1, equipped: true });
   await summaryOf(fighter);
   expect(readLine("Attack bonuses")).toBe("Attack bonuses 3 attacks increased");
   expect(openLine("Attack bonuses")).toContain("Longsword +4 to +5");

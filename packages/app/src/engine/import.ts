@@ -1,45 +1,42 @@
 // Character files (doc 03): a strict entity saved from the old app, the old
 // server's EDN for one character or the list, the app's dmv-character
 // envelope, or a dmv-export bundle, whose characters can hold the old
-// server's EDN as text, and custom magic items. Each character read goes
-// through the engine's importCharacter, and each one written through its
-// exportCharacter. An envelope's custom content (ORC-137) is checked as
-// untrusted input before it is kept.
+// server's EDN as text, and custom magic items. Each character goes
+// through importCharacter of the engine, which also checks an envelope's
+// custom content (ORC-137), and each one written through its
+// exportCharacter. The texts are in import-texts.ts.
 
-import { moveOldUses } from "./character-2014.ts";
-import { BACKGROUND_TYPE, CONTENT_TYPES, magicItemKey, magicItemName, OPTION_PACK, tag, untag } from "./content.ts";
-import { CUSTOM_PACK, characterContent, hasCustomItems, pruneCustom } from "./custom.ts";
-import { type Content, engine, type Rules, type StrictEntity, type ValidationProblem } from "./engine.ts";
-import { missingContent, type UnresolvedKey } from "./reconcile.ts";
-import { sheetOf } from "./sheet.ts";
-import { SELECTIONS } from "./strict.ts";
+import type * as Orcbrew from "@orc-alchemy/engine/2014/orcbrew";
+import type { SavedCharacter } from "./character-2014.ts";
+import { optionsOf } from "./character-2014.ts";
+import { closedIds, setClosedIds } from "./closed.ts";
+import { magicItemKey, magicItemName, tag } from "./content.ts";
+import { type Content, engine, type Rules } from "./engine.ts";
+import { type CharacterImportIssue, type Entity2014, engine2014, type StoredPlugin } from "./engine-2014.ts";
+import { fieldProblems, importErrorText, importIssueText } from "./import-texts.ts";
+import { importOrganization } from "./organization.ts";
+import { type UnresolvedChoice, unresolvedChoices } from "./unresolved.ts";
 
 /**
  * The version of the dmv-character envelope and the dmv-export bundle that
- * the app writes. Version 2 (ORC-137) adds a character's custom content. The
- * app reads versions 1 and 2.
+ * the app writes: plain JSON with the entity and the play state. The app
+ * also reads the versions 1 and 2, which hold a strict entity.
  */
-export const FILE_VERSION = 2;
+export const FILE_VERSION = 3;
 
-export interface CharacterFileEntry {
-  entity: StrictEntity;
+/** A character of a file. `custom` is checked, and has only the items that the entity selects. */
+export interface CharacterFileEntry extends SavedCharacter {
   rules: Rules;
   /** The old app's id, or null. */
   legacyId: string | null;
   name: string | null;
-  /**
-   * The character's custom content from its envelope, checked (checkCustom)
-   * and without the items the entity does not select (pruneCustom). Absent
-   * with none.
-   */
-  custom?: object;
-  /** The option keys that do not resolve against the homebrew and the custom content (quirk R8). Not stored. */
-  unresolved: UnresolvedKey[];
+  /** The choices that neither the homebrew nor the custom content has (quirk R8). Not stored. */
+  unresolved: UnresolvedChoice[];
 }
 
 export interface CharacterFile {
   characters: CharacterFileEntry[];
-  /** Why each character in a bundle or list that did not import failed, and each custom item of a character that was left out. */
+  /** Why each character in a bundle or list that did not import failed, and what the import of each other one changed or left out. */
   failures: string[];
 }
 
@@ -48,9 +45,9 @@ export interface CharacterFile {
  * with a reason the user can read for anything that is not a character file.
  * A character in a bundle, or in an EDN list of two or more, that fails is
  * reported in failures, not thrown. Each character's keys are checked against the content, or against
- * the SRD alone without it, with the character's custom content. Custom
- * content that is not valid is left out and reported in failures; the
- * character still imports.
+ * the SRD alone without it, with the character's custom content. What
+ * the import changed or left out, such as custom content that is not valid,
+ * is in failures too; the character still imports.
  */
 export function readCharacterFile(text: string, content?: Content): CharacterFile {
   let data: unknown;
@@ -63,11 +60,8 @@ export function readCharacterFile(text: string, content?: Content): CharacterFil
 
   switch (data.format) {
     case undefined:
-      return { characters: [importOne(data, content)], failures: [] };
-    case "dmv-character": {
-      const { character, failures } = importEnvelope(data, content);
-      return { characters: [character], failures };
-    }
+    case "dmv-character":
+      return importOne(data, content);
     case "dmv-export": {
       checkVersion(data);
       // The homebrew is read by readBundleHomebrew, and the magic items by readBundleMagicItems.
@@ -92,99 +86,85 @@ export function readCharacterFile(text: string, content?: Content): CharacterFil
 function readServerCharacters(text: string, content: Content | undefined): CharacterFile {
   let values: object[];
   try {
-    values = engine().readServerEdn(text);
+    values = engine2014().readServerEdn(text);
   } catch {
     throw new Error("This file is not JSON or EDN");
   }
   if (values.length === 0) throw new Error("This file has no characters");
-  if (values.length === 1) return { characters: [importOne(values[0], content)], failures: [] };
+  if (values.length === 1) return importOne(values[0], content);
   return importEach(values, content);
 }
 
-/**
- * One dmv-character envelope, version 1 or 2, and why each of its custom
- * items was left out. A version 1 file has no custom content as doc 03
- * defines it, but the app wrote the stored record's custom into version 1
- * files before ORC-137, so custom is read from either version.
- */
-function importEnvelope(data: Record<string, unknown>, content: Content | undefined): { character: CharacterFileEntry; failures: string[] } {
-  checkVersion(data);
-  // A missing rules is 2014: every file written so far is.
-  if ((data.rules ?? "2014") !== "2014") {
-    throw new Error(`This character uses the ${String(data.rules)} rules, which this app does not support yet`);
-  }
-  const { custom, problems } = checkCustom(data.custom);
-  const { character, customLeftOut } = importWithCustom(data.entity, content, custom);
-  if (customLeftOut) problems.push(CUSTOM_BUILD_FAILURE);
-  if (typeof data.legacyId === "string") character.legacyId = data.legacyId;
-  const name = character.name ?? "Unnamed character";
-  return { character, failures: problems.map((problem) => `${name}: ${problem}`) };
+/** The ids of the items that are custom items now. The closed entries and the organization of the sheet name them. */
+function movedItemId(issues: readonly CharacterImportIssue[]) {
+  const moved = issues.flatMap((issue) =>
+    issue.reason === "converted-item" ? [{ from: `item/other-magic-items/${issue.key}`, to: `item/custom/${issue.id}` }] : [],
+  );
+  return (id: string) => {
+    const item = moved.find(({ from }) => id === from || id.startsWith(`${from}/`));
+    return item ? item.to + id.slice(item.from.length) : id;
+  };
 }
 
-/** Whether a bundle's character entry is a dmv-character envelope, as a version 2 bundle holds it. */
-const isEnvelope = (value: unknown): value is Record<string, unknown> => isObject(value) && value.format === "dmv-character";
-
-/**
- * The custom content of an imported envelope, checked as untrusted input,
- * and why each part of it that is left out was left out. Each content type
- * must be one that a pack has, and each item a map under a Transit keyword
- * key that passes its type's validator, as the item that the Customize
- * dialog saves does. An item of each type but backgrounds must have its
- * map key as its :key, by which the engine keys it. Each item kept gets
- * CUSTOM_PACK as its option source, so it never names a loaded pack. The
- * character builds against it as the last pack, CUSTOM_PACK
- * (characterContent): an item can shadow a pack item with its key for this
- * character, but no loaded pack changes. An item is kept as the file has
- * it, so a file that the app wrote imports the same. undefined when no item
- * is left.
- */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ORC-364, over the limit before the rule came. Split it when you change it.
-export function checkCustom(custom: unknown): { custom: object | undefined; problems: string[] } {
-  if (custom === undefined || custom === null) return { custom: undefined, problems: [] };
-  if (!isObject(custom)) return { custom: undefined, problems: ["The custom options were left out: they are not a map."] };
-  const kept: Record<string, Record<string, object>> = {};
-  const problems: string[] = [];
-  for (const [type, items] of Object.entries(custom)) {
-    const contentType = CONTENT_TYPES.find((t) => tag(t.type) === type);
-    if (contentType === undefined) {
-      problems.push(`The custom options of the type ${untag(type)} were left out: the app has no such content type.`);
-      continue;
-    }
-    if (!isObject(items)) {
-      problems.push(`The custom ${contentType.many} were left out: they are not a map.`);
-      continue;
-    }
-    for (const [key, item] of Object.entries(items)) {
-      const name = isObject(item) && typeof item["~:name"] === "string" && item["~:name"] !== "" ? item["~:name"] : untag(key);
-      const left = (why: string) => problems.push(`The custom ${contentType.one} ${name} was left out: ${why}.`);
-      if (!isObject(item) || !key.startsWith("~:")) {
-        left("it is not an item");
-        continue;
-      }
-      // The engine keys each item but a background by its :key (copyKey), so a :key that is not the map key would select another option.
-      if (contentType.type !== BACKGROUND_TYPE && item["~:key"] !== key) {
-        left("its key is not its map key");
-        continue;
-      }
-      const withPack = { ...item, [OPTION_PACK]: CUSTOM_PACK };
-      let found: ValidationProblem[];
-      try {
-        found = engine().validate[contentType.validator](withPack).problems;
-      } catch {
-        found = [{ path: [], reason: "invalid", pred: "" }];
-      }
-      if (found.length > 0) {
-        left(problemsText(found));
-        continue;
-      }
-      kept[type] = { ...kept[type], [key]: withPack };
-    }
-  }
-  return { custom: hasCustomItems(kept) ? kept : undefined, problems };
+/** A character from importCharacter in the form that the app stores, with what the import changed or left out. */
+function importedCharacter(input: unknown, content: Content | undefined): { character: CharacterFileEntry; issues: CharacterImportIssue[] } {
+  const imported = engine2014().importCharacter(input, { packs: optionsOf(content).packs });
+  const { storedPlay, custom, legacyId, name, issues } = imported;
+  const idOf = movedItemId(issues);
+  const entity: Entity2014 = importOrganization(setClosedIds(imported.entity, closedIds(imported.entity, idOf)), idOf);
+  const unresolved = unresolvedChoices(imported);
+  return { character: { entity, play: storedPlay, ...(custom && { custom }), rules: "2014", legacyId, name, unresolved }, issues };
 }
 
-/** A validator's problems in words, such as "name is missing, traits 0 name is invalid". */
-const problemsText = (problems: ValidationProblem[]) => problems.map((p) => `${p.path.length > 0 ? p.path.join(" ") : "the item"} is ${p.reason}`).join(", ");
+/** The lines of the import for its issues. */
+const issueLines = (issues: readonly CharacterImportIssue[]) => issues.map(importIssueText).filter((line) => line !== null);
+
+/**
+ * One character, a strict entity or a dmv-character envelope, and what the
+ * import changed or left out. A version 1 file has no custom content as doc
+ * 03 defines it, but the app wrote the stored record's custom into version 1
+ * files before ORC-137, so the engine reads custom from each version.
+ */
+function importOne(value: unknown, content: Content | undefined): CharacterFile {
+  try {
+    const { character, issues } = importedCharacter(value, content);
+    const name = character.name ?? "Unnamed character";
+    return { characters: [character], failures: issueLines(issues).map((line) => `${name}: ${line}`) };
+  } catch (error) {
+    // The text for the user does not name the damaged part. The message of the engine has its path.
+    if (error instanceof engine2014().CharacterImportError && error.code === "damaged-character") console.error(error.message);
+    throw new Error(importErrorText(error), { cause: error });
+  }
+}
+
+/** The key of the values of a strict entity in Transit form. */
+export const OLD_VALUES = "~:orcpub.entity.strict/values";
+
+/**
+ * The spent uses of Dungeon Master's Vault stay in a stored strict entity after its import, which made counts of them
+ * one time. They are not the play state of the record.
+ */
+function withoutOldUses(entity: unknown): unknown {
+  if (!isObject(entity) || !isObject(entity[OLD_VALUES])) return entity;
+  const { [tag("orcpub.dnd.e5.character/features-used")]: _, ...values } = entity[OLD_VALUES];
+  return { ...entity, [OLD_VALUES]: values };
+}
+
+/**
+ * A stored character of version 1 or 2, a strict entity, as the app stores
+ * it now. Throws when the engine cannot read or build it.
+ */
+export function convertOldCharacter({ entity, custom }: { entity: unknown; custom?: object }, content: Content): SavedCharacter {
+  const { character, issues } = importedCharacter({ format: "dmv-character", version: 2, entity: withoutOldUses(entity), custom }, content);
+  if (issues.length > 0) console.warn("The stored character changed in its new form:", issues);
+  return { entity: character.entity, play: character.play, ...(character.custom && { custom: character.custom }) };
+}
+
+/** The mark of the engine for the feats that a conversion could not place. A constant here, because the app reads it before the engine loads. */
+const UNPLACED_FEATS: typeof Orcbrew.UNPLACED_FEATS = "orc-alchemy.content/unplaced-feats";
+
+/** True for a converted character with feats to place when each of its classes has a record (placeMarkedFeats of the engine). */
+export const hasUnplacedFeats = ({ values }: Entity2014): boolean => values?.other?.[UNPLACED_FEATS] !== undefined;
 
 /**
  * A bundle's character values. A string entry is the raw text of an old
@@ -200,7 +180,7 @@ function bundleCharacters(entries: unknown[]): { characters: unknown[]; failures
       return;
     }
     try {
-      characters.push(...engine().readServerEdn(entry));
+      characters.push(...engine2014().readServerEdn(entry));
     } catch {
       failures.push(`Character list ${i + 1} of ${entries.length}: This is not the old server's EDN`);
     }
@@ -210,17 +190,16 @@ function bundleCharacters(entries: unknown[]): { characters: unknown[]; failures
 
 /**
  * Imports each character, a strict entity or a dmv-character envelope, and
- * reports each one that fails, and each custom item left out, in failures.
+ * reports each one that fails, and what the import of each other one
+ * changed or left out, in failures.
  */
 function importEach(characters: unknown[], content: Content | undefined): CharacterFile {
   const file: CharacterFile = { characters: [], failures: [] };
   characters.forEach((character, i) => {
     try {
-      if (isEnvelope(character)) {
-        const { character: imported, failures } = importEnvelope(character, content);
-        file.characters.push(imported);
-        file.failures.push(...failures);
-      } else file.characters.push(importOne(character, content));
+      const one = importOne(character, content);
+      file.characters.push(...one.characters);
+      file.failures.push(...one.failures);
     } catch (e) {
       file.failures.push(`Character ${i + 1} of ${characters.length}: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -228,16 +207,17 @@ function importEach(characters: unknown[], content: Content | undefined): Charac
   return file;
 }
 
+/** A stored character that did not convert to the form of the app: its file is its record, of version 1 or 2. */
+type OldRecord = { version: 1 | 2; entity: unknown };
+
 /**
- * A stored character as a dmv-character file: the record, with its entity
- * through exportCharacter, and its custom content, as version FILE_VERSION.
- * A record stored before ORC-137 has version 1, and its file has version 2
- * too: one writer version. A record without custom content gives a file
- * without custom. Generic over the record so that src/engine needs no
+ * A stored character as a dmv-character file of version FILE_VERSION: the
+ * record, with its entity, its play state and its custom content through
+ * exportCharacter. Generic over the record so that src/engine needs no
  * storage type.
  */
-export function characterFile<T extends { entity: StrictEntity }>(record: T) {
-  return { ...record, format: "dmv-character" as const, version: FILE_VERSION, entity: engine().exportCharacter(record.entity) };
+export function characterFile<T extends SavedCharacter | OldRecord>(record: T) {
+  return "play" in record ? { ...record, ...engine2014().exportCharacter({ ...record, custom: record.custom as StoredPlugin | undefined }) } : record;
 }
 
 /** A pack's flags, which only this app has: the old app and .orcbrew files do not. */
@@ -264,13 +244,13 @@ export interface BundleHomebrew {
  * own. Both are left out with no packs. magicItems holds the item maps, in
  * the old server's form.
  */
-export function exportBundle<T extends { entity: StrictEntity }>(records: T[], exportedFrom: string, packs?: BundleHomebrew, magicItems: object[] = []) {
+export function exportBundle<T extends SavedCharacter | OldRecord>(records: T[], exportedFrom: string, packs?: BundleHomebrew, magicItems: object[] = []) {
   const hasPacks = packs !== undefined && Object.keys(packs.homebrew).length > 0;
   return {
     format: "dmv-export",
     version: FILE_VERSION,
     exportedFrom,
-    characters: records.map(characterFile),
+    characters: records.map((record) => characterFile(record)),
     magicItems,
     ...(hasPacks && { homebrew: packs.homebrew, homebrewFlags: packs.flags }),
   };
@@ -364,7 +344,7 @@ export function readBundleMagicItems(text: string): BundleMagicItems | null {
       const name = magicItemName(value) || "Unnamed magic item";
       const { ok, problems, item } = engine().validate.magicItem(value);
       if (ok) items.set(magicItemKey(item), item);
-      else failures.push(`${name}: ${problemsText(problems)}`);
+      else failures.push(`${name}: ${fieldProblems(problems)}`);
     }
   });
   return items.size === 0 && failures.length === 0 ? null : { items: [...items.values()], failures };
@@ -381,69 +361,9 @@ function isFlags(value: unknown): value is PackFlags {
   return isObject(value) && typeof value.enabled === "boolean" && Array.isArray(value.disabledItems) && value.disabledItems.every(isItem);
 }
 
-/** The line of the import log when a character does not build with its custom content. */
-export const CUSTOM_BUILD_FAILURE = "The custom options were left out: the app cannot build the character with them.";
-
-/**
- * One strict entity, with its checked custom content (checkCustom), which is
- * kept only for the options that the entity selects. The spent uses of the
- * old app's record become the counts of the play state here, one time,
- * because the amounts and units come from the built character
- * (moveOldUses). Custom items can pass
- * their validator and still stop the build: then the character imports
- * without its custom content, and customLeftOut is true. An entity that
- * does not build alone throws, as it does without custom content.
- */
-function importWithCustom(entity: unknown, content: Content | undefined, checked?: object): { character: CharacterFileEntry; customLeftOut: boolean } {
-  // importCharacter accepts any object, and gives an empty character for one
-  // that is not verbose Transit-JSON, so check for a strict entity first.
-  if (!isObject(entity) || !(SELECTIONS in entity)) {
-    throw new Error("This is not a character file");
-  }
-  const imported = engine().importCharacter(entity);
-  /**
-   * The name, the unresolved keys and the entity with the spent uses of an
-   * old record (moveOldUses), against the content. The entity
-   * replaces imported.entity. This builds the character with the engine of
-   * the builder and the sheet with the other one, so it throws where the
-   * builder or a save would.
-   */
-  const checkAndMigrate = (withContent: Content | undefined) => {
-    const { built } = engine().evaluate(imported.entity, withContent);
-    sheetOf(imported.entity, withContent);
-    return {
-      name: built["character-name"] || null,
-      unresolved: missingContent(imported.entity, withContent),
-      entity: moveOldUses(engine(), imported.entity, withContent),
-    };
-  };
-  let custom = pruneCustom(imported.entity, checked);
-  let result: { name: string | null; unresolved: UnresolvedKey[]; entity: StrictEntity };
-  let customLeftOut = false;
-  if (custom === undefined) result = checkAndMigrate(content);
-  else {
-    try {
-      result = checkAndMigrate(characterContent(content ?? { homebrew: undefined }, custom));
-    } catch {
-      result = checkAndMigrate(content); // throws if the entity does not build alone either
-      custom = undefined;
-      customLeftOut = true;
-    }
-  }
-  // Every importable character is 2014: old-app files are, and readCharacterFile refuses other envelopes.
-  const { name, unresolved, entity: migrated } = result;
-  return {
-    character: { ...imported, rules: "2014", name, unresolved, entity: migrated, ...(custom !== undefined && { custom }) },
-    customLeftOut,
-  };
-}
-
-/** One strict entity that has no custom content. */
-const importOne = (entity: unknown, content: Content | undefined): CharacterFileEntry => importWithCustom(entity, content).character;
-
 /** Throws for a version the app cannot read: it reads 1 to FILE_VERSION. */
 function checkVersion(data: Record<string, unknown>) {
-  if (data.version !== 1 && data.version !== FILE_VERSION) throw new Error(`Unsupported ${String(data.format)} version: ${String(data.version)}`);
+  if (![1, 2, FILE_VERSION].includes(data.version as number)) throw new Error(`Unsupported ${String(data.format)} version: ${String(data.version)}`);
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

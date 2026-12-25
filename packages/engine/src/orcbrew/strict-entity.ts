@@ -8,7 +8,7 @@ import type { OptionValue, StrictOption, StrictSelection } from "../core/entity.
 import { ABILITIES_2014, type Entity2014, ITEM_LISTS_2014 } from "../rules2014/built.ts";
 import { CharacterImportError } from "./import-error.ts";
 import { anyItems, isStoredMap, type StoredMap, type StoredValue, textOf } from "./stored.ts";
-import { bareKey, entriesOf, isEmptyValue, partsOf, readInteger, readKey, untaggedValue } from "./strict-parts.ts";
+import { bareKey, entriesOf, partsOf, readInteger, readKey, untaggedValue } from "./strict-parts.ts";
 import { type ClassNames, type CustomItemIssue, readItemState, valuesOfStrict } from "./strict-values.ts";
 
 const ABILITY_KEYS: ReadonlySet<string> = new Set(ABILITIES_2014);
@@ -99,9 +99,9 @@ export interface StrictEntityOptions {
 
 /**
  * The plain entity of a strict entity in verbose Transit-JSON. The play state
- * is not in it: storedPlayOf reads it. Throws a CharacterImportError for a
- * value that is not a strict entity, and for an entity with no choices and
- * no values.
+ * is not in it: oldPlayOf reads it. Throws a CharacterImportError for a
+ * value that is not a strict entity. An entity with no choices is a new
+ * character.
  */
 export function transitToEntity2014(raw: unknown, { classNames, report = () => {} }: StrictEntityOptions = {}): Entity2014 {
   const notCharacter = (message: string) => new CharacterImportError("not-a-character", message);
@@ -111,7 +111,6 @@ export function transitToEntity2014(raw: unknown, { classNames, report = () => {
   const { selections: rawSelections, values: rawValues = null } = partsOf(tagged);
   const selections = convertSelections(rawSelections, [], report);
   if (selections === undefined) throw notCharacter("A strict entity has selections.");
-  if (selections.length === 0 && isEmptyValue(rawValues)) throw notCharacter("The strict entity is empty.");
   const classKeys = selections.flatMap(({ key, options = [] }) => (key === "class" ? options.map((option) => option.key) : []));
   const values = isStoredMap(rawValues) ? valuesOfStrict(rawValues, classKeys, { classNames, report }) : {};
   return Object.keys(values).length > 0 ? { selections, values } : { selections };

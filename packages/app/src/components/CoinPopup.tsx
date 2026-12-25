@@ -2,8 +2,8 @@
 // of the Equipment box and the Gold box of the Inventory popup open it.
 import { Label, SmallPopup, selectOnFocus, TextInput } from "@orc-alchemy/ui";
 import { type ReactElement, useLayoutEffect, useRef, useState } from "react";
+import type { Coins } from "../engine/engine-2014.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
-import type { Coins } from "../engine/weight-rules.ts";
 import { COINS, type Coin, newCoinCount } from "../items/coins.ts";
 import { useSaveOnUnmount } from "./use-save-on-unmount.ts";
 

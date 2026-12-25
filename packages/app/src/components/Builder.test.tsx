@@ -8,8 +8,10 @@ import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { STEP_NAMES } from "../engine/builder.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { newCharacter } from "../engine/new-character.ts";
+import { optionsOf, type UnbuiltCharacter } from "../engine/character-2014.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
+import { buildCharacter } from "../engine/test-characters.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { BuilderStatusToast, useBuilderStatus } from "./builder-context.tsx";
@@ -24,9 +26,17 @@ const rail = () => within(screen.getByRole("navigation", { name: "Steps" }));
 const builder = () => within(screen.getByRole("region", { name: "Builder" }));
 const title = () => builder().getByRole("heading", { level: 2 });
 
-/** A new character, a level 1 barbarian, or `entity`, in the builder at the step. */
-function open(step?: string, sheetLink?: ReactElement, entity: StrictEntity = engine().emptyCharacter() as StrictEntity) {
-  useCharacter.getState().load("builder-frame", entity);
+/** The standard scores: Strength 15 to Charisma 8, as a new character of the app has them. */
+const SCORES = { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 };
+const barbarian = () => buildCharacter([["barbarian", 1]], [], SCORES);
+/** A new character of the app: no class and no race. */
+const newCharacter = () => buildCharacter([], [], SCORES);
+/** A character with no pick to make. */
+const complete = () => ({ entity: engine2014().autofill(engine2014().emptyCharacter(), { ...optionsOf(), seed: 7 }) });
+
+/** A level 1 barbarian, or `character`, in the builder at the step. */
+function open(step?: string, sheetLink?: ReactElement, character: UnbuiltCharacter = barbarian()) {
+  useCharacter.getState().load("builder-frame", character);
   // The Inventory of the sheet panel has links to the Compendium.
   render(
     <MemoryRouter>
@@ -148,7 +158,7 @@ test("the last step has a button for each step with picks left, with its mark, a
   fireEvent.click(list.getByRole("button", { name: "Proficiencies, choose 2" }));
   expect(title().textContent).toBe("Proficiencies");
   cleanup();
-  open("Description", <a href="/sheet/builder-frame" />, engine().autofill(engine().emptyCharacter(), { seed: 7 }) as StrictEntity);
+  open("Description", <a href="/sheet/builder-frame" />, complete());
   expect(builder().queryByRole("list", { name: "Steps with picks left" })).toBeNull();
   // The other steps do not have the list.
   cleanup();
@@ -208,7 +218,7 @@ test("the builder page has the status toast", () => {
 test("the summary card has the same lines on each step, with the values of the character", async () => {
   open("Class");
   const before = cardLines();
-  // emptyCharacter is a level 1 barbarian with no race and no background, and the standard scores.
+  // A level 1 barbarian with no race and no background, and the standard scores.
   expect(before).toEqual({
     Name: "Unnamed character",
     Class: "Barbarian 1",
@@ -239,8 +249,7 @@ test("the summary card has the same lines on each step, with the values of the c
 });
 
 test("a character with no class and no race shows in the card and in the full sheet panel with no error", async () => {
-  // The app's new character: no class, no race.
-  open("Class", undefined, newCharacter(engine()));
+  open("Class", undefined, newCharacter());
   // The class, the level and the hit points are empty.
   expect(cardLines()).toMatchObject({ Class: "", Level: "", Race: "", "Hit points": "", Speed: "", STR: "15 +2" });
   const panel = await openSheetPanel();
@@ -254,7 +263,7 @@ test("a character with no class and no race shows in the card and in the full sh
 });
 
 test("the sheet of the builder has the Inventory to read, with no control that changes it (ORC-570)", async () => {
-  open(undefined, undefined, engine().autofill(engine().emptyCharacter(), { seed: 7 }) as StrictEntity);
+  open(undefined, undefined, complete());
   const before = JSON.stringify(useCharacter.getState().entity);
   const panel = await openSheetPanel();
   fireEvent.click(await within(panel).findByRole("button", { name: "Inventory" }));
@@ -275,9 +284,9 @@ const shownName = (heading: HTMLElement) => {
 };
 
 test("no selection heading with a mark shows the name of its step again; a screen reader still reads it with the mark (ORC-429)", () => {
-  for (const entity of [newCharacter(engine()), engine().emptyCharacter() as StrictEntity]) {
+  for (const character of [newCharacter(), barbarian()]) {
     for (const step of STEP_NAMES) {
-      open(step, undefined, entity);
+      open(step, undefined, character);
       const headings = builder()
         .queryAllByRole("heading")
         .filter((h) => h.tagName !== "H2");
@@ -289,13 +298,13 @@ test("no selection heading with a mark shows the name of its step again; a scree
       cleanup();
     }
   }
-  open("Race", undefined, newCharacter(engine()));
+  open("Race", undefined, newCharacter());
   const race = within(section("Race")).getAllByRole("heading")[0];
   expect([race.textContent, shownName(race)]).toEqual(["Race,Choose 1", "Choose 1"]);
 });
 
 test("the Class step of a new character shows Choose 1 in the rail and at its heading, and the first class can be added", async () => {
-  open("Class", undefined, newCharacter(engine()));
+  open("Class", undefined, newCharacter());
   expect(rail().getByRole("button", { name: "Class, choose 1" })).toBeTruthy();
   const classes = builder().getByRole("region", { name: /^Class/ });
   expect(within(classes).getAllByRole("heading")[0].textContent).toBe("Class,Choose 1");
@@ -308,7 +317,7 @@ test("the Class step of a new character shows Choose 1 in the rail and at its he
 });
 
 test("without a step, the builder opens the first step with a mark, or Class when no step has one", async () => {
-  // The engine's barbarian has its class and no background.
+  // The barbarian has its class and no background.
   open();
   expect(title().textContent).toBe("Background");
   // The step stays open after a pick removes its mark.
@@ -317,11 +326,11 @@ test("without a step, the builder opens the first step with a mark, or Class whe
   expect(title().textContent).toBe("Background");
   cleanup();
   // The new character has a mark on Class; Name never has one.
-  open(undefined, undefined, newCharacter(engine()));
+  open(undefined, undefined, newCharacter());
   expect(title().textContent).toBe("Class");
   cleanup();
   // A character with no pick to make: each step is done.
-  open(undefined, undefined, engine().autofill(engine().emptyCharacter(), { seed: 7 }) as StrictEntity);
+  open(undefined, undefined, complete());
   expect(title().textContent).toBe("Class");
 });
 

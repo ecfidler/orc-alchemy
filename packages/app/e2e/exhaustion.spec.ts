@@ -5,7 +5,7 @@
 // level 6, and no layout shift outside the box.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { aboveBox, layout, openWithValues, statusLine, storedValues } from "./play-helpers.ts";
+import { aboveBox, layout, openWithValues, statusLine, storedPlay } from "./play-helpers.ts";
 
 /** fighter-5: 54 hit points, 40 of them stored as current; a speed of 25 feet. */
 const FIGHTER = join(import.meta.dirname, "../../../fixtures/characters/fighter-5.strict.json");
@@ -14,7 +14,6 @@ const EXHAUSTION = "~:orc-alchemy.play/exhaustion";
 const TEMP = "~:orc-alchemy.play/temp-hit-points";
 /** warlock-20: a hit point maximum of 123. */
 const WARLOCK = join(import.meta.dirname, "warlock-20.strict.json");
-const CURRENT = "~:orcpub.dnd.e5.character/current-hit-points";
 
 const box = (page: Page) => page.getByRole("group", { name: "Conditions and statuses" });
 const addButton = (page: Page) => box(page).getByRole("button", { name: "Add condition" });
@@ -105,7 +104,7 @@ test("the menu adds Exhaustion at level 1 at the end of the tokens; the circles 
   // A click on a marked circle gives one less.
   await circles(page).locator(".ui-slot-circle").first().click();
   await expect(circles(page)).toHaveAttribute("aria-valuetext", "level 2 of 6");
-  await expect.poll(async () => (await storedValues(page))[EXHAUSTION]).toBe(2);
+  await expect.poll(async () => (await storedPlay(page)).exhaustion).toBe(2);
   await page.reload();
   await expect(circles(page)).toHaveAttribute("aria-valuetext", "level 2 of 6");
   await expect(statusLine(page)).toHaveText("");
@@ -113,13 +112,13 @@ test("the menu adds Exhaustion at level 1 at the end of the tokens; the circles 
   await token(page).getByRole("button", { name: "Remove Exhaustion" }).click();
   await expect(statusLine(page)).toHaveText("Exhaustion removed.");
   await expect(token(page)).toHaveCount(0);
-  await expect.poll(async () => EXHAUSTION in (await storedValues(page))).toBe(false);
+  await expect.poll(async () => (await storedPlay(page)).exhaustion).toBe(0);
   // A click that takes the level to 0 also removes it; the focus goes to "+ Add condition".
   await addExhaustion(page);
   await circles(page).locator(".ui-slot-circle").first().click();
   await expect(token(page)).toHaveCount(0);
   await expect(addButton(page)).toBeFocused();
-  await expect.poll(async () => EXHAUSTION in (await storedValues(page))).toBe(false);
+  await expect.poll(async () => (await storedPlay(page)).exhaustion).toBe(0);
 });
 
 test("the keyboard: the circles are one Tab stop; the arrow keys change the level; the name opens the effects", async ({ page }) => {
@@ -210,7 +209,7 @@ for (const [width, height] of [
     await expect(hpCaption).toHaveCSS("text-transform", "uppercase");
     // The caption is one line in the box, clear of the Temporary part.
     await expectCaptionInBox(page);
-    await expect.poll(async () => (await storedValues(page))[CURRENT]).toBe(27);
+    await expect.poll(async () => (await storedPlay(page)).currentHp).toBe(27);
     expect(await layout(page), "level 4").toEqual(one);
     await oneMore(page, 5);
     await expect(speed(page)).toContainText(/^0 ft\./);
@@ -227,10 +226,10 @@ for (const [width, height] of [
     expect(await layout(page), "level 6").toEqual(one);
     await expect
       .poll(async () => {
-        const values = await storedValues(page);
-        return [values[EXHAUSTION], values[CURRENT], "~:orc-alchemy.play/death-saves" in values];
+        const { exhaustion, currentHp, deathSaves } = await storedPlay(page);
+        return [exhaustion, currentHp, deathSaves];
       })
-      .toEqual([6, 27, false]);
+      .toEqual([6, 27, { successes: 0, failures: 0 }]);
     // A lower level removes Dead. The hit points do not come back below level 4.
     await circles(page).locator(".ui-slot-circle").first().click();
     await expect(page.locator("[data-dead-text]")).toBeHidden();

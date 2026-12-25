@@ -3,15 +3,14 @@
 // proficiency and a feature with uses, a pack subrace of it, and fighter-20
 // with it, or with the SRD race Dwarf and its subrace Hill Dwarf, in place
 // of his Human.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { type ContentType, engine, type StrictEntity } from "./engine.ts";
+import type { Entity2014 } from "./engine-2014.ts";
+import { strictCharacter, withPicks } from "./test-characters.ts";
 import { toEdn } from "./test-edn.ts";
 import { fighter20 } from "./test-feats.ts";
 
 export const RACE_PACK = "Race Pack";
 /** The races' content type, and as a Transit keyword, the key of the items in a plugin. */
-export const RACE_TYPE: ContentType = "orcpub.dnd.e5/races";
+export const RACE_TYPE = "orcpub.dnd.e5/races";
 export const TAGGED_RACES = `~:${RACE_TYPE}`;
 export const TAGGED_SUBRACES = "~:orcpub.dnd.e5/subraces";
 
@@ -80,18 +79,17 @@ export const WOOD_KIN_PACKS = { [RACE_PACK]: { [TAGGED_SUBRACES]: { "~:wood-kin"
 export const RACE_PACKS = { [RACE_PACK]: { [TAGGED_RACES]: { "~:sylvar": SYLVAR }, [TAGGED_SUBRACES]: { "~:deep-sylvar": DEEP_SYLVAR } } };
 
 /** fighter-20 with the pack race Sylvar in place of Human, and with `subrace` its subrace Deep Sylvar. */
-export function withSylvar(subrace = false): StrictEntity {
-  const e = engine();
-  const options = { homebrew: RACE_PACKS };
-  const entity = e.select(fighter20(), ["race"], "sylvar", options);
-  return subrace ? e.select(entity, ["race", "sylvar", "subrace"], "deep-sylvar", options) : entity;
+export function withSylvar(subrace = false): Entity2014 {
+  const picks: [string[], string][] = [[["race"], "sylvar"], ...(subrace ? [[["race", "sylvar", "subrace"], "deep-sylvar"] as [string[], string]] : [])];
+  return withPicks({ entity: fighter20() }, picks, { homebrew: RACE_PACKS }).entity;
 }
 
 /** wizard-1, a High Elf wizard: he has no martial weapon proficiency, so a race's martial weapons show on his sheet. */
-export const wizard1 = (): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/wizard-1.strict.json"), "utf8"));
+export const wizard1 = (): Entity2014 => strictCharacter("wizard-1").entity;
 
 /** The character, fighter-20 by default, with the SRD race Dwarf and its subrace Hill Dwarf in place of his race. */
-export function withHillDwarf(character: StrictEntity = fighter20()): StrictEntity {
-  const e = engine();
-  return e.select(e.select(character, ["race"], "dwarf"), ["race", "dwarf", "subrace"], "hill-dwarf");
-}
+export const withHillDwarf = (entity: Entity2014 = fighter20()): Entity2014 =>
+  withPicks({ entity }, [
+    [["race"], "dwarf"],
+    [["race", "dwarf", "subrace"], "hill-dwarf"],
+  ]).entity;

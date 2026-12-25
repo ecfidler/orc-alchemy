@@ -3,9 +3,10 @@
 // class Tinker has the resource Steam from level 2, a selection whose picks cost 1 steam point, and features with the
 // new amounts. The subclass Way of the Kettle of the monk spends ki points and has its own resource. Call loadEngine
 // first.
-import { engine, type Homebrew, type StrictEntity } from "../engine/engine.ts";
-import { addFirstClass, newCharacter } from "../engine/new-character.ts";
+import type { UnbuiltCharacter } from "../engine/character-2014.ts";
+import type { Homebrew } from "../engine/engine.ts";
 import { type Sheet, sheetOf } from "../engine/sheet.ts";
+import { ALL_15, buildCharacter } from "../engine/test-characters.ts";
 import { AMOUNT_KEY, COST_KEY, PICK_COSTS_KEY, RESOURCES_KEY } from "./pack-keys.ts";
 
 /** The name of the test pack. */
@@ -104,12 +105,6 @@ export const resourcePack = (): Rec => ({
 /** The loaded packs of the tests: the test pack only. */
 export const resourceHomebrew = () => ({ [PACK]: resourcePack() });
 
-/** The standard scores, 15 in each ability. */
-const withScores = (entity: StrictEntity, options: object) => {
-  const scores = Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((a) => [`~:orcpub.dnd.e5.character/${a}`, 15]));
-  return engine().setField(entity, ["ability-scores", "standard-scores"], scores, options) as StrictEntity;
-};
-
 /**
  * A character of one class at a level with the test pack loaded: with the subclass of `subclass` at its level, and
  * the picks of `picks` (option keys, for example "hook") in a selection of level 1. `homebrew` gives other packs, such
@@ -121,23 +116,12 @@ export function packCharacter(
   more: { subclass?: [level: number, key: string]; picks?: [selection: string, options: string[]] } = {},
   homebrew: Homebrew = resourceHomebrew(),
 ) {
-  const e = engine();
-  const options = { homebrew };
-  let entity = addFirstClass(e, withScores(newCharacter(e), options), key, options);
-  for (let n = 2; n <= level; n++) entity = e.addLevel(entity, key, options) as StrictEntity;
-  if (more.subclass) {
-    const [at, subclass] = more.subclass;
-    const choice = key === "monk" ? "monastic-tradition" : "workshop";
-    entity = e.select(entity, ["class", key, "levels", `level-${at}`, choice], subclass, options) as StrictEntity;
-  }
-  if (more.picks) {
-    const [selection, picks] = more.picks;
-    for (const pick of picks) entity = e.select(entity, ["class", key, "levels", "level-1", selection], pick, options) as StrictEntity;
-  }
-  return entity;
+  const choice = key === "monk" ? "monastic-tradition" : "workshop";
+  const chosen: [path: string[], key: string][] = [];
+  if (more.subclass) chosen.push([["class", key, "levels", `level-${more.subclass[0]}`, choice], more.subclass[1]]);
+  if (more.picks) for (const pick of more.picks[1]) chosen.push([["class", key, "levels", "level-1", more.picks[0]], pick]);
+  return buildCharacter([[key, level]], chosen, ALL_15, { homebrew });
 }
 
 /** The sheet of a character with the test pack loaded (or `homebrew`). */
-export function packSheetOf(entity: StrictEntity, homebrew: Homebrew = resourceHomebrew()): Sheet {
-  return sheetOf(entity, { homebrew });
-}
+export const packSheetOf = (character: UnbuiltCharacter, homebrew: Homebrew = resourceHomebrew()): Sheet => sheetOf(character, { homebrew });

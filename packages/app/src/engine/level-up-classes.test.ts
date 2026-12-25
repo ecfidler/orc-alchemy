@@ -1,9 +1,9 @@
 // Each SRD class from level 1 to 20 (ORC-596). The character never makes a pick, so each choice of each earlier level is
 // open. A choice at a level that the table does not name is an old open choice that counts as new.
 import { beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "./engine.ts";
+import { loadEngine } from "./engine.ts";
 import { levelUpChoices } from "./level-up.ts";
-import { character, stateOf } from "./test-level-up.ts";
+import { character, stateOf, withClassAt } from "./test-level-up.ts";
 
 beforeAll(() => loadEngine());
 
@@ -124,13 +124,11 @@ const TABLE: Record<string, Record<number, string[]>> = {
 };
 
 test.each(Object.keys(TABLE))("%s: no level from 2 to 20 counts an old open choice as new", (classKey) => {
-  const e = engine();
   const found: Record<number, string[]> = {};
-  // The state after one level is the state before the next, and addLevel sets no hit points, so each level takes one
-  // evaluate. startLevelUp takes two when it writes the average.
+  // The state after one level is the state before the next, so each level takes one evaluate.
   let before = stateOf(character(classKey, 1));
   for (let level = 2; level <= 20; level++) {
-    const after = stateOf(e.addLevel(before.entity, classKey) as StrictEntity);
+    const after = stateOf(withClassAt(before.entity, classKey, level));
     const names = levelUpChoices(before.steps, after.steps, []).map(
       ({ selection: { name, remaining } }) => `${name.replace("Ability Score Improvement or Feat", "ASI or Feat")} ${remaining}`,
     );

@@ -16,10 +16,13 @@ import {
   withResourceKey,
 } from "../components/builders/cost-form.ts";
 import { packResourceKeys, resourceKey } from "../components/builders/resource-form.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import type { PlayedEntity } from "../engine/character-2014.ts";
+import { engine, loadEngine } from "../engine/engine.ts";
+import { usesChange } from "../engine/play-change.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { allFeatures } from "../engine/sheet-features.ts";
-import { withOldSpent, withSpent } from "../engine/test-play.ts";
+import { fromStrict, strictEntity, withClasses, withOldValues, withPicks } from "../engine/test-characters.ts";
+import { afterActions } from "../engine/test-play.ts";
 import { type ResourceAmount, UNLIMITED } from "./amount.ts";
 import { AMOUNT_KEY, COST_KEY, PICK_COSTS_KEY, RESOURCES_KEY } from "./pack-keys.ts";
 import { NO_PACK_RESOURCES, readAmount, readPackResources, readResource } from "./pack-resources.ts";
@@ -31,28 +34,25 @@ import { PACK, packCharacter, packSheetOf, resourceHomebrew, resourcePack } from
 
 beforeAll(() => loadEngine());
 
-const VALUES = "~:orcpub.entity.strict/values";
-const valuesOf = (entity: StrictEntity) => (JSON.parse(JSON.stringify(entity))[VALUES] ?? {}) as Record<string, unknown>;
 const SHARED = "shared/channel-divinity";
 const KI = "resource/monk/ki";
 const STEAM = "resource/tinker/steam";
 
 /** The write of a cost button or of the resource count, as routes.tsx makes it. */
-const write = (entity: StrictEntity, id: string, spent: number) => withSpent(entity, id, spent);
+const write = (character: PlayedEntity, id: string, spent: number) => afterActions(character, [usesChange(id, spent)]);
 
 test("a monk 20 has one Ki entry with 20 ki points, and its count changes by the id of the resource", () => {
-  let entity = monk20();
-  const sheet = sheetOf(entity);
+  const monk = monk20();
+  const sheet = sheetOf(monk);
   const [entry, ...rest] = resourceEntries(sheet);
   expect(rest).toEqual([]);
   expect([entry.resource.name, entry.count.id, entry.count.amount, entry.spent, entry.resource.unit.many]).toEqual(["Ki", KI, 20, 0, "ki points"]);
   expect(restTag(entry.resource.rest)).toEqual(["Short rest"]);
   const flurry = sheet.resources?.features.bonusActions.find((f) => f.name === "Flurry of Blows");
   expect(flurry && optionResource(flurry, sheet.resources)?.id).toBe(KI);
-  entity = write(entity, KI, 3);
-  entity = write(entity, KI, 4);
-  expect(sheetOf(entity).resources?.spent[KI]).toBe(4);
-  expect(valuesOf(entity)["~:orc-alchemy.play/spent"]).toEqual({ [KI]: 4 });
+  const spent = write(write(monk, KI, 3), KI, 4);
+  expect(sheetOf(spent).resources?.spent[KI]).toBe(4);
+  expect(spent.play.spent).toEqual({ [KI]: 4 });
 });
 
 test("a cleric 6 / paladin 4 has one Channel Divinity entry, with the shared count and the text of the cleric", () => {
@@ -71,30 +71,20 @@ test("a cleric 6 / paladin 4 has one Channel Divinity entry, with the shared cou
 
 test("the order of the section Resources is the order of the class tabs: the highest class level first", () => {
   // A bard 3 / monk 5 shows Ki first, the monk being the higher class.
-  const e = engine();
-  let entity = singleClass("bard", 3, "college-of-lore");
-  entity = e.addClass(entity, "monk") as StrictEntity;
-  for (let n = 2; n <= 5; n++) entity = e.addLevel(entity, "monk") as StrictEntity;
-  expect(resourceEntries(sheetOf(entity)).map((entry) => entry.resource.name)).toEqual(["Ki", "Bardic Inspiration"]);
+  const bardMonk = withClasses(singleClass("bard", 3, "college-of-lore"), [["monk", 5]]);
+  expect(resourceEntries(sheetOf(bardMonk)).map((entry) => entry.resource.name)).toEqual(["Ki", "Bardic Inspiration"]);
   // A character with no resource has no entry.
   expect(resourceEntries(sheetOf(singleClass("fighter", 5, "champion")))).toEqual([]);
 });
 
-test("a record saved before ORC-467 reads the old count of the replaced feature; the first write moves it to the shared id", () => {
-  const old = withOldSpent(clericPaladin(), "orcpub.dnd.e5.units/rest", "Channel Divinity", 1);
-  const before = JSON.stringify(old);
+test("a record saved before ORC-467 has its old count under the shared id", () => {
+  const uses = { "~:orcpub.dnd.e5.units/rest": { "Channel Divinity": 1 } };
+  const old = fromStrict(withOldValues(strictEntity("cleric-6-paladin-4"), { "orc-alchemy.play/uses-spent": uses }));
   expect(sheetOf(old).resources?.spent[SHARED]).toBe(1);
-  // Opening the sheet writes nothing.
-  expect(JSON.stringify(old)).toBe(before);
-  // A cost button of 1 spends from the old count: 2 spent, under the shared id only, and the old key goes.
-  const moved = write(old, SHARED, 2);
-  const values = valuesOf(moved);
-  expect(values["~:orc-alchemy.play/spent"]).toEqual({ [SHARED]: 2 });
-  expect(values["~:orc-alchemy.play/uses-spent"]).toBeUndefined();
-  expect(sheetOf(moved).resources?.spent[SHARED]).toBe(2);
-  // The move of a write of another count keeps the old count under the shared id.
-  const other = withSpent(old, "class/paladin/divine-sense", 1);
-  expect(valuesOf(other)["~:orc-alchemy.play/spent"]).toEqual({ [SHARED]: 1, "class/paladin/divine-sense": 1 });
+  // A cost button of 1 spends from the old count.
+  expect(write(old, SHARED, 2).play.spent).toEqual({ [SHARED]: 2 });
+  // A write of another count keeps it.
+  expect(write(old, "class/paladin/divine-sense", 1).play.spent).toEqual({ [SHARED]: 1, "class/paladin/divine-sense": 1 });
 });
 
 test("the tag shows the rest rules in effect, short rest first, with a number when the rule is not all", () => {
@@ -265,10 +255,8 @@ describe("a pack with the resource keys of the app (ORC-476)", () => {
     };
     const homebrew = { [PACK]: { ...resourcePack(), "~:orcpub.dnd.e5/races": { "~:drakekin": race } } };
     const usesWith = (key: string) => {
-      const e = engine();
-      let entity = e.select(packCharacter("monk", 1, {}, homebrew), ["race"], key, { homebrew }) as StrictEntity;
-      if (key === "dragonborn") entity = e.select(entity, ["race", key, "draconic-ancestry"], "red", { homebrew }) as StrictEntity;
-      const { features } = packSheetOf(entity, homebrew);
+      const picks: [string[], string][] = key === "dragonborn" ? [[["race", key, "draconic-ancestry"], "red"]] : [];
+      const { features } = packSheetOf(withPicks(packCharacter("monk", 1, {}, homebrew), [[["race"], key], ...picks], { homebrew }), homebrew);
       return [...features.actions, ...features.traits].find((f) => f.name === "Breath Weapon")?.uses;
     };
     expect(readPackResources(homebrew).amounts.find((a) => a.feature.name === "Breath Weapon")?.origin).toEqual({ kind: "race", key: "drakekin" });

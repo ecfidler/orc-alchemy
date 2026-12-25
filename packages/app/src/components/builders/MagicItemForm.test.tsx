@@ -2,7 +2,9 @@ import "fake-indexeddb/auto";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { MI } from "../../compendium/test-magic-items.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { evaluationOf } from "../../engine/character-2014.ts";
+import { loadEngine } from "../../engine/engine.ts";
+import { buildCharacter } from "../../engine/test-characters.ts";
 import { useCharacter } from "../../state/character.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { listMagicItems, type MagicItemRecord } from "../../storage/packs.ts";
@@ -159,14 +161,13 @@ test("a magic item authored in the form is offered in the Equipment step, and at
   expect(within(screen.getByRole("region", { name: "Magic items" })).getByRole("checkbox", { name: "Hawk Eye Circlet" })).toBeTruthy();
   cleanup();
 
-  const e = engine();
-  await openEquipment(e.emptyCharacter());
+  await openEquipment(buildCharacter([]));
   const entity = () => useCharacter.getState().entity!;
-  const built = () => e.evaluate(entity(), useHomebrew.getState().content).built;
-  const wis = built().abilities["orcpub.dnd.e5.character/wis"];
+  const built = () => evaluationOf(entity(), useHomebrew.getState().content).built;
+  const wis = built().abilities.wis;
   await addItems("Hawk Eye Circlet");
   equip("Hawk Eye Circlet");
-  await waitFor(() => expect(built().abilities["orcpub.dnd.e5.character/wis"]).toBe(wis + 2));
+  await waitFor(() => expect(built().abilities.wis).toBe(wis + 2));
 }, 20_000);
 
 test("the attunement classes include a class of an enabled pack", async () => {

@@ -13,6 +13,7 @@ import { type Pack2014, RECORD_TYPES_2014 } from "../format/srd51-schema.ts";
 import type { AbilityScores2014, Built2014, Entity2014 } from "./built.ts";
 import { CUSTOM_ORIGIN_TAG_2014 } from "./custom-origin.ts";
 import { templateFor2014 } from "./options.ts";
+import { breathWeaponOf2014 } from "./origin-choices.ts";
 import { setAbilityScores } from "./template.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -579,4 +580,15 @@ describe("Acolyte background and Grappler feat", () => {
       ?.options.find((o) => o.key === "fighter");
     expect(collidingOpt?.available).toBe(true);
   });
+});
+
+it("gives the defaults of a breath weapon", () => {
+  expect(breathWeaponOf2014()).toMatchObject({ name: "Breath Weapon", dcAbility: "con", die: 6, recharge: "short-rest" });
+  expect(breathWeaponOf2014().tiers.map(({ from, value }) => [from, value])).toEqual([
+    [1, 2],
+    [6, 3],
+    [11, 4],
+    [16, 5],
+  ]);
+  expect(breathWeaponOf2014({ name: "Frost", die: 8, dcAbility: "cha" })).toMatchObject({ name: "Frost", dcAbility: "cha", die: 8 });
 });

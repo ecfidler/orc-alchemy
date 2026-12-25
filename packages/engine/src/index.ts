@@ -7,7 +7,7 @@ export * from "./core/build.ts";
 export { resolveByPrecedence } from "./core/custom.ts";
 export * from "./core/entity.ts";
 export * from "./core/modifiers.ts";
-export { cascadeCleanup, MutationError, type PreviewResult, type RemovedPick } from "./core/mutations.ts";
+export { type CleanupStart, cascadeCleanup, cleanupStart, MutationError, type PreviewResult, type RemovedPick } from "./core/mutations.ts";
 export * from "./core/template.ts";
 export * from "./edn/index.ts";
 export {

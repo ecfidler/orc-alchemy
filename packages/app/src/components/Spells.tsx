@@ -9,6 +9,7 @@
 import { Button, Label, LeftMark } from "@orc-alchemy/ui";
 import { Fragment, useId, useRef, useState } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
+import { evaluationOf } from "../engine/character-2014.ts";
 import type { SpellRef } from "../engine/sheet.ts";
 import { classesWithoutSpells, noSpellsText } from "../engine/spell-feature.ts";
 import { isSpellSelection, levelHeading, type OptionSpell, optionSpellGroups, type SpellGroup } from "../engine/spell-list.ts";
@@ -75,7 +76,7 @@ interface NewSpellsProps {
 export function SpellStepSelection({ selection, ...level }: { selection: BuilderSelection } & NewSpellsProps) {
   const lookup = useSpellLookup();
   if (lookup === null) return null;
-  return isSpellSelection(selection, lookup) ? <SpellSelection selection={selection} lookup={lookup} {...level} /> : <OtherSelection selection={selection} />;
+  return isSpellSelection(selection) ? <SpellSelection selection={selection} lookup={lookup} {...level} /> : <OtherSelection selection={selection} />;
 }
 
 /**
@@ -113,7 +114,7 @@ function OpenedSelections({ selection }: { selection: BuilderSelection }) {
 function SpellSelection({ selection, lookup, addText = "Add spells", locked }: { selection: BuilderSelection; lookup: SpellLookup } & NewSpellsProps) {
   const id = useId();
   const name = useSectionName(selection);
-  const groups = optionSpellGroups(selection, lookup);
+  const groups = optionSpellGroups(selection);
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<SpellRef | undefined>(undefined);
   // The control that opened the popup. When the popup closes, the focus goes back to it, or to "Add spells" when the
@@ -232,7 +233,7 @@ function LevelLabel({ children }: { children: string }) {
  * An always-prepared spell, for example a domain spell, is on a line of its own, because it is not in the count.
  */
 export function PreparedSpells() {
-  const { sheet } = useBuilderEvaluation();
+  const { sheet, content } = useBuilderEvaluation();
   const lookup = useSpellLookup();
   const run = useMutation();
   const [open, setOpen] = useState(false);
@@ -276,7 +277,7 @@ export function PreparedSpells() {
             spellcasting={spellcasting}
             classes={sheet.classes}
             prepareOnly
-            onPrepare={(spell, on) => run((e, entity) => setPrepared(e, entity, spell.source, spell.key, on))}
+            onPrepare={(spell, on) => run((entity) => setPrepared(evaluationOf(entity, content), spell.source, spell.key, on))}
           />
         </>
       )}

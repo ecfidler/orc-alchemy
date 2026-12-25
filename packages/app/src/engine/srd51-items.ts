@@ -9,7 +9,7 @@
 // tables the same.
 import type { Pack2014 } from "@orc-alchemy/engine";
 
-export type { EquipmentCategory2014, ItemUseCost, ItemUses as PackItemUses, Pack2014 } from "@orc-alchemy/engine";
+export type { EquipmentCategory2014, Pack2014 } from "@orc-alchemy/engine";
 
 /** The gp of each coin type: 10 cp = 1 sp, 10 sp = 1 gp, 2 ep = 1 gp, 1 pp = 10 gp. The one home of the rates in the app. */
 export const COIN_GP: Readonly<Record<string, number>> = { cp: 0.01, sp: 0.1, ep: 0.5, gp: 1, pp: 10 };

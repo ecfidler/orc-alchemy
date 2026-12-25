@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { loadEngine } from "../engine/engine.ts";
 import { characterFile, exportBundle } from "../engine/import.ts";
 import { exportOrcbrew } from "../engine/orcbrew-export.ts";
-import { flushAutosave } from "../state/character.ts";
+import { flushAutosave, recordToExport } from "../state/character.ts";
 import { bundleHomebrew, orcbrewHomebrew, restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { getCharacter, listCharacters } from "../storage/characters.ts";
 
@@ -31,10 +31,10 @@ export function ExportCharacter({
       variant={variant}
       onMessage={onMessage}
       onExport={async () => {
-        await Promise.all([loadEngine(), flushAutosave()]);
+        await Promise.all([loadEngine(), flushAutosave(), restorePacks()]);
         const record = await getCharacter(id);
         if (record === undefined) throw new Error("The character is no longer stored");
-        download(`${fileName(record.name)}.json`, characterFile(record));
+        download(`${fileName(record.name)}.json`, characterFile(recordToExport(record)));
         return null;
       }}
     />
@@ -59,7 +59,7 @@ async function exportEverything(): Promise<string | null> {
   const hasPacks = Object.keys(packs.homebrew).length > 0;
   const magicItems = useHomebrew.getState().magicItems.map((r) => r.item);
   if (records.length === 0 && !hasPacks && magicItems.length === 0) throw new Error("There are no characters or homebrew to export");
-  download("dmv-export.json", exportBundle(records, window.location.origin, packs, magicItems));
+  download("dmv-export.json", exportBundle(records.map(recordToExport), window.location.origin, packs, magicItems));
   const notices: string[] = [];
   const { quarantined } = useHomebrew.getState();
   if (quarantined.length > 0) {

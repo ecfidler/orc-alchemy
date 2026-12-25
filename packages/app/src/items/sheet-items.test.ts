@@ -1,22 +1,20 @@
 // Tests of the items on the sheet (ORC-562, docs/design/inventory.md "The Items tab" and "The entries of an item"): the
 // rows of the items with uses, and the entries of the real engine.
 import { expect, test } from "vitest";
-import { fighter, inventoryFor, inventoryTestHooks, withItem } from "../components/test-inventory.tsx";
-import { engine, type StrictEntity } from "../engine/engine.ts";
+import { fighter, inventoryFor, inventoryTestHooks, withFacts, withItem, withQuantity } from "../components/test-inventory.tsx";
+import type { PlayedEntity } from "../engine/character-2014.ts";
 import { type Sheet, sheetOf } from "../engine/sheet.ts";
 import { allFeatures } from "../engine/sheet-features.ts";
 import { itemIdentity, MAGIC_LISTS } from "./identity.ts";
-import { setItemQuantity, setUsesByHand } from "./item-changes.ts";
 import { sheetWithItems } from "./sheet-items.ts";
 import { NO_USES } from "./uses-form.ts";
 
 inventoryTestHooks();
 
-/** The sheet of an entity as the engine gives it, and with its items. */
-function sheets(entity: StrictEntity): { plain: Sheet; sheet: Sheet } {
-  const built = engine().evaluate(entity).built;
-  const plain = sheetOf(entity);
-  return { plain, sheet: sheetWithItems(plain, inventoryFor(entity, built)) };
+/** The sheet of a character as the engine gives it, and with its items. */
+function sheets(character: PlayedEntity): { plain: Sheet; sheet: Sheet } {
+  const plain = sheetOf(character);
+  return { plain, sheet: sheetWithItems(plain, inventoryFor(character)) };
 }
 
 /** The entries of items, as "<key of the source>: <name>", in the two lists of features that a sheet has. */
@@ -45,7 +43,7 @@ test.each(REPLACED)("%s/%s: the row of the item has the count, and the engine gi
 
 test("an item has no row when the user set its uses by hand to none, and no entry", () => {
   const identity = "other-magic-items/cape-of-the-mountebank";
-  const entity = setUsesByHand(engine(), withItem(fighter(), "other-magic-items", "cape-of-the-mountebank", true), identity, {
+  const entity = withFacts(withItem(fighter(), "other-magic-items", "cape-of-the-mountebank", true), identity, {
     uses: NO_USES,
     consumable: false,
   });
@@ -61,12 +59,12 @@ test("an entry with no count stays", () => {
 });
 
 test("the rows are the items with a count, with options or with Consumable, by name", () => {
-  const potions = setItemQuantity(engine(), withItem(fighter(), "other-magic-items", "potion-of-healing"), "other-magic-items/potion-of-healing", 3);
+  const potions = withQuantity(withItem(fighter(), "other-magic-items", "potion-of-healing"), "other-magic-items/potion-of-healing", 3);
   const { sheet } = sheets(withItem(potions, "magic-weapons", "staff-of-fire"));
   const rows = sheet.items!.map((item) => item.name);
   expect(rows).toEqual([...rows].sort((a, b) => a.localeCompare(b)));
-  expect(rows).toContain("Potion Of Healing");
-  expect(rows).toContain("Staff Of Fire");
+  expect(rows).toContain("Potion of Healing");
+  expect(rows).toContain("Staff of Fire");
   // The Amulet of Health and the longsword of the fighter have no uses.
   expect(rows.filter((name) => /amulet|longsword/i.test(name))).toEqual([]);
 });

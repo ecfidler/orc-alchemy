@@ -6,15 +6,13 @@
 
 import { type BuilderOption, type BuilderSelection, type BuilderStep, treeNodes } from "./builder.ts";
 import { INVOCATIONS_KEY } from "./class-choices.ts";
-import type { Content, Engine, StrictEntity } from "./engine.ts";
+import { type Entity2014, type EvaluateOptions2014, engine2014 } from "./engine-2014.ts";
 import { type LevelUpState, type Replacement, type ReplacementKind, replacedReason } from "./level-up.ts";
 import { byPath, pathKey } from "./picks-over-max.ts";
-import { changeOptionAt, findOption } from "./reconcile.ts";
 import { type RemovedRow, rowsOf } from "./removed-picks.ts";
-import { pickSources, topSources, unavailableOptions } from "./selection-control.ts";
+import { unavailableOptions } from "./selection-control.ts";
 import type { Replaced } from "./sheet-changes-spells.ts";
 import { splitLevelPrefix } from "./spells.ts";
-import { keyOf, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf } from "./strict.ts";
 
 interface KindRule {
   kind: ReplacementKind;
@@ -44,7 +42,7 @@ export interface ReplacementList extends Replacement {
 
 /** The draft of the popup with its replacements. */
 export interface LevelUpDraft {
-  entity: StrictEntity;
+  entity: Entity2014;
   replacements: Replacement[];
 }
 
@@ -101,48 +99,24 @@ export function keptReplacements(lists: ReplacementList[], replacements: Replace
 
 /**
  * The options that cannot be the new side, with their reasons, by option key: the pick that goes, a pick that the list
- * has, also a new one of the level, and else the reason of the builder. A full list refuses each option, which is no
- * reason, so the engine gets a draft with one pick of the list less. It dry-runs each invocation, and each spell that
- * the character knows: the caller asks when the list opens, and keeps the answer for the draft.
+ * has, also a new one of the level, and else the reason of the builder.
  */
-export function replacementLocks(e: Engine, after: LevelUpState, list: ReplacementList, content: Content): Map<string, string> {
-  const { kind, path, old, next } = list;
+export function replacementLocks(after: LevelUpState, { kind, path, old, next, options }: ReplacementList): Map<string, string> {
   const node = byPath(after.steps).get(pathKey(path))!;
   const has = (key: string) => key !== next && node.selected.includes(key);
   const reasons = new Map(
-    node.options.filter(({ key }) => key === old || has(key)).map(({ key }) => [key, key === old ? replacedReason(kind) : `You know this ${kind} already.`]),
+    options.filter(({ key }) => key === old || has(key)).map(({ key }) => [key, key === old ? replacedReason(kind) : `You know this ${kind} already.`]),
   );
-  const less = old === null ? list.known.at(-1)!.key : (next ?? old);
-  const entity = e.deselect(after.entity, path, less, content) as StrictEntity;
-  const input = { engine: e, entity, built: after.built, content, tops: topSources(after.steps), picks: pickSources(after.steps) };
-  const asked: BuilderSelection = { ...node, selected: [], options: list.options.filter(({ key }) => key !== next && !reasons.has(key)) };
-  return new Map([...reasons, ...unavailableOptions(input, asked)]);
+  const asked: BuilderSelection = { ...node, options: options.filter(({ key }) => !reasons.has(key)) };
+  // A spell and an invocation have no source to name.
+  return new Map([...reasons, ...unavailableOptions(asked, { fixed: new Map(), picks: new Map() })]);
 }
 
-/**
- * The draft without the replacement of the list: the old pick is back in its place with all that was under it, and the
- * new picks of the level stay. The engine cannot do this, because a select gives an empty pick at the end of the list.
- */
-function withoutReplacement(before: StrictEntity, draft: StrictEntity, { path, old, next }: Replacement): StrictEntity {
+/** The draft without the replacement of the list: the old pick is back in its place with all that was under it, and the new picks of the level stay. */
+function withoutReplacement(before: Entity2014, draft: Entity2014, { path, old, next }: Replacement): Entity2014 {
   if (old === null || next === null) return draft;
-  const listKey = path.at(-1);
-  const ownerPath = path.slice(0, -1);
-  const were = selectionsOf(findOption(rootOf(before), ownerPath)!);
-  const listAt = were.findIndex((s) => keyOf(s) === listKey);
-  const picks = optionsOf(were[listAt]);
-  const at = picks.findIndex((o) => keyOf(o) === old);
-  const withOld = (owner: StrictNode): StrictNode => {
-    const list = selectionsOf(owner).find((s) => keyOf(s) === listKey)!;
-    const options = optionsOf(list).filter((o) => keyOf(o) !== next);
-    options.splice(at, 0, picks[at]);
-    // A list with one pick went with it, and came back as the last selection.
-    const selections = selectionsOf(owner).filter((s) => s !== list);
-    selections.splice(listAt, 0, { ...list, [OPTIONS]: options });
-    return { ...owner, [SELECTIONS]: selections };
-  };
-  return changeOptionAt(rootOf(draft), ownerPath, withOld, () => {
-    throw new Error(`The draft has no ${ownerPath.join(" / ")}`);
-  });
+  const { removeOption, restoreOption } = engine2014();
+  return restoreOption(removeOption(draft, path, next), before, path, old);
 }
 
 /** One side of a replacement, with the option that the user picked for it. */
@@ -157,31 +131,30 @@ const otherReplacements = ({ replacements }: LevelUpDraft, { path }: Replacement
  * replacementLocks.
  */
 export function pickReplacement(
-  e: Engine,
-  before: StrictEntity,
+  before: Entity2014,
   draft: LevelUpDraft,
   list: ReplacementList,
   side: ReplacementSide,
-  content: Content,
+  options: EvaluateOptions2014,
 ): PickedReplacement {
   const { kind, path } = list;
   const { old, next } = { old: list.old, next: list.next, ...side };
   const entity = withoutReplacement(before, draft.entity, list);
-  const result = (to: StrictEntity, comes: string | null): LevelUpDraft => ({
+  const result = (to: Entity2014, comes: string | null): LevelUpDraft => ({
     entity: to,
     replacements: [...otherReplacements(draft, list), { kind, path, old, next: comes }],
   });
   if (old === null || next === null) return result(entity, next);
-  const less = e.deselect(entity, path, old, content) as StrictEntity;
+  const { deselect, select } = engine2014();
   try {
-    return result(e.select(less, path, next, content) as StrictEntity, next);
+    return result(select(deselect(entity, path, old, options), path, next, options), next);
   } catch (error) {
     return { ...result(entity, null), refused: error instanceof Error ? error.message : String(error) };
   }
 }
 
 /** The draft as it would be without the replacement of the list ("Keep the old spell"). */
-export const keepOldPick = (before: StrictEntity, draft: LevelUpDraft, list: ReplacementList): LevelUpDraft => ({
+export const keepOldPick = (before: Entity2014, draft: LevelUpDraft, list: ReplacementList): LevelUpDraft => ({
   entity: withoutReplacement(before, draft.entity, list),
   replacements: otherReplacements(draft, list),
 });

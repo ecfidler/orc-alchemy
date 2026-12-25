@@ -1,17 +1,15 @@
-// Test helpers for the play state: a character with only the build and the play state that a test gives, and a stored
-// character after actions of the sheet.
-import { type Character2014, characterOf } from "./character-2014.ts";
+// Test helpers for the play state: a character with only the build and the play state that a test gives, and a character
+// after actions of the sheet.
+import { type Character2014, characterOf, type PlayedEntity, type UnbuiltCharacter } from "./character-2014.ts";
 import { statusOf } from "./conditions.ts";
-import { strictValues, tag } from "./content.ts";
-import { type Content, engine, type StrictEntity } from "./engine.ts";
-import type { Built2014, PlayState } from "./engine-2014.ts";
-import { newCharacter } from "./new-character.ts";
-import { applyPlay, type PlayAction, usesChange } from "./play-change.ts";
-import { VALUES } from "./strict.ts";
+import type { Content } from "./engine.ts";
+import { type Built2014, engine2014, type PlayState, type StoredPlay } from "./engine-2014.ts";
+import { applyPlay, type PlayAction, slotsChange } from "./play-change.ts";
+import type { SlotGroup } from "./spells.ts";
 
 /** A character with no choices and full hit points. `play` and `built` replace parts of its play state and of what the engine builds. */
 export function testCharacter(play: Partial<PlayState> = {}, built: Partial<Built2014> = {}): Character2014 {
-  const empty = characterOf(newCharacter(engine()));
+  const empty = characterOf({ entity: engine2014().emptyCharacter() });
   const full = { ...empty.built, maxHitPoints: 44, ...built };
   return { ...empty, built: full, play: { ...empty.play, currentHp: full.maxHitPoints, ...play } };
 }
@@ -26,29 +24,34 @@ export function statusFields(play: Partial<PlayState>, built?: Partial<Built2014
 /** What an action makes of a character: the play state and the texts. */
 export const act = (character: Character2014, action: PlayAction) => action(character.play, character);
 
-/** The play state of a stored entity. */
-export const playOf = (entity: StrictEntity, content?: Content): PlayState => characterOf(entity, content).play;
+/** The play state of a character, within its limits. */
+export const playOf = (character: UnbuiltCharacter, content?: Content): PlayState => characterOf(character, content).play;
 
-/** The stored entity after actions of the sheet, one after the other. */
-export const afterActions = (entity: StrictEntity, actions: readonly PlayAction[], content?: Content): object =>
-  actions.reduce<StrictEntity>((current, action) => applyPlay(engine(), current, content, action).entity, entity) as object;
+/** The character with parts of its stored play state replaced. */
+export const withPlay = <T extends PlayedEntity>(character: T, play: Partial<StoredPlay>): T => ({ ...character, play: { ...character.play, ...play } });
 
-/** The stored entity with the spent uses of one count. */
-export const withSpent = (entity: StrictEntity, id: string, spent: number, content?: Content): object => afterActions(entity, [usesChange(id, spent)], content);
-
-/** The stored entity with a value of a play key as a test gives it, valid or not. */
-export const withStored = (entity: StrictEntity, key: string, value: unknown): object => ({
-  ...(entity as object),
-  [VALUES]: { ...strictValues(entity), [tag(key)]: value },
-});
-
-const USES_SPENT = "orc-alchemy.play/uses-spent";
-
-/**
- * The stored entity with a spent use as the app wrote it before ORC-467: by the unit of the recharge and the name of the
- * feature. The other uses in the old key stay.
- */
-export function withOldSpent(entity: StrictEntity, unit: string, name: string, spent: number): object {
-  const old = strictValues(entity)[tag(USES_SPENT)] as Record<string, Record<string, number>> | undefined;
-  return withStored(entity, USES_SPENT, { ...old, [tag(unit)]: { ...old?.[tag(unit)], [name]: spent } });
+/** The character after actions of the sheet, one after the other. */
+export function afterActions<T extends PlayedEntity>(character: T, actions: readonly PlayAction[], content?: Content): T {
+  let { play } = character;
+  for (const action of actions) play = applyPlay({ entity: character.entity, play }, content, action).play;
+  return { ...character, play };
 }
+
+/** The character with these spent counts by id, as stored. A count of 0 goes. */
+export function withSpent<T extends PlayedEntity>(character: T, ...counts: [id: string, spent: number][]): T {
+  const spent = Object.entries({ ...character.play.spent, ...Object.fromEntries(counts) }).filter(([, count]) => count > 0);
+  return withPlay(character, { spent: Object.fromEntries(spent) });
+}
+
+/** The character after one action, with the texts of the action. */
+export function applied<T extends PlayedEntity>(character: T, action: PlayAction, content?: Content) {
+  const { play, ...said } = applyPlay(character, content, action);
+  return { character: { ...character, play }, ...said };
+}
+
+/** The character with spent slots, by their group. */
+export const spendSlots = <T extends PlayedEntity>(character: T, ...spent: [group: SlotGroup, n: number][]): T =>
+  afterActions(
+    character,
+    spent.map(([group, n]) => slotsChange(group, n)),
+  );

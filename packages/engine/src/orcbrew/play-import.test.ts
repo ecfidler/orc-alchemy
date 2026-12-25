@@ -48,7 +48,7 @@ describe("the values of the app", () => {
       withValues(strict, { ...values, "current-hit-points": 999, [`${PLAY}spent`]: { "class/fighter/Second Wind": 3 } }),
     );
     expect(hasLimits).toBe(true);
-    expect(storedPlay).toMatchObject({ currentHp: 999, hitDiceSpent: { d10: 9, d6: 1 }, spent: { "class/fighter/second-wind": 3 } });
+    expect(storedPlay).toMatchObject({ currentHp: null, hitDiceSpent: { d10: 9, d6: 1 }, spent: { "class/fighter/second-wind": 3 } });
     expect(importCharacter(strictOfClass("artificer", 5)).hasLimits).toBe(false);
   });
 

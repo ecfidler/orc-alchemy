@@ -6,9 +6,10 @@
 import type { InventoryItem } from "../items/inventory.ts";
 import type { Unlimited } from "../resources/amount.ts";
 import { type SheetResources, sheetResources } from "../resources/sheet-resources.ts";
-import { type Character2014, characterOf } from "./character-2014.ts";
+import { type Character2014, characterOf, type UnbuiltCharacter } from "./character-2014.ts";
 import { type ConditionMenuEntry, type RollDisadvantage, speedAt, statusOf } from "./conditions.ts";
-import type { Content, StrictEntity } from "./engine.ts";
+import { raceNames } from "./custom-origin.ts";
+import type { Content } from "./engine.ts";
 import type { ActiveCondition, CastWay, DeathSaves, PrepareKind } from "./engine-2014.ts";
 import type { FeatureCost, FeatureSource, SheetFeatureGroup, SheetFeatureType } from "./feature-identity.ts";
 import { type HitDie, hitDiceOf } from "./hit-dice.ts";
@@ -452,8 +453,7 @@ export function toSheet(character: Character2014): Sheet {
     ...playParts(character),
     ...proficienciesOf(character),
     name: blankToNull(built.name),
-    race: originNameOf(character, "races", built.race),
-    subrace: originNameOf(character, "subraces", built.subrace),
+    ...raceNames(originNameOf(character, "races", built.race), originNameOf(character, "subraces", built.subrace), built),
     background: originNameOf(character, "backgrounds", built.background),
     alignment: blankToNull(built.alignment === null ? null : keyToName(built.alignment)),
     classes,
@@ -495,5 +495,5 @@ export function toSheet(character: Character2014): Sheet {
   };
 }
 
-/** The sheet of a stored 2014 character, with its content (characterContent in custom.ts). */
-export const sheetOf = (entity: StrictEntity, content?: Content): Sheet => toSheet(characterOf(entity, content));
+/** The sheet of a 2014 character, with its content (characterContent in custom.ts). With no play state, it has full hit points and nothing spent. */
+export const sheetOf = (character: UnbuiltCharacter, content?: Content): Sheet => toSheet(characterOf(character, content));

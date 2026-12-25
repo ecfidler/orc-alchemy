@@ -76,9 +76,9 @@ mark**, **Play state** and **Sheet change**.
 In this document, the **popup** is the Level up popup, and a **page** is
 one page of the popup. The **draft** is the character with the new level
 and the picks made so far. The **new level** is the level that the popup
-adds. The **engine** is `@pubdoor/dmv`, which makes the draft and its
-choices. The **port** is the 2014 rules port in `packages/engine`, which
-builds the sheets that the Summary compares. Its spec is the
+adds. The **engine** and the **port** are the 2014 rules in
+`packages/engine`, which make the draft, its choices and the sheets that
+the Summary compares. Their spec is the
 [2014 engine spec](2014-engine.md).
 
 # Scope
@@ -303,10 +303,6 @@ level.[^orc-582]
   takes away is the exception ([The control](#the-control)).
 * Older choices that are still open do not count. The Summary has one line
   about them ([Choices that are left](#choices-that-are-left)).
-* Known limit: the first Custom subclass gives free picks, such as feats
-  with no maximum. Those of a second Custom subclass do not show in the
-  popup, because their lists had no maximum before the level. The builder
-  has them.
 
 Scenarios:
 
@@ -328,8 +324,10 @@ The draft is a full character that is apart from the open character.
   character.
 * Nothing of the draft is saved, also not in the autosave draft of the
   browser. A reload or a move to another page drops it.
-* The draft has the custom content of the record too, because Customize in
-  a list of options makes a custom copy.
+* The draft has the three parts of
+  [the stored form](2014-engine.md#the-stored-form-of-a-character): the
+  entity, the play state and the custom content. The custom content is in
+  it because Customize in a list of options makes a custom copy.
 * A refusal of the engine in the popup shows in the status toast, on a red
   note.
 * The controls of the builder get the character they work on from one
@@ -379,7 +377,7 @@ A click on Level up on the Summary makes the change.
 
 * The popup closes, and the open character gets the draft, with the play
   state of [What happens in play](#what-happens-in-play). This is one
-  change. On the sheet it saves as a
+  change of the entity, the play state and the custom content. On the sheet it saves as a
   [sheet change](spells-panel.md#how-a-sheet-change-saves), and in the
   builder as a builder change.
 * The button works also with choices left. The builder then marks them as
@@ -468,8 +466,8 @@ The page sets the hit points of the new level only.[^orc-587]
 * Then "Hit point maximum" shows the old and the new maximum of the
   character, "15 → 21". It is the maximum with the picks made so far, so a
   higher Constitution on a later page changes it.
-* The player can finish with no hit points set. The level then gives only
-  the Constitution modifier, and the builder shows the missing number.
+* The player can finish with no hit points set. The level then counts the
+  average of the die, and the builder shows the missing number.
 * `raiseLevel` with the method "average" fills each empty level of the
   class. The popup must not do that: an older level with no hit points
   stays as it is.
@@ -488,8 +486,8 @@ Scenarios:
   player picks "Average" for level 5 and ends the popup, **then** level 3
   still has none.
 * **Given** a Bard 2 with Constitution 14 whose level 3 has no hit points
-  set, **when** the player ends the popup, **then** the maximum rises by 2
-  and the builder marks the level as open.
+  set, **when** the player ends the popup, **then** the maximum rises by 7,
+  the average 5 of the d8 and 2 from Constitution, and the builder marks the level as open.
 * **Given** a Fighter 3 with Constitution 15, **when** the player puts one
   point in Constitution at level 4, **then** the maximum rises by 4 more,
   one for each level.
@@ -697,7 +695,8 @@ Scenarios:
   invocation", "You know this invocation already." and "This is the
   invocation you replace."
 * In the engine, a replacement is `deselect` and then `select`. A full
-  list refuses the other order.
+  list refuses the other order. `restoreOption` takes a replacement back:
+  the old pick comes back at its place, with the picks under it.
 * A class can have two lists of known spells, but only with a homebrew
   subclass. The part then shows below each list. After a pick in one part,
   the buttons "Choose" of the other are disabled, and that part says "You
@@ -766,7 +765,8 @@ of the app.[^orc-587]
 * The current hit points rise by the same number as the maximum. The rise
   has each part: the die, the Constitution modifier, and a higher
   modifier on the older levels.
-* A character with full hit points stays full.
+* A character with full hit points stays full. The record has no number for
+  full hit points, so they follow the maximum.
 * A character at 0 hit points stays at 0 and keeps the death saves. A level
   is not healing.
 * The maximum does not fall. A level with no hit points set counts the
@@ -795,15 +795,10 @@ Scenarios:
   slot, a new use, the new hit die.
 * Each spent slot keeps its kind. Spent pact slots stay spent pact slots
   when Pact Magic moves to a higher slot level, and when a second class
-  brings other slots. The popup reads the spent count of each slot group
-  before the level, and writes the same counts with the groups of the new
-  level. A count never goes above the slots of its group.
+  brings other slots. The record has the pact slots apart from the other slots. A count never goes above the slots of its group.
 * Known limit: after a lower level in the builder, the record can have more
   spent uses or hit dice than the character has. The new use or hit die is
   then spent too, as in the builder.
-* The builder keeps the small error of
-  [When the number of slots changes](spells-panel.md#the-record)
-  until the port, which stores pact slots apart.
 
 Scenarios:
 
@@ -1176,7 +1171,7 @@ the list of the Summary only when that page opens.
 
 These are the times from the click to the frame that shows the result
 (ORC-611; ORC-615 measured the spell pick and the list of new spells
-again). Each is a median, from the production build in headless Chromium
+again). They are from before the popup used the engine of the port. Each is a median, from the production build in headless Chromium
 in a cloud container. The two phone columns are the same machine with the
 processor slowed down 4 and 6 times, not a real phone.
 
@@ -1195,14 +1190,8 @@ processor slowed down 4 and 6 times, not a real phone.
 
 * The first opening is slow because the engine builds its options for the
   character one time after a page load.
-* After the pick of a spell, the popup checks which of the other spells the
-  character can still take. It asks the engine only about the spells that
-  the character already knows, because the engine refuses no other spell.
-  Before ORC-615 it asked about each spell of the list. In the same test,
-  a Wizard 6 then took 0.3 s, 1.6 s and 2.5 s. A Wizard 12 has a longer
-  list: 0.8 s, 4.2 s and 8.2 s before, and 0.1 s, 0.5 s and 0.8 s now. The
-  Spells step of the builder and the list of new spells of a replacement
-  have the same check.
+* The build of the draft gives the reason of each option that the character
+  cannot take. So a list of spells asks the engine nothing when it opens.
 
 # What 2024 needs
 
@@ -1245,17 +1234,13 @@ draft, the Summary and Undo fit both editions. These parts are for later:
 
 # The 2014 port
 
-The port replaces the engine of the app while this project runs. These
-parts change at its cutover:
-
-* The full text of a feature and its level come from the content of the
-  engine. The port deletes `compendium/srd-text.ts` and
-  `compendium/srd/*.json`. Read the texts through one module, so that only
-  that module changes.
-* `setClassLevel` takes a level and its hit point method, and
-  `previewChange` gives the picks that a change removes.
-* The play state stores pact slots apart, so the rule for the kind of a
-  spent slot needs no work.
+The popup runs on the engine of the port (ORC-543). One part of its text
+comes later: the full text of a feature comes from `compendium/srd-text.ts`
+and `compendium/srd/*.json`, until part 3 of the
+[cutover](2014-engine.md#front-end-workarounds-removed-at-cutover) reads
+it from the content of the engine. One module,
+`compendium/option-text.ts`, reads the texts, so that only that module
+changes.
 
 # Changes to other specs
 

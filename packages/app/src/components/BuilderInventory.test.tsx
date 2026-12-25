@@ -6,11 +6,13 @@ import { join } from "node:path";
 import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { attunedItems, customItems, hand, storedItems } from "../engine/equipment.ts";
+import { characterOf, evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";
+import { engine, loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
+import { customItems, storedItems } from "../engine/equipment.ts";
 import { characterFile, readCharacterFile } from "../engine/import.ts";
-import { addFirstClass, newCharacter } from "../engine/new-character.ts";
 import { sheetOf } from "../engine/sheet.ts";
+import { buildCharacter, strictCharacter } from "../engine/test-characters.ts";
 import { variantEncumbrance } from "../items/facts.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -32,26 +34,21 @@ import {
 
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
 
+const LISTS = ["armor", "magic-weapons", "other-magic-items"];
 /** fighter-20 without its armor, magic items, hands and attunement: as it is before the Equipment step. */
-function unequippedFighter20(): StrictEntity {
-  const strict = JSON.parse(readFileSync(join(charactersDir, "fighter-20.strict.json"), "utf8"));
-  const lists = ["~:armor", "~:magic-weapons", "~:other-magic-items"];
-  strict["~:orcpub.entity.strict/selections"] = strict["~:orcpub.entity.strict/selections"].filter(
-    (s: Record<string, string>) => !lists.includes(s["~:orcpub.entity.strict/key"]),
-  );
-  for (const key of ["worn-armor", "wielded-shield", "main-hand-weapon", "attuned-magic-items"]) {
-    delete strict["~:orcpub.entity.strict/values"][`~:orcpub.dnd.e5.character/${key}`];
-  }
-  return strict;
+function unequippedFighter20(): SavedCharacter {
+  const { entity, play } = strictCharacter("fighter-20");
+  const { wornArmor: _armor, wieldedShield: _shield, attunedItems: _attuned, ...values } = entity.values ?? {};
+  return { entity: { selections: entity.selections.filter(({ key }) => !LISTS.includes(key)), values }, play };
 }
 
 beforeAll(() => loadEngine());
 afterEach(cleanup);
 
 const entity = () => useCharacter.getState().entity!;
-const sheet = () => sheetOf(entity());
+const sheet = () => sheetOf({ entity: entity() });
 const region = (name: string) => within(screen.getByRole("region", { name: new RegExp(`^${name}`) }));
-const cleric = () => addFirstClass(engine(), newCharacter(engine()), "cleric");
+const cleric = () => buildCharacter([["cleric", 1]]);
 /** The heading of the item in the panel. */
 const shownItem = () => itemPanel().getByRole("heading", { level: 4 }).textContent;
 
@@ -85,8 +82,7 @@ test("the inventory lists of the engine are no option cards, and do not count in
 });
 
 test("a character with no starting pick has the Inventory part, and no text that the step is empty", async () => {
-  const e = engine();
-  await openEquipment(newCharacter(e));
+  await openEquipment({ entity: engine2014().emptyCharacter() });
   expect(screen.queryByRole("group", { name: "Starting equipment" })).toBeNull();
   expect(screen.queryByText(/no equipment to pick/)).toBeNull();
   expect(inventoryPart().getByText("This character has no items.")).toBeTruthy();
@@ -107,10 +103,10 @@ test("fighter-20 equipped through the Equipment step has its AC, hit points and 
   equip("Plate");
   equip("Longsword +1");
   equip("Amulet of Health");
-  const { built } = engine().evaluate(entity());
-  expect(built["worn-armor"]).toBe("plate");
-  expect(hand(entity(), "wielded-shield")).toBe("shield");
-  expect(attunedItems(entity())).toEqual(["amulet-of-health"]);
+  const { built } = evaluationOf(entity());
+  expect(built.wornArmor).toBe("plate");
+  expect(entity().values?.wieldedShield).toBe("shield");
+  expect(entity().values?.attunedItems).toEqual(["amulet-of-health"]);
   expect(sheet().armorClass).toBe(20);
   expect(sheet().maxHitPoints).toBe(204);
   expect(sheet().weaponAttacks.find((w) => w.key === "longsword-1")).toMatchObject({ attackBonus: 12, damageModifier: 6 });
@@ -120,7 +116,7 @@ test("fighter-20 equipped through the Equipment step has its AC, hit points and 
   await typeQuantity("2");
   expect(storedItems(entity(), "armor").find((item) => item.key === "plate")?.quantity).toBe(2);
   fireEvent.click(itemPanel().getByRole("button", { name: "Remove" }));
-  expect(engine().evaluate(entity()).built.armor!.plate).toBeUndefined();
+  expect(evaluationOf(entity()).built.inventory.map((item) => item.identity)).not.toContain("armor/plate");
   // Undo of the toast brings it back, worn and with its quantity.
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   expect(storedItems(entity(), "armor").find((item) => item.key === "plate")?.quantity).toBe(2);
@@ -134,7 +130,7 @@ test("a typed name adds a custom item; Open of its toast shows it in the panel, 
   await openAddList();
   searchAll("Shrine water");
   fireEvent.click(inventoryPart().getByRole("button", { name: "Add Shrine water" }));
-  expect(customItems(entity(), "custom-equipment")).toMatchObject([{ name: "Shrine water", quantity: 1 }]);
+  expect(customItems(entity())).toMatchObject([{ name: "Shrine water", quantity: 1 }]);
   expect(screen.getByText("Shrine water added.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Open" }));
   expect(shownItem()).toBe("Shrine water");
@@ -217,8 +213,7 @@ test("the part keeps the search and the item when the character changes, also wi
   await openEquipment(unequippedFighter20());
   pickItem("Clothes, common");
   fireEvent.change(inventoryPart().getByRole("textbox", { name: "Search items" }), { target: { value: "clothes" } });
-  const e = engine();
-  useCharacter.getState().update((now) => e.addInventoryItem(now, "other-magic-items", "bag-of-holding"));
+  useCharacter.getState().update((now) => engine2014().addInventoryItem(now, evaluationOf(now).built, "other-magic-items", "bag-of-holding"));
   await waitFor(() => expect(inventoryPart().getByRole<HTMLInputElement>("textbox", { name: "Search items" }).value).toBe("clothes"));
   expect(shownItem()).toBe("Clothes, common");
   expect(itemRows()).toHaveLength(1);
@@ -249,10 +244,10 @@ test("Variant encumbrance is off at the start; on, the Weight box shows the mark
   expect(variantEncumbrance(entity())).toBe(true);
   expect(weight()).toMatch(/^Heavily encumbered/);
   // The switch goes with a saved file.
-  const reloaded = readCharacterFile(JSON.stringify(characterFile({ entity: entity() }))).characters[0]!.entity;
+  const reloaded = readCharacterFile(JSON.stringify(characterFile({ entity: entity(), play: useCharacter.getState().play! }))).characters[0]!.entity;
   expect(variantEncumbrance(reloaded)).toBe(true);
   fireEvent.click(toggle());
-  expect(JSON.stringify(entity())).not.toContain("variant-encumbrance");
+  expect(JSON.stringify(entity())).not.toContain("variantEncumbrance");
   expect(weight()).not.toMatch(/ncumbered/);
 }, 20_000);
 
@@ -261,20 +256,20 @@ test("an imported magic item is offered, and wearing it changes the build", asyn
   await useHomebrew.getState().loadMagicItems(engine().readServerEdn(edn));
   try {
     await openEquipment(unequippedFighter20());
-    const built = () => engine().evaluate(entity(), useHomebrew.getState().content).built;
-    const wis = built().abilities["orcpub.dnd.e5.character/wis"];
+    const built = () => characterOf({ entity: entity() }, useHomebrew.getState().content).built;
+    const wis = built().abilities.wis;
     await addItems("Circlet of the Hawk", "Warden's Plate");
     equip("Circlet of the Hawk");
-    expect(built().abilities["orcpub.dnd.e5.character/wis"]).toBe(wis + 2);
+    expect(built().abilities.wis).toBe(wis + 2);
 
     // The quantity of a homebrew item changes too.
     await typeQuantity("2");
     expect(storedItems(entity(), "other-magic-items").find((item) => item.key === "circlet-of-the-hawk")?.quantity).toBe(2);
 
     equip("Warden's Plate");
-    expect(built()["worn-armor"]).toBe("wardens-plate");
+    expect(built().wornArmor).toBe("wardens-plate");
     // Plate is 18, Warden's Plate adds 2, and the shield of the worn pair 2.
-    expect(sheetOf(entity(), useHomebrew.getState().content).armorClass).toBe(22);
+    expect(sheetOf({ entity: entity() }, useHomebrew.getState().content).armorClass).toBe(22);
   } finally {
     for (const { id } of useHomebrew.getState().magicItems) await useHomebrew.getState().removeMagicItem(id);
   }

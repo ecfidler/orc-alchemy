@@ -7,7 +7,6 @@
 // SegmentedToggle with LabelAbove for "Recharges" and "Regains".
 import { Button, Checkbox, Field, FieldLabel, Label, SegmentedToggle, TextInput, XButton } from "@orc-alchemy/ui";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { homebrewConsumable, homebrewUses } from "../items/homebrew-uses.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import type { UsesByHand } from "../items/item-changes.ts";
 import {
@@ -262,10 +261,7 @@ export function ItemUsesForm({
     const read = readUsesDraft(draft);
     setProblems(read.problems);
     if (Object.keys(read.problems).length > 0) return;
-    // The record of a homebrew item is the source that the save compares with.
-    const record = "record" in item.view ? item.view.record : undefined;
-    const homebrew = record && { uses: homebrewUses(record), consumable: homebrewConsumable(record) };
-    onSave({ uses: usesToWrite(item.identity, read.uses, homebrew), consumable: consumableToWrite(item.identity, read.consumable, homebrew) });
+    onSave({ uses: usesToWrite(read.uses, item.source), consumable: consumableToWrite(read.consumable, item.source) });
   };
   return (
     <form ref={form} aria-label={label} onSubmit={save} noValidate className="grid gap-3">

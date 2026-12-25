@@ -94,9 +94,8 @@ defines **Interactivity**, **Uses**, **Option**, **Use bubble**, **Resource**, *
 
 In this document, the **box** is the Equipment box of the sheet. The
 **popup** is the Inventory popup. The **panel** is the item panel of the
-popup. The **engine** is `@pubdoor/dmv`, which the Inventory still uses
-for a 2014 character. The **port** is the 2014 rules port in
-`packages/engine`, which builds the sheet. Its spec is the [2014 engine spec](2014-engine.md).
+popup. The **engine** and the **port** are the 2014 rules in
+`packages/engine`. Their spec is the [2014 engine spec](2014-engine.md).
 
 The **identity** of an item is a term of this spec only. See
 [The identity of an item](#the-identity-of-an-item).
@@ -205,9 +204,9 @@ character carries each item of the Inventory.[^orc-523]
 
 * **Weapons.** A weapon is equipped when it is in use. Any number of
   weapons can be equipped. The Attacks table lists only the equipped
-  weapons. The stored flag `equipped?` of the weapon holds the state.
+  weapons. The stored flag `equipped` of the weapon holds the state.
 * **Armor and shield.** The equipped armor and the equipped shield are
-  the worn pair, stored as `worn-armor` and `wielded-shield`. A
+  the worn pair, stored as `wornArmor` and `wieldedShield`. A
   character has one equipped armor and one equipped shield at most. To
   equip a second armor takes off the first one, with no question. The
   toast names the two items by their item names: "Hide equipped in
@@ -218,7 +217,7 @@ character carries each item of the Inventory.[^orc-523]
   and the armor rule above applies.
 * **Gear, treasure and custom items** have no equip control.
 * **No hands.** The app has no main hand and no off hand. The app does
-  not write `main-hand-weapon` or `off-hand-weapon`. The stored hands
+  not write `mainHandWeapon` or `offHandWeapon`. The stored hands
   stay in the record, and the app does not read them.
 * **The Armor Class box.** The menu "Show AC for" stays. A pick there
   equips that pair, the same as in the popup. The separate pick of an AC
@@ -243,9 +242,9 @@ An item that needs attunement has one control, Attune, in place of
 Equip. Attuned is the equipped state of such an item: it changes the
 sheet and counts in the attunement limit of 3.[^orc-523] [^orc-531]
 
-* Attune sets the stored flag `equipped?` and adds the item to
-  `attuned-magic-items`. The end of an attunement clears the two. The
-  2014 port reads the stored flag as the attunement too (ORC-571).
+* Attune sets the stored flag `equipped` and adds the item to
+  `values.attunedItems`. The end of an attunement clears the two. The
+  engine reads the stored flag as the attunement too (ORC-571).
 * A weapon or an armor that needs attunement is in use only when it is
   attuned.
 * **Past the limit.** Attune always works. When more than 3 items are
@@ -255,7 +254,7 @@ sheet and counts in the attunement limit of 3.[^orc-523] [^orc-531]
   owner's words: "allow a user to attune to more than the max number of
   magical items but still note that it's more than they should have."
 * **A saved character.** An item that needs attunement, with its stored
-  flag on, counts as attuned, also when `attuned-magic-items` does not
+  flag on, counts as attuned, also when `values.attunedItems` does not
   name it. The sheet keeps its values. The stored list follows the flags
   at the next change of the user.
 
@@ -285,13 +284,13 @@ Scenarios:
 No migration is necessary. The app reads the stored values of today:
 
 * A weapon or a magic item is equipped when its stored flag is on.
-* The worn pair is `worn-armor` and `wielded-shield`. With none of them
-  stored, the pair of the stored value `orc-alchemy.play/ac-pick` is the
+* The worn pair is `wornArmor` and `wieldedShield`. With none of them
+  stored, the pair of the stored value `acPick` is the
   worn pair. With no such value, the best pair is, as today. The armor
   and the shield of that pair count as equipped.
 * At the next change of the user to the armor or the shield, the app
-  writes `worn-armor` and `wielded-shield`, and removes
-  `orc-alchemy.play/ac-pick`.
+  writes `wornArmor` and `wieldedShield`, and removes
+  `acPick`.
 * A weapon from a starting equipment pick has no stored value, so it is
   equipped until the user changes it
   ([An item from a starting equipment pick](#an-item-from-a-starting-equipment-pick)).
@@ -301,12 +300,12 @@ No migration is necessary. The app reads the stored values of today:
 Scenarios:
 
 * **Given** a saved character with no worn armor and the stored value
-  `orc-alchemy.play/ac-pick` for Chain mail and a Shield, **when** the
+  `acPick` for Chain mail and a Shield, **when** the
   sheet opens, **then** Chain mail and the Shield show as equipped.
 * **Given** that character, **when** the user equips Scale mail,
-  **then** the record has `worn-armor` Scale mail and no
-  `orc-alchemy.play/ac-pick`.
-* **Given** a saved character with `main-hand-weapon` set, **when** the
+  **then** the record has `wornArmor` Scale mail and no
+  `acPick`.
+* **Given** a saved character with `mainHandWeapon` set, **when** the
   sheet opens, **then** the value stays in the record and the sheet does
   not read it.
 
@@ -478,7 +477,7 @@ Scenarios:
 * **Equipped or not.** The uses of an item come back on a rest, and the
   count shows, when the item is equipped and when it is not.
 * **The record.** The spent count of an item is in
-  `orc-alchemy.play/spent` with the other spent uses, under the id
+  `spent` of the play state with the other spent uses, under the id
   `item/<identity>`. The own uses of an option have the id
   `item/<identity>/<option key>`, where the option key is the name of
   the option as a key. The record keeps the count of an item that the
@@ -536,12 +535,11 @@ holds it, and no Compendium page shows it.
 * The type line of the panel says "Custom item, gear" or "Custom item,
   treasure".
 * Two custom items can have one name. Each has its own id.
-* **The stored shape.** The custom item stays an element of the engine
-  vector `custom-equipment` (Gear) or `custom-treasure` (Treasure), with
-  its name, its quantity and its id. Thus an export and the old app
-  still show the name and the quantity. The other fields are in the
-  facts of the item. A change of the type moves the element to the other
-  vector, and the id stays.
+* **The stored shape.** Each custom item is an element of the list
+  `values.customItems`, with its name, its quantity, its id and its
+  `type`: `gear` (also with no `type`) or `treasure`. The other fields
+  are in the facts of the item. A change of the type changes `type`, and
+  the id and the place in the list stay.
 * A new custom item is written with the quantity 1. A custom item with
   only a name comes back from the engine with the quantity 0.
 * **The writers keep the id.** The app writes each change of a custom
@@ -587,7 +585,9 @@ the user changed: the quantity, the equipped state and the removal.
 * When the user changes the pick in the builder, the app removes the
   `picked` facts, the uses and Consumable by hand, and the spent uses of
   the items that the character no longer has. A lost armor or shield
-  leaves the worn pair, and a lost magic item is no longer attuned. An
+  leaves the worn pair, and a lost magic item is no longer attuned. The new
+  armor or shield with the best Armor Class takes its slot (`forgetLostWorn`,
+  [2014 engine § Entity lifecycle](2014-engine.md#entity-lifecycle-and-tree-mutations)). An
   item that a different pick still gives keeps its changes. The
   notes stay in the record under the identity, so they show again when
   the item comes back. The builder asks first when an item of the old
@@ -600,7 +600,9 @@ the user changed: the quantity, the equipped state and the removal.
   not bring back an item or a change that went with the pick.
 * An item of the fixed starting equipment, such as the Shield of a
   Cleric, is a stored item with a starting flag. It needs none of this.
-* Each item of a starting pack is its own row.
+* Each item of a starting pack is its own row, and the pack has none.
+* A pack that the user adds from the list has a row, and each of its
+  items has a row too. Removing the pack removes its items.
 
 # Weight and carrying capacity
 
@@ -975,7 +977,7 @@ add from.
 
 * The list starts with the row "A custom item" and four type rows with
   their counts from the data, for example "Weapons 40", "Armor 14",
-  "Magic items 337" and "Gear 162". The owner's note: the list has more
+  "Magic items 331" and "Gear 162". The owner's note: the list has more
   than 1,000 items, and the scroll area must not show all of them at
   once.
 * A click on a type row shows the items of that type. The link "All
@@ -1212,13 +1214,19 @@ step, is the
 Each value is a fact of the character: it is in the character record,
 and it goes with an export (page rules, where a value is kept).
 
+The values are in the entity, in `values`, and the spent counts are in
+the play state. Both are plain JSON. The full record is in
+[2014 engine § The stored form of a character](2014-engine.md#the-stored-form-of-a-character).
+
 | Value | Holds |
 |---|---|
-| `orc-alchemy.items/facts` | A map from the identity of an item to the facts that the user added |
-| `orc-alchemy.items/size` | The size for the capacity, one of `tiny`, `small`, `medium`, `large`, `huge` and `gargantuan`. None: the size of the race. |
-| `orc-alchemy.items/variant-encumbrance` | `true` when the switch is on. None: off. |
-| `orc-alchemy.play/spent` | The spent count of an item (`item/<identity>`) and of the own uses of an option (`item/<identity>/<option key>`), with the other spent uses |
-| `orc-alchemy.items/id` | A key of an element of `custom-equipment` and `custom-treasure`: the id of a custom item |
+| `values.itemFacts` | A map from the identity of an item to the facts that the user added |
+| `values.carryingSizeOverride` | The size for the capacity, one of `tiny`, `small`, `medium`, `large`, `huge` and `gargantuan`. None: the size of the race. |
+| `values.variantEncumbrance` | `true` when the switch is on. None: off. |
+| `values.customItems` | The custom items, each with its `id`, its `type` (`gear` or `treasure`), its name and its quantity |
+| `values.wornArmor`, `values.wieldedShield` | The worn pair |
+| `values.attunedItems` | The attuned magic items |
+| `spent` of the play state | The spent count of an item (`item/<identity>`) and of the own uses of an option (`item/<identity>/<option key>`), with the other spent uses |
 
 The facts of one item:
 
@@ -1234,14 +1242,10 @@ type ItemFacts = {
 ```
 
 * **Why one value by identity**, and not keys in the value of an item:
-  an item from a pick has no stored value, the index of a custom item
-  changes after a remove, and the quantity writers of the app and of the
-  old builder drop the keys that they do not know.
-* One module reads and writes the value,
-  `packages/app/src/items/facts.ts`, as `organization.ts` and `spent.ts`
-  do for their values.
-* The engine removes an empty map. Thus an item with no facts has no
-  entry.
+  an item from a pick has no stored value.
+* The engine reads and writes the values. In the app,
+  `packages/app/src/items/facts.ts` gives them to the item controls.
+* An item with no facts has no entry.
 * **The homebrew record** of a magic item gets the keys
   `orc-alchemy.items/uses` (the uses) and `orc-alchemy.items/consumed`
   (the checkbox Consumable). The port reads the same keys, and the stored
@@ -1249,20 +1253,17 @@ type ItemFacts = {
   what comes back: "use", "none" and "all" when the user leaves them empty.
   A cost that the player chooses is "chosen", or the range that the record
   has. A save keeps the keys of the stored uses that the app does not know.
-* **The old app and the export.** The name and the quantity of a custom
-  item stay where the old app reads them. The id, the type Treasure of a
-  new item and the values above are keys that the old app does not know.
-  The old server refuses a save with unknown keys, as it does for each
-  other value of the app. Backward compatibility is not a priority.
-* The build tests `exportBundle`, `exportCharacter` and `addClass` with a
-  custom item that has an id and with the facts value.
+* **The old app and the export.** The old app cannot read this form.
+  Backward compatibility is not a priority. An export and an import keep
+  each value.
 * **Remove.** The facts of an item go with it. Undo brings them back.
   The spent count stays.
 
 # The engine release
 
-The changes come with the 2014 port (ORC-571), not with a release of
-`@pubdoor/dmv`. The app gets them at the cutover (ORC-543).
+The changes came with the 2014 port (ORC-571), not with a release of
+`@pubdoor/dmv`. The builder and the sheet have them, because they run on
+the port (ORC-543).
 
 * **Dueling**: the +2 to damage applies to each one-handed melee weapon,
   with no condition on the hands. The two-handed damage of a versatile
@@ -1373,8 +1374,8 @@ document:
 **[Sheet interactivity spec](sheet-interactivity.md)**
 
 * § AC pick, now § The Show AC for menu: a pick in the menu equips that
-  pair. The app writes `worn-armor` and `wielded-shield` from the sheet.
-  The separate pick of an AC goes, and a stored `orc-alchemy.play/ac-pick`
+  pair. The app writes `wornArmor` and `wieldedShield` from the sheet.
+  The separate pick of an AC goes, and a stored `acPick`
   reads as the worn pair.
 * § Rests, § Long rest and § Dawn: the uses of an item come back, with
   their rows.
@@ -1468,10 +1469,9 @@ smallest choice that agrees with the written rules.
    file of the app. The owner chose this on the decision card of ORC-534
    (2026-12-21).
 2. Ammunition is Gear, with no equip control.
-3. The id of a custom item is 8 letters and digits, in the key
-   `orc-alchemy.items/id` of its element.
-4. The record keys `orc-alchemy.items/size` and
-   `orc-alchemy.items/variant-encumbrance`.
+3. The id of a custom item is 8 letters and digits, in the `id` of its
+   element.
+4. The record keys `carryingSizeOverride` and `variantEncumbrance`.
 5. The option key of a spent count is the name of the option as a key,
    as the port does.
 6. The facts of a custom item also hold its weight and its cost.

@@ -1,13 +1,14 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { Button } from "@orc-alchemy/ui";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";
+import { loadEngine } from "../engine/engine.ts";
+import type { Entity2014 } from "../engine/engine-2014.ts";
 import { type PrepareSpell, type Spellcasting, sheetOf } from "../engine/sheet.ts";
 import { loadSpellContent, setPrepared } from "../engine/spells.ts";
+import { buildCharacter, strictCharacter } from "../engine/test-characters.ts";
 import { SpellsPanel } from "./SpellsPanel.tsx";
 
 // Prepared spells in the Spells panel (ORC-287, docs/design/spells-panel.md "The prepare bar" and "Preparing spells").
@@ -19,23 +20,24 @@ beforeAll(async () => {
 
 afterEach(cleanup);
 
-const e2eFile = (name: string): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, `../../e2e/${name}.strict.json`), "utf8"));
-const prepareAll = (entity: StrictEntity, className: string, keys: string[]) =>
-  keys.reduce((current, key) => setPrepared(engine(), current, className, key, true), entity);
+const prepareAll = (character: SavedCharacter, className: string, keys: string[]): SavedCharacter => ({
+  ...character,
+  entity: keys.reduce((entity, key) => setPrepared(evaluationOf(entity), className, key, true), character.entity),
+});
 
 /**
  * The open panel of a character, with the sheet's prepare handler on a live entity, and an "Open spells" button that
  * opens it again after a close. `change` changes the Spellcasting of the sheet before the panel gets it.
  */
-async function renderLive(start: StrictEntity, change: (spellcasting: Spellcasting) => Spellcasting = (s) => s) {
-  const entities: StrictEntity[] = [];
+async function renderLive({ entity: start, play }: SavedCharacter, change: (spellcasting: Spellcasting) => Spellcasting = (s) => s) {
+  const entities: Entity2014[] = [];
   function Live() {
     const [entity, setEntity] = useState(start);
     const [open, setOpen] = useState(true);
-    const sheet = sheetOf(entity);
+    const sheet = sheetOf({ entity, play });
     const prepare: PrepareSpell = (spell, prepared) =>
       setEntity((current) => {
-        const next = setPrepared(engine(), current, spell.source, spell.key, prepared);
+        const next = setPrepared(evaluationOf(current), spell.source, spell.key, prepared);
         entities.push(next);
         return next;
       });
@@ -74,7 +76,7 @@ const liveText = (dialog: HTMLElement) => dialog.querySelector("[aria-live=polit
 const view = (dialog: HTMLElement) => within(dialog.querySelector<HTMLElement>("[data-pane=spell]")!).getByRole("region");
 
 test("the bar has the count and Prepare spells; prepare mode shows the spells to prepare, A to Z, with a box at the left of each row", async () => {
-  const { dialog } = await renderLive(e2eFile("life-cleric-9"));
+  const { dialog } = await renderLive(strictCharacter("life-cleric-9"));
   expect(counts(dialog)).toEqual([["under", "8 of 12 prepared"]]);
   // No box outside prepare mode, and the spells that the cleric has not prepared do not show.
   expect(within(dialog).queryAllByRole("checkbox")).toEqual([]);
@@ -111,7 +113,7 @@ test("the bar has the count and Prepare spells; prepare mode shows the spells to
 });
 
 test("a click on a box prepares the spell and changes only the box: the selection stays, and a live region says the count", async () => {
-  const { dialog, entities } = await renderLive(e2eFile("life-cleric-9"));
+  const { dialog, entities } = await renderLive(strictCharacter("life-cleric-9"));
   fireEvent.click(modeButton(dialog));
   expect(row(dialog, "Guidance").getAttribute("aria-current")).toBe("true");
   fireEvent.click(box(dialog, "Command"));
@@ -132,7 +134,7 @@ test("a click on a box prepares the spell and changes only the box: the selectio
 });
 
 test("Space on a row changes its box, and Enter selects the spell; Space on an always-prepared row changes nothing", async () => {
-  const { dialog, entities } = await renderLive(e2eFile("life-cleric-9"));
+  const { dialog, entities } = await renderLive(strictCharacter("life-cleric-9"));
   fireEvent.click(modeButton(dialog));
   const command = row(dialog, "Command");
   command.focus();
@@ -149,7 +151,7 @@ test("Space on a row changes its box, and Enter selects the spell; Space on an a
 });
 
 test("a domain spell has a filled box that cannot change and the label Always prepared, and it is not in the count", async () => {
-  const { dialog, entities } = await renderLive(e2eFile("life-cleric-9"));
+  const { dialog, entities } = await renderLive(strictCharacter("life-cleric-9"));
   fireEvent.click(modeButton(dialog));
   const bless = box(dialog, "Bless");
   expect([bless.getAttribute("aria-checked"), bless.getAttribute("aria-disabled")]).toEqual(["true", "true"]);
@@ -165,7 +167,7 @@ test("a domain spell has a filled box that cannot change and the label Always pr
 
 test("the count in each state: at the limit it shows only in prepare mode; over the limit it says how many to remove, in the two modes", async () => {
   // The Life cleric 9 has a limit of 12 and 8 prepared spells.
-  const { dialog } = await renderLive(prepareAll(e2eFile("life-cleric-9"), "Cleric", ["command", "bane", "sanctuary", "guiding-bolt"]));
+  const { dialog } = await renderLive(prepareAll(strictCharacter("life-cleric-9"), "Cleric", ["command", "bane", "sanctuary", "guiding-bolt"]));
   expect(counts(dialog)).toEqual([]);
   fireEvent.click(modeButton(dialog));
   expect(counts(dialog)).toEqual([["at", "12 of 12 prepared"]]);
@@ -178,7 +180,7 @@ test("the count in each state: at the limit it shows only in prepare mode; over 
 });
 
 test("a class with no known limit shows the count in plain text", async () => {
-  const { dialog } = await renderLive(e2eFile("life-cleric-9"), (spellcasting) => ({
+  const { dialog } = await renderLive(strictCharacter("life-cleric-9"), (spellcasting) => ({
     ...spellcasting,
     prepareCounts: spellcasting.prepareCounts.map((count) => ({ ...count, limit: null, state: "no-limit" as const, left: null })),
   }));
@@ -186,7 +188,7 @@ test("a class with no known limit shows the count in plain text", async () => {
 });
 
 test("a sorcerer and a warlock: no count, no button and no boxes", async () => {
-  const { dialog } = await renderLive(e2eFile("warlock-10-sorcerer-9"));
+  const { dialog } = await renderLive(strictCharacter("warlock-10-sorcerer-9"));
   expect(counts(dialog)).toEqual([]);
   expect(within(dialog).queryByRole("button", { name: "Prepare spells" })).toBeNull();
   expect(within(dialog).queryAllByRole("checkbox")).toEqual([]);
@@ -195,7 +197,7 @@ test("a sorcerer and a warlock: no count, no button and no boxes", async () => {
 });
 
 test("two classes that prepare: each count has the class name first", async () => {
-  const { dialog } = await renderLive(e2eFile("life-cleric-9"), (spellcasting) => ({
+  const { dialog } = await renderLive(strictCharacter("life-cleric-9"), (spellcasting) => ({
     ...spellcasting,
     prepareCounts: [...spellcasting.prepareCounts, { className: "Wizard", prepared: 0, limit: 4, state: "under" as const, remove: 0, left: 4 }],
   }));
@@ -206,27 +208,25 @@ test("two classes that prepare: each count has the class name first", async () =
 });
 
 test("a cleric 3 / wizard 2: the counts follow the class line of the header, the cleric first", async () => {
-  const e = engine();
-  const q = (key: string) => `~:orcpub.dnd.e5.character/${key}`;
-  let entity = e.setField(
-    e.emptyCharacter(),
-    ["ability-scores", "standard-scores"],
-    Object.fromEntries(Object.entries({ str: 8, dex: 12, con: 13, int: 14, wis: 16, cha: 10 }).map(([a, n]) => [q(a), n])),
+  const character = buildCharacter(
+    [
+      ["cleric", 3],
+      ["wizard", 2],
+    ],
+    [
+      [["class", "cleric", "levels", "level-1", "divine-domain"], "life-domain"],
+      ...["alarm", "shield"].map((key): [string[], string] => [["class", "wizard", "wizard-spells-known"], key]),
+    ],
+    { str: 8, dex: 12, con: 13, int: 14, wis: 16, cha: 10 },
   );
-  entity = e.setClass(entity, 0, "cleric");
-  for (let n = 2; n <= 3; n++) entity = e.addLevel(entity, "cleric");
-  entity = e.addClass(entity, "wizard");
-  entity = e.addLevel(entity, "wizard");
-  entity = e.select(entity, ["class", "cleric", "levels", "level-1", "divine-domain"], "life-domain");
-  for (const key of ["alarm", "shield"]) entity = e.select(entity, ["class", "wizard", "wizard-spells-known"], key);
-  const { dialog } = await renderLive(prepareAll(entity, "Cleric", ["command"]));
+  const { dialog } = await renderLive(prepareAll(character, "Cleric", ["command"]));
   expect(within(dialog).getByText("Cleric 3 / Wizard 2")).toBeTruthy();
   expect(counts(dialog).map(([, text]) => text!.split(":")[0])).toEqual(["Cleric", "Wizard"]);
   expect(counts(dialog)[0]![1]).toMatch(/^Cleric: 1 of \d+ prepared$/);
 }, 20_000);
 
 test("the prepare line of the spell view: the box, Prepared or Not prepared and the count; it works outside prepare mode, and the view keeps the spell", async () => {
-  const { dialog, entities } = await renderLive(e2eFile("life-cleric-9"));
+  const { dialog, entities } = await renderLive(strictCharacter("life-cleric-9"));
   fireEvent.click(row(dialog, "Healing Word"));
   const prepared = within(view(dialog)).getByRole("checkbox", { name: "Prepared" });
   expect(prepared.getAttribute("aria-checked")).toBe("true");
@@ -248,7 +248,7 @@ test("the prepare line of the spell view: the box, Prepared or Not prepared and 
 });
 
 test("the first spell, selected at the open, stays selected after its box in the spell view takes it out of the list", async () => {
-  const { dialog } = await renderLive(e2eFile("life-cleric-9"), (spellcasting) => ({
+  const { dialog } = await renderLive(strictCharacter("life-cleric-9"), (spellcasting) => ({
     ...spellcasting,
     // With no cantrips and no domain spells, the first spell of the list is Healing Word, a prepared spell.
     byLevel: spellcasting.byLevel
@@ -261,7 +261,7 @@ test("the first spell, selected at the open, stays selected after its box in the
 });
 
 test("an always-prepared spell has the lock line; a cantrip has no prepare line", async () => {
-  const { dialog } = await renderLive(e2eFile("life-cleric-9"));
+  const { dialog } = await renderLive(strictCharacter("life-cleric-9"));
   fireEvent.click(row(dialog, "Bless"));
   expect(view(dialog).textContent).toContain("Always prepared. It does not count toward your prepared spells.");
   expect(within(view(dialog)).queryByRole("checkbox")).toBeNull();
@@ -272,7 +272,7 @@ test("an always-prepared spell has the lock line; a cantrip has no prepare line"
 
 test("a known spell of a source that does not prepare has the label Known in prepare mode, no box and no prepare line", async () => {
   // e2e/cleric-5-warlock-3.strict.json: the warlock spells are known spells.
-  const { dialog } = await renderLive(e2eFile("cleric-5-warlock-3"));
+  const { dialog } = await renderLive(strictCharacter("cleric-5-warlock-3"));
   fireEvent.click(modeButton(dialog));
   const invisibility = row(dialog, "Invisibility");
   expect([invisibility.textContent, invisibility.getAttribute("aria-label")]).toEqual([
@@ -285,7 +285,7 @@ test("a known spell of a source that does not prepare has the label Known in pre
 });
 
 test("a close ends prepare mode: the panel opens again with Prepare spells", async () => {
-  const { dialog } = await renderLive(e2eFile("life-cleric-9"));
+  const { dialog } = await renderLive(strictCharacter("life-cleric-9"));
   fireEvent.click(modeButton(dialog));
   expect(modeButton(dialog).textContent).toBe("Done");
   fireEvent.keyDown(dialog, { key: "Escape" });
@@ -297,7 +297,7 @@ test("a close ends prepare mode: the panel opens again with Prepare spells", asy
 });
 
 test("Done: a selected spell that the user stopped preparing stays in the spell view, and its row is not in the list", async () => {
-  const { dialog } = await renderLive(e2eFile("life-cleric-9"));
+  const { dialog } = await renderLive(strictCharacter("life-cleric-9"));
   fireEvent.click(modeButton(dialog));
   fireEvent.click(row(dialog, "Command"));
   fireEvent.click(modeButton(dialog));

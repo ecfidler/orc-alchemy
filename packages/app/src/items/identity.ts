@@ -3,21 +3,16 @@
 //
 // An SRD item, a homebrew magic item and an item from a starting equipment pick have the identity `<list>/<key>`: a
 // key can be in two lists (potion-of-healing is gear and a magic item), thus the list is a part of the identity. A
-// custom item has the identity `custom/<id>`, with the id that the app gives it (facts.ts).
+// custom item has the identity `custom/<id>`. The engine reads an identity (`parseItemIdentity`).
+import type { ItemList2014 } from "../engine/engine-2014.ts";
 
 /** The item type: the group of an item in the lists. */
 export type ItemType = "weapon" | "armor" | "magic-item" | "gear" | "treasure";
 
-/** The engine lists of the items, as the strict entity names its selections. */
-export type ItemList = "weapons" | "armor" | "magic-weapons" | "magic-armor" | "other-magic-items" | "equipment" | "treasure";
+/** The lists of the items, as the selections of a character name them. */
+export type ItemList = ItemList2014;
 
-/** The two engine vectors of the custom items: custom-equipment holds the Gear, custom-treasure the Treasure. */
-export type CustomList = "custom-equipment" | "custom-treasure";
-
-/** The two custom vectors, in the order of their types. */
-export const CUSTOM_LISTS: readonly CustomList[] = ["custom-equipment", "custom-treasure"];
-
-/** The item type of each engine list. A homebrew magic item is in one of the three magic lists. */
+/** The item type of each list. A homebrew magic item is in one of the three magic lists. */
 const LIST_TYPES: Record<ItemList, ItemType> = {
   weapons: "weapon",
   armor: "armor",
@@ -28,46 +23,20 @@ const LIST_TYPES: Record<ItemList, ItemType> = {
   treasure: "treasure",
 };
 
-/** The engine lists of the items, in the order of their types. */
+/** The lists of the items, in the order of their types. */
 export const ITEM_LISTS = Object.keys(LIST_TYPES) as ItemList[];
 
 /** The magic item lists. */
 export const MAGIC_LISTS: readonly ItemList[] = ["magic-weapons", "magic-armor", "other-magic-items"];
 
-/** The item type of the items of an engine list. */
-export const listType = (list: ItemList): ItemType => LIST_TYPES[list];
+/** True for a list of the items, and not for the list "custom" of the custom items. */
+export const isItemList = (list: string): list is ItemList => Object.hasOwn(LIST_TYPES, list);
 
-/** The item type of a custom item, by the vector that holds it. */
-export const customType = (list: CustomList): ItemType => (list === "custom-treasure" ? "treasure" : "gear");
+/** The item type of the items of a list. */
+export const listType = (list: ItemList): ItemType => LIST_TYPES[list];
 
 /** The identity of an SRD item, a homebrew magic item, or an item from a starting equipment pick: `weapons/longsword`. */
 export const itemIdentity = (list: ItemList, key: string) => `${list}/${key}`;
-
-/** The identity of a custom item: `custom/k3f9x2ab`. */
-export const customIdentity = (id: string) => `custom/${id}`;
-
-/** The parts of an identity: the list and the key, or the id of a custom item. Null for a text that is not an identity. */
-export function parseIdentity(identity: string): { list: ItemList; key: string } | { id: string } | null {
-  const slash = identity.indexOf("/");
-  if (slash <= 0 || slash === identity.length - 1) return null;
-  const [head, rest] = [identity.slice(0, slash), identity.slice(slash + 1)];
-  if (head === "custom") return { id: rest };
-  return head in LIST_TYPES ? { list: head as ItemList, key: rest } : null;
-}
-
-const ID_LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789";
-const ID_LENGTH = 8;
-
-/**
- * A new id for a custom item: 8 letters and digits, which is not in `taken`. The letters have no `^` and no `~`, so
- * the id never starts with them. `random` gives a number from 0 to 1, as Math.random.
- */
-export function newCustomId(taken: ReadonlySet<string> = new Set(), random: () => number = Math.random): string {
-  for (;;) {
-    const id = Array.from({ length: ID_LENGTH }, () => ID_LETTERS[Math.floor(random() * ID_LETTERS.length) % ID_LETTERS.length]).join("");
-    if (!taken.has(id)) return id;
-  }
-}
 
 /** An item as the order needs it. Only a weapon, an armor or shield, and a magic item can be equipped. */
 export interface OrderedItem {

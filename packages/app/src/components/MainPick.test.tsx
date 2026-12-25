@@ -5,12 +5,11 @@ import "fake-indexeddb/auto";
 import { notBusy } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { engine, loadEngine } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
 import { BACKGROUND_PACK, SAGE, TAGGED_BACKGROUNDS, VALE_BACKGROUNDS, VALE_PACK } from "../engine/test-backgrounds.ts";
-import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { OTHER_STEPS_TITLE } from "./MainPick.tsx";
-import { openFighter, resetBuilder } from "./test-builder.tsx";
+import { openBuild, openFighter, resetBuilder } from "./test-builder.tsx";
 import { pickIn, section } from "./test-pick.ts";
 
 beforeAll(() => loadEngine());
@@ -20,10 +19,7 @@ afterEach(resetBuilder);
 const open = (picks: [path: string[], key: string][] = []) => openFighter("Background", picks);
 
 const background = () => section("Background");
-const picked = () =>
-  engine()
-    .evaluate(useCharacter.getState().entity!, useHomebrew.getState().content)
-    .selections.find((s) => s.key === "background")!.selected;
+const picked = () => openBuild().selections.find((s) => s.key === "background")!.selected;
 const rows = () => [...background().querySelectorAll(".ui-list-panel-name")].map((name) => name.textContent);
 
 test("the panel opens on the first option, Acolyte, with its facts and feature, and picks nothing (ORC-488)", async () => {
@@ -33,14 +29,14 @@ test("the panel opens on the first option, Acolyte, with its facts and feature, 
   // The first row does not take the focus.
   expect(document.activeElement).not.toBe(within(background()).getByRole("button", { name: "Acolyte" }));
   const panel = within(background()).getByRole("region", { name: "Acolyte" });
-  await waitFor(() => expect(within(panel).getByText("Your life has been devoted to serving a god or gods.")).toBeTruthy());
+  await waitFor(() => expect(within(panel).getByText(/^You have spent your life in the service of a temple/)).toBeTruthy());
   const facts = [...panel.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
   expect(facts).toEqual([
     ["Skills", "Insight, Religion"],
     ["Languages", "Two of your choice"],
-    ["Equipment", "Clothes, common, Pouch, Incense (5), Vestements, Prayer Book or Prayer Wheel, 15 gp"],
+    ["Equipment", "Clothes, common, Pouch, Incense (5), Vestments, Holy Symbol, Prayer Book or Prayer Wheel, 15 gp"],
   ]);
-  expect(panel).toHaveTextContent("Shelter the Faithful.");
+  expect(panel).toHaveTextContent("Shelter of the Faithful.");
   expect(within(background()).getByRole("button", { name: "Acolyte" }).getAttribute("aria-current")).toBe("true");
   expect(picked()).toEqual([]);
 });
@@ -122,7 +118,7 @@ test("About shows the detail of the picked background in a modal with no Choose 
   open([[["background"], "acolyte"]]);
   fireEvent.click(within(background()).getByRole("button", { name: "About Acolyte" }));
   const dialog = await screen.findByRole("dialog", { name: "Acolyte" });
-  await waitFor(() => expect(dialog).toHaveTextContent("Your life has been devoted to serving a god or gods."));
+  await waitFor(() => expect(dialog).toHaveTextContent("You have spent your life in the service of a temple"));
   expect(within(dialog).queryByRole("button", { name: /^Choose/ })).toBeNull();
   fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

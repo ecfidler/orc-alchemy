@@ -17,7 +17,7 @@ export function NameStep({ autoFocus, onEnter }: { autoFocus: boolean; onEnter: 
   const entity = useBuilderCharacter((state) => state.entity);
   const run = useMutation();
   const stored = entity ? storedValue(entity, NAME_KEY) : "";
-  const { text, setText, commit } = useDraft(stored, (text) => run((e, entity) => setDescription(e, entity, NAME_KEY, text)));
+  const { text, setText, commit } = useDraft(stored, (text) => run((entity) => setDescription(entity, NAME_KEY, text)));
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Enter") return;

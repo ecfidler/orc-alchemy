@@ -2,8 +2,8 @@ import "fake-indexeddb/auto";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { NAME_KEY, setDescription } from "../engine/description.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { routes } from "./routes.tsx";
@@ -16,7 +16,7 @@ afterEach(async () => {
   cleanup();
   vi.restoreAllMocks();
   await flushAutosave();
-  useCharacter.setState({ id: null, entity: null, dirty: false });
+  useCharacter.setState({ id: null, entity: null, play: null, dirty: false });
   document.title = "";
 });
 
@@ -38,7 +38,10 @@ async function titleAt(path: string) {
   return document.title;
 }
 
-const named = (name: string) => addCharacter(setDescription(engine(), engine().emptyCharacter(), NAME_KEY, name), "2014", null);
+const named = (name: string) => {
+  const { emptyCharacter, setValue } = engine2014();
+  return addCharacter({ entity: setValue(emptyCharacter(), "name", name) });
+};
 
 test("Home has the name of the app, and a page with a fixed h1 has it before the name of the app", async () => {
   // Home has no page title: its h1 is the wordmark of the app.
@@ -94,7 +97,7 @@ test("the sheet and the builder have the name of the character, and a character 
   expect(document.title).toBe("Characters - Alchemy 5e");
 
   cleanup();
-  const unnamed = await addCharacter(engine().emptyCharacter(), "2014", null);
+  const unnamed = await addCharacter({ entity: engine2014().emptyCharacter() });
   renderAt(`/sheet/${unnamed}`);
   await screen.findByRole("link", { name: "Edit" });
   expect(document.title).toBe("Unnamed character - Alchemy 5e");

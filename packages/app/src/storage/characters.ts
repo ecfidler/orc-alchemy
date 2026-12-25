@@ -1,36 +1,52 @@
 // Local-first character storage (doc 03 §Storage): one IndexedDB record per
 // character holding its dmv-character envelope, a summaries index for the
-// list page, and drafts of unsaved changes. The same database holds the
+// list page, and drafts of unsaved changes. A record or a draft of version 1
+// or 2 is read as it is, and the old one is kept in a store of its own: the
+// record at the first save of its new form, and the draft when the character opens (state/character.ts). The same database holds the
 // homebrew packs and custom magic items (packs.ts). When IndexedDB is unavailable or
 // fails, as in some private windows, storage moves to memory for the rest of
 // the session and useStorage says so. A request that fails after that is
 // thrown to the caller. useStorage reports a failed write; a failed read is
 // for its caller to report, since nothing unsaved is at risk.
 import { create } from "zustand";
+import type { SavedCharacter } from "../engine/character-2014.ts";
 import { hasCustomItems } from "../engine/custom.ts";
-import type { Rules, StrictEntity } from "../engine/engine.ts";
+import type { Rules } from "../engine/engine.ts";
 import type { FILE_VERSION } from "../engine/import.ts";
 import type { Sheet } from "../engine/sheet.ts";
 
-/** The dmv-character envelope (doc 03), as stored. */
-export interface CharacterRecord {
+/** The dmv-character envelope (doc 03), without the version and the character. */
+interface Envelope {
   format: "dmv-character";
-  /** The app saves FILE_VERSION (ORC-137). A record saved before then keeps version 1 until its next save; the two have the same fields. */
-  version: 1 | typeof FILE_VERSION;
   rules: Rules;
   id: string;
   name: string | null;
   updatedAt: string;
   /** The old app's id, kept for reference. */
   legacyId: string | null;
-  entity: StrictEntity;
-  /**
-   * The character's own customized options (ORC-133), a single-plugin map in
-   * the form of a stored pack's plugin. Only this character builds against
-   * them. A record without it has none.
-   */
+}
+
+/** A stored character: its envelope, with the entity and the play state as plain JSON. */
+export interface CharacterRecord extends Envelope, SavedCharacter {
+  version: typeof FILE_VERSION;
+}
+
+/** The character of a version 1 or 2: a strict entity, which has the play state in it, and the custom content. */
+export interface OldCharacter {
+  entity: unknown;
+  play?: never;
   custom?: object;
 }
+
+/** A character that no app since version 3 has saved. The app converts it when it reads it (convertOldCharacter). */
+export interface OldCharacterRecord extends Envelope, OldCharacter {
+  version: 1 | 2;
+}
+
+export type StoredRecord = CharacterRecord | OldCharacterRecord;
+
+/** True for the record or the draft of a version 1 or 2: a new one has the play state apart. */
+export const isOldCharacter = (stored: SavedCharacter | OldCharacter): stored is OldCharacter => !("play" in stored);
 
 /** What the list page shows for a character. Content keys are qualified by edition, as "2014/fighter". */
 export interface CharacterSummary {
@@ -51,14 +67,16 @@ export interface CharacterSummary {
   customHash?: string;
 }
 
-/** Unsaved changes to a character, kept until autosave writes its record. */
-export interface Draft {
+/** Unsaved changes to a character, kept until autosave writes its record. The custom content belongs with the entity. */
+export interface Draft extends SavedCharacter {
   id: string;
-  entity: StrictEntity;
-  /** The custom content that belongs with the entity; absent with none. */
-  custom?: object;
   updatedAt: string;
 }
+
+/** A draft of version 1 or 2. */
+export type OldDraft = OldCharacter & { id: string; updatedAt: string };
+
+export type StoredDraft = Draft | OldDraft;
 
 /** outdated: another tab upgraded the database, so this tab can no longer use it until it reloads. */
 export const useStorage = create<{ inMemory: boolean; failed: boolean; outdated: boolean }>(() => ({
@@ -93,7 +111,7 @@ export function summaryFingerprint(homebrewFingerprint: string, hash: string | u
 }
 
 /** The summary of a record; fingerprint is the homebrew fingerprint, and the record's custom content is added to it. */
-function toSummary(record: CharacterRecord, sheet: Sheet, fingerprint: string): CharacterSummary {
+function toSummary(record: Omit<StoredRecord, "entity">, sheet: Sheet, fingerprint: string): CharacterSummary {
   const hash = customHash(record.custom);
   return {
     id: record.id,
@@ -111,10 +129,12 @@ function toSummary(record: CharacterRecord, sheet: Sheet, fingerprint: string): 
 /**
  * Writes a character's record and its summary together. fingerprint names
  * the homebrew the sheet was built with; the summary's fingerprint also
- * names the record's custom content.
+ * names the record's custom content. old is the record of version 1 or 2
+ * that the write replaces: it goes to its own store, unless one is there.
  */
-export function saveCharacter(record: CharacterRecord, sheet: Sheet, fingerprint: string): Promise<void> {
+export function saveCharacter(record: CharacterRecord, sheet: Sheet, fingerprint: string, old?: OldCharacterRecord): Promise<void> {
   return write([
+    ...(old ? [{ store: OLD_CHARACTERS, putNew: old } as const] : []),
     { store: "characters", put: record },
     { store: "summaries", put: toSummary(record, sheet, fingerprint) },
   ]).then(summariesChanged);
@@ -127,25 +147,45 @@ export function saveCharacter(record: CharacterRecord, sheet: Sheet, fingerprint
  * failed write is thrown, but not reported in useStorage: no character is
  * lost. Each fingerprint is the homebrew fingerprint, as in saveCharacter.
  */
-export function saveSummaries(summaries: { record: CharacterRecord; sheet: Sheet; fingerprint: string }[]): Promise<void> {
+export function saveSummaries(summaries: { record: StoredRecord; sheet: Sheet; fingerprint: string }[]): Promise<void> {
   return run((db) => db.putSummaries(summaries.map(({ record, sheet, fingerprint }) => toSummary(record, sheet, fingerprint)))).then(summariesChanged);
 }
 
-export function getCharacter(id: string): Promise<CharacterRecord | undefined> {
-  return run((db) => db.get("characters", id) as Promise<CharacterRecord | undefined>);
+export function getCharacter(id: string): Promise<StoredRecord | undefined> {
+  return run((db) => db.get("characters", id) as Promise<StoredRecord | undefined>);
 }
 
-/** Deletes a character's record, summary and draft. */
+/** What a character had before the form of version 3: its record, and its draft when that was of version 1 or 2. */
+export type KeptCharacter = StoredRecord & { draft?: OldDraft };
+
+/** The entry of a character in the store of the old records. */
+export function getOldCharacter(id: string): Promise<KeptCharacter | undefined> {
+  return run((db) => db.get(OLD_CHARACTERS, id) as Promise<KeptCharacter | undefined>);
+}
+
+/**
+ * Keeps a draft of version 1 or 2, before a new one takes its place, in the entry of its record. The entry has the
+ * record as it is now when there is none. A draft that the entry has already stays.
+ */
+export async function keepOldDraft(record: StoredRecord, draft: OldDraft): Promise<void> {
+  const entry = await getOldCharacter(record.id);
+  if (entry?.draft !== undefined) return;
+  const kept: KeptCharacter = { ...(entry ?? record), draft };
+  await write([{ store: OLD_CHARACTERS, put: kept }]);
+}
+
+/** Deletes a character's record, summary, draft and old record. */
 export function deleteCharacter(id: string): Promise<void> {
   return write([
     { store: "characters", delete: id },
     { store: "summaries", delete: id },
     { store: "drafts", delete: id },
+    { store: OLD_CHARACTERS, delete: id },
   ]).then(summariesChanged);
 }
 
-export function listCharacters(): Promise<CharacterRecord[]> {
-  return run((db) => db.getAll("characters") as Promise<CharacterRecord[]>);
+export function listCharacters(): Promise<StoredRecord[]> {
+  return run((db) => db.getAll("characters") as Promise<StoredRecord[]>);
 }
 
 export function listSummaries(): Promise<CharacterSummary[]> {
@@ -156,17 +196,19 @@ export function saveDraft(draft: Draft): Promise<void> {
   return write([{ store: "drafts", put: draft }]);
 }
 
-export function getDraft(id: string): Promise<Draft | undefined> {
-  return run((db) => db.get("drafts", id) as Promise<Draft | undefined>);
+export function getDraft(id: string): Promise<StoredDraft | undefined> {
+  return run((db) => db.get("drafts", id) as Promise<StoredDraft | undefined>);
 }
 
 export function deleteDraft(id: string): Promise<void> {
   return write([{ store: "drafts", delete: id }]);
 }
 
-type StoreName = "characters" | "summaries" | "drafts" | "packs" | "magicItems" | "formDrafts";
-const storeNames: StoreName[] = ["characters", "summaries", "drafts", "packs", "magicItems", "formDrafts"];
-type Write = { store: StoreName; put: { id: string } } | { store: StoreName; delete: string };
+const OLD_CHARACTERS = "old-characters";
+const storeNames = ["characters", "summaries", "drafts", "packs", "magicItems", "formDrafts", OLD_CHARACTERS] as const;
+type StoreName = (typeof storeNames)[number];
+/** putNew writes the value only when the store has none with its id. */
+type Write = { store: StoreName; put: { id: string } } | { store: StoreName; putNew: { id: string } } | { store: StoreName; delete: string };
 
 interface Backend {
   get(store: StoreName, id: string): Promise<unknown>;
@@ -177,7 +219,7 @@ interface Backend {
   putSummaries(summaries: CharacterSummary[]): Promise<void>;
 }
 
-const builtFrom = (summary: CharacterSummary, record: unknown) => (record as CharacterRecord | undefined)?.updatedAt === summary.updatedAt;
+const builtFrom = (summary: CharacterSummary, record: unknown) => (record as StoredRecord | undefined)?.updatedAt === summary.updatedAt;
 
 let backend: Promise<Backend> | undefined;
 
@@ -200,14 +242,16 @@ export async function write(writes: Write[]): Promise<void> {
 function toMemory(reason: unknown): Backend {
   console.warn("Character storage is in memory:", reason);
   useStorage.setState({ inMemory: true });
-  const stores = new Map(storeNames.map((name) => [name, new Map<string, unknown>()]));
+  const stores = new Map<StoreName, Map<string, unknown>>(storeNames.map((name) => [name, new Map()]));
   return {
     get: async (store, id) => stores.get(store)!.get(id),
     getAll: async (store) => [...stores.get(store)!.values()],
     write: async (writes) => {
       for (const w of writes) {
-        if ("put" in w) stores.get(w.store)!.set(w.put.id, w.put);
-        else stores.get(w.store)!.delete(w.delete);
+        const store = stores.get(w.store)!;
+        if ("put" in w) store.set(w.put.id, w.put);
+        else if ("delete" in w) store.delete(w.delete);
+        else if (!store.has(w.putNew.id)) store.set(w.putNew.id, w.putNew);
       }
     },
     putSummaries: async (summaries) => {
@@ -218,9 +262,9 @@ function toMemory(reason: unknown): Backend {
 
 function openIndexedDb(): Promise<Backend> {
   return new Promise((resolve, reject) => {
-    // Version 2 adds packs, version 3 magicItems, and version 4 formDrafts (ORC-514). An upgrade creates only the stores
-    // not there yet, so it keeps the others' records.
-    const request = indexedDB.open("alchemy-5e", 4);
+    // Version 2 adds packs, version 3 magicItems, version 4 formDrafts (ORC-514), and version 5 old-characters (ORC-543). An
+    // upgrade creates only the stores not there yet, so it keeps the others' records.
+    const request = indexedDB.open("alchemy-5e", 5);
     request.onupgradeneeded = () => {
       for (const name of storeNames) {
         if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name, { keyPath: "id" });
@@ -248,8 +292,16 @@ function openIndexedDb(): Promise<Backend> {
           new Promise((resolve, reject) => {
             const tx = db.transaction([...new Set(writes.map((w) => w.store))], "readwrite");
             for (const w of writes) {
-              if ("put" in w) tx.objectStore(w.store).put(w.put);
-              else tx.objectStore(w.store).delete(w.delete);
+              const store = tx.objectStore(w.store);
+              if ("put" in w) store.put(w.put);
+              else if ("delete" in w) store.delete(w.delete);
+              else {
+                const { putNew } = w;
+                const r = store.count(putNew.id);
+                r.onsuccess = () => {
+                  if (r.result === 0) store.put(putNew);
+                };
+              }
             }
             tx.oncomplete = () => resolve();
             // A failed request aborts the transaction; tx.error is set by then.

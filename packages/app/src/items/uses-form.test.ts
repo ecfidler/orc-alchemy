@@ -1,18 +1,22 @@
 // Tests of the values of the uses form and of the count model of an item (ORC-560, docs/design/inventory.md "The uses
 // form", "The count" and "The parts of the uses").
-import { beforeAll, describe, expect, test } from "vitest";
-import { srdList } from "../engine/srd-lists.ts";
-import type { ItemOption, ItemUses } from "./facts.ts";
-import { itemUses, loadItemData } from "./item-data.ts";
-import { magicItemList } from "./item-lines.ts";
+import { describe, expect, test } from "vitest";
+import { fighter, inventoryFor, inventoryTestHooks, withItem } from "../components/test-inventory.tsx";
+import { evaluationOf } from "../engine/character-2014.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
+import { type ItemOption, type ItemUses, shownUses } from "./facts.ts";
 import { costSpend, countOf, optionCountId, optionViews } from "./item-uses.ts";
 import { consumableToWrite, NO_USES, newOption, readUsesDraft, type UsesDraft, usesDraft, usesToWrite } from "./uses-form.ts";
 
-beforeAll(loadItemData);
+inventoryTestHooks();
+
+/** What the record of an SRD item gives its row. */
+const sourceOf = (list: string, key: string) => inventoryFor(withItem(fighter(), list, key)).items.find((item) => item.identity === `${list}/${key}`)?.source;
+const staffUses = () => sourceOf("magic-weapons", "staff-of-fire")!.uses!;
 
 describe("the draft of the uses form", () => {
   test("the uses of the Staff of Fire make a draft that reads back as the same uses", () => {
-    const uses = itemUses("magic-weapons", "staff-of-fire")!;
+    const uses = staffUses();
     const draft = usesDraft(uses, false);
     expect(draft).toMatchObject({ amount: "10", unit: "charge", recharge: "dawn", regains: "roll", roll: "1d6 + 4", consumable: false });
     expect(draft.options.map((row) => [row.name, row.kind, row.amount])).toEqual([
@@ -74,8 +78,9 @@ describe("the draft of the uses form", () => {
       expect(usesDraft({ ...uses, amount: 3 }, false).recharge).toBeNull();
     });
 
-    test("the options of each SRD item with own uses read back as they are", async () => {
-      const lists = [...(await srdList("magic-items")).map((record) => itemUses(magicItemList(record), record.key))];
+    test("the options of each SRD item with own uses read back as they are", () => {
+      const records = engine2014().recordsOf(evaluationOf(fighter().entity).content, "magicItems");
+      const lists = records.map(({ record }) => record.uses && shownUses(record.uses));
       const withOwn = lists.flatMap((uses) => (uses?.options?.some((option) => option.uses) ? [uses] : []));
       expect(withOwn.length).toBeGreaterThan(5);
       for (const uses of withOwn) expect(readUsesDraft(usesDraft(uses, false)).uses?.options).toEqual(uses.options);
@@ -110,10 +115,10 @@ describe("the draft of the uses form", () => {
   });
 
   test("an empty form on an SRD item with uses writes the uses that give no count; on a custom item or a Lantern, none", () => {
-    expect(usesToWrite("magic-weapons/staff-of-fire", undefined)).toEqual(NO_USES);
-    expect(usesToWrite("equipment/lantern-hooded", undefined)).toBeUndefined();
-    expect(usesToWrite("custom/abc", undefined)).toBeUndefined();
-    expect(countOf(NO_USES, 1, new Map(), "item/x")).toBeUndefined();
+    expect(usesToWrite(undefined, sourceOf("magic-weapons", "staff-of-fire"))).toEqual(NO_USES);
+    expect(usesToWrite(undefined, sourceOf("equipment", "lantern-hooded"))).toBeUndefined();
+    expect(usesToWrite(undefined)).toBeUndefined();
+    expect(countOf(NO_USES, 1, {}, "item/x")).toBeUndefined();
   });
 
   test("a hidden field gives no value and no problem: a cleared amount leaves only the options and Consumable (ORC-568)", () => {
@@ -123,28 +128,28 @@ describe("the draft of the uses form", () => {
   });
 
   test("the source of a homebrew item is its record: an emptied form writes no uses by hand, and an equal Consumable nothing (ORC-568)", () => {
-    const wand = "other-magic-items/wand-of-embers";
-    expect(usesToWrite(wand, undefined, { uses: { amount: 7 } })).toEqual(NO_USES);
-    expect(usesToWrite(wand, undefined, {})).toBeUndefined();
-    expect(consumableToWrite(wand, true, { consumable: true })).toBeUndefined();
-    expect(consumableToWrite(wand, false, { consumable: true })).toBe(false);
-    expect(consumableToWrite(wand, false, {})).toBeUndefined();
+    expect(usesToWrite(undefined, { uses: { amount: 7 } })).toEqual(NO_USES);
+    expect(usesToWrite(undefined, {})).toBeUndefined();
+    expect(consumableToWrite(true, { consumable: true })).toBeUndefined();
+    expect(consumableToWrite(false, { consumable: true })).toBe(false);
+    expect(consumableToWrite(false, {})).toBeUndefined();
   });
 
   test("a save writes Consumable only when it differs from the source: the item data, or false for a custom item", () => {
-    expect(consumableToWrite("other-magic-items/potion-of-healing", true)).toBeUndefined();
-    expect(consumableToWrite("other-magic-items/potion-of-healing", false)).toBe(false);
-    expect(consumableToWrite("equipment/lantern-hooded", false)).toBeUndefined();
-    expect(consumableToWrite("equipment/lantern-hooded", true)).toBe(true);
-    expect(consumableToWrite("custom/abc", false)).toBeUndefined();
-    expect(consumableToWrite("custom/abc", true)).toBe(true);
+    const [potion, lantern] = [sourceOf("other-magic-items", "potion-of-healing"), sourceOf("equipment", "lantern-hooded")];
+    expect(consumableToWrite(true, potion)).toBeUndefined();
+    expect(consumableToWrite(false, potion)).toBe(false);
+    expect(consumableToWrite(false, lantern)).toBeUndefined();
+    expect(consumableToWrite(true, lantern)).toBe(true);
+    expect(consumableToWrite(false)).toBeUndefined();
+    expect(consumableToWrite(true)).toBe(true);
   });
 });
 
 describe("the count of an item", () => {
   test("the count is the amount times the quantity; the own uses of an option follow the same rule, under their own id", () => {
     const uses: ItemUses = { unit: "charge", amount: 7, recharge: "dawn", options: [{ name: "Luck's Wish", uses: { amount: 1 } }] };
-    const spent = new Map([[optionCountId("x/y", "Luck's Wish"), 1]]);
+    const spent = { [optionCountId("x/y", "Luck's Wish")]: 1 };
     expect(countOf(uses, 2, spent, "item/x/y")).toMatchObject({ count: 14, left: 14, unit: "charge", comesBack: "Dawn" });
     expect(optionCountId("x/y", "Luck's Wish")).toBe("item/x/y/lucks-wish");
     expect(optionViews(uses, "x/y", 2, spent)).toEqual([
@@ -153,7 +158,7 @@ describe("the count of an item", () => {
   });
 
   test("a cost spends from the count of the item, and the toast names the item and the option", () => {
-    const count = countOf(itemUses("magic-weapons", "staff-of-fire"), 1, new Map([["item/s", 6]]), "item/s")!;
+    const count = countOf(staffUses(), 1, { "item/s": 6 }, "item/s")!;
     expect(costSpend("Staff of Fire", "Fireball", count, 3)).toEqual({ id: "item/s", spent: 9, status: "Staff of Fire: Fireball: 3 charges spent, 1 left." });
   });
 });

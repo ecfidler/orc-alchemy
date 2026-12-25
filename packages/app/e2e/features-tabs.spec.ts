@@ -7,7 +7,7 @@
 // background, so it has no Race tab and no Background tab.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { boxLayout, openWithValues, showFeatures, statusLine, storedValues } from "./play-helpers.ts";
+import { boxLayout, openWithValues, showFeatures, statusLine, storedRecord } from "./play-helpers.ts";
 
 const file = (name: string) => join(import.meta.dirname, `${name}.strict.json`);
 const MONK = file("monk-20");
@@ -29,7 +29,7 @@ test("a cleric 6 / paladin 4 has the tabs All, Cleric and Paladin; the open tab 
   await expect(tabRow(page).getByRole("tab")).toHaveText(["All", "Cleric", "Paladin"]);
   await expect(boxTab(page, "All")).toHaveAttribute("aria-selected", "true");
   await expect(features(page).getByRole("tabpanel", { name: "All" })).toBeVisible();
-  const record = await storedValues(page);
+  const record = await storedRecord(page);
 
   await boxTab(page, "Cleric").click();
   await expect(features(page).getByRole("tabpanel", { name: "Cleric" })).toBeVisible();
@@ -41,7 +41,7 @@ test("a cleric 6 / paladin 4 has the tabs All, Cleric and Paladin; the open tab 
 
   await page.reload();
   await expect(boxTab(page, "Cleric")).toHaveAttribute("aria-selected", "true");
-  expect(await storedValues(page)).toEqual(record);
+  expect(await storedRecord(page)).toEqual(record);
 });
 
 test("a row with more tabs than its width has a More menu; a tab of the menu opens, and the More button shows its name", async ({ page }) => {

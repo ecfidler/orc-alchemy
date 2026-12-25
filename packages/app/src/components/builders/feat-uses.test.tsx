@@ -16,6 +16,7 @@ import { engine, loadEngine } from "../../engine/engine.ts";
 import type { SheetFeatureType } from "../../engine/feature-identity.ts";
 import { exportOrcbrew } from "../../engine/orcbrew-export.ts";
 import { type SheetFeature, sheetOf } from "../../engine/sheet.ts";
+import { buildCharacter } from "../../engine/test-characters.ts";
 import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
 import { orcbrewHomebrew, useHomebrew } from "../../state/homebrew.ts";
 import { CharacterSheet } from "../CharacterSheet.tsx";
@@ -96,14 +97,6 @@ const STORMCALLER = {
   ],
 };
 
-const SELECTIONS = "~:orcpub.entity.strict/selections";
-
-/**
- * A human barbarian (the new character's class) of `levels` levels who takes
- * the pack feat `key`, as the engine evaluates it, and its sheet. A human
- * has no feat to pick, so the feat goes in the top-level :feats selection,
- * as in the fork's golden scaled-uses character.
- */
 /** The id, the Feature source, the level and the type of a feature of the feat `key` on the sheet (ORC-466). */
 const ofFeat = (key: string, name: string, type: SheetFeatureType) => ({
   id: name === "Stormcaller" || name === "Sea Legs" ? `feat/${key}` : `feat/${key}/${name.toLowerCase().replaceAll(" ", "-")}`,
@@ -115,20 +108,15 @@ const ofFeat = (key: string, name: string, type: SheetFeatureType) => ({
 /** The preview of a stored feature with no id, source or level: the preview has no option path, so it has the source "other". */
 const withoutSource = ({ section, feature: { id, source, level, ...shown } }: { section: string; feature: SheetFeature }) => ({ section, feature: shown });
 
+/** The sheet of a variant human barbarian of `levels` levels who takes the pack feat `key`. */
 function sheetWithFeat(homebrew: Record<string, object>, key: string, levels: number) {
-  const e = engine();
-  const options = { homebrew };
-  let character: object = e.select(e.emptyCharacter(), ["race"], "human", options);
-  for (let level = 1; level < levels; level++) character = e.addLevel(character, "barbarian", options);
-  const entity = character as Record<string, object[]>;
-  character = {
-    ...entity,
-    [SELECTIONS]: [
-      ...entity[SELECTIONS],
-      { "~:orcpub.entity.strict/key": "~:feats", "~:orcpub.entity.strict/options": [{ "~:orcpub.entity.strict/key": `~:${key}` }] },
-    ],
-  };
-  const sheet = sheetOf(character, options);
+  const variant = ["race", "human", "variant"];
+  const picks: [string[], string][] = [
+    [["race"], "human"],
+    [variant, "variant-human"],
+    [[...variant, "variant-human", "feats"], key],
+  ];
+  const sheet = sheetOf(buildCharacter([["barbarian", levels]], picks, undefined, { homebrew }), { homebrew });
   expect(sheet.totalLevel).toBe(levels);
   return sheet;
 }

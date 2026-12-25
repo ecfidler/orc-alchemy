@@ -154,7 +154,7 @@ export function InventoryAddPanes({
 }
 
 interface AddListProps {
-  rows: AddRow[] | null;
+  rows: AddRow[];
   items: readonly InventoryItem[];
   query: string;
   onQueryChange: (query: string) => void;
@@ -167,8 +167,7 @@ interface AddListProps {
 }
 
 /** The item rows of the list: of the search, to its limit, or of the type that shows. `more` when the limit cut the rows. */
-function listedRows(rows: AddRow[] | null, typed: string, view: AddType | null): { rows: AddRow[]; more: boolean } {
-  if (rows === null) return { rows: [], more: false };
+function listedRows(rows: AddRow[], typed: string, view: AddType | null): { rows: AddRow[]; more: boolean } {
   if (typed !== "") return searchAddRows(rows, typed);
   return { rows: view ? rows.filter((row) => row.type === view) : [], more: false };
 }
@@ -182,7 +181,7 @@ function AddList({ rows, items, query, onQueryChange, view, onView, shown, onSho
   useFocusReturn(view, (type) => box.current?.querySelector<HTMLElement>(`[${ADD_ROW}="type/${type}"]`));
   const typed = query.trim();
   const { rows: matches, more } = listedRows(rows, typed, view);
-  const counts = addCounts(rows ?? []);
+  const counts = addCounts(rows);
   // The ids of the rows in their order, for the Tab stop.
   const ids =
     typed !== ""
@@ -268,7 +267,7 @@ function AddList({ rows, items, query, onQueryChange, view, onView, shown, onSho
                 <ListRow {...rowProps(`type/${type}`, `${heading} ${counts.get(type) ?? 0}`, () => onView(type))}>
                   <span>{heading}</span>
                   <span aria-hidden="true" className="font-sans text-[13px] tabular-nums text-ink-muted">
-                    {rows === null ? "" : (counts.get(type) ?? 0)}
+                    {counts.get(type) ?? 0}
                   </span>
                 </ListRow>
               </AddLine>
@@ -300,8 +299,7 @@ export const inTheInventory = (have: number) => `In the inventory: ${have}`;
 
 /**
  * The panel of a row: the name, the type line, "In the inventory: 2", the field "Base item" of a magic item with more
- * base items, the item view, the link to the Compendium, and "Add to the inventory". An engine item outside SRD 5.1 has no
- * link.
+ * base items, the item view, the link to the Compendium, and "Add to the inventory".
  */
 function AddPanel({ row, items, onAdd }: { row: AddRow; items: readonly InventoryItem[]; onAdd: (option: AddOption) => void }) {
   const headingId = useId();

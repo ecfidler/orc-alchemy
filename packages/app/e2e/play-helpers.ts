@@ -19,11 +19,11 @@ export async function openWithValues(page: Page, file: string, values: Record<st
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** The values of the one stored character, read from IndexedDB. */
-export const storedValues = (page: Page) =>
+/** The one stored character, read from IndexedDB. */
+export const storedRecord = (page: Page) =>
   page.evaluate(
     () =>
-      new Promise<Record<string, unknown>>((resolve, reject) => {
+      new Promise<{ entity: { values: Record<string, unknown> }; play: Record<string, unknown> }>((resolve, reject) => {
         const open = indexedDB.open("alchemy-5e");
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
@@ -31,11 +31,17 @@ export const storedValues = (page: Page) =>
           all.onerror = () => reject(all.error);
           all.onsuccess = () => {
             open.result.close();
-            resolve(all.result[0]?.entity?.["~:orcpub.entity.strict/values"] ?? {});
+            resolve(all.result[0]);
           };
         };
       }),
   );
+
+/** The play state of the one stored character: hit points, spent slots and uses, conditions. */
+export const storedPlay = async (page: Page) => (await storedRecord(page)).play;
+
+/** The values of the one stored character that are not play state: prepared spells, worn pair, the order of the sheet. */
+export const storedValues = async (page: Page) => (await storedRecord(page)).entity.values;
 
 /**
  * Waits for the sheet, and shows its features. A narrow sheet has them in a tab. On a wide sheet this waits for the

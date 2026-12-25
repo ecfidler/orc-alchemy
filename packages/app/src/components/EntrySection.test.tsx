@@ -3,13 +3,15 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { slotCostChange } from "../engine/cast.ts";
-import { engine, type StrictEntity } from "../engine/engine.ts";
-import { applyPlay, type PlayAction, slotsChange, usesChange } from "../engine/play-change.ts";
+import type { PlayedEntity } from "../engine/character-2014.ts";
+import { type PlayAction, slotsChange, usesChange } from "../engine/play-change.ts";
 import { type Sheet, type SheetFeature, sheetOf } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
+import { applied } from "../engine/test-play.ts";
 import { clericPaladin, monk20, paladin5, paladinWarlock, singleClass } from "../resources/test-characters.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
-import { orcbrewOf, playMocks, sheet, sheetTestHooks, strictOf } from "./test-sheet.ts";
+import { orcbrewOf, playMocks, sheet, sheetTestHooks } from "./test-sheet.ts";
 
 sheetTestHooks();
 
@@ -89,7 +91,7 @@ test("with play, the circles and the pool write the spent uses with play.onUses 
 
 // ORC-203: a typed homebrew feature draws the same bubble as an engine entry. sheet.test.ts and e2e check the sections.
 test("scaled-uses draws its homebrew uses as the engine's: circles, a pool above 8, and no bubble for 0 uses or fewer", () => {
-  render(<CharacterSheet sheet={sheetOf(strictOf("scaled-uses-fighter-6-barbarian-1"), { homebrew: orcbrewOf("scaled-uses") })} />);
+  render(<CharacterSheet sheet={sheetOf(strictCharacter("scaled-uses-fighter-6-barbarian-1"), { homebrew: orcbrewOf("scaled-uses") })} />);
   expect(bubbleOf("Action Surge").getByRole("img", { name: "Action Surge uses spent: 0 of 1" })).toBeTruthy();
   expect(bubbleOf("Stormcaller").getByRole("img", { name: "Stormcaller uses spent: 0 of 3" })).toBeTruthy();
   expect(bubbleOf("Rolling Gait").getByRole("img").querySelectorAll(".ui-slot-circle")).toHaveLength(7);
@@ -105,13 +107,13 @@ test("scaled-uses draws its homebrew uses as the engine's: circles, a pool above
 // The resources (ORC-469, features-and-traits.md, "The resource control" and "The All tab").
 
 /** The sheet page in small: the play state of a character, with the writes and the toast text of routes.tsx. */
-function PlaySheet({ start }: { start: StrictEntity }) {
-  const [entity, setEntity] = useState(start);
+function PlaySheet({ start }: { start: PlayedEntity }) {
+  const [character, setCharacter] = useState(start);
   const [status, setStatus] = useState({ text: "", key: 0 });
   const say = (text: string) => setStatus((last) => ({ text, key: last.key + 1 }));
   const run = (action: PlayAction) => {
-    const next = applyPlay(engine(), entity, undefined, action);
-    setEntity(next.entity);
+    const next = applied(character, action);
+    setCharacter(next.character);
     return next.status;
   };
   const write = (id: string, spent: number) => run(usesChange(id, spent));
@@ -129,7 +131,7 @@ function PlaySheet({ start }: { start: StrictEntity }) {
       say(cost.status);
     },
   };
-  const sheet = sheetOf(entity);
+  const sheet = sheetOf(character);
   return <CharacterSheet sheet={sheet} play={play} onSpendSlots={(group, spent) => run(slotsChange(group, spent))} />;
 }
 

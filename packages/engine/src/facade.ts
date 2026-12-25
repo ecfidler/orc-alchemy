@@ -23,6 +23,7 @@ import {
   autofill2014,
   deselect2014,
   previewChange2014,
+  type ReplaceClassOptions2014,
   removeClass2014,
   replaceClass2014,
   select2014,
@@ -266,7 +267,7 @@ export function setClassLevel(
 }
 
 /** Replaces `fromClassKey` with `toClassKey` in place, keeping level count and other classes intact. */
-export function replaceClass(entity: Entity2014, fromClassKey: string, toClassKey: string, options: FacadeOptions2014): Entity2014;
+export function replaceClass(entity: Entity2014, fromClassKey: string, toClassKey: string, options: FacadeOptions2014 & ReplaceClassOptions2014): Entity2014;
 export function replaceClass(entity: Entity2024, fromClassKey: string, toClassKey: string, options?: EvaluateOptions2024): Entity2024;
 export function replaceClass(entity: Entity2014 | Entity2024, fromClassKey: string, toClassKey: string, options?: MutationOptions): Entity2014 | Entity2024;
 export function replaceClass(

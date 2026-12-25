@@ -2,15 +2,16 @@
 // modal of a class, the pick of the first class, the class block with its level control, About and Change, and the
 // question of ORC-344 before a change of class or a lower level removes picks.
 import "fake-indexeddb/auto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { evaluationOf, optionsOf } from "../engine/character-2014.ts";
+import { addAClass } from "../engine/class-block.ts";
 import { storedHitPoints } from "../engine/classes.ts";
 import { splitPack } from "../engine/content.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addFirstClass, newCharacter } from "../engine/new-character.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { buildCharacter, strictCharacter } from "../engine/test-characters.ts";
 import { CLASS_PACK, runeKnightOrcbrew } from "../engine/test-classes.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -30,8 +31,11 @@ import {
   setHitPointsMethod,
 } from "./test-pick.ts";
 
-const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
-const fixture = (name: string): StrictEntity => JSON.parse(readFileSync(join(charactersDir, `${name}.strict.json`), "utf8"));
+const fixture = (name: string): Entity2014 => strictCharacter(name).entity;
+/** A new fighter at the level: its levels after 1 have no hit points. */
+const fighterAt = (level: number): Entity2014 => buildCharacter([["fighter", level]]).entity;
+/** A new character with the first class, with the loaded packs. */
+const newWith = (classKey: string): Entity2014 => addAClass(engine2014().emptyCharacter(), classKey, optionsOf(useHomebrew.getState().content));
 
 beforeAll(() => loadEngine());
 afterEach(async () => {
@@ -40,22 +44,23 @@ afterEach(async () => {
 });
 
 /** Opens the entity in the builder, on the Class step. */
-function open(entity: StrictEntity) {
-  act(() => useCharacter.getState().load("class-step", entity));
+function open(entity: Entity2014) {
+  act(() => useCharacter.getState().load("class-step", { entity }));
   render(<Builder step="Class" />);
 }
 
 /** A fighter 3 with the fighting style Defense and the subclass Champion. */
-function fighter3(): StrictEntity {
-  const e = engine();
-  let entity = addFirstClass(e, newCharacter(e), "fighter");
-  entity = e.select(entity, ["class", "fighter", "fighting-style"], "defense");
-  entity = e.addLevel(e.addLevel(entity, "fighter"), "fighter");
-  return e.select(entity, ["class", "fighter", "levels", "level-3", "martial-archetype"], "champion");
-}
+const fighter3 = (): Entity2014 =>
+  buildCharacter(
+    [["fighter", 3]],
+    [
+      [["class", "fighter", "fighting-style"], "defense"],
+      [["class", "fighter", "levels", "level-3", "martial-archetype"], "champion"],
+    ],
+  ).entity;
 
-const built = () => engine().evaluate(useCharacter.getState().entity!, useHomebrew.getState().content).built;
-const levels = () => Object.fromEntries(built().classes.map((key) => [key, built().levels[key]["class-level"]]));
+const built = () => evaluationOf(useCharacter.getState().entity!, useHomebrew.getState().content).built;
+const levels = () => Object.fromEntries(built().classes.map((key) => [key, built().classLevels[key]]));
 const block = (name: string) => screen.getByRole("region", { name });
 const levelField = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name: `${name} level` });
 const status = () => document.querySelector("[data-toast-status]")?.textContent ?? "";
@@ -76,7 +81,7 @@ function typeLevel(name: string, level: string) {
 }
 
 test("a new character picks its first class: a card opens the modal, and Choose picks the class", async () => {
-  open(newCharacter(engine()));
+  open(engine2014().emptyCharacter());
   const classes = section("Class");
   expect(within(classes).getAllByRole("heading")[0].textContent).toBe("Class,Choose 1");
   const cards = [...classes.querySelectorAll("[data-class-card]")];
@@ -124,8 +129,7 @@ test("a new character picks its first class: a card opens the modal, and Choose 
     "Skills: Two of Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Perception, Survival",
     "Subclass: Martial Archetype, at level 3",
   ]);
-  // The table builds a trial character at each level, in parts between the frames: under load it takes some seconds.
-  const features = await within(modal).findByRole("table", undefined, { timeout: 15_000 });
+  const features = within(modal).getByRole("table");
   expect(
     within(features)
       .getAllByRole("columnheader")
@@ -162,7 +166,7 @@ test("splitPack takes the pack off the end of a pack class name, and keeps any o
 
 test("About opens the modal of the class with no Choose button; a pack class card has no icon", async () => {
   await useHomebrew.getState().load(`${CLASS_PACK}.orcbrew`, runeKnightOrcbrew());
-  open(addFirstClass(engine(), newCharacter(engine()), "fighter", useHomebrew.getState().content));
+  open(newWith("fighter"));
   fireEvent.click(screen.getByRole("button", { name: "About Fighter" }));
   const modal = await screen.findByRole("dialog", { name: "Fighter" });
   expect(within(modal).queryByRole("button", { name: /^Choose/ })).toBeNull();
@@ -187,7 +191,7 @@ test("About opens the modal of the class with no Choose button; a pack class car
 
 test("a pack class shows its pack once, small under its name in the block, and the summary card has no pack (ORC-488)", async () => {
   await useHomebrew.getState().load(`${CLASS_PACK}.orcbrew`, runeKnightOrcbrew());
-  open(addFirstClass(engine(), newCharacter(engine()), "rune-knight", useHomebrew.getState().content));
+  open(newWith("rune-knight"));
   const name = screen.getByRole("heading", { level: 3, name: /^Rune Knight/ });
   const pack = name.querySelector("small");
   expect([pack?.previousSibling?.textContent, pack?.textContent]).toEqual(["Rune Knight", CLASS_PACK]);
@@ -216,7 +220,7 @@ test("a change of class with picks asks first: Cancel keeps the class, and Repla
 });
 
 test("a change of class with no pick asks nothing", async () => {
-  open(addFirstClass(engine(), newCharacter(engine()), "fighter"));
+  open(newWith("fighter"));
   await changeClass("Fighter", "Rogue");
   await waitFor(() => expect(levels()).toEqual({ rogue: 1 }));
   expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -253,7 +257,7 @@ test("a lower level with picks asks first; the field and the buttons set the lev
 });
 
 test("the level field takes 1 to 20: another number shows in the status toast and changes nothing", async () => {
-  open(addFirstClass(engine(), newCharacter(engine()), "fighter"));
+  open(newWith("fighter"));
   for (const typed of ["0", "21"]) {
     typeLevel("Fighter", typed);
     await waitFor(() => expect(status()).toBe("A class level is from 1 to 20."));
@@ -281,19 +285,19 @@ test("a character with two classes has a block for each, and Remove of the first
   for (const name of ["Choices", "Hit points", OTHER_STEPS_TITLE])
     expect(within(block("Wizard")).getByRole("region", { name: new RegExp(`^${name}`) })).toBeTruthy();
 
-  // Removing the first class removes the picks of the fighter, and the engine returns the wizard to level 1.
+  // Removing the first class removes the picks of the fighter. The wizard keeps its level.
   removeClass("Fighter");
   expect(await answerConfirmDialog("Cancel")).toBe("Remove Fighter?");
   expect(levels()).toEqual({ fighter: 3, wizard: 2 });
   removeClass("Fighter");
   await answerConfirmDialog("Remove");
-  await waitFor(() => expect(levels()).toEqual({ wizard: 1 }));
+  await waitFor(() => expect(levels()).toEqual({ wizard: 2 }));
   // With one class, there is no Remove button.
   expect(screen.queryByRole("button", { name: "Remove Wizard" })).toBeNull();
 });
 
 test("Up and Down in the level field set the level from the level of the class, also after a typed level", async () => {
-  open(addFirstClass(engine(), newCharacter(engine()), "fighter"));
+  open(newWith("fighter"));
   const field = levelField("Fighter");
   field.focus();
   fireEvent.keyDown(field, { key: "ArrowUp" });
@@ -312,8 +316,7 @@ test("Up and Down in the level field set the level from the level of the class, 
 });
 
 test("after the minus button lowers a class to level 1, the focus goes to the level field", async () => {
-  const e = engine();
-  open(e.addLevel(addFirstClass(e, newCharacter(e), "fighter"), "fighter") as StrictEntity);
+  open(fighterAt(2));
   const minus = screen.getByRole("button", { name: "Remove a Fighter level" });
   minus.focus();
   fireEvent.click(minus);
@@ -330,10 +333,10 @@ test("after Remove of a class, the focus goes to the Change button of the block 
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove Fighter" })));
   removeClass("Fighter");
   await answerConfirmDialog("Remove");
-  await waitFor(() => expect(levels()).toEqual({ wizard: 1 }));
+  await waitFor(() => expect(levels()).toEqual({ wizard: 2 }));
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change Wizard" })));
   // The wizard is now the first class: its level 1 has the maximum of the die, as on the sheet.
-  await waitFor(() => expect(hitPointsTotal("Wizard")).toBe(built()["max-hit-points"]));
+  await waitFor(() => expect(hitPointsTotal("Wizard")).toBe(built().maxHitPoints));
 });
 
 // ORC-351: the section Hit points, the other-steps list, "Add a class", Remove and the button that closes a block.
@@ -347,7 +350,7 @@ test("Hit points, Average: the toggle, the hit die and the total of each class, 
   expect(wizard.getByRole("button", { name: "Average" }).getAttribute("aria-pressed")).toBe("true");
   expect(wizard.getByText("Hit die d6, and +2 from Constitution at each level")).toBeTruthy();
   expect([hitPointsTotal("Fighter"), hitPointsTotal("Wizard")]).toEqual([28, 12]);
-  expect(hitPointsTotal("Fighter") + hitPointsTotal("Wizard")).toBe(built()["max-hit-points"]);
+  expect(hitPointsTotal("Fighter") + hitPointsTotal("Wizard")).toBe(built().maxHitPoints);
   // Average has no number fields.
   expect(screen.queryByRole("textbox", { name: /hit points$/ })).toBeNull();
 });
@@ -380,7 +383,7 @@ test("Hit points, By level: a field for each level, a roll, Roll all and a typed
   await waitFor(() => expect([levelHitPoints("Wizard", 1).value, levelHitPoints("Wizard", 2).value]).toEqual(["1", "1"]));
   // 1 + 1 + 2 × 2 from Constitution; the totals still add up to the sheet.
   expect(hitPointsTotal("Wizard")).toBe(6);
-  expect(hitPointsTotal("Fighter") + hitPointsTotal("Wizard")).toBe(built()["max-hit-points"]);
+  expect(hitPointsTotal("Fighter") + hitPointsTotal("Wizard")).toBe(built().maxHitPoints);
 
   // Average writes the averages again, and the fields go.
   setHitPointsMethod("Wizard", "Average");
@@ -389,8 +392,7 @@ test("Hit points, By level: a field for each level, a roll, Roll all and a typed
 });
 
 test("a change to Average and back to By level puts back the rolled and typed numbers; a new level since then has the average", async () => {
-  const e = engine();
-  open(e.addLevel(e.addLevel(addFirstClass(e, newCharacter(e), "fighter"), "fighter"), "fighter") as StrictEntity);
+  open(fighterAt(3));
   const level = (n: number) => ["class", "fighter", "levels", `level-${n}`, "hit-points"];
   // A roll at level 2 and a typed number at level 3.
   vi.spyOn(Math, "random").mockReturnValue(0.99);
@@ -416,14 +418,11 @@ test("a change to Average and back to By level puts back the rolled and typed nu
 });
 
 test("a level change that makes the character level more than 20 is refused; the plus button is disabled at character level 20", async () => {
-  const e = engine();
-  let entity = fixture("fighter-3-wizard-2");
-  for (let n = 3; n < 18; n++) entity = e.addLevel(entity, "fighter") as StrictEntity;
-  open(entity);
+  open(engine2014().setClassLevel(fixture("fighter-3-wizard-2"), "fighter", 18, optionsOf()));
   expect(levels()).toEqual({ fighter: 18, wizard: 2 });
   // Fighter 18 and Wizard 2 are character level 20: no plus button adds a level.
   for (const name of ["Fighter", "Wizard"]) expect(screen.getByRole("button", { name: `Add a ${name} level` }).hasAttribute("disabled")).toBe(true);
-  // The Up key and a typed level show the reason in the status toast and change nothing. The engine takes Fighter 19.
+  // The Up key and a typed level show the reason in the status toast and change nothing.
   expect(status()).toBe("");
   levelField("Fighter").focus();
   fireEvent.keyDown(levelField("Fighter"), { key: "ArrowUp" });
@@ -440,8 +439,7 @@ test("a level change that makes the character level more than 20 is refused; the
 });
 
 test("a new level gets the average with the method Average, and an empty field, left, with By level", async () => {
-  const e = engine();
-  open(e.addLevel(addFirstClass(e, newCharacter(e), "fighter"), "fighter") as StrictEntity);
+  open(fighterAt(2));
   const FIGHTER_2 = ["class", "fighter", "levels", "level-2", "hit-points"];
   // A level that the engine gave no hit points: the class is By level, and its field is empty, with the mark.
   expect(levelHitPoints("Fighter", 2).value).toBe("");
@@ -481,12 +479,12 @@ test("Add a class: the cards of the other classes, a class that the character ca
   expect(within(dialog).queryAllByRole("button", { name: "Fighter" })).toEqual([]);
   const monk = classCard(dialog, "Monk");
   expect(monk.hasAttribute("data-unavailable")).toBe(true);
-  expect(monk.textContent).toContain("Needs Wis 13 and Dex 13");
+  expect(monk.textContent).toContain("Needs Dex 13 and Wis 13");
   expect(classCard(dialog, "Rogue").hasAttribute("data-unavailable")).toBe(false);
   // The modal of a class that the character cannot take has the reason beside a disabled Add.
   fireEvent.click(monk);
   const modal = await screen.findByRole("dialog", { name: "Monk" });
-  expect(within(modal).getByText("Not available. It needs Wis 13 and Dex 13.")).toBeTruthy();
+  expect(within(modal).getByText("Not available. It needs Dex 13 and Wis 13.")).toBeTruthy();
   expect(within(modal).getByRole("button", { name: "Add Monk" }).hasAttribute("disabled")).toBe(true);
   fireEvent.keyDown(modal, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Monk" })).toBeNull());
@@ -501,16 +499,17 @@ test("Add a class: the cards of the other classes, a class that the character ca
 });
 
 test("Add a class is disabled at character level 20", async () => {
-  const e = engine();
-  let entity = addFirstClass(e, newCharacter(e), "fighter");
-  for (let n = 1; n < 20; n++) entity = e.addLevel(entity, "fighter") as StrictEntity;
-  open(entity);
+  open(fighterAt(20));
   expect(screen.getByRole("button", { name: "Add a class" }).hasAttribute("disabled")).toBe(true);
 });
 
 test("with two classes, a block closes and opens; a closed block shows its left mark", async () => {
-  const e = engine();
-  open(e.addClass(addFirstClass(e, newCharacter(e), "fighter"), "rogue") as StrictEntity);
+  open(
+    buildCharacter([
+      ["fighter", 1],
+      ["rogue", 1],
+    ]).entity,
+  );
   const close = screen.getByRole("button", { name: "Close Rogue" });
   expect(close.getAttribute("aria-expanded")).toBe("true");
   fireEvent.click(close);

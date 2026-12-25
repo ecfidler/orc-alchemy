@@ -1,16 +1,17 @@
 import { Button, Select, StuckNote } from "@orc-alchemy/ui";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { type ContentSuggestion, missingContent, OPTION_LABEL, type UnresolvedKey } from "../engine/reconcile.ts";
+import { evaluationOf } from "../engine/character-2014.ts";
+import { type ContentSuggestion, OPTION_LABEL, type UnresolvedChoice, unresolvedChoices } from "../engine/unresolved.ts";
 import { useCharacter, useCharacterContent } from "../state/character.ts";
 
-type OnRemap = (unresolved: UnresolvedKey, newKey: string) => Promise<void>;
+type OnRemap = (unresolved: UnresolvedChoice, newKey: string) => Promise<void>;
 
 const suggestionLabel = ({ key, name, source, similarity }: ContentSuggestion) =>
-  `${name ?? key} (${key}${source ? `, from ${source}` : ""}, ${Math.round(similarity * 100)}% match)`;
+  `${name} (${key}${source ? `, from ${source}` : ""}, ${Math.round(similarity * 100)}% match)`;
 
 /** The unresolved key above u in the character, if any: a remap of u cannot resolve while it does not. */
-const unresolvedParent = (u: UnresolvedKey, unresolved: UnresolvedKey[]) =>
+const unresolvedParent = (u: UnresolvedChoice, unresolved: UnresolvedChoice[]) =>
   unresolved.find((other) => other.path.length < u.path.length && other.path.every((key, i) => u.path[i] === key));
 
 /**
@@ -20,7 +21,7 @@ const unresolvedParent = (u: UnresolvedKey, unresolved: UnresolvedKey[]) =>
  * until the user remaps it. A key under another unresolved key offers no
  * remap until that one resolves.
  */
-export function UnresolvedContent({ characterName, unresolved, onRemap }: { characterName: string; unresolved: UnresolvedKey[]; onRemap?: OnRemap }) {
+export function UnresolvedContent({ characterName, unresolved, onRemap }: { characterName: string; unresolved: UnresolvedChoice[]; onRemap?: OnRemap }) {
   if (unresolved.length === 0) return null;
   return (
     <>
@@ -50,7 +51,7 @@ export function UnresolvedContent({ characterName, unresolved, onRemap }: { char
   );
 }
 
-function Remap({ unresolved, onRemap }: { unresolved: UnresolvedKey; onRemap: OnRemap }) {
+function Remap({ unresolved, onRemap }: { unresolved: UnresolvedChoice; onRemap: OnRemap }) {
   const [to, setTo] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +91,7 @@ function Remap({ unresolved, onRemap }: { unresolved: UnresolvedKey; onRemap: On
 export function OpenCharacterGaps({ characterName }: { characterName: string }) {
   const entity = useCharacter((state) => state.entity);
   const content = useCharacterContent();
-  const unresolved = useMemo(() => (entity === null ? [] : missingContent(entity, content)), [entity, content]);
+  const unresolved = useMemo(() => (entity === null ? [] : unresolvedChoices(evaluationOf(entity, content))), [entity, content]);
   if (unresolved.length === 0) return null;
   const note = (
     <>

@@ -6,9 +6,11 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
 import type { BuilderStep } from "./builder.ts";
-import { engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
+import { engine, type Homebrew, loadEngine } from "./engine.ts";
+import { engine2014 } from "./engine-2014.ts";
 import { firstOpenStep, type LevelUpChoice, levelUpPages, pageTree } from "./level-up.ts";
-import { CLASS_PACKS } from "./test-classes.ts";
+import { strictCharacter } from "./test-characters.ts";
+import { CLASS_PACK, CLASS_PACKS } from "./test-classes.ts";
 import { FEAT_PACK, SKILL_EXPERT } from "./test-feats.ts";
 import { character, choice, levelUp, type Picks, pick, stateOf } from "./test-level-up.ts";
 
@@ -19,6 +21,8 @@ const fixture = (path: string) => readFileSync(join(import.meta.dirname, "../../
 const CANTRIPS: Picks = { "class/bard/bard-cantrips-known": ["light", "mage-hand"] };
 const BARD_SPELLS = "class/bard/bard-spells-known";
 const SPELLS = ["bane", "heroism", "identify", "healing-word", "faerie-fire"];
+const IMPROVEMENT = "class/fighter/levels/level-4/asi-or-feat";
+const FEATS = `${IMPROVEMENT}/feat/feats`;
 const WIZARD_SPELLS = "class/wizard/wizard-spells-known";
 
 test("a Barbarian 4 levels up: no page has a choice", () => {
@@ -35,7 +39,7 @@ test("a Druid 2 picks the Circle of the Land: Spells shows with the mark 1, and 
   const land = pick(start, { [circle]: ["circle-of-the-land"] });
   // The mark of Class choices is the Land Type, which the circle opens. No druid cantrip was picked before.
   expect(show(land).marks).toEqual({ "Hit points": 0, "Class choices": 1, Spells: 1, Summary: 0 });
-  expect(show(pick(start, { [circle]: ["custom"] })).marks).not.toHaveProperty("Spells");
+  expect(show(engine2014().removeOption(land, circle.split("/"), "circle-of-the-land")).marks).not.toHaveProperty("Spells");
 });
 
 test("a Bard 3 picks the College of Lore: the mark of Proficiencies goes from 2 to 5", () => {
@@ -132,21 +136,10 @@ test("the subclass gives a choice at a later level: Fighter 10 has a second Figh
   expect(choices.map(({ selection }) => selection.name)).toEqual(["Defensive Tactics", "Ranger Spells Known"]);
 });
 
-test("the Custom subclass: tools and feats with no maximum, which are not left to choose", () => {
-  const { before, start, show } = levelUp(character("rogue", 2), "rogue");
-  // The list of the feats was there before, with a maximum of 0. The list of the tools was not.
-  expect(before.steps.find((step) => step.name === "Feats")!.selections).toMatchObject([{ key: "feats", max: 0 }]);
-  const { choices, marks } = show(pick(start, { "class/rogue/levels/level-3/roguish-archetype": ["custom"] }));
-  expect(choice(choices, "feats")).toMatchObject({ page: "improvement", selection: { min: 0, max: null, remaining: 0 } });
-  expect(choice(choices, "tool-profs")).toMatchObject({ page: "proficiencies", selection: { min: 0, max: null, remaining: 0 } });
-  expect(marks).toEqual({ "Hit points": 1, "Class choices": 0, "ASI or Feat": 0, Proficiencies: 0, Summary: 0 });
-});
-
 test("an old list with too many picks: no choice that the engine has no room for", () => {
-  // The engine keeps the sixth spell of a Bard 3 who loses a level: 6 picks of 5.
-  const e = engine();
-  const three = character("bard", 3, { [BARD_SPELLS]: [...SPELLS, "sleep"] });
-  const { show } = levelUp(e.removeLevel(three, "bard") as StrictEntity, "bard");
+  // An imported Bard 2 can have 6 picks of 5.
+  const two = character("bard", 2, { [BARD_SPELLS]: SPELLS });
+  const { show } = levelUp(engine2014().setChosenOption(two, BARD_SPELLS.split("/"), { key: "sleep" }, true), "bard");
   expect(show().choices.map(({ selection }) => selection.name)).toEqual(["Bard College", "Skill Expertise"]);
 });
 
@@ -156,18 +149,18 @@ test("the points of an improvement are on ASI or Feat, also two points in one ab
   expect(show().marks).toEqual({ "Hit points": 1, "ASI or Feat": 1, Summary: 0 });
   const improvement = pick(start, { [row]: ["ability-score-improvement"] });
   expect(show(improvement).marks).toEqual({ "Hit points": 1, "ASI or Feat": 2, Summary: 0 });
-  const str = "orcpub.dnd.e5.character/str";
+  const str = "str";
   const points = show(pick(improvement, { [`${row}/ability-score-improvement/asi`]: [str, str] }));
   expect(points.marks["ASI or Feat"]).toBe(0);
   expect(choice(points.choices, `${row}/ability-score-improvement/asi`).selection.selected).toEqual([str, str]);
 });
 
-test("a feat that stays after its improvement changes is a pick to remove", () => {
+test("a feat goes with its improvement when the player picks the other one", () => {
   const { start, show } = levelUp(character("fighter", 3), "fighter");
-  const row = "class/fighter/levels/level-4/asi-or-feat";
-  const changed = pick(start, { [row]: ["feat"], feats: ["grappler"] });
-  const { choices } = show(pick(changed, { [row]: ["ability-score-improvement"] }));
-  expect(choice(choices, "feats").selection).toMatchObject({ max: 0, remaining: -1, selected: ["grappler"] });
+  const changed = pick(start, { [IMPROVEMENT]: ["feat"], [FEATS]: ["grappler"] });
+  expect(choice(show(changed).choices, FEATS).selection).toMatchObject({ max: 1, remaining: 0, selected: ["grappler"] });
+  const { choices } = show(pick(changed, { [IMPROVEMENT]: ["ability-score-improvement"] }));
+  expect(choices.map(({ selection }) => selection.name)).toEqual(["Ability Score Improvement or Feat", "Ability Score Improvement"]);
 });
 
 test("a feat, and the ability point that it gives, are on ASI or Feat; the skill of a feat is on Proficiencies", () => {
@@ -175,14 +168,14 @@ test("a feat, and the ability point that it gives, are on ASI or Feat; the skill
   const homebrew = { ...drift, [FEAT_PACK]: { "~:orcpub.dnd.e5/feats": { "~:skill-expert": SKILL_EXPERT } } } as unknown as Homebrew;
   const content = { homebrew };
   const { start, show } = levelUp(character("fighter", 3, {}, content), "fighter", content);
-  const feat = pick(start, { "class/fighter/levels/level-4/asi-or-feat": ["feat"] }, content);
+  const feat = pick(start, { [IMPROVEMENT]: ["feat"] }, content);
   expect(show(feat).marks).toEqual({ "Hit points": 1, "ASI or Feat": 1, Summary: 0 });
-  const grip = show(pick(feat, { feats: ["mighty-grip"] }, content));
+  const grip = show(pick(feat, { [FEATS]: ["mighty-grip"] }, content));
   expect(grip.marks).toEqual({ "Hit points": 1, "ASI or Feat": 1, Summary: 0 });
   expect(grip.choices.filter(({ selection }) => selection.remaining > 0)).toMatchObject([
-    { step: "Ability scores", selection: { actualPath: ["feats", "mighty-grip", "asi"] } },
+    { step: "Ability scores", selection: { actualPath: [...FEATS.split("/"), "mighty-grip", "asi"] } },
   ]);
-  expect(show(pick(feat, { feats: ["skill-expert"] }, content)).marks).toEqual({ "Hit points": 1, "ASI or Feat": 0, Proficiencies: 1, Summary: 0 });
+  expect(show(pick(feat, { [FEATS]: ["skill-expert"] }, content)).marks).toEqual({ "Hit points": 1, "ASI or Feat": 0, Proficiencies: 1, Summary: 0 });
 });
 
 test("given two picks that open one choice, then the page has the choice one time, under the first pick", () => {
@@ -200,8 +193,7 @@ test("given two picks that open one choice, then the page has the choice one tim
 });
 
 test("a new second class: its choices in full, with the average hit points", () => {
-  const entity = JSON.parse(fixture("characters/fighter-3-wizard-2.strict.json")) as StrictEntity;
-  const { choices, marks, hitPoints } = levelUp(entity, "rogue").show();
+  const { choices, marks, hitPoints } = levelUp(strictCharacter("fighter-3-wizard-2"), "rogue").show();
   expect(choices.map(({ selection }) => [selection.name, selection.remaining])).toEqual([
     ["Skill Proficiency", 1],
     ["Expertise", 1],
@@ -217,7 +209,10 @@ test("a wizard as the second class: the spellbook takes the 6 spells of the leve
 });
 
 test("a homebrew class: its subclass at 3 and its improvement at 4", () => {
-  const content = { homebrew: CLASS_PACKS };
+  const path = { "~:key": "~:path-of-frost", "~:name": "Path of Frost", "~:option-pack": CLASS_PACK, "~:class": "~:rune-knight" };
+  const packs = CLASS_PACKS as unknown as Record<string, object>;
+  const homebrew = { [CLASS_PACK]: { ...packs[CLASS_PACK], "~:orcpub.dnd.e5/subclasses": { "~:path-of-frost": path } } } as unknown as Homebrew;
+  const content = { homebrew };
   const names = (level: number) =>
     levelUp(character("rune-knight", level, {}, content), "rune-knight", content)
       .show()

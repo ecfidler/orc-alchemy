@@ -1,10 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import {
   abilityIncreases,
-  abilityRows,
-  asiSource,
   baseScores,
   canDecrease,
   canIncrease,
@@ -19,13 +15,13 @@ import {
   setBaseScores,
   swapAbilities,
 } from "./abilities.ts";
-import { engine, loadEngine, type StrictEntity } from "./engine.ts";
+import { evaluationOf } from "./character-2014.ts";
+import { loadEngine } from "./engine.ts";
+import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { strictCharacter } from "./test-characters.ts";
 
-const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
-const readJson = (file: string) => JSON.parse(readFileSync(join(charactersDir, file), "utf8"));
-const imported = (name: string): StrictEntity => engine().importCharacter(readJson(`${name}.strict.json`)).entity;
-const short = (abilities: Record<string, number>) => Object.fromEntries(Object.entries(abilities).map(([k, v]) => [k.slice(k.indexOf("/") + 1), v]));
-const builtAbilities = (entity: StrictEntity) => short(engine().evaluate(entity).built.abilities);
+const builtOf = (entity: Entity2014) => evaluationOf(entity).built;
+const increasesOf = (name: string) => abilityIncreases(builtOf(strictCharacter(name).entity));
 const all = (n: number): Scores => ({ str: n, dex: n, con: n, int: n, wis: n, cha: n });
 
 beforeAll(() => loadEngine());
@@ -86,79 +82,43 @@ test("the cost of the next point: 1 to 13, 2 from 13 to 15, none at 15 or outsid
 });
 
 test("the base scores read back as they were set, for each method", () => {
-  expect(baseScores(engine().emptyCharacter())).toEqual({ method: "standard-scores", scores: STANDARD_SCORES });
-  expect(baseScores(readJson("fighter-5.strict.json"))).toEqual({
+  expect(baseScores(strictCharacter("fighter-5").entity)).toEqual({
     method: "standard-roll",
     scores: { str: 16, dex: 12, con: 15, int: 10, wis: 13, cha: 8 },
   });
   const scores = { str: 9, dex: 10, con: 11, int: 12, wis: 13, cha: 14 };
   for (const method of ["manual-entry", "point-buy", "standard-roll", "standard-scores"] as Method[]) {
-    const entity = setBaseScores(engine().emptyCharacter(), method, scores);
+    const entity = setBaseScores(engine2014().emptyCharacter(), method, scores);
     expect(baseScores(entity)).toEqual({ method, scores });
-    // As JSON text too, as storage may hold it.
-    expect(baseScores(JSON.stringify(entity))).toEqual({ method, scores });
+    expect(baseScores(JSON.parse(JSON.stringify(entity)))).toEqual({ method, scores });
   }
 });
 
 test.each(["manual-entry", "point-buy", "standard-roll", "standard-scores"] as Method[])("%s builds the base scores plus the race's increases", (method) => {
   // A dwarf has Con +2.
-  const dwarf = engine().select(engine().emptyCharacter(), ["race"], "dwarf");
+  const dwarf = engine2014().select(engine2014().emptyCharacter(), ["race"], "dwarf");
   const scores = { str: 15, dex: 8, con: 14, int: 10, wis: 12, cha: 9 };
-  expect(builtAbilities(setBaseScores(dwarf, method, scores))).toEqual({ ...scores, con: 16 });
+  expect(builtOf(setBaseScores(dwarf, method, scores)).abilities).toEqual({ ...scores, con: 16 });
 });
 
-test("an option without scores has 8s for point buy, and the standard scores otherwise", () => {
-  const withOption = (key: string) => ({
-    "~:orcpub.entity.strict/selections": [
-      { "~:orcpub.entity.strict/key": "~:ability-scores", "~:orcpub.entity.strict/option": { "~:orcpub.entity.strict/key": key } },
-    ],
-  });
-  expect(baseScores(withOption("~:point-buy"))).toEqual({ method: "point-buy", scores: all(8) });
-  expect(baseScores(withOption("~:manual-entry"))).toEqual({ method: "manual-entry", scores: STANDARD_SCORES });
-});
-
-test("fighter-5's rows show race, subrace and the improvement it picked", () => {
-  const { built, selections } = engine().evaluate(imported("fighter-5"));
-  expect(abilityRows(built, selections)).toEqual({
-    race: { str: 0, dex: 0, con: 2, int: 0, wis: 0, cha: 0 },
-    subrace: { str: 0, dex: 0, con: 0, int: 0, wis: 1, cha: 0 },
-    improvements: { str: 2, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
-    other: all(0),
-    total: { str: 18, dex: 12, con: 17, int: 10, wis: 14, cha: 8 },
-    modifier: { str: 4, dex: 1, con: 3, int: 0, wis: 2, cha: -1 },
-  });
-});
-
-test("the half-elf's choice of two abilities is an improvement", () => {
-  const { built, selections } = engine().evaluate(imported("fighter-3-wizard-2"));
-  const rows = abilityRows(built, selections);
-  expect(rows.race).toEqual({ ...all(0), cha: 2 });
-  expect(rows.improvements).toEqual({ ...all(0), str: 1, int: 1 });
-  expect(rows.other).toEqual(all(0));
+test("without scores, each score is the one that the engine builds", () => {
+  const empty = engine2014().emptyCharacter();
+  expect(baseScores(empty)).toEqual({ method: null, scores: all(10) });
+  const bought = engine2014().setChosenOption(empty, ["ability-scores"], { key: "point-buy" });
+  expect(baseScores(bought)).toEqual({ method: "point-buy", scores: builtOf(bought).baseAbilities });
 });
 
 test("fighter-1's scores are reproduced by hand: a standard human with the standard scores", () => {
-  let entity: StrictEntity = engine().select(engine().emptyCharacter(), ["race"], "human");
-  entity = engine().select(entity, ["race", "human", "subrace"], "damaran");
-  entity = engine().select(entity, ["race", "human", "variant"], "standard-human");
+  let entity = engine2014().select(engine2014().emptyCharacter(), ["race"], "human");
+  entity = engine2014().select(entity, ["race", "human", "subrace"], "damaran");
+  entity = engine2014().select(entity, ["race", "human", "variant"], "standard-human");
   entity = setBaseScores(entity, "standard-scores", { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 });
-  expect(engine().evaluate(entity).built.abilities).toEqual(readJson("fighter-1.expected.json").abilities);
-  expect(builtAbilities(entity)).toEqual({ str: 16, dex: 15, con: 14, int: 13, wis: 11, cha: 9 });
-});
-
-test("the source of a choice of increases comes from its path", () => {
-  expect(asiSource(["race", "half-elf", "asi"])).toBe("Race");
-  expect(asiSource(["race", "human", "subrace", "x", "asi"])).toBe("Subrace");
-  expect(asiSource(["class", "fighter", "levels", "level-4", "asi-or-feat", "ability-score-improvement", "asi"])).toBe("Improvement");
-  expect(asiSource(["class", "fighter", "levels", "level-4", "asi-or-feat", "feat", "feats", "resilient", "asi"])).toBe("Feat");
-  expect(asiSource(["something", "asi"])).toBe("Other");
+  expect(builtOf(entity).abilities).toEqual(builtOf(strictCharacter("fighter-1").entity).abilities);
+  expect(builtOf(entity).abilities).toEqual({ str: 16, dex: 15, con: 14, int: 13, wis: 11, cha: 9 });
 });
 
 test("fighter-5's increases by source: Race, Subrace and Improvement, which add up to the total", () => {
-  const entity = imported("fighter-5");
-  const { built, selections } = engine().evaluate(entity);
-  const increases = abilityIncreases(built, selections, baseScores(entity).scores);
-  expect(increases).toEqual({
+  expect(increasesOf("fighter-5")).toEqual({
     str: [{ label: "Improvement", amount: 2 }],
     dex: [],
     con: [{ label: "Race", amount: 2 }],
@@ -169,9 +129,7 @@ test("fighter-5's increases by source: Race, Subrace and Improvement, which add 
 });
 
 test("the half-elf's two points are Race increases, with its fixed Cha +2", () => {
-  const entity = imported("fighter-3-wizard-2");
-  const { built, selections } = engine().evaluate(entity);
-  const increases = abilityIncreases(built, selections, baseScores(entity).scores);
+  const increases = increasesOf("fighter-3-wizard-2");
   expect([increases.str, increases.int, increases.cha, increases.dex]).toEqual([
     [{ label: "Race", amount: 1 }],
     [{ label: "Race", amount: 1 }],
@@ -180,10 +138,8 @@ test("the half-elf's two points are Race increases, with its fixed Cha +2", () =
   ]);
 });
 
-test("fighter-20's improvements add up per ability, with the human's +1, and its Amulet of Health is Other", () => {
-  const entity = imported("fighter-20");
-  const { built, selections } = engine().evaluate(entity);
-  const increases = abilityIncreases(built, selections, baseScores(entity).scores);
+test("fighter-20's improvements add up per ability, with the human's +1, and its Amulet of Health is Item", () => {
+  const increases = increasesOf("fighter-20");
   expect(increases.str).toEqual([
     { label: "Race", amount: 1 },
     { label: "Improvement", amount: 4 },
@@ -192,15 +148,24 @@ test("fighter-20's improvements add up per ability, with the human's +1, and its
   expect(increases.con).toEqual([
     { label: "Race", amount: 1 },
     { label: "Improvement", amount: 3 },
-    { label: "Other", amount: 2 },
+    { label: "Item", amount: 2 },
   ]);
+});
+
+test("an increase counts up to its maximum, and a class feature is Class", () => {
+  const { built } = evaluationOf(engine2014().setClassLevel(engine2014().addClass(engine2014().emptyCharacter(), "barbarian", {}), "barbarian", 20, {}));
+  const high = { ...built, baseAbilities: all(19), abilities: { ...built.abilities } };
+  const race = { ability: "dex", amount: 2, max: 20, source: "elf", grant: { recordType: "races" } } as (typeof built.abilityIncreases)[number];
+  const { str, dex } = abilityIncreases({ ...high, abilityIncreases: [...built.abilityIncreases, race], abilities: { ...high.abilities, str: 23, dex: 20 } });
+  expect(str).toEqual([{ label: "Class", amount: 4 }]);
+  expect(dex).toEqual([{ label: "Race", amount: 1 }]);
 });
 
 test("a box holds two tokens; more fold into one token with the sum of the rest", () => {
   const three = [
     { label: "Race", amount: 2 },
     { label: "Improvement", amount: 2 },
-    { label: "Other", amount: 1 },
+    { label: "Item", amount: 1 },
   ] as const;
   expect(foldIncreases([...three].slice(0, 2))).toEqual(three.slice(0, 2));
   expect(foldIncreases([...three])).toEqual([

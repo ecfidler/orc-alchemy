@@ -205,50 +205,38 @@ Scenarios:
 
 # The record
 
-The play state is in the strict entity, under keys that the app
-owns.[^orc-296] The engine keeps a key that it does not know. It keeps it
-through `setValue`, `evaluate`, `addLevel`, `removeLevel`, export and
-import.
+The record of a character keeps its play state in `play`, apart from its
+choices in `entity`. It is plain JSON. The full record and its older
+forms are in
+[2014 engine § The stored form of a character](2014-engine.md#the-stored-form-of-a-character).[^orc-296]
 
-* `built` does not report these keys. The import of
-  `@orc-alchemy/engine` reads them from the strict entity, with the spent
-  slots.
-* Write with `setValue(entity, "<full key>", value)`. The key needs its
-  full namespace.
-* The engine removes `null` and each empty collection. It keeps `0` and
-  `false`.
-* The new keys are in the namespace `orc-alchemy.play`.
-
-| State | Key | Value | Empty state |
+| State | Key of `play` | Value | Empty state |
 |---|---|---|---|
-| Current hit points | `orcpub.dnd.e5.character/current-hit-points` | An integer | `null`: the character has full hit points |
-| Temporary hit points | `orc-alchemy.play/temp-hit-points` | An integer above 0 | `null` |
-| Death saves | `orc-alchemy.play/death-saves` | `{"~:successes": 2, "~:failures": 0}` | `null` when the two counts are 0 |
-| Spent hit dice | `orc-alchemy.play/hit-dice-spent` | A map of die size to count: `{"~i10": 2, "~i6": 1}` | No entry for a die with 0 spent |
-| Spent uses | `orc-alchemy.play/spent` | A map of feature id to count. An item has the id `item/<identity>` ([Inventory § The count](inventory.md#the-count)). | No entry for an id with 0 spent |
-| Concentration mark | `orc-alchemy.play/concentration` | The spell key: `"~:bless"` | `null` |
-| Conditions | `orc-alchemy.play/conditions` | A set of keywords: `{"~#set": ["~:poisoned", "~:prone"]}` | No key: the engine removes the empty set |
-| Exhaustion | `orc-alchemy.play/exhaustion` | An integer from 1 to 6 | `null` |
-| Inspiration | `orc-alchemy.play/inspiration` | `true` | `null` |
-| The old AC pick (read only since the Inventory spec) | `orc-alchemy.play/ac-pick` | `{"~:armor": "~:chain-mail", "~:shield": null}` | `null`. The app removes it at the next change of the worn pair. |
+| Current hit points | `currentHp` | An integer | `null`: the character has full hit points |
+| Temporary hit points | `tempHp` | An integer | `0` |
+| Death saves | `deathSaves` | `{ "successes": 2, "failures": 0 }` | The two counts are 0 |
+| Spent hit dice | `hitDiceSpent` | A map of die to count: `{ "d10": 2, "d6": 1 }` | No entry for a die with 0 spent |
+| Spent uses | `spent` | A map of feature id to count. An item has the id `item/<identity>` ([Inventory § The count](inventory.md#the-count)). | No entry for an id with 0 spent |
+| Spent spell slots | `slotsSpent` | `{ "regular": { "1": 2 }, "pact": 1 }` ([Spells panel § The record](spells-panel.md#the-record)) | `{ "regular": {}, "pact": 0 }` |
+| Concentration mark | `concentration` | The spell key: `"bless"` | `null` |
+| Conditions | `conditions` | A list of keys: `["poisoned", "prone"]` | `[]` |
+| Exhaustion | `exhaustion` | An integer from 1 to 6 | `0` |
+| Inspiration | `inspiration` | `true` | `false` |
 
-Spent spell slots stay under `orcpub.dnd.e5.spells/slots-used`, as
-[The record](spells-panel.md#the-record) of the Spells panel spec says.
+The old AC pick is `acPick` in the values of the entity:
+`{ "armor": "chain-mail", "shield": null }`. The app only reads it, and
+removes it at the next change of the worn pair.
 
-**Readers and writers.** The import of `@orc-alchemy/engine` reads these
-keys and gives the play state of the character. The rules of each action
-are in `packages/engine/src/play`: a function takes the play state and
-gives the new one. `packages/app/src/engine/play-change.ts` runs the
-action and stores its result in the strict entity as one sheet change.
-The writers of the keys are in `packages/app/src/engine/`: `play.ts`,
-`spent.ts` for the spent uses, and `spells.ts` for the slots.
+**Readers and writers.** The rules of each action are in
+`packages/engine/src/play`: a function takes the play state and gives
+the new one. `packages/app/src/engine/play-change.ts` runs the action,
+and `character-2014.ts` gives the play state to store. The two then save
+as one sheet change.
 
-A reader accepts a value that is not valid and gives the empty state for
-it. A count above its limit reads as the limit. A writer writes the empty
-state as the table says, so that the record stays small. It writes only
-the counts that the action changed. Each other stored count stays, also
-one above its limit or one of a class that is not there. A long rest
-gives back every spell slot, so it clears the slots of each level.
+A count above its limit reads as the limit. A write changes only the
+counts that the action changed. Each other stored count stays, also one
+above its limit or one of a class that is not there. A long rest gives
+back every spell slot, so it clears the slots of each level.
 
 Scenarios:
 
@@ -264,23 +252,17 @@ string, for example `"class/fighter/second-wind"`.
 traits spec gives the ids. The reader keeps an id that no feature has
 now.
 
-**The old key of spent uses.** A record that the app saved before
-ORC-467 keeps its spent uses under `orc-alchemy.play/uses-spent`: a map
-of recharge group to a map of feature name to count. The group key is
-the unit keyword of the feature, for example
-`~:orcpub.dnd.e5.units/long-rest`, or `~:orc-alchemy.play/no-recharge`
-for a feature with no unit. When the record has no
-`orc-alchemy.play/spent` key, the app reads the count of a feature from
-the old key, by its unit and its name. The first write of a spent count
-moves the record, as
-[Spent uses move to the id](features-and-traits.md#spent-uses-move-to-the-id)
-says.
+**An older record** has the play state in its strict entity, under the
+keys `orc-alchemy.play/…`. The conversion reads each of them, also the
+spent uses that a record from before ORC-467 has by recharge group and
+name under `orc-alchemy.play/uses-spent`. A value that is not valid gives
+the empty state.
 
 **Export and import.** The play state stays in an export and shows after
 an import. This needs no new work.
 
-**The old app.** The old app ignores these keys. Its server refuses a
-save that has them. Backward compatibility is not a goal.
+**The old app.** The old app cannot read this form. Backward
+compatibility is not a goal.
 
 # Hit points
 
@@ -507,7 +489,7 @@ and an ink slash on a spent circle. The app now records the spent uses.
   `orcpub.dnd.e5.character/features-used`, as strings of the form
   `"<name>-<i>"`. When the app imports a character that has this key and
   no spent counts of this app, it makes the counts from the strings one
-  time. It writes them by id under `orc-alchemy.play/spent`, as
+  time. It writes them by id in `spent` of the play state, as
   [The record](#the-record) says. For a feature with fewer than 5
   uses, the count is the number of its strings. For a feature with 5
   uses or more, the string holds the uses left. The app does not change
@@ -1105,11 +1087,11 @@ of ORC-304.
 * The entries are the rows of the table "AC by armor": each pair of
   armor and shield, with its AC.
 * A pick equips the armor and the shield of its row, the same as the
-  box "Equipped" of the Inventory. The app writes `worn-armor` and
-  `wielded-shield`. A pair with no armor or no shield takes off the
+  box "Equipped" of the Inventory. The app writes `wornArmor` and
+  `wieldedShield`. A pair with no armor or no shield takes off the
   armor or the shield. The toast of an armor swap names the two items.
-* **A saved character.** With no `worn-armor` and no `wielded-shield`, a
-  stored value `orc-alchemy.play/ac-pick` is read as the worn pair. At
+* **A saved character.** With no `wornArmor` and no `wieldedShield`, a
+  stored value `acPick` is read as the worn pair. At
   the next change of the armor or the shield, the app writes the worn
   pair and removes the value. With no such value, the best pair shows,
   as before, and its armor and shield count as equipped.
@@ -1134,9 +1116,9 @@ Scenarios:
 
 * **Given** Chain mail and a Shield equipped, **when** the user picks
   the row "Leather armor" in the menu, **then** Leather armor and no
-  shield are equipped, the record has `worn-armor` Leather armor, and
+  shield are equipped, the record has `wornArmor` Leather armor, and
   the toast names the two armors.
-* **Given** the stored value `orc-alchemy.play/ac-pick` and no worn
+* **Given** the stored value `acPick` and no worn
   armor, **when** the menu opens, **then** the row of the stored pair is
   checked.
 

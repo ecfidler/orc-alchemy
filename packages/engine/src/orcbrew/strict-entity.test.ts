@@ -45,6 +45,12 @@ it('reads a worn slot of "none" as nothing worn, and a null as not stored', () =
   expect(values).toEqual({ wornArmor: null });
 });
 
+it("reads an AC pick with a slot that is missing, and none with a slot that is not a key", () => {
+  const picked = (pick: object) => convert([], { "~:orc-alchemy.play/ac-pick": pick }).values?.acPick;
+  expect(picked({ "~:armor": "~:leather" })).toEqual({ armor: "leather", shield: null });
+  for (const bad of [{ "~:armor": 3 }, { "~:armor": "~:leather", "~:shield": [] }, {}]) expect(picked(bad)).toBeUndefined();
+});
+
 it("reads the item values that the app stores", () => {
   const values = convert([], {
     "~:orc-alchemy.items/facts": {
@@ -179,7 +185,7 @@ describe("transitToEntity2014", () => {
       }
     };
     const race = (option: unknown) => ({ "~:orcpub.entity.strict/selections": [{ "~:key": "~:race", "~:option": option }] });
-    for (const raw of [null, [], {}, { selections: [] }, { "~:selections": [] }]) expect(codeOf(raw)).toEqual(["not-a-character", undefined]);
+    for (const raw of [null, [], {}, { selections: [] }]) expect(codeOf(raw)).toEqual(["not-a-character", undefined]);
     expect(codeOf({ "~:orcpub.entity.strict/selections": [{}] })).toEqual(["damaged-character", []]);
     expect(codeOf(race({ "~:key": "elf" }))).toEqual(["damaged-character", ["race"]]);
     expect(codeOf(race({ "~:key": "~:elf", "~:selections": 3 }))).toEqual(["damaged-character", ["race", "elf"]]);

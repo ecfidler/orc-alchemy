@@ -1,18 +1,16 @@
 // The question before a change that removes picks (ORC-344, docs/design/character-builder.md "A change that removes
 // picks"): the ui AlertDialog, with the change in its title, the line "This removes these picks:" and the list of the picks, and
 // the buttons Cancel and the action. A change that removes no pick asks nothing. After the action, the picks go and
-// then the engine gets the change, through useMutation, so a refusal shows in the status toast. When the character
+// then the engine gets the change; a refusal shows in the status toast. When the character
 // changed while the question was open, the change is planned again for it, and it is made only when it removes no
 // pick that the question did not list. A change of a starting equipment pick asks when it loses changes of the user from
 // the Inventory (ORC-565, "The starting equipment"): the line "These changes will be lost:" and a row for each item.
 import { useConfirm } from "@orc-alchemy/ui";
 import type { ReactNode, RefObject } from "react";
-import { engine } from "../engine/engine.ts";
 import { type ChangePlan, type PickChange, planChange, planStartingPick, type RemovedRow, type StartingPickChange } from "../engine/removed-picks.ts";
 import type { LostItem } from "../items/starting-picks.ts";
 import { useBuilderCharacterStore, useBuilderContent } from "../state/builder-character.tsx";
 import { useBuilderStatus } from "./builder-context.tsx";
-import { useMutation } from "./use-mutation.ts";
 
 /** The list in the body of a question, under its line: a term at the left of each row, and its details at the right, each on a line. */
 function QuestionList({ line, rows }: { line: string; rows: { key: string; term: string; details: string[] }[] }) {
@@ -63,17 +61,16 @@ type Change = PickChange | StartingPickChange;
  */
 export function useChangeQuestion(): [change: (change: Change, finalFocus?: RefObject<HTMLElement | null>) => Promise<boolean>, dialog: ReactNode] {
   const [confirm, dialog] = useConfirm();
-  const run = useMutation();
   const character = useBuilderCharacterStore();
   const content = useBuilderContent();
   const say = useBuilderStatus();
 
   /** The plan of the change for the character as it is now, or null when there is no character or the plan throws. */
   function plan(change: Change): ChangePlan | null {
-    const entity = character.getState().entity;
+    const { entity, play } = character.getState();
     if (entity === null) return null;
     try {
-      const input = { engine: engine(), entity, content };
+      const input = { entity, play: play ?? undefined, content };
       return change.kind === "starting-pick" ? planStartingPick(input, change) : planChange(input, change);
     } catch (e) {
       say(e instanceof Error ? e.message : String(e), "error");
@@ -103,7 +100,13 @@ export function useChangeQuestion(): [change: (change: Change, finalFocus?: RefO
     // The Undo of an item change, in the toast of the builder, is for the character before this change: it would write the
     // old facts of an item back. The toast goes first, because a refusal of the engine shows in it.
     say("");
-    return run(() => chosen.apply());
+    try {
+      character.getState().updateWithPlay(() => chosen.apply());
+      return true;
+    } catch (e) {
+      say(e instanceof Error ? e.message : String(e), "error");
+      return false;
+    }
   }
   return [change, dialog];
 }

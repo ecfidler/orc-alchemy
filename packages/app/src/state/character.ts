@@ -1,13 +1,16 @@
-// The open character (Plan Set 1 doc 04): the entity is the single source of
-// truth; built and selections are derived from it with useEvaluation.
+// The open character (Plan Set 1 doc 04): the entity and the play state are
+// the single source of truth; built, the sheet and the selections are
+// derived from them (engine/character-2014.ts).
 import { useMemo } from "react";
 import { create } from "zustand";
+import { evaluationOf, optionsOf, type PlayedEntity, type SavedCharacter } from "../engine/character-2014.ts";
 import { characterContent, pruneCustom } from "../engine/custom.ts";
-import { type Content, loadEngine, type Rules, type StrictEntity, useEvaluation } from "../engine/engine.ts";
-import { FILE_VERSION } from "../engine/import.ts";
-import { missingContent, remapOption, type UnresolvedKey } from "../engine/reconcile.ts";
+import { type Content, loadEngine } from "../engine/engine.ts";
+import { type Entity2014, engine2014, type StoredPlay } from "../engine/engine-2014.ts";
+import { convertOldCharacter, FILE_VERSION, hasUnplacedFeats } from "../engine/import.ts";
 import { sameJson } from "../engine/same-json.ts";
 import { sheetOf } from "../engine/sheet.ts";
+import { remapChoice, type UnresolvedChoice, unresolvedChoices } from "../engine/unresolved.ts";
 import {
   type CharacterRecord,
   type CharacterSummary,
@@ -15,6 +18,10 @@ import {
   deleteDraft,
   getCharacter,
   getDraft,
+  isOldCharacter,
+  keepOldDraft,
+  type OldCharacter,
+  type StoredRecord,
   saveCharacter,
   saveDraft,
   saveSummaries,
@@ -24,10 +31,18 @@ import {
 import { restorePacks, useHomebrew } from "./homebrew.ts";
 import { warnBeforeUnload } from "./unload-warning.ts";
 
+/** A sheet change: what it changes of the character. A part that it does not give stays. */
+export type SheetMutation = (character: PlayedEntity) => Partial<PlayedEntity>;
+
+/** A character to open. */
+type OpenedCharacter = Omit<SavedCharacter, "play"> & Partial<SavedCharacter>;
+
 interface CharacterState {
   /** The open character's storage id. */
   id: string | null;
-  entity: StrictEntity | null;
+  entity: Entity2014 | null;
+  /** Its play state, as the record has it (StoredPlay); null with no character. */
+  play: StoredPlay | null;
   /** The open character's custom content (CharacterRecord.custom), or undefined with none. */
   custom: object | undefined;
   dirty: boolean;
@@ -44,42 +59,43 @@ interface CharacterState {
    * change of the view (viewChange), and a write that leaves the character the same do not count.
    */
   changes: number;
-  /** Opens a character, as stored or, with dirty, with the changes of its draft, and with its custom content. */
-  load: (id: string, entity: StrictEntity, dirty?: boolean, custom?: object) => void;
-  /** Applies an engine mutation, such as (e) => engine().select(e, path, key). The custom content stays. */
-  update: (mutate: (entity: StrictEntity) => StrictEntity) => void;
+  /** Opens a character, as stored or, with dirty, with the changes of its draft, and with its custom content. With no play state, it has full hit points and nothing spent. */
+  load: (id: string, character: OpenedCharacter, dirty?: boolean) => void;
+  /** Applies an engine mutation, such as (e) => engine2014().select(e, path, key, options). The play state and the custom content stay. */
+  update: (mutate: (entity: Entity2014) => Entity2014) => void;
   /**
-   * Replaces the custom content and applies an engine mutation in one
-   * change, so autosave stores them together. mutate gets the entity and
-   * returns it changed, or as it is.
+   * Replaces the custom content and changes the character in one change, so autosave stores them together. mutate gives
+   * what it changes: the entity, the play state, or the two.
    */
-  updateWithCustom: (custom: object | undefined, mutate: (entity: StrictEntity) => StrictEntity) => void;
+  updateWithCustom: (custom: object | undefined, mutate: SheetMutation) => void;
+  /** As update, for a change of the builder that can change the play state too, such as a pick whose item has spent uses. */
+  updateWithPlay: (mutate: SheetMutation) => void;
   /**
-   * Applies an engine mutation as a sheet change: a change to the play state
-   * that the user makes from the sheet (docs/design/spells-panel.md, "How a
-   * sheet change saves"). It keeps its draft at once, as each change does,
+   * Applies a sheet change: a change that the user makes from the sheet
+   * (docs/design/spells-panel.md, "How a sheet change saves"). mutate gives
+   * what it changes: the play state, the entity, or the two. It keeps its draft at once, as each change does,
    * and the record saves SHEET_SAVE_DELAY_MS after the last sheet change,
    * together with the pending builder changes. The save status stays "Saved"
    * unless the save fails.
    */
-  sheetChange: (mutate: (entity: StrictEntity) => StrictEntity) => void;
+  sheetChange: (mutate: SheetMutation) => void;
   /** As sheetChange, and replaces the custom content in the same change: the end of the Level up popup (ORC-600). */
-  sheetChangeWithCustom: (custom: object | undefined, mutate: (entity: StrictEntity) => StrictEntity) => void;
+  sheetChangeWithCustom: (custom: object | undefined, mutate: SheetMutation) => void;
   /** As sheetChange, for what the record keeps of the view, such as the closed features: it saves, but `changes` does not count it. */
-  viewChange: (mutate: (entity: StrictEntity) => StrictEntity) => void;
+  viewChange: (mutate: (entity: Entity2014) => Entity2014) => void;
 }
 
 /** True while a sheet change is applied, so the autosave below gives it the short delay. */
 let inSheetChange = false;
 
 export const useCharacter = create<CharacterState>()((set, get) => {
-  const write = (custom: object | undefined, mutate: (entity: StrictEntity) => StrictEntity, counted: boolean) => {
-    const { entity, dirty, unsaved, changes } = get();
-    if (entity === null) throw new Error("No character is open");
-    const next = mutate(entity);
+  const write = (custom: object | undefined, mutate: SheetMutation, counted: boolean) => {
+    const { entity, play, dirty, unsaved, changes } = get();
+    if (entity === null || play === null) throw new Error("No character is open");
+    const next = { entity, play, ...mutate({ entity, play }) };
     // An action can write what was there, such as damage of 0.
-    const changed = counted && !(sameJson(next, entity) && sameJson(custom, get().custom));
-    set({ entity: next, custom, dirty: true, unsaved: dirty && unsaved, changes: changed ? changes + 1 : changes });
+    const changed = counted && !(sameJson(next, { entity, play }) && sameJson(custom, get().custom));
+    set({ ...next, custom, dirty: true, unsaved: dirty && unsaved, changes: changed ? changes + 1 : changes });
   };
   const sheetWrite: typeof write = (...change) => {
     inSheetChange = true;
@@ -92,16 +108,19 @@ export const useCharacter = create<CharacterState>()((set, get) => {
   return {
     id: null,
     entity: null,
+    play: null,
     custom: undefined,
     dirty: false,
     unsaved: false,
     changes: 0,
-    load: (id, entity, dirty = false, custom = undefined) => set({ id, entity, dirty, unsaved: false, custom, changes: get().changes + 1 }),
-    update: (mutate) => get().updateWithCustom(get().custom, mutate),
+    load: (id, { entity, play = engine2014().NEW_PLAY, custom }, dirty = false) =>
+      set({ id, entity, play, custom, dirty, unsaved: false, changes: get().changes + 1 }),
+    update: (mutate) => write(get().custom, ({ entity }) => ({ entity: mutate(entity) }), true),
     updateWithCustom: (custom, mutate) => write(custom, mutate, true),
+    updateWithPlay: (mutate) => write(get().custom, mutate, true),
     sheetChange: (mutate) => get().sheetChangeWithCustom(get().custom, mutate),
     sheetChangeWithCustom: (custom, mutate) => sheetWrite(custom, mutate, true),
-    viewChange: (mutate) => sheetWrite(get().custom, mutate, false),
+    viewChange: (mutate) => sheetWrite(get().custom, ({ entity }) => ({ entity: mutate(entity) }), false),
   };
 });
 
@@ -118,8 +137,9 @@ export function useContentWith(custom: object | undefined): Content {
 
 /**
  * The open character, built with the loaded homebrew and its custom content,
- * as { entity, built, sheet, selections, dirty, unsaved, content }; built,
- * sheet and selections are null with no character open. unsaved is true
+ * as { entity, play, built, selections, contributions, sheet, dirty,
+ * unsaved, content }; the parts of the character are null with no character
+ * open. unsaved is true
  * while the save status must say so: not for a sheet change that is on its
  * way to the record. content is what it builds against (useCharacterContent).
  * It is for a page of the open character. A control of the builder uses
@@ -127,79 +147,119 @@ export function useContentWith(custom: object | undefined): Content {
  */
 export function useOpenCharacter() {
   const entity = useCharacter((state) => state.entity);
+  const play = useCharacter((state) => state.play);
   const dirty = useCharacter((state) => state.dirty);
   const unsaved = useCharacter((state) => state.dirty && state.unsaved);
   const content = useCharacterContent();
-  return { entity, ...useCharacterBuild(entity, content), dirty, unsaved, content };
+  return { entity, play, ...useCharacterBuild(entity, content, play), dirty, unsaved, content };
 }
 
 /**
- * What the engines make of a character with its content (characterContent), as { built, sheet, selections }; each is
- * null without an entity. The builder reads built and selections, which are of the old engine (engine.ts); the sheet is
- * of the new one (character-2014.ts).
+ * What the engine makes of a character with its content (characterContent), as { built, selections, contributions,
+ * sheet }; each is null without an entity. Without a play state, the sheet has full hit points and nothing spent.
  */
-export function useCharacterBuild(entity: StrictEntity | null, content: Content) {
-  const evaluation = useEvaluation(entity, content);
-  const sheet = useMemo(() => (entity === null ? null : sheetOf(entity, content)), [entity, content]);
-  return { built: evaluation?.built ?? null, sheet, selections: evaluation?.selections ?? null };
+export function useCharacterBuild(entity: Entity2014 | null, content: Content, play: StoredPlay | null = null) {
+  const evaluation = useMemo(() => (entity === null ? null : evaluationOf(entity, content)), [entity, content]);
+  const sheet = useMemo(() => (entity === null ? null : sheetOf({ entity, ...(play && { play }) }, content)), [entity, play, content]);
+  return { built: evaluation?.built ?? null, selections: evaluation?.selections ?? null, contributions: evaluation?.contributions ?? null, sheet };
+}
+
+/** True for a character that the engine must change when the app reads it (currentForm): one of version 1 or 2, or one with feats that its conversion could not place. */
+const needsEngine = (stored: SavedCharacter | OldCharacter) => isOldCharacter(stored) || hasUnplacedFeats(stored.entity);
+
+/**
+ * The character of a record or of a draft in the form of the app: one of
+ * version 1 or 2 is converted with the loaded packs, and its record stays
+ * as it is until the next save. A feat that the conversion could not place,
+ * because the pack of a class was off, goes to its place when each class has
+ * its record (placeMarkedFeats). Throws when it does not convert. Needs the
+ * engine loaded, but not for a character with nothing to change (needsEngine).
+ */
+function currentForm(stored: SavedCharacter | OldCharacter): SavedCharacter {
+  if (isOldCharacter(stored)) return convertOldCharacter(stored, useHomebrew.getState().content);
+  const { play, custom } = stored;
+  const entity = needsEngine(stored)
+    ? engine2014().placeMarkedFeats(stored.entity, optionsOf(characterContent(useHomebrew.getState().content, custom)))
+    : stored.entity;
+  return { entity, play, ...(custom && { custom }) };
+}
+
+/** A stored character for its file: a record of version 1 or 2 in the form of the app, or as it is when it does not convert. Needs the engine loaded. */
+export function recordToExport(record: StoredRecord): StoredRecord {
+  if (!isOldCharacter(record)) return record;
+  try {
+    const { entity: _entity, custom: _custom, ...envelope } = record;
+    return { ...envelope, version: FILE_VERSION, ...currentForm(record) };
+  } catch (e) {
+    console.error(`The character ${record.id} could not be converted:`, e);
+    return record;
+  }
 }
 
 /**
  * Stores a new character, with its custom content, and returns its id. Only
- * the custom items that the entity selects are stored (save). Needs the
- * engine loaded.
+ * the custom items that the entity selects are stored (save). legacyId is
+ * its id in the old app. Needs the engine loaded.
  */
-export async function addCharacter(entity: StrictEntity, rules: Rules, legacyId: string | null, custom?: object): Promise<string> {
+export async function addCharacter({ entity, play = engine2014().NEW_PLAY, custom }: OpenedCharacter, legacyId: string | null = null): Promise<string> {
   const id = crypto.randomUUID();
-  await save({ format: "dmv-character", rules, id, legacyId }, entity, custom);
+  await save({ format: "dmv-character", rules: "2014", id, legacyId }, { entity, play, custom });
   return id;
 }
 
 /**
- * Saves a record, as version FILE_VERSION, with entity, its custom content, its name, and the time; and
- * its summary, built with the loaded homebrew and the custom content. Only
- * the custom items that entity selects are stored (pruneCustom), and the
+ * Saves a character in its record, as version FILE_VERSION, with its name, and the time; and
+ * its summary, built with the loaded homebrew and the custom content. The
+ * first save of a record of version 1 or 2 also keeps the old record. Only
+ * the custom items that the entity selects are stored (pruneCustom), and the
  * custom content stored is returned: undefined when none is left.
  */
-async function save(record: Omit<CharacterRecord, "version" | "name" | "updatedAt" | "entity">, entity: StrictEntity, custom: object | undefined) {
+async function save(record: Pick<CharacterRecord, "format" | "rules" | "id" | "legacyId"> | StoredRecord, { entity, play, custom }: SavedCharacter) {
   const { content, fingerprint } = useHomebrew.getState();
   const kept = pruneCustom(entity, custom);
-  const sheet = sheetOf(entity, characterContent(content, kept));
-  const { custom: _, ...rest } = record;
+  const sheet = sheetOf({ entity, play }, characterContent(content, kept));
+  const { format, rules, id, legacyId } = record;
+  const old = "entity" in record && isOldCharacter(record) ? record : undefined;
   await saveCharacter(
-    { ...rest, version: FILE_VERSION, name: sheet.name, updatedAt: now(), entity, ...(kept === undefined ? {} : { custom: kept }) },
+    { format, version: FILE_VERSION, rules, id, name: sheet.name, updatedAt: now(), legacyId, entity, play, ...(kept && { custom: kept }) },
     sheet,
     fingerprint,
+    old,
   );
   return kept;
 }
 
+/** The choices of a character that neither the loaded packs nor its custom content have. */
+const unresolvedOf = ({ entity, custom }: SavedCharacter): UnresolvedChoice[] =>
+  unresolvedChoices(evaluationOf(entity, characterContent(useHomebrew.getState().content, custom)));
+
 /**
- * A stored character's option keys that the loaded packs do not resolve.
- * Null when there is no such character. Needs the engine loaded.
+ * A stored character's choices that the loaded packs do not have. Null when
+ * there is no such character. Needs the engine loaded.
  */
-export async function checkStoredCharacter(id: string): Promise<UnresolvedKey[] | null> {
+export async function checkStoredCharacter(id: string): Promise<UnresolvedChoice[] | null> {
   const record = await getCharacter(id);
-  return record === undefined ? null : missingContent(record.entity, characterContent(useHomebrew.getState().content, record.custom));
+  return record === undefined ? null : unresolvedOf(currentForm(record));
 }
 
 /**
- * Gives a stored character's option at path a new key (remapOption), saves
- * it, and returns its keys that still do not resolve. Throws if the open
+ * Gives a stored character's choice at path a new key (remapChoice), saves
+ * it, and returns its choices that are still missing. Throws if the open
  * character's pending save fails, if there is no such character, or as
- * remapOption throws. Needs the engine loaded.
+ * remapChoice throws. Needs the engine loaded.
  */
-export async function remapStoredCharacter(id: string, path: string[], newKey: string): Promise<UnresolvedKey[]> {
+export async function remapStoredCharacter(id: string, path: string[], newKey: string): Promise<UnresolvedChoice[]> {
   // A pending save of the open character would write its entity over this change,
   // so a failed save stops the remap: the open character keeps its unsaved changes.
   await flushAutosave();
   const record = await getCharacter(id);
   if (record === undefined) throw new Error("The character is no longer stored");
-  const entity = remapOption(record.entity, path, newKey);
-  const custom = await save(record, entity, record.custom);
+  const stored = currentForm(record);
+  const character = { ...stored, entity: remapChoice(stored.entity, path, newKey) };
+  const saved = { ...character, custom: await save(record, character) };
   const open = useCharacter.getState();
-  if (open.id === id) open.load(id, entity, false, custom);
-  return missingContent(entity, characterContent(useHomebrew.getState().content, custom));
+  if (open.id === id) open.load(id, saved);
+  return unresolvedOf(saved);
 }
 
 /**
@@ -228,7 +288,8 @@ export async function refreshSummaries(summaries: CharacterSummary[], isCurrent:
     const record = await getCharacter(id);
     if (record === undefined) continue; // deleted since
     try {
-      rebuilt.push({ record, sheet: sheetOf(record.entity, characterContent(content, record.custom)), fingerprint });
+      const character = currentForm(record);
+      rebuilt.push({ record, sheet: sheetOf(character, characterContent(content, character.custom)), fingerprint });
     } catch (e) {
       console.error(`The summary of character ${id} could not be rebuilt:`, e);
     }
@@ -238,13 +299,19 @@ export async function refreshSummaries(summaries: CharacterSummary[], isCurrent:
 
 /**
  * Reads a stored character to open with load: its draft, which is dirty, if
- * it has one, or else its record, each with its custom content. Null when
- * there is no such character.
+ * it has one, or else its record, each with its custom content. One of
+ * version 1 or 2 is converted, after the engine and the packs load. A draft
+ * of version 1 or 2 is also kept (keepOldDraft), because the next draft takes its place. Null
+ * when there is no such character. Throws when it does not convert, or when the draft cannot be kept.
  */
-export async function readCharacter(id: string): Promise<{ entity: StrictEntity; dirty: boolean; custom: object | undefined } | null> {
+export async function readCharacter(id: string): Promise<{ character: SavedCharacter; dirty: boolean } | null> {
   const [record, draft] = await Promise.all([getCharacter(id), getDraft(id)]);
   if (record === undefined) return null;
-  return draft === undefined ? { entity: record.entity, dirty: false, custom: record.custom } : { entity: draft.entity, dirty: true, custom: draft.custom };
+  const stored = draft ?? record;
+  if (needsEngine(stored)) await Promise.all([loadEngine(), restorePacks()]);
+  const character = currentForm(stored);
+  if (draft && isOldCharacter(draft)) await keepOldDraft(record, draft);
+  return { character, dirty: draft !== undefined };
 }
 
 /** Deletes a stored character, and closes it if it is open. */
@@ -252,7 +319,7 @@ export async function removeCharacter(id: string): Promise<void> {
   // A pending save that ran after the delete would store the character again.
   await flushAutosave().catch(console.error);
   await deleteCharacter(id);
-  if (useCharacter.getState().id === id) useCharacter.setState({ id: null, entity: null, custom: undefined, dirty: false, unsaved: false });
+  if (useCharacter.getState().id === id) useCharacter.setState({ id: null, entity: null, play: null, custom: undefined, dirty: false, unsaved: false });
 }
 
 // Autosave, as the old app's autosave_fx.cljs: each change is kept as a draft
@@ -266,45 +333,39 @@ export async function removeCharacter(id: string): Promise<void> {
 export const AUTOSAVE_DELAY_MS = 7500;
 export const SHEET_SAVE_DELAY_MS = 500;
 
-/** An entity and the custom content that goes with it, as one change to save. */
-interface Changes {
-  entity: StrictEntity;
-  custom: object | undefined;
-}
-
 /**
  * Changes not saved yet. Those put back after a failed save have no timer:
  * Save, or the next flush, retries them. sheetDue is the time at which a
  * pending sheet change saves: a builder change after it does not move that
  * time.
  */
-let pending: { id: string; changes: Changes; timer?: ReturnType<typeof setTimeout>; sheetDue?: number } | null = null;
+let pending: { id: string; changes: SavedCharacter; timer?: ReturnType<typeof setTimeout>; sheetDue?: number } | null = null;
 /** Saves under way, so a flush can wait for one the timer started. */
 const saving = new Set<Promise<void>>();
 
 useCharacter.subscribe((state, previous) => {
   // Opening another character saves the last one's pending changes now.
   if (pending !== null && pending.id !== state.id) flushAutosave().catch(console.error);
-  if (!state.dirty || state.id === null || state.entity === null) return;
-  if (state.entity === previous.entity && state.custom === previous.custom) return;
+  if (!state.dirty || state.id === null || state.entity === null || state.play === null) return;
+  if (state.entity === previous.entity && state.play === previous.play && state.custom === previous.custom) return;
 
-  const { id, entity, custom } = state;
-  saveDraft({ id, entity, ...(custom === undefined ? {} : { custom }), updatedAt: now() }).catch((e) => {
+  const { id, entity, play, custom } = state;
+  saveDraft({ id, entity, play, ...(custom === undefined ? {} : { custom }), updatedAt: now() }).catch((e) => {
     console.error(e);
     // The status says "Saved" because of the draft, so a draft that is not kept is an unsaved change to show,
-    // unless the record has saved this entity, or a newer one, since.
+    // unless the record has saved this character, or a newer one, since.
     const open = useCharacter.getState();
-    if (open.id === id && open.dirty && open.entity === entity) useCharacter.setState({ unsaved: true });
+    if (open.id === id && open.dirty && open.entity === entity && open.play === play) useCharacter.setState({ unsaved: true });
   });
   if (pending === null) window.addEventListener("beforeunload", warnBeforeUnload);
   else clearTimeout(pending.timer);
   const sheetDue = inSheetChange ? Date.now() + SHEET_SAVE_DELAY_MS : pending?.id === id ? pending.sheetDue : undefined;
   const delay = sheetDue === undefined ? AUTOSAVE_DELAY_MS : Math.max(0, sheetDue - Date.now());
-  pending = { id, changes: { entity, custom }, timer: setTimeout(() => void flushAutosave().catch(console.error), delay), sheetDue };
+  pending = { id, changes: { entity, play, custom }, timer: setTimeout(() => void flushAutosave().catch(console.error), delay), sheetDue };
 });
 
 /** The changes of the last save started for each character, so an older save that fails does not replace a newer one. */
-const latest = new Map<string, Changes>();
+const latest = new Map<string, SavedCharacter>();
 /** Whether the failed-write notice comes from a save here, so a save that succeeds may clear it. */
 let saveFailed = false;
 
@@ -352,11 +413,12 @@ export async function flushAutosave(): Promise<void> {
   await Promise.all(saving);
 }
 
-async function saveChanges(id: string, { entity, custom }: Changes) {
+async function saveChanges(id: string, character: SavedCharacter) {
+  const { entity, play, custom } = character;
   const record = await getCharacter(id);
-  const kept = record === undefined ? custom : await save(record, entity, custom); // undefined: deleted since
+  const kept = record === undefined ? custom : await save(record, character); // undefined: deleted since
   // Changes made while saving stay dirty, with their draft.
-  const isSaved = (state: CharacterState) => state.id === id && state.entity === entity && state.custom === custom;
+  const isSaved = (state: CharacterState) => state.id === id && state.entity === entity && state.play === play && state.custom === custom;
   const state = useCharacter.getState();
   if (state.id !== id || isSaved(state)) await deleteDraft(id);
   // The open character takes the custom content as stored, without its unused items; it is not a change to save.

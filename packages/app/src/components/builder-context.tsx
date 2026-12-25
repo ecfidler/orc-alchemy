@@ -6,8 +6,9 @@ import { Toast, type ToastAction, type ToastProps, type ToastTone } from "@orc-a
 import { createContext, type ReactNode, type RefObject, useCallback, useContext, useMemo, useState } from "react";
 import { type BuilderSelection, type BuilderStep, FEATS_STEP, PROFICIENCIES_STEP, type StepName } from "../engine/builder.ts";
 import { proficiencySectionNames } from "../engine/proficiencies.ts";
-import { featSectionNames, type PickSource, pickSources, sectionNames, type TopSource, topSources } from "../engine/selection-control.ts";
+import { featSectionNames, fixedSources, type ProficiencySources, pickSources, sectionNames, type TopSource, topSources } from "../engine/selection-control.ts";
 import { LEVEL_UP_NOTE, type LevelUpNoteState, levelUpToastNote, useLevelUpNote } from "../level-up/level-up-note.ts";
+import { useBuilderEvaluation } from "../state/builder-character.tsx";
 
 /**
  * Shows a text in the status toast of the builder page (spec, "No layout shift"): a text that comes and goes, for
@@ -76,11 +77,11 @@ export interface StepFrame {
   names: Map<BuilderSelection, string>;
   /** The selected race, background and classes of the whole character, on all steps (topSources). */
   tops: TopSource[];
-  /** Where the character picked each skill, tool and language, on all steps (pickSources). */
-  picks: Map<string, PickSource>;
+  /** Where the skills, the tools and the languages of the character come from: fixed sources, and picks on all steps. */
+  sources: ProficiencySources;
 }
 
-const EMPTY_FRAME: StepFrame = { step: undefined, steps: [], names: new Map(), tops: [], picks: new Map() };
+const EMPTY_FRAME: StepFrame = { step: undefined, steps: [], names: new Map(), tops: [], sources: { fixed: new Map(), picks: new Map() } };
 
 const StepFrameContext = createContext<StepFrame>(EMPTY_FRAME);
 
@@ -90,7 +91,8 @@ const StepFrameContext = createContext<StepFrame>(EMPTY_FRAME);
  */
 export function StepFrameProvider({ steps, step, children }: { steps: BuilderStep[]; step: BuilderStep | undefined; children: ReactNode }) {
   const tops = useMemo(() => topSources(steps), [steps]);
-  const picks = useMemo(() => pickSources(steps), [steps]);
+  const { contributions } = useBuilderEvaluation();
+  const sources = useMemo(() => ({ fixed: fixedSources(contributions ?? {}, steps), picks: pickSources(steps) }), [contributions, steps]);
   // The sections of the Proficiencies step each name their source: "Skills: Fighter" (ORC-346).
   // The feat sections each name their source too: "Feats: Variant Human" (ORC-352).
   const names = useMemo(() => {
@@ -99,7 +101,7 @@ export function StepFrameProvider({ steps, step, children }: { steps: BuilderSte
     return step?.name === FEATS_STEP ? featSectionNames(selections) : sectionNames(selections);
   }, [step]);
   const stepName = step?.name;
-  const frame = useMemo(() => ({ step: stepName, steps, names, tops, picks }), [stepName, steps, names, tops, picks]);
+  const frame = useMemo(() => ({ step: stepName, steps, names, tops, sources }), [stepName, steps, names, tops, sources]);
   return <StepFrameContext.Provider value={frame}>{children}</StepFrameContext.Provider>;
 }
 

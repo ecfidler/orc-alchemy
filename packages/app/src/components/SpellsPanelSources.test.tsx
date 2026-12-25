@@ -1,12 +1,13 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";
+import { loadEngine } from "../engine/engine.ts";
+import type { Entity2014 } from "../engine/engine-2014.ts";
 import { type PrepareSpell, type SpellRef, sheetOf } from "../engine/sheet.ts";
 import { loadSpellContent, setPrepared } from "../engine/spells.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
 import { SpellsPanel } from "./SpellsPanel.tsx";
 
 // More than one source, and the cast note, in the Spells panel (ORC-289, docs/design/spells-panel.md "The header",
@@ -19,48 +20,15 @@ beforeAll(async () => {
 
 afterEach(cleanup);
 
-const q = (key: string) => `~:orcpub.dnd.e5.character/${key}`;
-const e2eFile = (name: string): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, `../../e2e/${name}.strict.json`), "utf8"));
-const pick = (path: string[]) => (key: string) => [path, key] as [string[], string];
-
-/**
- * A High Elf cleric 3 / druid 1, by the builder's calls: three sources, the High Elf with only a cantrip. Healing
- * Word and Cure Wounds are on the two class lists. The cleric prepares Healing Word, and Cure Wounds is its Life
- * domain spell; the druid prepares Cure Wounds.
- */
-function highElfCleric3Druid1(): StrictEntity {
-  const e = engine();
-  let entity = e.setField(
-    e.emptyCharacter(),
-    ["ability-scores", "standard-scores"],
-    Object.fromEntries(Object.entries({ str: 8, dex: 12, con: 13, int: 10, wis: 15, cha: 14 }).map(([a, n]) => [q(a), n])),
-  );
-  entity = e.select(entity, ["race"], "elf");
-  entity = e.select(entity, ["race", "elf", "subrace"], "high-elf");
-  entity = e.select(entity, ["race", "elf", "subrace", "high-elf", "high-elf-cantrips-known"], "fire-bolt");
-  entity = e.setClass(entity, 0, "cleric");
-  for (let n = 2; n <= 3; n++) entity = e.addLevel(entity, "cleric");
-  entity = e.addClass(entity, "druid");
-  for (const [path, key] of [
-    pick(["class", "cleric", "levels", "level-1", "divine-domain"])("life-domain"),
-    ...["guidance", "sacred-flame", "spare-the-dying"].map(pick(["class", "cleric", "cleric-cantrips-known"])),
-    ...["druidcraft", "produce-flame"].map(pick(["class", "druid", "druid-cantrips-known"])),
-  ])
-    entity = e.select(entity, path, key);
-  for (const key of ["healing-word", "guiding-bolt", "sanctuary"]) entity = setPrepared(e, entity, "Cleric", key, true);
-  entity = setPrepared(e, entity, "Druid", "cure-wounds", true);
-  return e.setValue(entity, "character-name", "Sefa Linden");
-}
-
 /** The open panel of a character, with the sheet's prepare handler on a live entity. */
-async function renderLive(start: StrictEntity, at?: SpellRef) {
-  const entities: StrictEntity[] = [];
+async function renderLive({ entity: start, play }: SavedCharacter, at?: SpellRef) {
+  const entities: Entity2014[] = [];
   function Live() {
     const [entity, setEntity] = useState(start);
-    const sheet = sheetOf(entity);
+    const sheet = sheetOf({ entity, play });
     const prepare: PrepareSpell = (spell, prepared) =>
       setEntity((current) => {
-        const next = setPrepared(engine(), current, spell.source, spell.key, prepared);
+        const next = setPrepared(evaluationOf(current), spell.source, spell.key, prepared);
         entities.push(next);
         return next;
       });
@@ -96,12 +64,8 @@ const sourceLines = (dialog: HTMLElement) =>
 const view = (dialog: HTMLElement) => within(dialog.querySelector<HTMLElement>("[data-pane=spell]")!).getByRole("region");
 const modeButton = (dialog: HTMLElement) => within(dialog).getByRole("button", { name: /^(Prepare spells|Done)$/ });
 
-test("e2e/high-elf-cleric-3-druid-1.strict.json is the High Elf cleric 3 / druid 1, by the builder's calls", () => {
-  expect(e2eFile("high-elf-cleric-3-druid-1")).toEqual(JSON.parse(JSON.stringify(highElfCleric3Druid1())));
-});
-
 test("a cleric 5 / warlock 3: each row has its source tag and has the source in its name; the header has a line of numbers for each source", async () => {
-  const { dialog } = await renderLive(e2eFile("cleric-5-warlock-3"));
+  const { dialog } = await renderLive(strictCharacter("cleric-5-warlock-3"));
   expect(sourceLines(dialog)).toEqual([
     ["Cleric", "12", "+4", "WIS"],
     ["Warlock", "13", "+5", "CHA"],
@@ -125,7 +89,7 @@ test("a cleric 5 / warlock 3: each row has its source tag and has the source in 
 });
 
 test("a single-class character has no source tags and the three boxes", async () => {
-  const { dialog } = await renderLive(e2eFile("life-cleric-9"));
+  const { dialog } = await renderLive(strictCharacter("life-cleric-9"));
   expect(dialog.querySelectorAll(".ui-framed-box")).toHaveLength(3);
   expect(sourceLines(dialog)).toEqual([]);
   expect(rowNames(dialog).slice(0, 2)).toEqual([
@@ -136,7 +100,7 @@ test("a single-class character has no source tags and the three boxes", async ()
 });
 
 test("three sources: a line for each, the High Elf with only a cantrip too; the classes first, in the order taken", async () => {
-  const { dialog } = await renderLive(e2eFile("high-elf-cleric-3-druid-1"));
+  const { dialog } = await renderLive(strictCharacter("high-elf-cleric-3-druid-1"));
   expect(within(dialog).getByText("Cleric 3 / Druid 1")).toBeTruthy();
   expect(sourceLines(dialog)).toEqual([
     ["Cleric", "12", "+4", "WIS"],
@@ -147,7 +111,7 @@ test("three sources: a line for each, the High Elf with only a cantrip too; the 
 });
 
 test("a spell on the cleric and the druid lists is two rows, each with its tag; each row prepares apart, for its own class", async () => {
-  const { dialog, entities } = await renderLive(e2eFile("high-elf-cleric-3-druid-1"));
+  const { dialog, entities } = await renderLive(strictCharacter("high-elf-cleric-3-druid-1"));
   const names = () => rowNames(dialog).map(([, name]) => name);
   // Outside prepare mode: the Cleric's Healing Word, the two Cure Wounds (a domain spell, and the druid's).
   expect(names().filter((name) => /^(Healing Word|Cure Wounds)/.test(name!))).toEqual(["Cure Wounds, Cleric", "Cure Wounds, Druid", "Healing Word, Cleric"]);
@@ -162,8 +126,8 @@ test("a spell on the cleric and the druid lists is two rows, each with its tag; 
   fireEvent.click(box("Healing Word, Druid"));
   expect(box("Healing Word, Druid").getAttribute("aria-checked")).toBe("true");
   expect(box("Healing Word, Cleric").getAttribute("aria-checked")).toBe("true");
-  const prepared = (entity: StrictEntity) => sheetOf(entity).spellcasting!.byLevel[1]!.spells;
-  const healingWord = (entity: StrictEntity) =>
+  const prepared = (entity: Entity2014) => sheetOf({ entity }).spellcasting!.byLevel[1]!.spells;
+  const healingWord = (entity: Entity2014) =>
     prepared(entity)
       .filter((spell) => spell.key === "healing-word")
       .map((spell) => [spell.source, spell.prepared]);
@@ -187,7 +151,7 @@ test("a spell on the cleric and the druid lists is two rows, each with its tag; 
 
 test("a spell with a cast note shows it in muted text after its name on its row, and as a line in its spell view", async () => {
   // e2e/warlock-20.strict.json: Mask of Many Faces gives Disguise Self at will.
-  const { dialog } = await renderLive(e2eFile("warlock-20"), { key: "disguise-self", source: "Warlock" });
+  const { dialog } = await renderLive(strictCharacter("warlock-20"), { key: "disguise-self", source: "Warlock" });
   const row = within(dialog).getByRole("button", { name: "Disguise Self, at will, Warlock" });
   expect(row.textContent).toBe("Disguise Self (at will) Warlock");
   // The selected row has the tint, not the ink fill, so the note stays muted (ORC-488).
@@ -202,7 +166,7 @@ test("a spell with a cast note shows it in muted text after its name on its row,
 });
 
 test("the note Domain does not show, on the row and in the spell view", async () => {
-  const { dialog } = await renderLive(e2eFile("life-cleric-9"), { key: "bless", source: "Cleric" });
+  const { dialog } = await renderLive(strictCharacter("life-cleric-9"), { key: "bless", source: "Cleric" });
   expect(within(dialog).getByRole("button", { name: /^Bless/ }).textContent).toBe("BlessC");
   expect(view(dialog).textContent).not.toMatch(/domain/i);
 });

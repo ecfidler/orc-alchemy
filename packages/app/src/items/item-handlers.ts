@@ -3,7 +3,6 @@
 // the toast, thus the sheet and the builder use the same handlers.
 import type { Content } from "../engine/engine.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
-import type { Inventory } from "./inventory.ts";
 import {
   addCustomInventoryItem,
   addInventoryOption,
@@ -51,16 +50,15 @@ export type ItemHandlers = Pick<
   | "onChangeCustom"
 >;
 
-/** The handlers of the items of the open character. `inventory` is null until it loads. */
-export function itemHandlers(content: Content, inventory: Inventory | null, { say, refuse }: ItemToast): ItemHandlers {
+/** The handlers of the items of the open character. */
+export function itemHandlers(content: Content, { say, refuse }: ItemToast): ItemHandlers {
   return {
-    // The writes of the worn items need the info of the Inventory: until it loads, the Armor Class box is not a button.
     // The toast is the toast of an armor swap, or none (inventory.md "Equip and Attune").
-    onAcPick: inventory ? (pick) => say(changeWornPair(content, inventory, pick)) : undefined,
-    onEquip: inventory ? (item, on) => say(changeEquipped(content, inventory, item, on)) : undefined,
+    onAcPick: (pick) => say(changeWornPair(content, pick)),
+    onEquip: (item, on) => say(changeEquipped(content, item, on)),
     // The quantity, the coins and the notes have no toast; a remove says so, with Undo (inventory.md "Remove an item").
     onQuantity: (item, quantity) => {
-      changeQuantity(item, quantity);
+      changeQuantity(content, item, quantity);
       say("");
     },
     onCoin: (coin, text) => {
@@ -78,7 +76,7 @@ export function itemHandlers(content: Content, inventory: Inventory | null, { sa
     },
     // A Use and the way back to the source say so, with Undo; a save of the uses form says so (inventory.md "The uses form").
     onUseItem: (item) => {
-      const used = spendConsumable(item);
+      const used = spendConsumable(content, item);
       if (used) say(used.status, { itemUndo: used.undo });
     },
     onItemUses: (item, change) => say(changeItemUses(item, change)),

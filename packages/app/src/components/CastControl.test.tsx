@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -8,6 +6,7 @@ import { type CastAction, CONCENTRATING } from "../engine/cast.ts";
 import { loadEngine } from "../engine/engine.ts";
 import { type Sheet, type SpellRef, sheetOf } from "../engine/sheet.ts";
 import { loadSpellContent } from "../engine/spells.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
 import { SpellsPanel } from "./SpellsPanel.tsx";
 
 beforeAll(async () => {
@@ -18,12 +17,9 @@ beforeAll(async () => {
 afterEach(cleanup);
 
 /** The sheet of a character file of the e2e tests. */
-const sheetOfFile = (file: string): Sheet => {
-  const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e", file), "utf8"));
-  return sheetOf(entity);
-};
+const sheetOfFile = (name: string): Sheet => sheetOf(strictCharacter(name));
 /** The Life cleric 9 of the e2e tests: slots of the 1st to the 5th level, none spent. */
-const cleric = () => sheetOfFile("life-cleric-9.strict.json");
+const cleric = () => sheetOfFile("life-cleric-9");
 
 /** Renders the open panel at a spell, as the sheet page does; `onCast` undefined is a panel with no Cast control. */
 async function renderPanel(at: SpellRef, onCast?: (action: CastAction) => void, concentration: string | null = null, sheet = cleric()) {
@@ -156,7 +152,7 @@ test("a cast that disables each button of the control gives the focus to the hin
 
 test("a Mystic Arcanum spell has a plain Cast button that spends the use, with its hint (ORC-321)", async () => {
   const onCast = vi.fn();
-  const view = await renderPanel({ key: "mass-suggestion", source: "Warlock" }, onCast, null, sheetOfFile("warlock-20.strict.json"));
+  const view = await renderPanel({ key: "mass-suggestion", source: "Warlock" }, onCast, null, sheetOfFile("warlock-20"));
   const group = view.getByRole("group", { name: "Cast Mass Suggestion" });
   expect(
     within(group)
@@ -180,7 +176,7 @@ test("a Mystic Arcanum spell has a plain Cast button that spends the use, with i
 });
 
 test("a cast note with uses that the app cannot link has no Cast button, only the line (ORC-321)", async () => {
-  const sheet = sheetOfFile("warlock-20.strict.json");
+  const sheet = sheetOfFile("warlock-20");
   const spellcasting = sheet.spellcasting!;
   const byLevel = spellcasting.byLevel.map((level) => ({
     ...level,

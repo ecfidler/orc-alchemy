@@ -6,9 +6,10 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { loadEngine } from "../../engine/engine.ts";
 import { type SheetFeature, sheetOf } from "../../engine/sheet.ts";
 import { FEATURE_SECTIONS } from "../../engine/sheet-features.ts";
+import { ALL_15, buildCharacter } from "../../engine/test-characters.ts";
 import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
 import { CharacterSheet } from "../CharacterSheet.tsx";
 import { FEATURE_SECTION_TITLES } from "../EntrySection.tsx";
@@ -50,17 +51,9 @@ const homebrew = {
 
 /** The example character: the pack race, barbarian 5, and 16 in each ability. */
 function exampleCharacter() {
-  const e = engine();
-  const options = { homebrew };
-  let character: object = e.select(e.emptyCharacter(), ["race"], "tidecaller", options);
-  for (let level = 1; level < EXAMPLE_LEVEL; level++) character = e.addLevel(character, "barbarian", options);
-  const scores = Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((a) => [`~:orcpub.dnd.e5.character/${a}`, EXAMPLE_SCORE]));
-  const json = JSON.stringify(character).replace(
-    /("~:orcpub\.entity\.strict\/key":"~:standard-scores","~:orcpub\.entity\.strict\/map-value":)\{[^}]*\}/,
-    `$1${JSON.stringify(scores)}`,
-  );
-  const entity = JSON.parse(json);
-  const sheet = sheetOf(entity, options);
+  const content = { homebrew };
+  const scores = Object.fromEntries(Object.keys(ALL_15).map((ability) => [ability, EXAMPLE_SCORE])) as Record<keyof typeof ALL_15, number>;
+  const sheet = sheetOf(buildCharacter([["barbarian", EXAMPLE_LEVEL]], [[["race"], "tidecaller"]], scores, content), content);
   expect([sheet.totalLevel, sheet.proficiencyBonus, ...sheet.abilities.map((a) => a.score)]).toEqual([5, 3, 16, 16, 16, 16, 16, 16]);
   return sheet;
 }

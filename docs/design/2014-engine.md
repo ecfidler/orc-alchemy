@@ -96,7 +96,7 @@ ORC-538 upgrades `packages/engine/src/core/` and the shared facade for both `"20
 
 `evaluate()` returns per-option availability on every option of an `AvailableSelection`. Each option carries `available: boolean`, `hidden: boolean`, and `unmetPrereqs: PrereqFailure[]`.
 
-`hidden` honors `Prereq.hideIfFail`. Each `PrereqFailure` carries structured data (`{ code, label, ability?, minimum?, required?, ... }`) instead of a regex-parsed refusal string.
+`hidden` honors `Prereq.hideIfFail`. Each `PrereqFailure` carries structured data (`{ code, label, ability?, minimum?, required?, ... }`) instead of a regex-parsed refusal string. `names` has the names of `required`, so the app writes a sentence without the label. For `class-level`, `required` is the key of the class. An expertise has the codes `expertise-proficiency` (the proficiency is missing) and `already-expert`.
 
 The same availability contract applies to regular options and to class options. Class options check multiclass prerequisites after the first class and enforce the 20-level total cap.
 
@@ -126,7 +126,7 @@ Scenarios:
 
 ## Merged self-describing selections
 
-`evaluate().selections` returns merged `ref` pools with complete metadata on each selection and each option. Each option carries `key`, `name`, `help`, `order`, `spellLevel`, `available`, `hidden`, and `unmetPrereqs`.
+`evaluate().selections` returns merged `ref` pools with complete metadata on each selection and each option. Each option carries `key`, `name`, `help`, `order`, `spellLevel`, `available`, `hidden`, and `unmetPrereqs`. The selection of a Custom Origin slot carries `slot`: the `kind` and the `value` that the race gives, and the `amount` of an ability increase.
 
 Each selection carries its selection kind, `tags`, and `sources`. The `sources` array lists every pool member with its path, name, `min`, and `max`. Option order is deterministic, and no legacy `"custom"` placeholder appears in selection lists.
 
@@ -141,15 +141,24 @@ Scenarios:
 
 ## Cascade-safe mutations and previewChange
 
-Mutations (`select`, `deselect`, `setClassLevel`, `replaceClass`, `removeClass`) clear orphaned or over-max `ref` pool picks automatically. This covers pools such as `["languages"]`, `["feats"]`, and `["skill-expertise"]`.
+Each mutation, such as `select`, `deselect`, `setClassLevel`, `replaceClass` and `removeClass`, cleans up after itself in both editions. The cleanup covers the pools that sources share (`ref`), such as `["languages"]` and `["skill-expertise"]`, and the picks that repeat a fixed value. It compares the character with the one before the change, and removes a pick only when the change itself made it invalid:
 
-Mutations also resolve fixed-vs-picked proficiency collisions cleanly with no dead ends. When a fixed grant matches a previous pick, the engine clears the redundant pick so the player can pick another option.
+- **A pick that the pool does not offer after the change** goes. A pick that the pool did not offer before the change stays, for example a spell of a pack that is off.
+- **Picks over the maximum** go from the last one, but only as many as the change adds: the picks over the maximum after the change minus those before it. Picks that repeat a fixed value go first, because they give nothing.
+- **A pool that the change closes**, because no selection is offered at its path any more, loses each of its picks, also those of a pack that is off. A pool that was not open before the change keeps its picks, for example when its class, subclass or race is not in the content.
+- **A pick that repeats a fixed value** goes when the change makes the repeat, so that the player can pick another option. A repeat that the character had before the change stays.
 
-The facade exports `previewChange(entity, change, options)`. It returns `{ removedPicks: RemovedPick[]; nextEntity }` in one call. This replaces the four speculative builds in `packages/app/src/engine/removed-picks.ts`.
+A cleanup can take several passes, because a pick that goes can close another pool. "Before the change" is always the character that the caller gave, and not the one of the pass before.
+
+`removedPicks(before, after)` gives the paths of the picks that a change removed, and `topPicks(paths)` leaves out each pick under another one of the list. The app uses the two for the question before a change and for the Custom Origin dialog, and `pickCopy` uses them for its result. `previewChange(entity, change, options)` of the facade makes one change and returns `{ removedPicks, nextEntity }`, with the names of the selections and the options. The app does not call it, because a change in the app can have more than one step.
 
 Scenarios:
 
 * **Given** two picked languages from two sources, **when** `deselect` removes the second source, **then** the engine drops the over-max pick to fit the new `max`.
+* **Given** a Warlock with four spells of a pack that is off, **when** the player picks another alignment, **then** each spell stays.
+* **Given** a character of a race that no content has, with two languages, **when** the player picks a background with one language pick, **then** the two languages stay.
+* **Given** four languages with a maximum of three, **when** a change lowers the maximum to two, **then** only the last language goes.
+* **Given** three languages with a maximum of two, **when** the player picks another alignment, **then** the three languages stay.
 * **Given** a Fighter who picked Perception, **when** `select` chooses Elf (fixed Perception), **then** the engine clears the redundant pick and reopens one class skill slot.
 * **Given** a level 5 Wizard with spells and a subclass, **when** `previewChange` previews Fighter, **then** it returns the Wizard picks in `removedPicks` and a fresh `nextEntity`.
 * **Given** a change that removes no picks, **when** `previewChange` runs, **then** `removedPicks` is empty and `nextEntity` equals the updated entity.
@@ -161,7 +170,7 @@ The facade provides entity lifecycle mutations and typed tree helpers on plain e
 - `emptyCharacter(rules)` creates a classless character with no Barbarian stand-in and no class starting equipment.
 - `addClass(entity, classKey, options)` adds a class. The first class checks no multiclass prerequisite, opens starting equipment choices, and sets the maximum hit die at level 1. Additional classes enforce multiclass prerequisites and `MAX_CHARACTER_LEVEL = 20`.
 - `setClassLevel(entity, classKey, level, options)` raises or lowers a class level in one call. It enforces `MAX_CHARACTER_LEVEL = 20` on level increases and sets up new levels with the chosen HP method. An imported character above level 20 can still lower a class level.
-- `replaceClass(entity, fromClassKey, toClassKey, options)` replaces a class by key (not by index). It keeps compatible levels and HP method and updates first-class starting equipment cleanly.
+- `replaceClass(entity, fromClassKey, toClassKey, options)` replaces a class by key (not by index). In 2014, `options.level` gives the level of the new class: an integer from 1, and a level above that of the old class cannot put the total over 20. Any other level throws `MutationError`. Without it, the function keeps compatible levels and HP method and updates first-class starting equipment cleanly.
 - `removeClass(entity, classKey, options)` removes a class and its levels by key. It cascades dependent picks and removes class starting equipment if the removed class was the first class.
 - `setHitPointsMethod`, `setLevelHitPoints`, and `averageHitPoints(die)` (`die / 2 + 1`) manage per-level HP.
 - The mutations store the fixed starting equipment of the first class, and the fixed starting equipment and the coins of the background. A build adds none of them, so an item that the user removed stays away and the coins can be spent (ORC-619). When the first class or the background is another one after a mutation, the marked items of the old one go with their facts, and those of the new one come:
@@ -170,7 +179,8 @@ The facade provides entity lifecycle mutations and typed tree helpers on plain e
   - When the first class goes, the next class is first and gives its fixed items.
   - `setItemQuantity(entity, list, key, quantity)` takes the mark off when the quantity changes, so the item stays when its class or background goes.
   - A caller that changes a custom item takes its mark off. Only an import gives a marked custom item.
-  - A slot of the worn pair that names an item that goes is empty. When the new owner gives armor, the slot is not set, so the best pair applies.
+  - A slot of the worn pair that names an item that goes is empty. When the new owner gives armor, the slot is not set, so the best pair applies. This rule (`valuesAfterMove2014`) runs inside each mutation that changes the first class or the background, and in `pickCopy` when the copy gives other items or coins. It reads only the marked items.
+  - `forgetLostWorn` is the rule for a change that can also take the items of a starting equipment pick, which have no mark. The app runs it after the mutation when such an item goes, or when a starting item that the user changed goes. It gets the character before the change and the identities of the held and the lost items. When the worn armor or shield before the change is lost, the slot takes the new armor or shield with the best Armor Class, or is empty. Its result replaces what the first rule wrote in that slot.
   - A saved character can hold an item twice, once marked. Only the marked one goes, and `setItemQuantity` makes them one item.
   - The items of a starting equipment pick have no mark: the build adds them, and the `picked` facts hold what the user changed.
 - `remapOption`, `removeOption`, and `picksUnder` inspect and update choice trees with no raw Transit maps. They replace `packages/app/src/engine/reconcile.ts` and `strict.ts`.
@@ -182,6 +192,7 @@ Scenarios:
 * **Given** a level 20 Fighter, **when** `setClassLevel` tries to raise Fighter to 21, **then** it throws `MutationError` because total level cannot exceed 20.
 * **Given** an imported Fighter 15 / Wizard 10 (level 25), **when** `setClassLevel` lowers Wizard to 8, **then** the mutation succeeds with total level 23.
 * **Given** a Fighter 3 / Rogue 2 character, **when** `replaceClass` replaces `"fighter"` with `"paladin"`, **then** it produces Paladin 3 / Rogue 2 with Paladin starting equipment and Rogue picks intact.
+* **Given** a Rogue 3, **when** `replaceClass` replaces `"rogue"` with `"fighter"` and `level` is 1, **then** it produces Fighter 1. With `level` 0 or 21, it throws `MutationError`.
 * **Given** a Fighter 3 / Rogue 2 with Fighter first, **when** `removeClass` removes `"fighter"`, **then** it produces Rogue 2 with Fighter picks and starting equipment removed.
 * **Given** a Rogue who removed the fixed daggers, **when** `evaluate` runs or the level goes up, **then** the inventory has no dagger.
 * **Given** a Rogue with the dagger quantity changed to 3, **when** `replaceClass` replaces `"rogue"` with `"fighter"`, **then** the 3 daggers stay, and the leather armor and the thieves' tools go.
@@ -477,7 +488,13 @@ ORC-139 implements Custom Origin and lookup of editable built-in records nativel
 - Each value that can change is a **slot**: one optional selection with the tag `custom-origin` and the key `custom-origin-<kind>-<value>`, for example `custom-origin-ability-dex`, under the race or the subrace that gives the value. A second increase of one record on the same ability adds `-2` to the key. The options have the key of the new value, and a tool in the slot of a weapon has the key `tool:<key>`. There is no switch for the overlay: a race with no pick in its slots is the plain race. A pick takes the place of the race's value, and `Built2014.originSwaps` lists it. Removing the pick puts the value back. When another slot had moved to that value, that slot goes back too.
 - A pick from a list that does not offer every value of its kind has a slot under the pick. Thus the tool of a Dwarf can become any tool, as in the dialog that the app has today. A pick in a pool that sources share has no slot, because it can belong to another source.
 - In a slot, an ability that another increase of the race or subrace holds, a penalty included, is not available. A language or proficiency that the character has from any source is not available either. In the same way, a value that a slot holds is not available in a pool of abilities, languages, skills or tools. An option that a race lists by itself stays available, and a pick of it puts the slot back.
-- `editableRecord(type, key, options, as?)` in the facade returns any race, subrace, background, or feat in the exact editable record schema of `characterCustom`, as a deep copy. Under the same key, the copy takes the place of the original and every pick stays. With a new key and name in `as`, a race copy names its original in `copyOf`, so that it offers the same subraces with their choices. A copy of a copy names the first race, because the copy between them can leave the character. It does not offer the subraces that only that copy has. This removes `srdRaceCopy`, `custom-subrace.ts`, `custom-background.ts`, `race-gives.ts`, and template reads in the app.
+- `editableRecord(type, key, options, as?)` in the facade returns any race, subrace, background, or feat in the exact editable record schema of `characterCustom`, as a deep copy. Under the same key, the copy takes the place of the original and every pick stays. With a new key and name in `as`, a race copy names its original in `copyOf`, so that it offers the same subraces with their choices. A copy of a copy names the first race, because the copy between them can leave the character. It does not offer the subraces that only that copy has.
+- `storedRecordOf(type, record, content)` in `@orc-alchemy/engine/2014/orcbrew` gives a race, a background or a feat as an item of a stored pack, for the forms of the app. It is the reverse of the converter for the fields that these forms hold. A field that a form cannot hold is not in the item.
+- A stored copy names its original in the key `:orc-alchemy.content/copy-of` (`COPY_OF`). The converter gives such a copy the part of its original that the stored form cannot hold: the other choices, the advantages on saving throws, the breath weapon and the uses of the spells. The values that a form holds come from the copy alone, so a value that the player removes is not there. A race copy gets `copyOf` from the same key, thus it offers the subraces of its original. A copy of a pack option also has the name of the pack in `:orc-alchemy.content/copy-of-pack` (`COPY_OF_PACK`). It takes no part from a record, so with the pack off it does not take those of an SRD option with the same key.
+- `pickCopy(entity, path, copyKey, before, after)` moves the pick of an option to its copy. The picks under it stay, also the swaps of Custom Origin. A pick that the copy does not offer goes, and so does a pick of a shared pool that has no place left. A pick that was not offered before the copy stays. The result lists the picks that went. For a background whose copy has other items or coins, the starting equipment becomes that of the copy.
+- `copiedId(path, copyKey)` gives the id that a feature, an attack or a count of the option has on the copy: `race/dragonborn/breath-weapon` becomes `race/dragonborn-custom/breath-weapon`. The app changes the ids of the spent uses, of the closed entries and of the organization with it when it saves a copy, so a spent use stays spent.
+- `clearChoice(entity, path, optionKey, options)` removes a pick from a selection that needs a choice, such as a subrace. The selection is then open.
+- When a change puts picks over the maximum of a shared pool, those that repeat a fixed value go first ([Cascade-safe mutations](#cascade-safe-mutations-and-previewchange)). Thus a pick that repeats a value does not cost the character another pick.
 
 Scenarios:
 
@@ -490,6 +507,11 @@ Scenarios:
 * **Given** a Half-Elf with Elvish moved to Draconic, **when** `evaluate()` builds the Languages choice, **then** Draconic is not available in it.
 * **Given** a Dwarf with smith's tools, **when** the player opens the slot of that pick, **then** every other tool that the character does not have is available.
 * **Given** a copy of the Dwarf with a new key in `characterCustom`, **when** the character selects it, **then** Hill Dwarf is an option of its Subrace selection.
+* **Given** a stored copy of the Dragonborn with `:orc-alchemy.content/copy-of :dragonborn`, **when** the converter reads it, **then** the race has the Draconic Ancestry choice with the Breath Weapon of each option.
+* **Given** a stored copy of the Elf without the skill Perception, **when** the converter reads it, **then** the race does not give Perception.
+* **Given** a stored race copy with no `:orc-alchemy.content/copy-of`, **when** the converter reads it, **then** the race has only what the item holds.
+* **Given** a Hill Dwarf with a moved increase, **when** `pickCopy` moves the pick to a copy with no edits, **then** the subrace and the swap stay, and `removed` is empty.
+* **Given** a Human with the picks Common, Elvish and Draconic, two of them from the background, **when** the player selects Half-Orc, **then** only the pick of Common goes.
 
 # Play-state rules
 
@@ -699,7 +721,7 @@ Scenarios:
 ORC-241 implements the complete `.orcbrew` pipeline in `packages/engine/src/orcbrew/`:
 
 - **Cleaner**: The cleaner normalizes `drift-01` through `drift-10` and strips a UTF-8 BOM. It also applies patch D5 (`drift-11` `:choose 1` default on skill choices, `drift-12` bare ability keys in the five positions).
-- **Converter**: The converter supports the bounded `.orcbrew` vocabulary: 22 `:props` keys, 12 `level-modifier` types, 6 selection keys, and all 13 content types. It converts scaled feature uses, `orc-alchemy.content/*` resources and costs (ORC-476), `:disabled?`, `nameToKw`, and `KEYED_BY_NAME` records (`backgrounds`, `subraces`, `subclasses`, `invocations`, `boons`) for ORC-402. A stored pack can name the records of a content pack, as well as those of the SRD and of the other stored packs. The key of a record comes from these rules, which keep saved characters valid:
+- **Converter**: The converter supports the bounded `.orcbrew` vocabulary: 22 `:props` keys, 12 `level-modifier` types, 6 selection keys, and all 13 content types. It converts scaled feature uses, `orc-alchemy.content/*` resources and costs (ORC-476), the `:orc-alchemy.content/copy-of` key of a copy ([Custom Origin and editable built-in records](#custom-origin-and-editable-built-in-records)), `:disabled?`, `nameToKw`, and `KEYED_BY_NAME` records (`backgrounds`, `subraces`, `subclasses`, `invocations`, `boons`) for ORC-402. A stored pack can name the records of a content pack, as well as those of the SRD and of the other stored packs. The key of a record comes from these rules, which keep saved characters valid:
   - A class has its key in the pack, even when its own `:key` is different.
   - A race, a feat, a spell, or a language has its own `:key`. Without one, it has the key of its name.
   - The spell choices of a spellcasting subclass are stored below the class of that subclass, such as `class/monk/<subclass>-spells-known`. The old engine puts them below the class whose spell list they use, unless the class is a fighter or a rogue.
@@ -730,6 +752,10 @@ ORC-242 implements legacy character and magic-item import and export plus 2014 `
   - `unknown-feature-uses`: spent uses of a feature that the character does not have. They stay as stored in `values.other`.
   - `homebrew-selection`: a selection in which the old app let the player pick beyond the rules. The engine has no such switch, so the extra picks stay and count as too many.
   - `custom-item-fields`: fields of a custom item that the engine does not know or cannot read.
+
+  The import log of the app has no line for `unknown-feature-uses` and `homebrew-selection`.
+- The old app keeps the feats of every source at the root. `placeRootFeats` puts each one in the first open feat selection that has it as an option: the class levels first, first to last, then the background, then the race. A feat that no content has goes in the first open selection. A feat that no open selection can take stays at the root. While a class of the character has no record, for example because its pack is off, the conversion marks the feats that it could not place: `values.other` holds their keys under `orc-alchemy.content/unplaced-feats`. `placeMarkedFeats` runs each time the app reads a record or a draft of version 3 with the mark. When each class has a record, it places the marked feats in the same way and removes the mark. A record with no mark stays as it is: a feat at its root is one that the old app let the player add beyond the rules, and it never moves to a selection that opens later.
+- The old app keeps the prepared spells by the name of the class. A name that no class of the character has goes to the one class of the character that no content has, because the pack of that class is off. With none or several such classes, the spells have the key of the name.
 - The texts and numbers that the player writes on the sheet go to `values.details` under typed names. A value that the engine does not know stays in `values.other` under its stored key, so an import loses nothing silently.
 - `exportCharacter({ entity, play, custom, legacyId })` writes version 3 of the `dmv-character` file: plain JSON with the entity and the play state, and `custom` in its stored form. `importCharacter` checks each part of a version 3 file and gives the same character back.
 - The play state of an import has the ids of this engine. The older ids by name (`class/fighter/Second Wind`) change to ids by key. `featureIdOf(id, built, options)` gives the same change for one id that an app stores. No count is above its limit, unless a class, a subclass, a race, a subrace or a feat of the character is missing: then the limits are not known, and the counts stay. The app writes only the counts that an action changed, so a stored count above its limit stays in the record. Negative current hit points read as 0.
@@ -747,6 +773,8 @@ Scenarios:
 * **Given** the 11 legacy fixtures (`fixtures/legacy/`) for R1 through R10, **when** `importCharacter` runs, **then** each character imports cleanly and keeps its sheet values and play state.
 * **Given** `fixtures/magic-items/custom-items.edn`, **when** `readServerEdn` parses it and `validate.magicItem` checks each entry, **then** every legacy magic item imports and validates cleanly.
 * **Given** a saved character with `driftglobe` in its magic items and no pack that has it, **when** `importCharacter` runs, **then** the character has a custom item Driftglobe with the same quantity, notes and spent count, and `issues` names it.
+* **Given** an old character with a feat at the root and the pack of its class off, **when** it converts, **then** the feat stays at the root with a mark. **When** the app reads the record with the pack on, **then** the feat is in the open feat selection of the class, and the mark is gone.
+* **Given** a converted character with a feat at the root and no mark, **when** the player opens a feat selection and the app reads the record again, **then** the feat is at the root and the selection is open.
 * **Given** an imported character, **when** `exportCharacter` writes it and `importCharacter` reads the file, **then** the entity, the play state and the custom content are the same.
 * **Given** a non-character JSON object `{ "hello": "world" }`, **when** `importCharacter` runs, **then** it throws a validation error.
 * **Given** a legacy character with `features-used` and vector R3 `slotPositions`, **when** `importCharacter` runs, **then** `PlayState` has unescaped `spent` keys and separated `slotsSpent`.
@@ -763,11 +791,11 @@ The cutover of the 2014 parts of the app has three parts (ORC-543):
 | Part | What moves to `@orc-alchemy/engine` | State |
 |---|---|---|
 | 1 | The character sheet and its play state | Done |
-| 2 | The builder, Customize, the Inventory, the Equipment box, and the stored form of a character | Open |
+| 2 | The builder, Customize, Custom Origin, the Inventory, the Equipment box, Level up, and the stored form of a character | Done |
 | 3 | The Compendium, the homebrew forms, and the homebrew store | Open |
 
-- Until the last part is done, `loadEngine` loads `@pubdoor/dmv` and `@orc-alchemy/engine` together. Each 2014 character then has both.
-- A stored character keeps its old form, a strict entity in Transit-JSON, until part 2. `packages/app/src/engine/character-2014.ts` is the one seam: it reads the entity with `importCharacter`, and writes a changed play state back to the stored keys.
+- A 2014 character runs on `@orc-alchemy/engine` alone. `packages/app/src/engine/engine-2014.ts` gives the app the functions and the types of the engine, and `character-2014.ts` builds a character from its stored form ([The stored form of a character](#the-stored-form-of-a-character)).
+- Until part 3 is done, the Compendium and the homebrew forms use `@pubdoor/dmv`, so `loadEngine` loads the two engines together.
 
 Scenarios:
 
@@ -782,13 +810,50 @@ Each part of the cutover ([Edition dispatch and code splitting](#edition-dispatc
 | Part | Area | Files and workarounds |
 |---|---|---|
 | 1, done | Duplicated play-state and sheet logic | `engine/condition-texts.ts`, `engine/spell-attacks.ts`, `engine/higher-levels.ts`, and the duplicated rules in `conditions.ts`, `rest.ts`, `hit-points.ts`, `hit-dice.ts`, `cast.ts`, `spells.ts`, `spell-prepare.ts`. The modules that stay hold the texts of the app. |
-| 2 | Caches and probes | `keptEvaluate` and `buildTemplate` LRU caches (`engine/engine.ts`); trial probes in `engine/class-detail.ts`, `engine/origin-detail.ts`, `engine/removed-picks.ts`, `engine/selection-control.ts`, `engine/proficiencies.ts`, `engine/reconcile.ts`. |
-| 2 | Entity and custom hacks | `engine/new-character.ts`, `engine/race-gives.ts`, `engine/strict.ts`, `engine/custom.ts` (`CUSTOM_PACK`), `engine/custom-race.ts`, `engine/custom-subrace.ts`, `engine/custom-background.ts`. |
-| 2 | Item names of the Inventory | `engine/sheet-content.ts`. |
+| 2, done | Probes and trial characters | The trial builds in `engine/class-detail.ts`, `engine/origin-detail.ts`, `engine/removed-picks.ts`, `engine/selection-control.ts`, `engine/proficiencies.ts` and `engine/level-up-replacement.ts`. The cache of `evaluate` in `engine/engine.ts`. |
+| 2, done | Entity and custom hacks | `engine/new-character.ts`, `engine/reconcile.ts`, `engine/strict.ts`, `engine/race-gives.ts`, `engine/custom-race.ts`, `engine/custom-subrace.ts`, `engine/custom-background.ts`, and the merge of the custom content into the homebrew in `engine/custom.ts`. The label `CUSTOM_PACK` stays: it is the source that the forms show for a copy. |
+| 2, done | Item names of the Inventory | `engine/sheet-content.ts`. |
+| 3 | Trial characters of the Compendium | `engine/class-steps.ts` and the `buildTemplate` cache in `engine/engine.ts`. The level table of a pack class comes from a trial character of `@pubdoor/dmv` at each level, and the homebrew store builds a template to test a pack. |
 | 3 | Homebrew workarounds | ~90 ms double-parse and trial `buildTemplate()` quarantine loops in `state/homebrew.ts`; `engine/unknown-weapons.ts`, `engine/conflicts.ts`. |
 | 3 | Data and previews of the homebrew forms | `resources/srd-resources.json`, `engine/uses-preview.ts`, and the option paths in `engine/feature-path.ts`. The sheet uses its ids for the features of a source and the pick groups. |
 | 3 | Duplicated SRD prose and tables | `compendium/srd/*.json` (18 files, ~253 KB), `compendium/srd-text.ts`, `engine/srd-lists.ts`, `engine/spell-records.ts`, `engine/feat-text.ts`, `state/class-tables.ts`, `state/spell-records.ts`. |
 | 3 | Hardcoded builder form lists | Hardcoded SRD reference arrays in `components/builders/{fields,BackgroundForm,ClassForm,SubclassForm,SpellForm,MagicItemBase,MonsterForm,MagicItemForm}.tsx`. |
+
+## The stored form of a character
+
+The app stores a 2014 character as plain JSON, in the IndexedDB database `alchemy-5e`. A record in the store `characters` is a `dmv-character` of version 3:
+
+```ts
+{
+  format: "dmv-character", version: 3, rules: "2014",
+  id, name, updatedAt,
+  legacyId,           // the id in the old app, or null
+  entity: Entity2014, // { selections, values }
+  play: StoredPlay,   // PlayState, with currentHp: number | null
+  custom?: object,    // the character's own options, a plugin map in its stored .orcbrew form
+}
+```
+
+- **The choices** are in `entity.selections`, and the values that a build reads are in `entity.values`, as [Play-state schema](#play-state-schema) says. There are no Transit tags.
+- **The play state** is in `play`, apart from the entity. `currentHp: null` means full hit points, so they follow a maximum that rises. At a maximum that exhaustion halves, and when a class is missing, the number is stored.
+- **The view of the sheet** is in `entity.values.other`, which no rule reads: the closed entries under `orc-alchemy.sheet/closed` and the organization of the tabs under `orc-alchemy.sheet/organization` ([Features and traits § The record](features-and-traits.md#the-record)). A change of them saves the record, but it is not a change of the character for the note of a new level.
+- **The custom content** keeps the form of a pack, because the Customize dialog edits it with the forms of a pack. The engine gets it as `characterCustom`, and never as one of the packs.
+- **A draft** in the store `drafts` has the same `entity`, `play` and `custom`, with `id` and `updatedAt`.
+- **An older record** has version 1 or 2: a strict entity in Transit-JSON that has the play state in its values. The app converts it with `importCharacter` when it reads it, with the loaded packs. An older draft converts in the same way. To open a character with no older draft writes nothing. The list, an export and a replacement of missing content read an older record in the same way.
+- **The first save** of a converted character writes version 3. In the same transaction, the older record goes to the store `old-characters`, so nothing is lost if the conversion had an error. That store keeps the first record that it gets for an id.
+- **An older draft** goes to the entry of its character in `old-characters` when the character opens, because the next draft takes its place: the entry is the older record with the draft as `draft`. The entry keeps the first draft that it gets. When the user deletes the character, the entry goes too.
+- **A character that does not convert** does not open, and its record stays as it is. Its export is the stored record.
+- **The database version** is 5, which adds the store `old-characters`. A new version of the database only adds stores.
+- **A file** has the same form as the record. The import takes versions 1, 2 and 3 ([Legacy DMV character and magic-item import/export](#legacy-dmv-character-and-magic-item-importexport)). An older app refuses version 3.
+
+Scenarios:
+
+* **Given** a record of version 2 with 12 current hit points and Action Surge spent, **when** its sheet opens, **then** the sheet shows 12 hit points and the spent use, and the record stays version 2.
+* **Given** that sheet, **when** the user makes a sheet change, **then** the record is version 3, `old-characters` has the record of version 2, and the sheet shows the same values after a reload.
+* **Given** a record of version 1 and an older draft with changes, **when** the character opens, **then** it has the changes of the draft, and `old-characters` has the record with the older draft as `draft`.
+* **Given** a character with `currentHp: null`, **when** a level raises the maximum, **then** `currentHp` is still `null` and the sheet shows full hit points.
+* **Given** an older record that does not convert, **when** its sheet opens, **then** the app says that it cannot open the character, and the record does not change.
+* **When** the user deletes a character with a record in `old-characters`, **then** that record goes too.
 
 ## Retirement of `@pubdoor/dmv`
 

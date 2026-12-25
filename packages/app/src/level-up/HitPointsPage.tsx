@@ -28,7 +28,7 @@ export function HitPointsPage({ hitPoints }: { hitPoints: LevelUpFrame["hitPoint
           aria-label="Hit points of this level"
           value={method}
           options={METHODS}
-          onValueChange={(next) => run((e, entity, content) => setLevelUpMethod(e, entity, hitPoints, next, content))}
+          onValueChange={(next) => run((entity) => setLevelUpMethod(entity, hitPoints, next))}
           className="max-[719px]:min-h-10"
         />
         <span className="flex items-center gap-2">
@@ -36,7 +36,7 @@ export function HitPointsPage({ hitPoints }: { hitPoints: LevelUpFrame["hitPoint
             icon="dice"
             disabled={average}
             aria-busy={pending.size > 0 || undefined}
-            onClick={() => later("roll", (e, entity, content) => rollLevelUp(e, entity, hitPoints, Math.random, content))}
+            onClick={() => later("roll", (entity) => rollLevelUp(entity, hitPoints))}
             className="max-[719px]:min-h-10"
           >
             Roll a d{die}
@@ -47,7 +47,7 @@ export function HitPointsPage({ hitPoints }: { hitPoints: LevelUpFrame["hitPoint
             max={die}
             value={value}
             disabled={average}
-            onCommit={(n) => run((e, entity, content) => typeLevelUp(e, entity, hitPoints, n, content))}
+            onCommit={(n) => run((entity) => typeLevelUp(entity, hitPoints, n))}
             className="h-10 w-16 text-center text-[20px]"
           />
         </span>

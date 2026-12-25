@@ -31,14 +31,14 @@ describe("SRD 5.1 Eldritch Invocations and Pact Boons", () => {
     expect(thirsting.available).toBe(false);
     expect(thirsting.unmetPrereqs).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ code: "class-level", minimum: 5 }),
-        expect.objectContaining({ code: "pact-boon", required: "pact-of-the-blade" }),
+        expect.objectContaining({ code: "class-level", required: "warlock", minimum: 5, names: ["Warlock"] }),
+        expect.objectContaining({ code: "pact-boon", required: "pact-of-the-blade", names: ["Pact of the Blade"] }),
       ]),
     );
 
     // Cantrip prereq (agonizing-blast requires eldritch-blast) & level prereq (ascendant-step requires L9)
     expect(invSel.options.find((o) => o.key === "agonizing-blast")?.unmetPrereqs).toContainEqual(
-      expect.objectContaining({ code: "spell-known", required: "eldritch-blast" }),
+      expect.objectContaining({ code: "spell-known", required: "eldritch-blast", names: ["Eldritch Blast"] }),
     );
     expect(invSel.options.find((o) => o.key === "ascendant-step")?.unmetPrereqs).toContainEqual(expect.objectContaining({ code: "class-level", minimum: 9 }));
     expect(invSel.options.find((o) => o.key === "voice-of-the-chain-master")?.unmetPrereqs).toContainEqual(

@@ -4,18 +4,22 @@ import "fake-indexeddb/auto";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { customizeOption } from "../engine/custom.ts";
+import { CUSTOM_PACK } from "../engine/custom.ts";
 import { loadEngine } from "../engine/engine.ts";
-import { fighter20 } from "../engine/test-feats.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
+import { FEATS_AT } from "../engine/test-feats.ts";
+import { remapChoice } from "../engine/unresolved.ts";
 import { addCharacter, removeCharacter } from "../state/character.ts";
 import { listCharacters, write } from "../storage/characters.ts";
 import { CharacterList } from "./CharacterList.tsx";
 import { ExportCharacter, ExportEverything } from "./Export.tsx";
 
+const FEATS = "~:orcpub.dnd.e5/feats";
 /** fighter-20 with a custom copy of his feat Grappler. */
 function withCustomFeat() {
-  const item = { "~:name": "Grappler (Custom)", "~:description": "You hold on tight.", "~:ability-increases": { "~#set": [] } };
-  return customizeOption(fighter20(), undefined, { contentType: "orcpub.dnd.e5/feats", path: ["feats", "grappler"], item });
+  const copy = { "~:key": "~:grappler-custom", "~:option-pack": CUSTOM_PACK, "~:name": "Grappler (Custom)", "~:description": "You hold on tight." };
+  const { entity, play } = strictCharacter("fighter-20");
+  return { entity: remapChoice(entity, [...FEATS_AT, "grappler"], "grappler-custom"), play, custom: { [FEATS]: { "~:grappler-custom": copy } } };
 }
 
 const downloads: string[] = [];
@@ -36,8 +40,7 @@ afterEach(async () => {
 });
 
 test("the export of a character with custom content downloads it with no warning", async () => {
-  const { entity, custom } = withCustomFeat();
-  const id = await addCharacter(entity, "2014", null, custom);
+  const id = await addCharacter(withCustomFeat());
   render(<ExportCharacter id={id} />);
   fireEvent.click(screen.getByRole("button", { name: "Export this character" }));
   await vi.waitFor(() => expect(downloads).toEqual(["Ser Aldric.json"]));
@@ -46,8 +49,7 @@ test("the export of a character with custom content downloads it with no warning
 });
 
 test("export everything with a character with custom content shows no warning", async () => {
-  const { entity, custom } = withCustomFeat();
-  await addCharacter(entity, "2014", null, custom);
+  await addCharacter(withCustomFeat());
   render(<ExportEverything />);
   fireEvent.click(screen.getByRole("button", { name: "Export all characters and homebrew" }));
   await vi.waitFor(() => expect(downloads).toEqual(["dmv-export.json"]));
@@ -56,7 +58,7 @@ test("export everything with a character with custom content shows no warning", 
 });
 
 test("in the character list, a failed export shows on its own line under the row, not between its buttons", async () => {
-  const id = await addCharacter(fighter20(), "2014", null);
+  const id = await addCharacter(strictCharacter("fighter-20"));
   render(
     <MemoryRouter>
       <CharacterList />

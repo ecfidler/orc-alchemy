@@ -25,10 +25,10 @@ const IDENTITY = `other-magic-items/${KEY}`;
 
 /** What the user spent in the preview: the counts by their ids, and the quantity that is left of a consumable item. */
 interface Spent {
-  counts: ReadonlyMap<string, number>;
+  counts: Readonly<Record<string, number>>;
   quantity: number;
 }
-const NOTHING_SPENT: Spent = { counts: new Map(), quantity: 1 };
+const NOTHING_SPENT: Spent = { counts: {}, quantity: 1 };
 
 /** The item of the preview; null for an item with nothing to show but its name. */
 function previewItem(name: string, { uses, consumable }: ReturnType<typeof readUsesDraft>, spent: Spent): InventoryItem | null {
@@ -44,7 +44,6 @@ function previewItem(name: string, { uses, consumable }: ReturnType<typeof readU
     leftOut: false,
     homebrew: true,
     view: { list: "other-magic-items", key: KEY },
-    lineKey: KEY,
   };
   if (consumable) return { ...item, consumable: true };
   const count = countOf(uses, quantity, counts, itemCountId(IDENTITY));
@@ -75,7 +74,7 @@ export function ItemUsesPreview({ name, draft }: { name: string; draft: UsesDraf
   const read = readUsesDraft(draft);
   const hasProblem = Object.keys(read.problems).length > 0;
   const item = hasProblem ? null : previewItem(name, read, spent);
-  const setCount = (id: string, n: number) => setSpent((was) => ({ ...was, counts: new Map(was.counts).set(id, n) }));
+  const setCount = (id: string, n: number) => setSpent((was) => ({ ...was, counts: { ...was.counts, [id]: n } }));
   const controls = {
     onUses: setCount,
     onCost: (spend: CostSpend) => {

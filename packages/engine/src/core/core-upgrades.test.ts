@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
 import { describePrereqFailure, describeSelections } from "./availability.ts";
 import { availableSelections, build, buildWithContributions } from "./build.ts";
 import { pruneCharacterCustom, resolveByPrecedence } from "./custom.ts";
-import { optionsAt, picksUnder, remapOption, removeOption, type StrictEntity } from "./entity.ts";
+import { optionsAt, picksUnder, remapOption, removeOption, restoreOption, type StrictEntity } from "./entity.ts";
 import { modifiersFor } from "./modifiers.ts";
-import { cascadeCleanup, deselect, previewChange, select } from "./mutations.ts";
+import { cascadeCleanup, cleanupStart, deselect, previewChange, select } from "./mutations.ts";
 import { option, type Prereq, selection, type Template } from "./template.ts";
 
 interface Ship {
@@ -392,7 +392,7 @@ describe("cascadeCleanup and previewChange", () => {
     nested = select(cascadeTemplate, nested, ["doctrine", "nested-bundle", "sub-option"], "anchor");
     expect(optionsAt(select(cascadeTemplate, nested, ["frame"], "cutter"), ["doctrine"]).map((o) => o.key)).toEqual(["nested-bundle"]);
 
-    // buildWithContributions stays pure on raw duplicate picks; direct cascadeCleanup clears them.
+    // A build keeps raw duplicate picks. cascadeCleanup clears them only when the change made them.
     const rawDuplicate: StrictEntity<Ship> = {
       selections: [
         { key: "frame", option: { key: "cutter" } },
@@ -400,8 +400,9 @@ describe("cascadeCleanup and previewChange", () => {
       ],
     };
     expect(buildWithContributions(rawDuplicate, cascadeTemplate).contributions.crew).toHaveLength(2);
-    expect(optionsAt(rawDuplicate, ["crew-picks"]).map((o) => o.key)).toEqual(["lookout"]);
-    expect(optionsAt(cascadeCleanup(cascadeTemplate, rawDuplicate, rawDuplicate, ["frame", "cutter"]), ["crew-picks"])).toEqual([]);
+    const cleaned = (before: StrictEntity<Ship>) => cascadeCleanup(cascadeTemplate, cleanupStart(cascadeTemplate, before), rawDuplicate, ["frame", "cutter"]);
+    expect(optionsAt(cleaned({ selections: rawDuplicate.selections.slice(1) }), ["crew-picks"])).toEqual([]);
+    expect(cleaned(rawDuplicate)).toEqual(rawDuplicate);
   });
 
   it("previewChange reports removed nested and cascaded picks in one pass and returns empty when none removed", () => {
@@ -431,7 +432,7 @@ describe("cascadeCleanup and previewChange", () => {
   });
 });
 
-describe("tree helpers: remapOption, removeOption, picksUnder", () => {
+describe("tree helpers: remapOption, removeOption, restoreOption, picksUnder", () => {
   const sample: StrictEntity = {
     selections: [
       {
@@ -475,6 +476,22 @@ describe("tree helpers: remapOption, removeOption, picksUnder", () => {
     expect(optionsAt(afterCrew, ["hull", "frigate", "crew"]).map((o) => o.key)).toEqual(["lookout"]);
     expect(removeOption(sample, ["hull", "frigate", "crew"], "cook")).toBe(sample);
     expect(removeOption(sample, ["missing"], "x")).toBe(sample);
+  });
+
+  it("restoreOption puts an option and its selection back at their places, and keeps the options that came since", () => {
+    const without = removeOption(sample, ["hull"], "frigate");
+    expect(restoreOption(without, sample, ["hull"], "frigate")).toEqual(sample);
+    // The selection went with its last option, and came back after the others with a new one.
+    const crew = ["hull", "frigate", "crew"];
+    const last: StrictEntity = { selections: [...removeOption(without, ["hull"], "corvette").selections, { key: "hull", options: [{ key: "barge" }] }] };
+    const back = restoreOption(last, sample, ["hull"], "frigate");
+    expect(back.selections.map((s) => s.key)).toEqual(["hull", "frame"]);
+    expect(optionsAt(back, ["hull"]).map((o) => o.key)).toEqual(["frigate", "barge"]);
+    expect(optionsAt(back, crew).map((o) => o.key)).toEqual(["navigator", "lookout"]);
+    expect(restoreOption(removeOption(sample, crew, "navigator"), sample, crew, "navigator")).toEqual(sample);
+    expect(restoreOption(removeOption(sample, ["frame"], "timber"), sample, ["frame"], "timber")).toEqual(sample);
+    expect(restoreOption(without, sample, ["hull"], "barge")).toBe(without);
+    expect(restoreOption(without, sample, crew, "navigator")).toBe(without);
   });
 });
 
