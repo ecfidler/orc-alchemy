@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: UI text rules
-description: The rules for the labels and other user-facing text of Alchemy 5e - name the action and the thing, say what a count counts, the words of the user and of the game, one word for one concept, empty states, warnings and errors, examples, the effect and not the mechanism, short forms, screen reader names, and what stays a question - each with the decisions of the owner that it comes from.
+description: The rules for the labels and other user-facing text of Alchemy 5e - name the action and the thing, say what a count counts, the words of the user and of the game, one word for one concept, empty states, warnings and errors, examples, the effect and not the mechanism, no personification, short forms, screen reader names, and what stays a question - each with the decisions of the owner that it comes from.
 tags: [design, rules, text]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T19:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T19:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-573
 ---
 
@@ -15,8 +15,9 @@ or non-specific language like that. A user new to the site or to the 5e
 rules will have no idea what these labels mean."
 
 The rules below come from that rule, from the site-wide text pass of
-ORC-573 and ORC-547, and from the texts that the owner changed in round
-`orc-573-round-1`. Apply them when you write a new text or change one:
+ORC-573 and ORC-547, from the texts that the owner changed in round
+`orc-573-round-1`, and from the texts that the owner corrected in
+ORC-543. Apply them when you write a new text or change one:
 a label, a button, a heading, a placeholder, a note, a toast, an empty
 state, an error, and the name of a control for a screen reader.
 
@@ -128,6 +129,10 @@ reason is a fact, not a judgement.
 | The level table could not be made. | The level table could not load. Reload the page to try again. | ORC-573 |
 | …because the old app has no magic-item homebrew. | …because Dungeon Master's Vault does not support them. | ORC-573 |
 
+* Leave out a cause that only describes the app or its data, when it does
+  not change what the user does next. "Driftglobe is now a custom item,
+  because it is not in the SRD 5.1 rules." became "Driftglobe is now a
+  custom item." (ORC-543).
 * Do not write "use with caution", "as needed" or "something went
   wrong". Say what can happen and what to do.
 * A badge that names the tone of a note is a word, not a letter:
@@ -152,6 +157,49 @@ Say what the user gets or sees. Do not say how the app does it.
 * "It fills in the missing fields with placeholders and repairs the
   items, so Dungeon Master's Vault accepts the file" says the result for
   the user (ORC-573).
+
+## Do not personify the app
+
+The app, a page, a file, a rule and a character record are not people. Do
+not write that one of them can or cannot do something, or that it knows,
+wants, tries, decides or allows something. The owner's reason: text that
+personifies the parts of a page "reads as very 'AI'" (ORC-620).
+
+The owner corrected these texts of the character import (ORC-543):
+
+| Not this | This |
+|---|---|
+| This character file is damaged, so the app cannot import it. | This character file is damaged, so it can't be imported. |
+| The custom feats were left out, because the file has them in a form that the app cannot read. | The custom feats were left out because they could not be imported. |
+| The app cannot work out the sheet of this character, so it did not import it. | There was an error with the character sheet, so it did not import. |
+| Some details of the custom item Lamp were left out, because the app has no place for them: color. | Some details of the custom item Lamp were left out: color. |
+| Languages has more picks than the rules allow. They all stay, and the builder shows how many to remove. | No text: the owner removed it. |
+
+To rewrite such a text, use the first of these patterns that fits:
+
+1. **Talk to the user.** Say what the user has or can do: "You already have
+   expertise in Stealth." (ORC-543), "Export the character again, then
+   import the new file." (ORC-543).
+2. **Make the user's thing the subject.** Say what happened to the feat,
+   the item or the file: "The custom feats were left out". The passive is
+   correct here. Do not change "it can't be imported" back to "the app
+   cannot import it" to get an active verb.
+3. **Name the event.** "There was an error with the character sheet".
+4. **Cut the clause.** If the clause only explains the app, the text is
+   complete without it. If nothing is left that the user needs, remove the
+   text.
+
+A thing can still be the subject of a plain verb. These texts are correct:
+
+* What the user sees on a part of the page: "The sheet shows a mark beside
+  the weight." (ORC-564)
+* What happened to a part of the page: "The level table could not load."
+  (ORC-573)
+* What a class, a spell or another part of the game has or requires: "This
+  class has nothing to choose at this level." (ORC-573), "It needs the
+  spell in your spellbook." (ORC-543)
+* What a product supports: "Dungeon Master's Vault does not support them."
+  (ORC-573)
 
 ## Short forms
 
