@@ -36,8 +36,8 @@ describe("the facts of a feature", () => {
   });
 
   it("have a text without the number at a level", () => {
-    expect(factsOf("Divine Intervention", { cleric: 11 })).toEqual(["Chance 11%"]);
-    expect(factsOf("Divine Intervention", { cleric: 20 })).toEqual(["Chance 100%"]);
+    expect(factsOf("Divine Intervention", { cleric: 11 })).toEqual(["Chance of success 11%"]);
+    expect(factsOf("Divine Intervention", { cleric: 20 })).toEqual(["Chance of success 100%"]);
   });
 
   it("are not there for a feature with no number", () => {

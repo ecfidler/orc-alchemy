@@ -30,7 +30,18 @@ export {
   SPEED_ZERO,
   setExhaustion,
 } from "./conditions.ts";
-export { type PlayCount, playCounts, type RecoverAmount, type RestKind, regainUses, setSpent, spendUses, spentOf, usesLeft } from "./counts.ts";
+export {
+  invocationUses2014,
+  type PlayCount,
+  playCounts,
+  type RecoverAmount,
+  type RestKind,
+  regainUses,
+  setSpent,
+  spendUses,
+  spentOf,
+  usesLeft,
+} from "./counts.ts";
 export { type HitDieCount, type HitDieRoll, hitDice, hitDiceBack, hitDieHealing, isHitDieRoll, regainHitDie, spendHitDie } from "./hit-dice.ts";
 export { type DamageOutcome, type DamageResult, damage, heal, setDeathSaves, setHitPoints, setTempHitPoints } from "./hit-points.ts";
 export { type PreparedStatus, type PrepareKind, preparedStatus, prepareKind } from "./prepare.ts";

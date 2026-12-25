@@ -77,11 +77,14 @@ function newFeatures(before: Sheet, after: Sheet, features: readonly FeaturePair
 }
 
 /** The facts whose change is always a line of Numbers: the attacks, the speed, the hit point maximum and the damage of the Unarmed Strike. */
-const FACTS_IN_NUMBERS: ReadonlySet<string> = new Set(["Attacks", "Speed bonus", "Extra hit points", "Damage"]);
+export const FACTS_IN_NUMBERS: ReadonlySet<string> = new Set(["Attacks", "Speed bonus", "Extra hit points", "Damage"]);
+
+/** The label of a save DC. Its change can be in Numbers too. */
+export const SAVE_DC = "Save DC";
 
 /** True for a save DC that has the same change in Numbers, as the spell save DC of a cleric or the ki save DC of a monk. */
 const isSaveDcIn = (numbers: readonly NumberLine[], { label, old, new: now }: FactChange) =>
-  label === "Save DC" && numbers.some((line) => /save dc$/i.test(line.label) && line.changes.some((change) => change.old === old && change.new === now));
+  label === SAVE_DC && numbers.some((line) => /save dc$/i.test(line.label) && line.changes.some((change) => change.old === old && change.new === now));
 
 /**
  * The features whose facts change. A feature that a resource replaces, and a feature that is also a special attack, are

@@ -59,6 +59,19 @@ type KeyedRecord = { key: string; storedKey?: string; raceKey?: string; classKey
 /** The records of each list by their lookup key. A build with large homebrew packs looks up thousands of records. */
 const recordIndexes = new WeakMap<readonly unknown[], Partial<Record<LookupKey, ReadonlyMap<string, readonly KeyedRecord[]>>>>();
 
+/** The records by one of their keys. The Bun version of the import and report scripts has no `Map.groupBy`. */
+function indexOf(records: readonly KeyedRecord[], by: LookupKey): ReadonlyMap<string, readonly KeyedRecord[]> {
+  const index = new Map<string, KeyedRecord[]>();
+  for (const record of records) {
+    const key = record[by];
+    if (key === undefined) continue;
+    const same = index.get(key);
+    if (same) same.push(record);
+    else index.set(key, [record]);
+  }
+  return index;
+}
+
 /** The records of a list with a key, in the order of the list. The list of a loaded pack does not change. */
 function recordsWithKey(records: readonly KeyedRecord[], key: string, by: LookupKey): readonly KeyedRecord[] {
   let indexes = recordIndexes.get(records);
@@ -66,10 +79,7 @@ function recordsWithKey(records: readonly KeyedRecord[], key: string, by: Lookup
     indexes = {};
     recordIndexes.set(records, indexes);
   }
-  indexes[by] ??= Map.groupBy(
-    records.filter((record) => record[by] !== undefined),
-    (record) => record[by] as string,
-  );
+  indexes[by] ??= indexOf(records, by);
   return indexes[by].get(key) ?? [];
 }
 

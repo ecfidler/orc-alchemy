@@ -46,6 +46,10 @@ export interface ImportCharacterOptions {
 export interface ImportedCharacter {
   entity: Entity2014;
   play: PlayState;
+  /** The play state with the counts and the hit points as the record has them, also above their limits. The ids are the ones of `play`. */
+  storedPlay: PlayState;
+  /** False when a class, a race or a feat of the character is missing: the limits are not known, and `play` can be above those of the build. */
+  hasLimits: boolean;
   /** The checked custom content that the entity uses, in its stored form. Give it to evaluate as `characterCustom`. */
   custom: StoredPlugin | undefined;
   /** The id of the character in the old app, or null. */
@@ -213,20 +217,22 @@ export function importCharacter(input: unknown, { packs }: ImportCharacterOption
   const { built } = evaluation;
 
   const missing = new Set(unresolvedOf(oldEntity, evaluation).map(({ kind }) => kind));
-  const isComplete = [...missing].every((kind) => kind === "item" || kind === "option");
+  const hasLimits = [...missing].every((kind) => kind === "item" || kind === "option");
   const hasClasses = !missing.has("class") && !missing.has("subclass");
   const items = new Set([...storedItemFlags2014(oldEntity).keys()].map((identity) => itemCountId2014(identity)));
   const counts = spentCountsOf(built, contentFor2014(options), items);
   const old =
     source.form === "plain" ? { play: source.play, other: {}, issues: [] } : playOfRecord(storedPlayOf(source.entity as StoredMap), built, counts, hasClasses);
   const amounts = new Map(counts.flatMap(({ id, amount }) => (amount === undefined ? [] : [[id, amount] as const])));
-  const limited = isComplete ? withinLimits2014(old.play, { ...built, amounts }) : old.play;
 
-  const { entity, play, converted } = convertRemovedItems(withOther(oldEntity, old.other), limited, { packs });
+  // A count of a removed item has no limit, so its new id makes no difference here.
+  const { entity, play: storedPlay, converted } = convertRemovedItems(withOther(oldEntity, old.other), old.play, { packs });
   const finalEvaluation = converted.length > 0 ? evaluated(entity, options) : evaluation;
   return {
     entity,
-    play,
+    play: hasLimits ? withinLimits2014(storedPlay, { ...built, amounts }) : storedPlay,
+    storedPlay,
+    hasLimits,
     custom,
     legacyId: source.legacyId,
     name: built.name || null,

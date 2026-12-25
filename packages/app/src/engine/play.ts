@@ -10,7 +10,7 @@
 // also in a nested map. It keeps 0 and false.
 import { asSet, intKey, isMap, strictValues, tag, untag } from "./content.ts";
 import type { Engine, StrictEntity } from "./engine.ts";
-import type { ConditionKey, DeathSaves } from "./engine-2014.ts";
+import { type ConditionKey, type DeathSaves, engine2014 } from "./engine-2014.ts";
 
 /** The keys, as setValue takes them: with the full namespace and without "~:". */
 const CURRENT_HIT_POINTS = "orcpub.dnd.e5.character/current-hit-points";
@@ -66,13 +66,11 @@ export function setTempHitPoints(e: Engine, entity: StrictEntity, hitPoints: num
 
 // Death saves.
 
-/** The highest count of successes and of failures. */
-export const DEATH_SAVE_LIMIT = 3;
-
 /** Writes the death saves, each count kept from 0 to 3. Two counts of 0 remove the key. */
 export function setDeathSaves(e: Engine, entity: StrictEntity, saves: DeathSaves) {
-  const successes = count(Math.trunc(saves.successes), DEATH_SAVE_LIMIT);
-  const failures = count(Math.trunc(saves.failures), DEATH_SAVE_LIMIT);
+  const { MAX_DEATH_SAVES } = engine2014();
+  const successes = count(Math.trunc(saves.successes), MAX_DEATH_SAVES);
+  const failures = count(Math.trunc(saves.failures), MAX_DEATH_SAVES);
   return e.setValue(entity, DEATH_SAVES, successes === 0 && failures === 0 ? null : { [SUCCESSES]: successes, [FAILURES]: failures });
 }
 
@@ -114,12 +112,9 @@ export const setConditions = (e: Engine, entity: StrictEntity, keys: readonly Co
 
 // Exhaustion.
 
-/** The highest exhaustion level: death. */
-export const EXHAUSTION_LIMIT = 6;
-
 /** Writes the exhaustion level, kept from 0 to 6. Level 0 removes the key. */
 export function setExhaustion(e: Engine, entity: StrictEntity, level: number) {
-  const value = count(Math.trunc(level), EXHAUSTION_LIMIT);
+  const value = count(Math.trunc(level), engine2014().MAX_EXHAUSTION);
   return e.setValue(entity, EXHAUSTION, value > 0 ? value : null);
 }
 

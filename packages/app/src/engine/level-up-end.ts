@@ -6,10 +6,12 @@ import { type Character2014, characterOf, withPlay } from "./character-2014.ts";
 import type { Content, Engine, StrictEntity } from "./engine.ts";
 import { engine2014 } from "./engine-2014.ts";
 import type { LevelUpState } from "./level-up.ts";
+import { sameJson } from "./same-json.ts";
 import { sheetOf } from "./sheet.ts";
 import { type SheetChanges, sheetChanges } from "./sheet-changes.ts";
 import type { Replaced } from "./sheet-changes-spells.ts";
 import type { SpellLookup } from "./spell-records.ts";
+import { clearSpentSlots } from "./spells.ts";
 
 /** The current hit points after the level: they rise with the maximum that shows. */
 function hitPointsAfter(before: Character2014, after: Character2014): number {
@@ -31,9 +33,12 @@ function hitPointsAfter(before: Character2014, after: Character2014): number {
  */
 export function levelUpEnd(e: Engine, { entity: beforeEntity }: LevelUpState, { entity: draft }: LevelUpState, content: Content): StrictEntity {
   const before = characterOf(beforeEntity, content);
-  const after = characterOf(draft, content);
-  const play = { ...after.play, currentHp: hitPointsAfter(before, after), slotsSpent: before.play.slotsSpent };
-  return withPlay(e, draft, play, after);
+  const { slotsSpent } = before.play;
+  const isSame = sameJson(slotsSpent, characterOf(draft, content).play.slotsSpent);
+  // Positions that change their meaning go before the write, also those that the slots of the draft do not show.
+  const start = isSame ? draft : (clearSpentSlots(e, draft) as StrictEntity);
+  const after = characterOf(start, content);
+  return withPlay(e, start, { ...after.play, currentHp: hitPointsAfter(before, after), slotsSpent }, after);
 }
 
 /** What the level changes on the sheet: from the sheet of the character before it to the sheet that levelUpEnd gives. `replaced` has the replacements of the level (replacedPicks). */

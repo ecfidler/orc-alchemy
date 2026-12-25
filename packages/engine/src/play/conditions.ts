@@ -25,6 +25,9 @@ export const INCAPACITATING: ReadonlySet<ConditionKey> = new Set(["incapacitated
 export const maxHitPointsAt = ({ rules, built }: PlayedCharacter, exhaustion: number): number =>
   Math.max(0, rules === "2014" ? maxHitPointsAt2014(built.maxHitPoints, exhaustion) : built.maxHitPoints);
 
+/** False for a character with no hit point maximum: it has no class yet, or its class is missing. Its hit points are not known, and no rule changes them. */
+export const hasHitPoints = ({ built }: PlayedCharacter): boolean => built.maxHitPoints > 0;
+
 /** The current hit points, at most the maximum. The maximum can go down after the play state was stored. */
 export const currentHitPoints = (play: PlayState, character: PlayedCharacter): number =>
   Math.min(wholeNumber(play.currentHp), maxHitPointsAt(character, play.exhaustion));
@@ -39,10 +42,10 @@ export interface ActiveCondition {
   automatic: boolean;
 }
 
-/** The conditions that apply, in the order of CONDITION_KEYS, then the automatic Unconscious. A character with no hit point maximum has no class yet. */
+/** The conditions that apply, in the order of CONDITION_KEYS, then the automatic Unconscious. */
 export function activeConditions(play: PlayState, character: PlayedCharacter): ActiveCondition[] {
   const stored = CONDITION_KEYS.filter((condition) => play.conditions.includes(condition)).map((condition) => ({ condition, automatic: false }));
-  const down = character.built.maxHitPoints > 0 && currentHitPoints(play, character) === 0;
+  const down = hasHitPoints(character) && currentHitPoints(play, character) === 0;
   if (!down || isDead(play) || play.conditions.includes("unconscious")) return stored;
   return [...stored, { condition: "unconscious", automatic: true }];
 }
@@ -84,14 +87,16 @@ export function removeCondition(play: PlayState, condition: ConditionKey): PlayS
 }
 
 /**
- * Sets the exhaustion level, from 0 to 6. When the hit point maximum goes down, the hit points go down to it, and they
- * do not come back with the maximum. Level 6 is death: it ends concentration, as 0 hit points do.
+ * Sets the exhaustion level, from 0 to 6. Only when the hit point maximum goes down, the hit points go down to it, and
+ * they do not come back with the maximum. Level 6 is death: it ends concentration, as 0 hit points do.
  */
 export function setExhaustion(play: PlayState, level: number, character: PlayedCharacter): PlayState {
   const exhaustion = Math.min(MAX_EXHAUSTION, wholeNumber(level));
   if (exhaustion === play.exhaustion) return play;
-  const currentHp = Math.min(play.currentHp, maxHitPointsAt(character, exhaustion));
-  return { ...play, exhaustion, currentHp, concentration: exhaustion === MAX_EXHAUSTION || currentHp === 0 ? null : play.concentration };
+  const max = maxHitPointsAt(character, exhaustion);
+  const currentHp = max < maxHitPointsAt(character, play.exhaustion) ? Math.min(play.currentHp, max) : play.currentHp;
+  const ends = exhaustion === MAX_EXHAUSTION || (hasHitPoints(character) && currentHp === 0);
+  return { ...play, exhaustion, currentHp, concentration: ends ? null : play.concentration };
 }
 
 /** What changes a speed or gives disadvantage. */

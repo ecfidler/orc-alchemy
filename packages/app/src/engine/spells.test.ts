@@ -229,15 +229,17 @@ test("a stored position past the slot total does not show and is not counted, an
     [2, 0, 3],
     [3, 1, 2],
   ]);
-  // The next change writes clean sets, and leaves out what is past the totals.
+  // The next change writes only its own level: what is past the totals stays.
   expect(storedSlots(spend(entity, 2, 1))).toEqual({
-    [slotKey(1)]: { "~#set": [0, 1] },
+    [slotKey(1)]: { "~#set": [0, 2] },
     [slotKey(2)]: { "~#set": [0] },
-    [slotKey(3)]: { "~#set": [0] },
+    [slotKey(3)]: { "~#set": [1, 2, 7] },
+    [slotKey(9)]: { "~#set": [0] },
   });
+  expect(storedSlots(spend(entity, 3, 2))).toMatchObject({ [slotKey(3)]: { "~#set": [0, 1] } });
 });
 
-test("r3-slots-used-vectors: the vectors read as spent slots, and the next change writes clean sets", () => {
+test("r3-slots-used-vectors: the vectors read as spent slots, and the next change writes sets", () => {
   const e = engine();
   const r3: StrictEntity = JSON.parse(readFileSync(join(legacyDir, "r3-slots-used-vectors.strict.json"), "utf8"));
   // The fixture stores { "~i1": [1, 3], "~i2": [2] }: vectors, with integer level keys.
@@ -253,7 +255,7 @@ test("r3-slots-used-vectors: the vectors read as spent slots, and the next chang
   expect(spentOf(imported)).toEqual(spentOf(r3));
 
   const changed = spend(r3, 1, 3);
-  expect(storedSlots(changed)).toEqual({ [slotKey(1)]: { "~#set": [0, 1, 2] }, [slotKey(2)]: { "~#set": [0] } });
+  expect(storedSlots(changed)).toEqual({ [slotKey(1)]: { "~#set": [0, 1, 2] }, [slotKey(2)]: { "~#set": [2] } });
   expect(spentOf(changed)).toEqual([
     [1, 3, 4],
     [2, 1, 3],

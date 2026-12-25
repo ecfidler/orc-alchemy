@@ -54,7 +54,10 @@ describe("the status texts", () => {
   });
 });
 
-const warlock = (): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/warlock-10-drow.strict.json"), "utf8"));
+const strictOf = (name: string): StrictEntity =>
+  JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters", `${name}.strict.json`), "utf8"));
+const warlock = () => strictOf("warlock-10-drow");
+const fighter = () => strictOf("fighter-11");
 /** The stored entity and the texts after an action of the popups. */
 const apply = (entity: StrictEntity, action: HitPointAction) => applyPlay(engine(), entity, undefined, hitPointsChange(action));
 
@@ -77,9 +80,11 @@ describe("the record", () => {
 
   test("has no value for full hit points, and Heal clears the death saves", () => {
     const e = engine();
-    const entity = setDeathSaves(e, setCurrentHitPoints(e, warlock(), 0), { successes: 1, failures: 2 });
-    expect(apply(entity, { kind: "heal", amount: 999 }).entity).toEqual(warlock());
-    expect(apply(entity, { kind: "set", amount: 999 }).entity).toEqual(warlock());
+    const downed = (entity: StrictEntity) => setDeathSaves(e, setCurrentHitPoints(e, entity, 0), { successes: 1, failures: 2 });
+    expect(apply(downed(fighter()), { kind: "heal", amount: 999 }).entity).toEqual(fighter());
+    expect(apply(downed(fighter()), { kind: "set", amount: 999 }).entity).toEqual(fighter());
+    // The subrace of the warlock is missing, thus its maximum is not known.
+    expect(apply(downed(warlock()), { kind: "heal", amount: 999 }).entity).toEqual(setCurrentHitPoints(e, warlock(), full()));
   });
 
   test("keeps the hit points and the death saves after an action on the temporary hit points", () => {

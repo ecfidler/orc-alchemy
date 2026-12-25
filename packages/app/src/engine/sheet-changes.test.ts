@@ -1,6 +1,6 @@
 // The changes of the Summary (ORC-597, docs/design/level-up.md "The Summary"), on the real engine. Each character that
 // levelOf builds is also checked for "Nothing is in it twice".
-import { evaluate } from "@orc-alchemy/engine";
+import { evaluate, listRecords } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { beforeAll, expect, test } from "vitest";
 import { packCharacter, resourceHomebrew } from "../resources/test-resource-pack.ts";
@@ -11,7 +11,7 @@ import { levelUpEnd } from "./level-up-end.ts";
 import { addAClass } from "./new-character.ts";
 import { type Sheet, sheetOf } from "./sheet.ts";
 import { toSheet2024 } from "./sheet-2024.ts";
-import { type SheetChanges, sheetChanges } from "./sheet-changes.ts";
+import { FACTS_IN_NUMBERS, SAVE_DC, type SheetChanges, sheetChanges } from "./sheet-changes.ts";
 import type { ValueChange } from "./sheet-changes-numbers.ts";
 import { type SpellLookup, spellLookup } from "./spell-records.ts";
 import { loadSpellContent } from "./spells.ts";
@@ -194,6 +194,21 @@ test("a dragonborn Fighter 5 to 6: only Charisma rises, and Breath Weapon is in 
 test("a dragonborn Fighter 4 to 5: the save DC of Breath Weapon is in Attack bonuses", async () => {
   const { changes } = await levelOf(hero("fighter", 4, { "race/dragonborn/draconic-ancestry": ["red"] }, "dragonborn"), "fighter");
   expect(numbers(changes, "Attack bonuses")).toContain("Breath Weapon DEX DC 11 → DEX DC 12");
+});
+
+test("Fighter 10 to 11: the third attack is in Numbers, and Extra Attack is not in Features that scale", async () => {
+  const { sheets, changes } = await levelOf(hero("fighter", 10), "fighter");
+  expect(sheets.map(({ features }) => features.traits.find(({ name }) => name === "Extra Attack")?.facts)).toEqual([
+    [{ label: "Attacks", value: "2" }],
+    [{ label: "Attacks", value: "3" }],
+  ]);
+  expect(numbers(changes, "Attacks with the Attack action")).toEqual(["2 → 3"]);
+  expect(scaled(changes)).not.toHaveProperty("Extra Attack");
+});
+
+test("the content has each label of a fact that the Summary finds by its label", () => {
+  const records = JSON.stringify([...listRecords("classes", { rules: "2014" }), ...listRecords("subclasses", { rules: "2014" })]);
+  for (const label of [...FACTS_IN_NUMBERS, SAVE_DC]) expect(records).toContain(`"label":"${label}","steps"`);
 });
 
 test("Fighter 12 to 13: the uses of Indomitable", async () => {

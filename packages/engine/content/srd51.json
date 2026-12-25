@@ -22842,17 +22842,6 @@
           "level": 5,
           "text": "Beginning at 5th level, you can attack twice, instead of once, whenever you take the Attack action on your turn.",
           "section": "trait",
-          "facts": [
-            {
-              "label": "Attacks",
-              "steps": [
-                {
-                  "from": 5,
-                  "value": "2"
-                }
-              ]
-            }
-          ],
           "effects": {
             "attacksPerAction": 2
           }
@@ -22862,17 +22851,6 @@
           "level": 5,
           "text": "Starting at 5th level, your speed increases by 10 feet while you aren’t wearing heavy armor.",
           "section": "trait",
-          "facts": [
-            {
-              "label": "Speed bonus",
-              "steps": [
-                {
-                  "from": 5,
-                  "value": "+10 ft."
-                }
-              ]
-            }
-          ],
           "effects": {
             "speedBonus": {
               "amount": 10,
@@ -24466,7 +24444,7 @@
           },
           "facts": [
             {
-              "label": "Chance",
+              "label": "Chance of success",
               "steps": [
                 {
                   "from": 10,
@@ -26528,17 +26506,6 @@
           "level": 5,
           "text": "Beginning at 5th level, you can attack twice, instead of once, whenever you take the Attack action on your turn.",
           "section": "trait",
-          "facts": [
-            {
-              "label": "Attacks",
-              "steps": [
-                {
-                  "from": 5,
-                  "value": "2"
-                }
-              ]
-            }
-          ],
           "effects": {
             "attacksPerAction": 2
           }
@@ -27337,17 +27304,6 @@
           "level": 5,
           "text": "Beginning at 5th level, you can attack twice, instead of once, whenever you take the Attack action on your turn.",
           "section": "trait",
-          "facts": [
-            {
-              "label": "Attacks",
-              "steps": [
-                {
-                  "from": 5,
-                  "value": "2"
-                }
-              ]
-            }
-          ],
           "effects": {
             "attacksPerAction": 2
           }
@@ -27424,18 +27380,7 @@
           "name": "Improved Divine Smite",
           "level": 11,
           "text": "By 11th level, you are so suffused with righteous might that all your melee weapon strikes carry divine power with them. Whenever you hit a creature with a melee weapon, the creature takes an extra 1d8 radiant damage. If you also use your Divine Smite with an attack, you add this damage to the extra damage of your Divine Smite.",
-          "section": "trait",
-          "facts": [
-            {
-              "label": "Extra damage",
-              "steps": [
-                {
-                  "from": 11,
-                  "value": "1d8"
-                }
-              ]
-            }
-          ]
+          "section": "trait"
         },
         {
           "name": "Cleansing Touch",
@@ -32194,17 +32139,6 @@
           "level": 5,
           "text": "Beginning at 5th level, you can attack twice, instead of once, whenever you take the Attack action on your turn.",
           "section": "trait",
-          "facts": [
-            {
-              "label": "Attacks",
-              "steps": [
-                {
-                  "from": 5,
-                  "value": "2"
-                }
-              ]
-            }
-          ],
           "effects": {
             "attacksPerAction": 2
           }
@@ -35251,7 +35185,7 @@
           },
           "facts": [
             {
-              "label": "Combined slot levels",
+              "label": "Max slot levels to recover",
               "steps": [
                 {
                   "from": 1,
@@ -35929,7 +35863,7 @@
           },
           "facts": [
             {
-              "label": "Combined slot levels",
+              "label": "Max slot levels to recover",
               "steps": [
                 {
                   "from": 1,
@@ -36683,18 +36617,7 @@
                   "value": 1
                 },
                 "recharge": "turn"
-              },
-              "facts": [
-                {
-                  "label": "Extra damage",
-                  "steps": [
-                    {
-                      "from": 3,
-                      "value": "1d8"
-                    }
-                  ]
-                }
-              ]
+              }
             },
             {
               "key": "giant-killer",

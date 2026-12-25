@@ -66,6 +66,12 @@ export function ownCountFeatures2014({ features, resources }: Built2014): Featur
   return features.filter(({ id }) => !replaced.has(id));
 }
 
+/** The uses of the invocations that cast a spell, by the id of the invocation. The built character has them on the spell. */
+export const invocationUses2014 = ({ spellcasting }: Built2014): ReadonlyMap<string, FeatureUses2014 | undefined> =>
+  new Map(
+    spellcasting.flatMap(({ specialSpells }) => specialSpells.flatMap(({ invocationCost: cost }) => (cost ? [[cost.featureId, cost.uses] as const] : []))),
+  );
+
 const featureCounts2014 = (built: Built2014): PlayCount[] =>
   ownCountFeatures2014(built).flatMap(({ id, name, uses }) => usesCount({ id, kind: "feature", name }, uses));
 

@@ -4,9 +4,8 @@
 // in engine/hit-points.ts.
 import { Button, FramedBox, Label, SlotCircles, SmallPopup } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
-import { deathSaveRules } from "../engine/conditions.ts";
+import { deathSaveLimit, deathSaveRules } from "../engine/conditions.ts";
 import type { DeathSaves } from "../engine/engine-2014.ts";
-import { DEATH_SAVE_LIMIT } from "../engine/play.ts";
 import { NARROW_TAPS } from "./sheet-parts.tsx";
 
 export interface DeathSavesBoxProps {
@@ -75,11 +74,12 @@ export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, class
   const deadButton = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState<"rules" | "dead" | null>(null);
   const { successes, failures } = saves;
+  const limit = deathSaveLimit();
   // Dead with three failures, or with exhaustion level 6 (ORC-323).
-  const failed = failures >= DEATH_SAVE_LIMIT;
+  const failed = failures >= limit;
   const dead = failed || deadOfExhaustion;
   const undoable = failed && !deadOfExhaustion;
-  const stable = !dead && successes >= DEATH_SAVE_LIMIT;
+  const stable = !dead && successes >= limit;
 
   // The failure circles and the Dead button take each other's place: the focus goes with them.
   // "Undo one failure" in the Dead popup also sends the focus to the circles, because its trigger goes.
@@ -101,13 +101,13 @@ export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, class
         <div className="grid content-evenly gap-1.5">
           {/* The circles say "Successes", so the visible label is not read twice. */}
           <Row label="Successes">
-            <SlotCircles label="Successes" count={DEATH_SAVE_LIMIT} marked={successes} color="success" />
+            <SlotCircles label="Successes" count={limit} marked={successes} color="success" />
           </Row>
           {/* Dead shows as on the play sheet, as a text in the place of the circles. */}
           <Row label="Failures">
             <div className="grid">
               <div aria-hidden={dead} className={`grid [grid-area:1/1] ${dead ? "invisible" : ""}`}>
-                <SlotCircles label="Failures" count={DEATH_SAVE_LIMIT} marked={failures} color="caution" />
+                <SlotCircles label="Failures" count={limit} marked={failures} color="caution" />
               </div>
               {dead && (
                 <span data-dead-text="" className={`${DEAD_LABEL} [grid-area:1/1]`}>
@@ -158,7 +158,7 @@ export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, class
           <Row label="Successes">
             <SlotCircles
               label="Death save successes"
-              count={DEATH_SAVE_LIMIT}
+              count={limit}
               marked={successes}
               color="success"
               onChange={(next) => onChange({ successes: next, failures })}
@@ -169,7 +169,7 @@ export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, class
               <div aria-hidden={dead} className={`grid [grid-area:1/1] ${dead ? "invisible" : ""}`}>
                 <SlotCircles
                   label="Death save failures"
-                  count={DEATH_SAVE_LIMIT}
+                  count={limit}
                   marked={failures}
                   color="caution"
                   onChange={(next) => onChange({ successes, failures: next })}
@@ -225,7 +225,7 @@ export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, class
                 )}
               </SmallPopup>
               <span id={hintId} hidden>
-                Death save failures, {failures} of {DEATH_SAVE_LIMIT}.
+                Death save failures, {failures} of {limit}.
               </span>
             </div>
           </Row>

@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T09:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -332,7 +332,7 @@ Scenarios:
 
 ### The facts of a feature
 
-`Feature2014.facts` is a list of `{ label, value }`: the numbers of the feature for this character (ORC-543). The text of a feature is the SRD text and does not change, so each number that depends on the character is a fact.
+`Feature2014.facts` is a list of `{ label, value }`: the numbers of the feature for this character (ORC-543). The text of a feature is the SRD text and does not change, so each number that depends on the character is a fact. A value that is the same at each level and for each character is not a fact, because the text gives it.
 
 - The class records hold the facts as data (`facts` on a feature, on an option of a choice, and on an invocation). The scripts in `packages/engine/scripts/` write them, and `evaluate()` computes the values.
 - A fact has a label and steps by class level, as a fact of a resource has. A step can hold a number: `{n}` shows it, and `{+n}` shows it with its sign.
@@ -344,8 +344,10 @@ Scenarios:
 
 * **Given** a level 11 Rogue, **when** `evaluate()` runs, **then** Sneak Attack has the fact "Extra damage" with `6d6`.
 * **Given** a level 5 Cleric with Wisdom 16, **when** `evaluate()` runs, **then** Turn Undead has the fact "Save DC" with `14`.
-* **Given** a Cleric at level 11 and at level 20, **when** `evaluate()` runs, **then** the fact "Chance" of Divine Intervention is `11%` and `100%`.
+* **Given** a Cleric at level 11 and at level 20, **when** `evaluate()` runs, **then** the fact "Chance of success" of Divine Intervention is `11%` and `100%`.
 * **Given** a level 6 Ranger with the picks Forest and Coast, **when** `evaluate()` runs, **then** Natural Explorer has the fact "Favored terrains" with `Forest, Coast`.
+* **Given** a level 5 Wizard, **when** `evaluate()` runs, **then** Arcane Recovery has the fact "Max slot levels to recover" with `3`.
+* **Given** a level 5 Barbarian and a level 5 Fighter, **when** `evaluate()` runs, **then** only the Extra Attack of the Fighter has the fact "Attacks".
 
 ### Uses for each turn
 
@@ -559,7 +561,7 @@ Scenarios:
 
 - Damage subtracts from `tempHp` first, then `currentHp` (floored at `0`). Overflow damage greater than or equal to effective max HP (halved under 2014 exhaustion `>= 4`) causes instant death (`deathSaves.failures = 3`).
 - Damage taken at `0` HP adds `1` death-save failure (`2` on a critical hit) and clears Stable.
-- Healing caps at effective max HP, clears `deathSaves`, and works even from Dead.
+- Healing caps at effective max HP, clears `deathSaves`, and works even from Dead. Healing of 0 changes nothing. A character with a maximum of 0 has no class, or its class is missing: no rule changes its hit points.
 - Set HP caps at effective max HP and clears `deathSaves` when the new HP is above `0`. Set `tempHp` replaces the current value, and `0` clears it.
 - Hit Die healing adds `Math.max(0, roll + conModifier)` in `"2014"`, and `Math.max(1, roll + conModifier)` in `"2024"`. A Hit Die spend heals and increments `hitDiceSpent`. A Hit Die regain decrements `hitDiceSpent` and leaves HP unchanged.
 
@@ -730,7 +732,7 @@ ORC-242 implements legacy character and magic-item import and export plus 2014 `
   - `custom-item-fields`: fields of a custom item that the engine does not know or cannot read.
 - The texts and numbers that the player writes on the sheet go to `values.details` under typed names. A value that the engine does not know stays in `values.other` under its stored key, so an import loses nothing silently.
 - `exportCharacter({ entity, play, custom, legacyId })` writes version 3 of the `dmv-character` file: plain JSON with the entity and the play state, and `custom` in its stored form. `importCharacter` checks each part of a version 3 file and gives the same character back.
-- The play state of an import has the ids of this engine. The older ids by name (`class/fighter/Second Wind`) change to ids by key. `featureIdOf(id, built, options)` gives the same change for one id that an app stores. No count is above its limit, unless a race, a class or a feat of the character is missing: then the limits are not known, and the counts stay. Negative current hit points read as 0.
+- The play state of an import has the ids of this engine. The older ids by name (`class/fighter/Second Wind`) change to ids by key. `featureIdOf(id, built, options)` gives the same change for one id that an app stores. No count is above its limit, unless a race, a class or a feat of the character is missing: then the limits are not known, and the counts stay. The app writes only the counts that an action changed, so a stored count above its limit stays in the record. Negative current hit points read as 0.
 - An old item outside the SRD 5.1 becomes a custom item (`convertRemovedItems`), as [Magic item charges, uses, and attunement](#magic-item-charges-uses-and-attunement) says.
 - Legacy magic-item import reads server EDN through `readServerEdn` and validates each item with `validate.magicItem`. `convertMagicItems(items)` gives a content pack with the items for `packs`. An item with the key of an SRD item is left out with an issue, because the SRD item wins.
 - `validate` has one check for each of the 14 record types of the old engine, with the same problems.
@@ -754,7 +756,18 @@ Scenarios:
 
 ## Edition dispatch and code splitting
 
-ORC-543 switches `packages/app/src/engine/edition.ts` and `packages/app/src/engine/engine.ts` so both `"2014"` and `"2024"` run on `@orc-alchemy/engine`. The app keeps code splits for `srd51`, `srd51-monsters`, `srd52`, and `srd52-monsters` so each edition loads only its own content chunks.
+The `rules` tag of a character selects its edition in `packages/app/src/engine/edition.ts`, and each edition runs on `@orc-alchemy/engine`. `srd51`, `srd51-monsters`, `srd52`, and `srd52-monsters` load in chunks of their own, so each edition loads only its own content.
+
+The cutover of the 2014 parts of the app has three parts (ORC-543):
+
+| Part | What moves to `@orc-alchemy/engine` | State |
+|---|---|---|
+| 1 | The character sheet and its play state | Done |
+| 2 | The builder, Customize, the Inventory, the Equipment box, and the stored form of a character | Open |
+| 3 | The Compendium, the homebrew forms, and the homebrew store | Open |
+
+- Until the last part is done, `loadEngine` loads `@pubdoor/dmv` and `@orc-alchemy/engine` together. Each 2014 character then has both.
+- A stored character keeps its old form, a strict entity in Transit-JSON, until part 2. `packages/app/src/engine/character-2014.ts` is the one seam: it reads the entity with `importCharacter`, and writes a changed play state back to the stored keys.
 
 Scenarios:
 
@@ -764,16 +777,18 @@ Scenarios:
 
 ## Front-end workarounds removed at cutover
 
-ORC-543 deletes these front-end workarounds and duplicated data files once the engine supplies them natively:
+Each part of the cutover ([Edition dispatch and code splitting](#edition-dispatch-and-code-splitting)) removes the front-end workarounds and the duplicated data files that nothing needs after it. The paths are in `packages/app/src/`.
 
-| Area | Files and workarounds deleted or simplified in `packages/app/src/` |
-|---|---|
-| Caches and probes | `keptEvaluate` and `buildTemplate` LRU caches (`engine/engine.ts`); trial probes in `engine/class-detail.ts`, `engine/origin-detail.ts`, `engine/removed-picks.ts`, `engine/selection-control.ts`, `engine/proficiencies.ts`, `engine/reconcile.ts`. |
-| Entity and custom hacks | `engine/new-character.ts`, `engine/race-gives.ts`, `engine/strict.ts`, `engine/custom.ts` (`CUSTOM_PACK`), `engine/custom-race.ts`, `engine/custom-subrace.ts`, `engine/custom-background.ts`, `engine/unknown-weapons.ts`. |
-| Homebrew workarounds | `CUSTOM_PACK`, ~90 ms double-parse, and trial `buildTemplate()` quarantine loops in `state/homebrew.ts`; `engine/conflicts.ts`. |
-| Duplicated play-state and sheet logic | `engine/sheet-content.ts`, `engine/condition-texts.ts`, `engine/uses-preview.ts`, `engine/feature-path.ts`, `engine/spell-attacks.ts`, `resources/srd-resources.json`, and duplicated rules in `conditions.ts`, `rest.ts`, `hit-points.ts`, `hit-dice.ts`, `cast.ts`, `spells.ts`, `spell-prepare.ts`, `higher-levels.ts`. |
-| Duplicated SRD prose and tables | `compendium/srd/*.json` (18 files, ~253 KB), `compendium/srd-text.ts`, `engine/srd-lists.ts`, `engine/spell-records.ts`, `engine/feat-text.ts`, `state/class-tables.ts`, `state/spell-records.ts`. |
-| Hardcoded builder form lists | Hardcoded SRD reference arrays in `components/builders/{fields,BackgroundForm,ClassForm,SubclassForm,SpellForm,MagicItemBase,MonsterForm,MagicItemForm}.tsx`. |
+| Part | Area | Files and workarounds |
+|---|---|---|
+| 1, done | Duplicated play-state and sheet logic | `engine/condition-texts.ts`, `engine/spell-attacks.ts`, `engine/higher-levels.ts`, and the duplicated rules in `conditions.ts`, `rest.ts`, `hit-points.ts`, `hit-dice.ts`, `cast.ts`, `spells.ts`, `spell-prepare.ts`. The modules that stay hold the texts of the app. |
+| 2 | Caches and probes | `keptEvaluate` and `buildTemplate` LRU caches (`engine/engine.ts`); trial probes in `engine/class-detail.ts`, `engine/origin-detail.ts`, `engine/removed-picks.ts`, `engine/selection-control.ts`, `engine/proficiencies.ts`, `engine/reconcile.ts`. |
+| 2 | Entity and custom hacks | `engine/new-character.ts`, `engine/race-gives.ts`, `engine/strict.ts`, `engine/custom.ts` (`CUSTOM_PACK`), `engine/custom-race.ts`, `engine/custom-subrace.ts`, `engine/custom-background.ts`. |
+| 2 | Item names of the Inventory | `engine/sheet-content.ts`. |
+| 3 | Homebrew workarounds | ~90 ms double-parse and trial `buildTemplate()` quarantine loops in `state/homebrew.ts`; `engine/unknown-weapons.ts`, `engine/conflicts.ts`. |
+| 3 | Data and previews of the homebrew forms | `resources/srd-resources.json`, `engine/uses-preview.ts`, `engine/feature-path.ts`. |
+| 3 | Duplicated SRD prose and tables | `compendium/srd/*.json` (18 files, ~253 KB), `compendium/srd-text.ts`, `engine/srd-lists.ts`, `engine/spell-records.ts`, `engine/feat-text.ts`, `state/class-tables.ts`, `state/spell-records.ts`. |
+| 3 | Hardcoded builder form lists | Hardcoded SRD reference arrays in `components/builders/{fields,BackgroundForm,ClassForm,SubclassForm,SpellForm,MagicItemBase,MonsterForm,MagicItemForm}.tsx`. |
 
 ## Retirement of `@pubdoor/dmv`
 

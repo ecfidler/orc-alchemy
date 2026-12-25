@@ -6,7 +6,7 @@ import type { Resource2014 } from "../engine/engine-2014.ts";
 import type { FeatureCost } from "../engine/feature-identity.ts";
 import type { Sheet, SheetFeature } from "../engine/sheet.ts";
 import { DAWN, recharge } from "../engine/sheet-features.ts";
-import { featureTypeOf } from "../engine/sheet-features-2014.ts";
+import { classKeyOf, featureTypeOf } from "../engine/sheet-features-2014.ts";
 import type { SlotGroup } from "../engine/spells.ts";
 import { type AmountNumbers, type ResourceAmount, type Rest, type RestRule, resourceAmountAt, UNLIMITED } from "./amount.ts";
 import { type CharacterResource, type CharacterResources, DEFAULT_RESOURCE_UNIT, type ResourceCount } from "./resources.ts";
@@ -32,10 +32,9 @@ function classResources({ built, play }: Character2014, resource: Resource2014):
     ...(resource.sharedKey === undefined ? {} : { shared: resource.sharedKey }),
     resources: [...resource.memberIds],
   };
-  const ofClass = (id: string, classKey: string) => new RegExp(`^(?:sub)?class/${classKey}/`).test(id);
   const resources = resource.memberIds.map((id): CharacterResource => {
     const [classKey, key] = partsOf(id);
-    const replaces = resource.replaces.find((feature) => ofClass(feature, classKey));
+    const replaces = resource.replaces.find((feature) => classKeyOf(feature) === classKey);
     const feature = built.features.find((f) => f.id === replaces);
     return {
       id,
@@ -53,7 +52,7 @@ function classResources({ built, play }: Character2014, resource: Resource2014):
       rest: [...resource.rest],
       ...(resource.die === undefined ? {} : { die: resource.die }),
       facts: [...resource.facts],
-      options: resource.options.map(({ featureId }) => featureId).filter((option) => ofClass(option, classKey)),
+      options: resource.options.map(({ featureId }) => featureId).filter((option) => classKeyOf(option) === classKey),
     };
   });
   return { resources, spent: resource.max === UNLIMITED ? 0 : Math.min(resource.max, play.spent[resource.id] ?? 0) };
@@ -90,16 +89,16 @@ export function sheetResources(character: Character2014, features: Sheet["featur
 
 /**
  * A sheet feature with the app amount of its plain use at the numbers: Unlimited has no spent count, and an amount of
- * 0 or less makes the feature a plain feature. `spentOf` gives the spent count for a number amount. A feature with no
+ * 0 or less makes the feature a plain feature. No use is spent. A feature with no
  * engine uses does not change. The uses preview of the forms (engine/uses-preview.ts) calls it.
  */
-export function withAppAmount(feature: SheetFeature, amount: ResourceAmount, numbers: AmountNumbers, spentOf: (amount: number) => number): SheetFeature {
+export function withAppAmount(feature: SheetFeature, amount: ResourceAmount, numbers: AmountNumbers): SheetFeature {
   const { uses, ...rest } = feature;
   if (!uses) return feature;
   const n = resourceAmountAt(amount, numbers);
   if (n === UNLIMITED) return { ...rest, uses: { ...uses, amount: n, spent: 0 } };
   if (n <= 0) return rest;
-  return { ...rest, uses: { ...uses, amount: n, recharge: recharge(uses.units ?? undefined, n), spent: spentOf(n) } };
+  return { ...rest, uses: { ...uses, amount: n, recharge: recharge(uses.units ?? undefined, n), spent: 0 } };
 }
 
 /** An entry of the section Resources: one count, with the resource of its first class. */

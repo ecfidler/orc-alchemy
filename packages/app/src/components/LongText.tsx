@@ -36,7 +36,7 @@ export function LongText({ name, text, children }: { name: string; text: string 
   if (cut === null) return children;
   return (
     <>
-      {isOpen ? children : <p>{cut}</p>}
+      {isOpen ? children : <p className="whitespace-pre-line">{cut}</p>}
       <Button
         variant="link"
         aria-expanded={isOpen}
@@ -52,13 +52,13 @@ export function LongText({ name, text, children }: { name: string; text: string 
 
 /**
  * The text of a feature, a resource or an item of the sheet. Markdown shows as the blocks of the Compendium, and each mark
- * of a link as plain text. Another text shows as it is.
+ * of a link as plain text. Another text shows as it is, with its line breaks.
  */
 export function SheetText({ name, text }: { name: string; text: string }) {
   const blocks = useMemo(() => (isMarkdown(text) ? markdownBlocks(text) : null), [text]);
   return (
     <LongText name={name} text={blocks ?? text}>
-      {blocks ? <EntryText blocks={blocks} headingLevel={4} /> : text}
+      {blocks ? <EntryText blocks={blocks} headingLevel={4} /> : <span className="whitespace-pre-line">{text}</span>}
     </LongText>
   );
 }
