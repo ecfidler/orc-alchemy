@@ -56,7 +56,7 @@ const SEARCH_FROM = 20;
 const NOTE = (
   <>
     Custom Origin follows the optional rule "Customizing Your Origin" in <cite>Tasha's Cauldron of Everything</cite> (page 8). Ask your DM before you use it.
-    Choose a race, then move its ability score increases and swap its languages and proficiencies for others. Save changes the race for this character only.
+    Choose a race, then move its ability score increases and swap its languages and proficiencies for others. This changes the race for this character only.
   </>
 );
 
