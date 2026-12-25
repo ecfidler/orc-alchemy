@@ -60,6 +60,7 @@ export interface ProjectedSheet {
   classResources: ProjectedResource[];
   carryingCapacity: number;
   totalWeight: number;
+  coins: Record<string, number>;
   itemUses: { id: string; key: string; consumed: boolean; uses: unknown }[];
 }
 
@@ -89,7 +90,7 @@ const FIELDS_BY_GROUP = {
   pactSlots: ["pactSlots"],
   features: ["features"],
   classResources: ["classResources"],
-  carryingCapacity: ["carryingCapacity", "totalWeight", "itemUses"],
+  carryingCapacity: ["carryingCapacity", "coins", "totalWeight", "itemUses"],
 } as const satisfies Record<string, readonly (keyof ProjectedSheet)[]>;
 
 export type SheetGroup = keyof typeof FIELDS_BY_GROUP;
@@ -106,7 +107,6 @@ export const TRACKED_SHEET_FIELDS: readonly { group: SheetGroup; field: keyof Pr
   Object.entries(FIELDS_BY_GROUP) as [SheetGroup, readonly (keyof ProjectedSheet)[]][]
 ).flatMap(([group, fields]) => fields.map((field) => ({ group, field })));
 
-const COIN_KEY_SET: ReadonlySet<string> = new Set(COIN_KEYS);
 const SORTED_SKILL_KEYS = Object.keys(SKILLS_2014).sort();
 
 type RawWeightItem = { key?: unknown; weight?: unknown; type?: unknown; "base-armor"?: unknown };
@@ -170,6 +170,12 @@ function sumDmvCustomEquipmentWeight(customEquipment: unknown): number {
   return total;
 }
 
+/** The count of each coin, which DMV keeps in the treasure. */
+function projectDmvCoins(dmv: DmvBuilt2014): Record<string, number> {
+  const treasure = (dmv.treasure ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(COIN_KEYS.map((coin) => [coin, coin in treasure ? readInventoryQty(treasure[coin]) : 0]));
+}
+
 /** Computes total carried weight on a `@pubdoor/dmv` built sheet using DMV's own content weights + 1/50 lb per coin. */
 export function computeDmvTotalWeight(dmv: DmvBuilt2014): number {
   let total =
@@ -181,13 +187,7 @@ export function computeDmvTotalWeight(dmv: DmvBuilt2014): number {
     sumDmvInventoryWeights(dmv["magic-items"], [DMV_MAGIC_ITEM_WEIGHTS, DMV_EQUIPMENT_WEIGHTS]) +
     sumDmvCustomEquipmentWeight(dmv["custom-equipment"]);
 
-  if (dmv.treasure && typeof dmv.treasure === "object") {
-    let coins = 0;
-    for (const [key, entry] of Object.entries(dmv.treasure)) {
-      if (COIN_KEY_SET.has(key)) coins += readInventoryQty(entry);
-    }
-    total += coins / COINS_PER_POUND;
-  }
+  total += Object.values(projectDmvCoins(dmv)).reduce((sum, count) => sum + count, 0) / COINS_PER_POUND;
   return Math.round(total * 1_000_000) / 1_000_000;
 }
 
@@ -327,6 +327,7 @@ export function projectDmvSheet(dmv: DmvBuilt2014): ProjectedSheet {
     classResources: resources,
     carryingCapacity: abilities.str * 15,
     totalWeight: computeDmvTotalWeight(dmv),
+    coins: projectDmvCoins(dmv),
     itemUses: [],
   };
 }
@@ -414,6 +415,7 @@ export function projectEngineSheet(engine: EngineBuilt2014): ProjectedSheet {
     classResources: projectEngineResources(engine),
     carryingCapacity: engine.carryingCapacity,
     totalWeight: engine.totalWeight,
+    coins: { ...engine.coins },
     itemUses: [...engine.itemUses].map((u) => ({ id: u.id, key: u.key, consumed: u.consumed, uses: u.uses ?? null })).sort((a, b) => a.id.localeCompare(b.id)),
   };
 }

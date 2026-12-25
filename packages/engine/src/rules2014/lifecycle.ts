@@ -10,15 +10,29 @@ import { type ChangeSpec, replaceClassOptionInPlace } from "../lifecycle-shared.
 import { type Built2014, type Entity2014, type EntityValues2014, MAX_CHARACTER_LEVEL_2014 } from "./built.ts";
 import { type MutationOptions2014, prepareBuild2014 } from "./evaluate.ts";
 import { contentFor2014, DEFAULT_OPTIONS_2014, templateFor2014 } from "./options.ts";
+import { moveStartingEquipment2014, valuesAfterMove2014 } from "./starting-equipment.ts";
 
 export type ChangeSpec2014 = ChangeSpec;
 
+type Change = (template: Template<Built2014>, buildEntity: StrictEntity<Built2014>) => StrictEntity<Built2014>;
+
+/** The template and the entity to build, and `change` with the move of the fixed starting equipment after it. */
 function buildContext(entity: Entity2014, options: MutationOptions2014) {
-  return prepareBuild2014(entity, contentFor2014(options), templateFor2014(options));
+  const content = contentFor2014(options);
+  const { buildEntity, template } = prepareBuild2014(entity, content, templateFor2014(options));
+  const run = (change: Change, current: StrictEntity<Built2014> = buildEntity) => moveStartingEquipment2014(content, current, change(template, current));
+  return { buildEntity, template, run };
 }
 
 function mergeSelections(entity: Entity2014, updated: StrictEntity<Built2014>): Entity2014 {
-  return { ...entity, selections: updated.selections };
+  const values = valuesAfterMove2014(entity, updated);
+  return { ...entity, selections: updated.selections, ...(values ? { values } : {}) };
+}
+
+function mutate(entity: Entity2014, options: MutationOptions2014, change: Change): Entity2014 {
+  const { buildEntity, run } = buildContext(entity, options);
+  const next = run(change);
+  return next === buildEntity ? entity : mergeSelections(entity, next);
 }
 
 /** Chooses `optionKey` in the selection at `path`. */
@@ -29,14 +43,12 @@ export function select2014(
   options: MutationOptions2014 = DEFAULT_OPTIONS_2014,
   value?: OptionValue,
 ): Entity2014 {
-  const { buildEntity, template } = buildContext(entity, options);
-  return mergeSelections(entity, core.select(template, buildEntity, path, optionKey, value));
+  return mutate(entity, options, (template, current) => core.select(template, current, path, optionKey, value));
 }
 
 /** Removes `optionKey` and its nested choices from the selection at `path`. */
 export function deselect2014(entity: Entity2014, path: Path, optionKey: string, options: MutationOptions2014 = DEFAULT_OPTIONS_2014): Entity2014 {
-  const { buildEntity, template } = buildContext(entity, options);
-  return mergeSelections(entity, core.deselect(template, buildEntity, path, optionKey));
+  return mutate(entity, options, (template, current) => core.deselect(template, current, path, optionKey));
 }
 
 /** Sets or clears a free value on a 2014 character entity. */
@@ -61,8 +73,7 @@ function addClassWithTemplate(template: Template<Built2014>, buildEntity: Strict
 
 /** Adds `classKey` at level 1, enforcing `MAX_CHARACTER_LEVEL_2014`. */
 export function addClass2014(entity: Entity2014, classKey: string, options: MutationOptions2014 = DEFAULT_OPTIONS_2014): Entity2014 {
-  const { buildEntity, template } = buildContext(entity, options);
-  return mergeSelections(entity, addClassWithTemplate(template, buildEntity, classKey));
+  return mutate(entity, options, (template, current) => addClassWithTemplate(template, current, classKey));
 }
 
 function setClassLevelWithTemplate(
@@ -103,9 +114,7 @@ function setClassLevelWithTemplate(
 
 /** Raises or lowers the level of `classKey` in one call. */
 export function setClassLevel2014(entity: Entity2014, classKey: string, level: number, options: MutationOptions2014 = DEFAULT_OPTIONS_2014): Entity2014 {
-  const { buildEntity, template } = buildContext(entity, options);
-  const next = setClassLevelWithTemplate(template, buildEntity, classKey, level);
-  return next === buildEntity ? entity : mergeSelections(entity, next);
+  return mutate(entity, options, (template, current) => setClassLevelWithTemplate(template, current, classKey, level));
 }
 
 function replaceClassWithTemplate(
@@ -151,9 +160,7 @@ export function replaceClass2014(
   toClassKey: string,
   options: MutationOptions2014 = DEFAULT_OPTIONS_2014,
 ): Entity2014 {
-  const { buildEntity, template } = buildContext(entity, options);
-  const next = replaceClassWithTemplate(template, buildEntity, fromClassKey, toClassKey);
-  return next === buildEntity ? entity : mergeSelections(entity, next);
+  return mutate(entity, options, (template, current) => replaceClassWithTemplate(template, current, fromClassKey, toClassKey));
 }
 
 function removeClassWithTemplate(template: Template<Built2014>, buildEntity: StrictEntity<Built2014>, classKey: string): StrictEntity<Built2014> {
@@ -166,8 +173,7 @@ function removeClassWithTemplate(template: Template<Built2014>, buildEntity: Str
 
 /** Removes `classKey` and all its nested selections from `entity`. */
 export function removeClass2014(entity: Entity2014, classKey: string, options: MutationOptions2014 = DEFAULT_OPTIONS_2014): Entity2014 {
-  const { buildEntity, template } = buildContext(entity, options);
-  return mergeSelections(entity, removeClassWithTemplate(template, buildEntity, classKey));
+  return mutate(entity, options, (template, current) => removeClassWithTemplate(template, current, classKey));
 }
 
 function applyChangeWithTemplate(template: Template<Built2014>, buildEntity: StrictEntity<Built2014>, change: ChangeSpec): StrictEntity<Built2014> {
@@ -189,8 +195,8 @@ function applyChangeWithTemplate(template: Template<Built2014>, buildEntity: Str
 
 /** Previews a 2014 mutation in one pass, resolving `templateFor2014` once. */
 export function previewChange2014(entity: Entity2014, change: ChangeSpec, options: MutationOptions2014 = DEFAULT_OPTIONS_2014): PreviewResult<Entity2014> {
-  const { buildEntity, template } = buildContext(entity, options);
-  const result = core.previewChange(template, buildEntity, (current) => applyChangeWithTemplate(template, current, change));
+  const { buildEntity, template, run } = buildContext(entity, options);
+  const result = core.previewChange(template, buildEntity, (current) => run((_, before) => applyChangeWithTemplate(template, before, change), current));
   return {
     removedPicks: result.removedPicks,
     nextEntity: mergeSelections(entity, result.nextEntity),

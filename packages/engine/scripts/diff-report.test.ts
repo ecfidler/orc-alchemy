@@ -162,7 +162,7 @@ describe("transitToEntity2014", () => {
     const r6Raw = JSON.parse(readFileSync(resolve(REPO_ROOT, "fixtures/legacy/r6-quantity-string.strict.json"), "utf8"));
     const r6 = transitToEntity2014(r6Raw);
     const incense = r6.selections.find((s) => s.key === "equipment")?.options?.find((o) => o.key === "incense");
-    expect(incense?.value).toEqual({ quantity: 5, equipped: true });
+    expect(incense?.value).toEqual({ quantity: 5, equipped: true, starting: "background" });
 
     const r7Raw = JSON.parse(readFileSync(resolve(REPO_ROOT, "fixtures/legacy/r7-unqualified-keys.strict.json"), "utf8"));
     const r7 = transitToEntity2014(r7Raw);

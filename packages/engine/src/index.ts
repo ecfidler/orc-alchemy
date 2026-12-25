@@ -57,6 +57,7 @@ export {
   setClassLevel,
   setCoins,
   setHitPointsMethod,
+  setItemQuantity,
   setLevelHitPoints,
   setOptionValue,
   setPreparedSpells,

@@ -20,21 +20,19 @@ interface CombinedRow {
 
 /**
  * Makes one row from the rows of one identity. The quantity is that of the last row in the order of the entity, as DMV
- * keeps one entry for each key: two picks do not add up. The contents of a stored pack add to that quantity. A fixed
- * starting item counts only when no pick and no stored item gives its key, because the old app stores the fixed items: so
- * a stored pack also stands for the same fixed pack. The stored item gives the equipped state.
+ * keeps one entry for each key: two picks do not add up. The contents of a stored pack add to that quantity. The stored
+ * item gives the equipped state.
  */
 function combineRows(rows: readonly InventoryItem2014[]): CombinedRow {
-  const isContent = (row: InventoryItem2014) => row.source !== undefined && !row.starting;
+  const isPicked = (row: InventoryItem2014) => row.starting === "pick";
+  const isContent = (row: InventoryItem2014) => row.source !== undefined && !isPicked(row);
   const contents = rows.filter(isContent);
-  const packs = new Set(contents.map((row) => row.source));
   const single = rows.filter((row) => !isContent(row));
-  const chosen = single.filter((row) => row.starting !== "fixed");
-  const last = chosen.at(-1) ?? single.findLast((row) => row.source === undefined || !packs.has(row.source));
-  const stored = chosen.findLast((row) => !row.starting);
+  const last = single.at(-1);
+  const stored = single.findLast((row) => !isPicked(row));
   const row = stored ?? last ?? (contents.at(-1) as InventoryItem2014);
   const quantity = contents.reduce((sum, content) => sum + content.quantity, last?.quantity ?? 0);
-  const given = contents.length > 0 || chosen.some((item) => item.starting);
+  const given = contents.length > 0 || single.some(isPicked);
   return { row: { ...row, quantity }, from: !stored ? "given" : given ? "both" : "stored" };
 }
 

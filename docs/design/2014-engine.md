@@ -164,6 +164,15 @@ The facade provides entity lifecycle mutations and typed tree helpers on plain e
 - `replaceClass(entity, fromClassKey, toClassKey, options)` replaces a class by key (not by index). It keeps compatible levels and HP method and updates first-class starting equipment cleanly.
 - `removeClass(entity, classKey, options)` removes a class and its levels by key. It cascades dependent picks and removes class starting equipment if the removed class was the first class.
 - `setHitPointsMethod`, `setLevelHitPoints`, and `averageHitPoints(die)` (`die / 2 + 1`) manage per-level HP.
+- The mutations store the fixed starting equipment of the first class, and the fixed starting equipment and the coins of the background. A build adds none of them, so an item that the user removed stays away and the coins can be spent (ORC-619). When the first class or the background is another one after a mutation, the marked items of the old one go with their facts, and those of the new one come:
+  - Each stored item has a mark, `starting: "class"` or `starting: "background"`.
+  - An item that the character already has is not added.
+  - When the first class goes, the next class is first and gives its fixed items.
+  - `setItemQuantity(entity, list, key, quantity)` takes the mark off when the quantity changes, so the item stays when its class or background goes.
+  - A caller that changes a custom item takes its mark off. Only an import gives a marked custom item.
+  - A slot of the worn pair that names an item that goes is empty. When the new owner gives armor, the slot is not set, so the best pair applies.
+  - A saved character can hold an item twice, once marked. Only the marked one goes, and `setItemQuantity` makes them one item.
+  - The items of a starting equipment pick have no mark: the build adds them, and the `picked` facts hold what the user changed.
 - `remapOption`, `removeOption`, and `picksUnder` inspect and update choice trees with no raw Transit maps. They replace `packages/app/src/engine/reconcile.ts` and `strict.ts`.
 
 Scenarios:
@@ -174,6 +183,9 @@ Scenarios:
 * **Given** an imported Fighter 15 / Wizard 10 (level 25), **when** `setClassLevel` lowers Wizard to 8, **then** the mutation succeeds with total level 23.
 * **Given** a Fighter 3 / Rogue 2 character, **when** `replaceClass` replaces `"fighter"` with `"paladin"`, **then** it produces Paladin 3 / Rogue 2 with Paladin starting equipment and Rogue picks intact.
 * **Given** a Fighter 3 / Rogue 2 with Fighter first, **when** `removeClass` removes `"fighter"`, **then** it produces Rogue 2 with Fighter picks and starting equipment removed.
+* **Given** a Rogue who removed the fixed daggers, **when** `evaluate` runs or the level goes up, **then** the inventory has no dagger.
+* **Given** a Rogue with the dagger quantity changed to 3, **when** `replaceClass` replaces `"rogue"` with `"fighter"`, **then** the 3 daggers stay, and the leather armor and the thieves' tools go.
+* **Given** an Acolyte with 15 gp, **when** `subtractCoins` subtracts 15 gp, **then** the character has 0 gp after each build.
 * **Given** picks under a renamed option key, **when** `remapOption` runs, **then** those picks move to the new key and `picksUnder` finds them.
 
 ## Character-scoped custom content layer
@@ -407,7 +419,7 @@ ORC-539 implements the weight, carrying capacity, and coinage rules settled in O
 - Items with no weight add `0` and display a dash. SRD and homebrew items have no manual weight override; only custom items have a weight field. Homebrew magic weapons and armor inherit their base item weight.
 - `srd51.json` adds the missing SRD 5.1 weights: Shield (`6` lb.), the 7 magic shields, 23 tools and kits, and 10 musical instruments.
 - `srd51.json` adds the missing SRD 5.1 costs in gp (1 sp = `0.1` gp, 1 cp = `0.01` gp): 13 armor items, 37 weapons, and 45 equipment items (7 packs, 35 tools, kits, and instruments, and 3 items that SRD 5.1 prices under another name: Costume, Holy Symbol, and Prayer Book). A bundle item keeps the bundle price. The keys that SRD 5.1 gives no cost (`SRD51_NO_COST_KEYS`) keep no cost. `firearm-bullet` keeps its DMV cost. Magic items get no cost; only the costs that DMV gives stay. `srd51-costs.test.ts` checks each cost against the SRD 5.1 tables.
-- `coins` holds five non-negative integer counts: `cp`, `sp`, `ep`, `gp`, and `pp`. Fifty coins of any type weigh `1` lb., and gems weigh `0`. `totalGoldValue` uses `COIN_GP` (`cp: 0.01`, `sp: 0.1`, `ep: 0.5`, `gp: 1`, `pp: 10`). Coin mutations refuse any change below `0` and never convert other coin types.
+- `coins` holds five non-negative integer counts: `cp`, `sp`, `ep`, `gp`, and `pp`. The entity stores them as items of the `treasure` list, as saved characters do, and `setCoins`, `addCoins`, and `subtractCoins` change those items. Fifty coins of any type weigh `1` lb., and gems weigh `0`. `totalGoldValue` uses `COIN_GP` (`cp: 0.01`, `sp: 0.1`, `ep: 0.5`, `gp: 1`, `pp: 10`). Coin mutations refuse any change below `0` and never convert other coin types.
 - `carryingCapacity` equals `effectiveStrength * 15 * sizeFactor`. The `sizeFactor` values are Tiny `0.5`, Small `1`, Medium `1`, Large `2`, Huge `4`, and Gargantuan `8`. Carrying size starts at the race size and accepts a per-character `carryingSizeOverride` (for traits such as Powerful Build).
 - Under the base rule, `encumbranceStatus` is `"over-capacity"` only when `totalWeight > carryingCapacity`. With the 2014 `variantEncumbrance` flag enabled, thresholds are `"encumbered"` (`> 5 * STR * sizeFactor`), `"heavily-encumbered"` (`> 10 * STR * sizeFactor`), and `"over-capacity"` (`> 15 * STR * sizeFactor`). Both marks are informational and change no speed or roll values.
 - For 2024 characters, SRD 5.2.1 uses the same coin weight and carrying capacity table. It omits variant encumbrance, and Goliath Powerful Build starts carrying size one step larger.

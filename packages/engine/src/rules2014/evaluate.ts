@@ -7,7 +7,6 @@ import { flattenOptions, optionsAt, type StrictEntity } from "../core/entity.ts"
 import type { Contributions, Modifier, Reader } from "../core/modifiers.ts";
 import type { Template } from "../core/template.ts";
 import { MAGIC_ITEM_LISTS_2014, type Records2014, type RecordType2014 } from "../format/srd51-schema.ts";
-import { normalizeCoins } from "./base-rules.ts";
 import {
   ABILITIES_2014,
   ADD_ORDER_2014,
@@ -90,7 +89,6 @@ function collectCleanValues(values: NonNullable<Entity2014["values"]>): Partial<
   const clean: Partial<Built2014> = {};
   if (values.name !== undefined) clean.name = values.name;
   if (values.hitPointsMethod !== undefined) clean.hitPointsMethod = values.hitPointsMethod;
-  if (values.coins !== undefined) clean.coins = normalizeCoins(values.coins);
   if (size !== undefined) clean.carryingSizeOverride = size;
   if (variantEncumbrance !== undefined) clean.variantEncumbrance = variantEncumbrance;
   if (values.preparedSpells !== undefined) clean.preparedSpells = normalizePreparedSpellsMap(values.preparedSpells);

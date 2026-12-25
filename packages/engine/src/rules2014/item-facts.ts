@@ -16,6 +16,7 @@ import {
   type ItemUsesEntry2014,
   type ItemUsesFacts2014,
   type ItemUsesSource2014,
+  type StartingOwner2014,
 } from "./item-types.ts";
 
 /** The identity of an item of a list: `weapons/longsword`. */
@@ -52,10 +53,14 @@ const isCount = (value: unknown): value is number => typeof value === "number" &
  * Reads the option value of an item (`ItemValue2014`). A quantity that is not a whole number of 0 or more is 1.
  * `equipped` is undefined for a value with no flag, which means equipped.
  */
-export function readItemValue2014(value: unknown): { quantity: number; equipped?: boolean } {
+export function readItemValue2014(value: unknown): { quantity: number; equipped?: boolean; starting?: StartingOwner2014 } {
   if (typeof value !== "object" || value === null) return { quantity: isCount(value) ? value : 1 };
-  const { quantity, equipped } = value as { quantity?: unknown; equipped?: unknown };
-  return { quantity: isCount(quantity) ? quantity : 1, ...(typeof equipped === "boolean" ? { equipped } : {}) };
+  const { quantity, equipped, starting } = value as { quantity?: unknown; equipped?: unknown; starting?: unknown };
+  return {
+    quantity: isCount(quantity) ? quantity : 1,
+    ...(typeof equipped === "boolean" ? { equipped } : {}),
+    ...(starting === "class" || starting === "background" ? { starting } : {}),
+  };
 }
 
 /** The items that the entity stores in its item lists: the equipped flag by identity, undefined for no flag. */
@@ -98,6 +103,7 @@ function customItemRow(item: CustomItemInput2014, key: string, identity: string,
     ...(item.consumed !== undefined ? { consumed: item.consumed } : {}),
     ...(facts.notes ? { notes: facts.notes } : {}),
     ...(id ? { id } : {}),
+    ...(item.starting ? { starting: item.starting } : {}),
     type: item.type ?? "gear",
     custom: true,
   };
