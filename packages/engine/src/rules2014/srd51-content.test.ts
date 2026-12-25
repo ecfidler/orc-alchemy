@@ -4,7 +4,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
-import * as dmv from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
 import {
   CONSUMED_EQUIPMENT,
@@ -22,9 +21,11 @@ import { SRD51_ARTISANS_TOOL_WEIGHTS, SRD51_MISC_TOOL_WEIGHTS, SRD51_MUSICAL_INS
 import { getRecord, listRecords } from "../facade.ts";
 import { loadPack2014 } from "../format/srd51-load.ts";
 import { DMV_KEY_PATTERN, type ItemUseOption, type ItemUses, type Pack2014, SPELL_SCHOOLS_2014 } from "../format/srd51-schema.ts";
+import { recordedOracle } from "../orcbrew/recorded-oracle.ts";
 import { SPELLCASTER_CLASSES_2014 } from "./constants.ts";
 import { suggestItemUses } from "./item-uses-suggestions.ts";
 
+const answer = recordedOracle("counted-item-features");
 const ENGINE_DIR = resolve(import.meta.dirname, "../..");
 const REPO_ROOT = resolve(ENGINE_DIR, "../..");
 const RAW_SRD51 = JSON.parse(readFileSync(resolve(ENGINE_DIR, "content/srd51.json"), "utf8")) as unknown;
@@ -246,19 +247,13 @@ describe("ORC-527 magic-item and gear uses data checks", () => {
     expect(CONSUMED_EQUIPMENT).toHaveLength(17);
     expect(equipByKey.get("healer-s-kit")?.uses).toEqual(EQUIPMENT_USES["healer-s-kit"]);
 
-    // Cross-check every replaced engine feature against @pubdoor/dmv counted features
-    const baseChar = dmv.emptyCharacter();
-    const baseBuilt = dmv.evaluate(baseChar).built as unknown as Record<string, unknown[]>;
-    const featureKeys = ["traits", "actions", "bonus-actions", "reactions"] as const;
-    const baseCounts = Object.fromEntries(featureKeys.map((fk) => [fk, (baseBuilt[fk] ?? []).length]));
-
+    // Each replaced feature is one that the old engine counts for the item. It has the name of the item, but the old
+    // engine leaves out the color of Dragon Scale Mail, and writes "Arachnidia".
     for (const [key, ids] of Object.entries(REPLACED_ENGINE_FEATURES)) {
       const item = magicByKey.get(key);
       expect(item?.replacesEngineFeatures).toEqual(ids);
-      const c = dmv.addInventoryItem(baseChar, item!.list, key);
-      const built = dmv.evaluate(c).built as unknown as Record<string, { frequency?: unknown }[]>;
-      const addedCounted = featureKeys.flatMap((fk) => (built[fk] ?? []).slice(baseCounts[fk])).filter((f) => f.frequency != null);
-      expect(addedCounted.length, `expected DMV counted feature on "${key}"`).toBeGreaterThanOrEqual(1);
+      const counted = answer<string[]>(key);
+      expect(counted, key).toEqual([key.startsWith("dragon-scale-mail") ? "Dragon Scale Mail" : item?.name.replace("Arachnida", "Arachnidia")]);
     }
   });
 
@@ -474,9 +469,9 @@ describe("SRD 5.1 reference catalogs completeness", () => {
 describe("ORC-540 / ORC-277 all 319 SRD 5.1 spells", () => {
   const spellsByKey = new Map(SRD51.spells.map((s) => [s.key, s]));
   const casterClasses = new Set<string>(SPELLCASTER_CLASSES_2014);
-  const dmvSpells = JSON.parse(readFileSync(resolve(REPO_ROOT, "node_modules/@pubdoor/dmv/dist/content/spells.json"), "utf8")) as { key: string }[];
+  const dmvSpells = JSON.parse(readFileSync(resolve(ENGINE_DIR, "scripts/srd51-source/spells.json"), "utf8")) as { key: string }[];
 
-  it("contains all 319 SRD 5.1 spells matching @pubdoor/dmv Contract C3 keys 1-to-1 and omits tsunami", () => {
+  it("contains all 319 SRD 5.1 spells matching the Contract C3 keys of @pubdoor/dmv 1-to-1 and omits tsunami", () => {
     expect(SRD51.spells).toHaveLength(319);
     const sortKeys = (xs: readonly string[]) => [...xs].sort();
     expect(sortKeys(SRD51.spells.map((s) => s.key))).toEqual(sortKeys(dmvSpells.map((s) => s.key)));

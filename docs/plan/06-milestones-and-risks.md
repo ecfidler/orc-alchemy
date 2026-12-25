@@ -4,7 +4,7 @@ title: "06: Milestones, decisions, and risks"
 description: "The milestone sequence, the decision record, and the definition of done. Linear has the status and the risk register."
 tags: [plan, milestones, decisions]
 status: stable
-generated: { by: claude-code/agent, at: 2026-11-20T15:10:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
 ---
 
 # 06: Milestones, decisions, and risks
@@ -89,9 +89,9 @@ project *2024 engine* (ORC-95 to ORC-97). See the decision record below.
   exception is a character whose homebrew patch D5 rewrites on import
   (doc 01 §Mechanics fidelity).
 
-The same sheet values are required while `@pubdoor/dmv` evaluates 2014
-characters. When the later engine takes over 2014 (ORC-97), the bar
-becomes the difference report in doc 01 §Scope.
+The same sheet values were required while `@pubdoor/dmv` evaluated 2014
+characters. The TypeScript engine took over 2014 (ORC-97), and the bar is now
+[the accepted difference report](../reports/2014-engine-differences.md).
 
 ## Risks
 

@@ -16,6 +16,9 @@
       "!**/*.strict.json",
       "!**/.impeccable",
       "!packages/engine/content",
+      "!packages/engine/golden/2014",
+      "!packages/engine/golden/2014-oracle",
+      "!packages/engine/scripts/srd51-source",
       "!packages/engine/src/srd52/fixtures",
       "!packages/engine/src/rules2014/fixtures"
     ]

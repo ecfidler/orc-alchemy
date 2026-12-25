@@ -2,9 +2,9 @@
 
 Bun-workspaces monorepo for Alchemy 5e and the other TypeScript projects
 built on the 5e rules. The app has one engine, `packages/engine`
-(`@orc-alchemy/engine`). [`@pubdoor/dmv`](https://www.npmjs.com/package/@pubdoor/dmv),
-the old engine, is only the test oracle until ORC-243, and the exporter
-bookmarklet uses it.
+(`@orc-alchemy/engine`). It replaced
+[`@pubdoor/dmv`](https://www.npmjs.com/package/@pubdoor/dmv), the compiled
+engine of Dungeon Master's Vault, which is retired (ORC-243).
 
 ```bash
 bun install

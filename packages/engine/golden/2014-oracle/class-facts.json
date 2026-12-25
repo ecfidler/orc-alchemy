@@ -1,0 +1,19 @@
+{
+  "weapon-prof": ["longsword"],
+  "num-attacks": 2,
+  "damage-resistance": ["fire"],
+  "damage-immunity": ["cold"],
+  "skill-prof": ["arcana","intimidation"],
+  "armor-prof": ["heavy"],
+  "tool-prof": ["thieves-tools"],
+  "flying-speed": 40,
+  "swimming-speed": 25,
+  "flying-speed-equals-walking-speed": 30,
+  "spell": ["shield"],
+  "the spells of a cleric, level 1": ["bane","bless","command","create-or-destroy-water","cure-wounds","detect-evil-and-good","detect-magic","detect-poison-and-disease","guiding-bolt","healing-word","inflict-wounds","protection-from-evil-and-good","purify-food-and-drink","sanctuary","shield","shield-of-faith","sleep"],
+  "the spells of a cleric, level 3": ["bane","bless","command","create-or-destroy-water","cure-wounds","detect-evil-and-good","detect-magic","detect-poison-and-disease","guiding-bolt","healing-word","inflict-wounds","protection-from-evil-and-good","purify-food-and-drink","sanctuary","shield","shield-of-faith","sleep","aid","augury","blindness-deafness","calm-emotions","continual-flame","enhance-ability","find-traps","gentle-repose","hold-person","lesser-restoration","locate-object","prayer-of-healing","protection-from-poison","silence","spiritual-weapon","warding-bond","web","zone-of-truth"],
+  "the spells of a paladin, level 3": ["bless","command","cure-wounds","detect-evil-and-good","detect-magic","detect-poison-and-disease","divine-favor","heroism","protection-from-evil-and-good","purify-food-and-drink","shield","shield-of-faith","sleep"],
+  "the spells of a paladin, level 5": ["bless","command","cure-wounds","detect-evil-and-good","detect-magic","detect-poison-and-disease","divine-favor","heroism","protection-from-evil-and-good","purify-food-and-drink","shield","shield-of-faith","sleep","aid","branding-smite","find-steed","lesser-restoration","locate-object","magic-weapon","protection-from-poison","web","zone-of-truth"],
+  "the keys of one artificer": ["artificer-kt"],
+  "the keys of two artificers": ["artificer","artificer-b"]
+}

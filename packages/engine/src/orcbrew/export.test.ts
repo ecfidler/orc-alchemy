@@ -1,13 +1,16 @@
-// The export half of the .orcbrew pipeline against the compiled 2014 engine.
+// The export half of the .orcbrew pipeline against the recorded answers of the
+// compiled 2014 engine.
 // Spec: docs/design/2014-engine.md ("`.orcbrew` pipeline, conflict
 // settlement, and static validation").
 
-import { validateForExport as oracleCheck, parseOrcbrew as oracleParse } from "@pubdoor/dmv";
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { type ExportCheck, exportOrcbrew, orcbrewToEdn, parseOrcbrew, renameKey, validateForExport } from "./index.ts";
+import { recordedOracle } from "./recorded-oracle.ts";
 import type { Homebrew } from "./stored-helpers.ts";
 import { bySortedText, FIXTURES, HAS_PRIVATE, PRIVATE, read, sorted } from "./testing.ts";
 
+const answer = recordedOracle("export");
 const E5 = "~:orcpub.dnd.e5/";
 
 function load(text: string, name = "P"): Homebrew {
@@ -21,8 +24,12 @@ function textOf(result: ReturnType<typeof exportOrcbrew>): string {
   return result.text;
 }
 
-/** The compiled engine adds a "valid" to the missing fields, and gives each character of the error text as one error. */
-function comparable({ valid, packs, filled }: ExportCheck) {
+/**
+ * The compiled engine adds a "valid" to the missing fields, and gives each character of the error text as one error.
+ * `filled` has only the packs that the check changes.
+ */
+function comparable({ valid, packs, filled }: ExportCheck, homebrew: Homebrew) {
+  const isSame = (name: string) => JSON.stringify(sorted(filled[name])) === JSON.stringify(sorted(homebrew[name]));
   const checks = Object.entries(packs).map(([name, check]) => ({
     ...check,
     name,
@@ -41,39 +48,49 @@ function comparable({ valid, packs, filled }: ExportCheck) {
       ),
     ),
   }));
-  return sorted({ valid, filled, checks: bySortedText(checks) });
+  return sorted({
+    valid,
+    packs: Object.keys(filled).sort(),
+    filled: Object.fromEntries(Object.entries(filled).filter(([name]) => !isSame(name))),
+    checks: bySortedText(checks),
+  });
 }
 
-function expectOracle(homebrew: Homebrew, options?: { pack?: string }) {
+function expectOracle(name: string, homebrew: Homebrew, options?: { pack?: string }) {
   const before = JSON.stringify(homebrew);
   const ours = validateForExport(homebrew, options);
-  expect(comparable(ours)).toEqual(comparable(oracleCheck(homebrew, options) as unknown as ExportCheck));
+  expect(comparable(ours, homebrew)).toEqual(answer(name));
   expect(JSON.stringify(homebrew)).toBe(before);
   return ours;
 }
 
-/** Our parser and the compiled one read the text as the same data, with no fix and no skipped item. */
-function expectReadsBack(text: string, expected: Homebrew, name?: string) {
+/**
+ * Our parser reads the text as the same data, with no fix and no skipped item. The compiled engine did that with the
+ * text that has the recorded digest: a text with another digest is one that the old app has not read.
+ */
+function expectReadsBack(caseName: string, text: string, expected: Homebrew, name?: string) {
   const options = name === undefined ? {} : { name };
-  for (const { data, log, skipped } of [parseOrcbrew(text, options), oracleParse(text, options)]) {
-    expect(sorted(data)).toEqual(sorted(expected));
-    expect([log.changes, skipped]).toEqual([[], []]);
-  }
+  const { data, log, skipped } = parseOrcbrew(text, options);
+  expect(sorted(data)).toEqual(sorted(expected));
+  expect([log.changes, skipped]).toEqual([[], []]);
+  const digest = createHash("sha256").update(text).digest("hex");
+  expect(digest).toBe(answer(`the text of ${caseName}`));
 }
 
 it.each(FIXTURES)("%s: the check is that of the compiled engine, and each pack reads back", (file) => {
   const name = file.replace(/\.orcbrew$/, "");
   const homebrew = load(read(file), name);
-  const { valid, filled } = expectOracle(homebrew);
+  const { valid, filled } = expectOracle(file, homebrew);
   const expected = valid ? homebrew : filled;
   for (const pretty of [false, true]) {
+    const caseName = `${file}${pretty ? ", pretty" : ""}`;
     const all = exportOrcbrew(homebrew, { pretty, anyway: true });
     expect(all).toMatchObject({ fileName: "all-content.orcbrew" });
-    expectReadsBack(textOf(all), expected);
+    expectReadsBack(caseName, textOf(all), expected);
     for (const [pack, plugin] of Object.entries(expected)) {
       const one = exportOrcbrew(homebrew, { pack, pretty, anyway: true });
       expect(one).toMatchObject({ fileName: `${pack}.orcbrew` });
-      expectReadsBack(textOf(one), { [pack]: plugin }, pack);
+      expectReadsBack(`${caseName}, pack "${pack}"`, textOf(one), { [pack]: plugin }, pack);
     }
   }
 });
@@ -104,13 +121,13 @@ describe("validateForExport gives the result of the compiled engine for", () => 
     ],
     ["content that is not items", { P: { [`${E5}feats`]: 7, "~:foo": 1 } }, false],
     ["no packs", {}, true],
-  ])("%s", (_name, homebrew, valid) => {
-    expect(expectOracle(homebrew).valid).toBe(valid);
+  ])("%s", (name, homebrew, valid) => {
+    expect(expectOracle(name, homebrew).valid).toBe(valid);
   });
 
   it("one pack of two", () => {
     const homebrew = { ...feat({ "~:key": "~:g" }), Q: { [`${E5}feats`]: { "~:f": {} } } };
-    const { packs, filled } = expectOracle(homebrew, { pack: "P" });
+    const { packs, filled } = expectOracle("one pack of two", homebrew, { pack: "P" });
     expect(Object.keys(packs)).toEqual(["P"]);
     expect(filled.Q).toBe(homebrew.Q);
     for (const run of [validateForExport, orcbrewToEdn, exportOrcbrew]) expect(() => run(homebrew, { pack: "Z" })).toThrow('No pack named "Z" in homebrew');
@@ -157,17 +174,15 @@ it("keeps the orc-alchemy.content keys through the import, a rename and the expo
   const homebrew = load(`{:orcpub.dnd.e5/classes {:c {:option-pack "P" :key :c :name "C" ${extras} :traits [{:name "T" ${extras}}]}}}`);
   const renamed = renameKey(homebrew, { pack: "P", contentType: "orcpub.dnd.e5/classes", from: "c", to: "d" });
   const text = textOf(exportOrcbrew(renamed, { pack: "P" }));
-  expectReadsBack(text, renamed, "P");
+  expectReadsBack("a class with the keys of the app", text, renamed, "P");
   for (const key of ["resources", "cost", "pick-costs", "amount"]) expect(text.split(`:orc-alchemy.content/${key} `)).toHaveLength(3);
 });
 
 // Only counts and booleans can appear in a failure.
-it.skipIf(!HAS_PRIVATE)("checks and exports a private export as the compiled engine does", { timeout: 60_000 }, () => {
+it.skipIf(!HAS_PRIVATE)("checks and exports a private export, which reads back the same", { timeout: 60_000 }, () => {
   const homebrew = load(read(PRIVATE));
   const ours = validateForExport(homebrew);
-  const theirs = oracleCheck(homebrew) as unknown as ExportCheck;
-  expect(JSON.stringify(comparable(ours)) === JSON.stringify(comparable(theirs))).toBe(true);
-  const { data, skipped } = oracleParse(textOf(exportOrcbrew(homebrew, { anyway: true })));
+  const { data, skipped } = parseOrcbrew(textOf(exportOrcbrew(homebrew, { anyway: true })));
   expect(skipped.length).toBe(0);
   expect(JSON.stringify(sorted(data)) === JSON.stringify(sorted(ours.valid ? homebrew : ours.filled))).toBe(true);
 });

@@ -2,10 +2,10 @@
 // counts, its spell slots and its limits.
 // Spec: docs/design/2014-engine.md ("Play-state schema").
 
-import { importCharacter as importOracle, evaluate as oracle } from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
 import { evaluate } from "../facade.ts";
 import { exportCharacter, importCharacter } from "./index.ts";
+import { recordedOracle } from "./recorded-oracle.ts";
 import type { StoredMap } from "./stored.ts";
 import { characterNames, EQUIPMENT, readStrict, strictOfClass, withItems, withValues } from "./testing.ts";
 
@@ -215,8 +215,13 @@ describe("the uses of Mystic Arcanum", () => {
   });
 });
 
+/** A feature with uses of the old engine: its name, the unit of its uses, and the place of the option that gives it. */
+type OldFeature = readonly [name: string, unit: string, place: string];
+const answer = recordedOracle("features-with-uses");
+
 /** The id that the app makes for a feature of the old engine. */
-function appId(name: string, [first, key]: readonly string[] = []): string {
+function appId([name, , place]: OldFeature): string {
+  const [first, key] = place.split("/");
   if (first === "class") return `class/${key}/${name}`;
   if (first === "feats") return `feat/${key}/${name}`;
   return `${first === "race" || first === "background" ? first : "other"}/${name}`;
@@ -227,13 +232,12 @@ it("finds a count for each feature with uses of the old engine", () => {
   const names = characterNames("corpus").filter((name) => /^(?:srd-.*-(?:11|20)-|mc-)/.test(name));
   for (const name of names) {
     const strict = readStrict("corpus", name);
-    const { built } = oracle(importOracle(strict).entity);
-    const features = [built.actions, built["bonus-actions"], built.reactions, built.traits].flatMap((list) => list ?? []);
-    const limited = features.filter(({ frequency }) => frequency && !String(frequency.units).endsWith("/turn"));
+    // The features whose uses come back each turn are not in the answer.
+    const limited = answer<OldFeature[]>(name);
     const uses: Record<string, Record<string, number>> = {};
-    for (const { name: feature = "", frequency } of limited) uses[`~:${frequency?.units}`] = { ...uses[`~:${frequency?.units}`], [feature as string]: 1 };
+    for (const [feature, name] of limited) uses[unit(name)] = { ...uses[unit(name)], [feature]: 1 };
     for (const issue of importCharacter(withValues(strict, { [`${PLAY}uses-spent`]: uses })).issues) missing.add(JSON.stringify(issue));
-    const ids = limited.map((feature) => appId(String(feature.name), feature["option-path"]));
+    const ids = limited.map(appId);
     const spent = spentOf(strict, { [`${PLAY}spent`]: Object.fromEntries(ids.map((id) => [id, 1])) });
     for (const id of ids) if (id in spent) missing.add(id);
   }

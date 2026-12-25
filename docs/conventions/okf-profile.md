@@ -4,7 +4,7 @@ title: How this project uses the Open Knowledge Format
 description: The project rules for OKF v0.2 bundles, frontmatter, types, actors, links, indexes, and logs in orc-alchemy and the orcpub fork.
 tags: [docs, okf, conventions]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-08T05:18:20Z }
+generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
 sources:
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
@@ -40,8 +40,7 @@ These files do not get OKF frontmatter. They keep their own format.
   GitHub and agent tools read them as plain markdown.
 - Package READMEs, for example `packages/app/README.md` and
   `engine-js/README.md`. npm shows frontmatter as text.
-- `fixtures/README.md`. orc-alchemy keeps a copy of the fork file, and the
-  copy must not change by hand.
+- `fixtures/README.md`. It describes the record of the old engine's answers.
 - Skills under `.claude/skills/`. Skills have their own frontmatter.
 - The upstream OrcPub and Dungeon Master's Vault documents in the fork. Do
   not edit them. The fork bundle lists them in

@@ -131,7 +131,7 @@ function convertMonster(raw: RawRecord): MonsterRecord2014 {
 }
 
 /** Converts DMV `monsters.json`, validates via `loadPack2014`, and writes `srd51-monsters.json` + provenance. */
-export function writeSrd51MonstersPack(rawList: RawRecord[], engineDir: string, dmvPkg: { name: string; version: string }): { monsters: number } {
+export function writeSrd51MonstersPack(rawList: RawRecord[], engineDir: string, sourcePackage: { name: string; version: string }): { monsters: number } {
   const monsters = rawList.map(convertMonster);
   const emptyLists = Object.fromEntries(RECORD_TYPES_2014.map((type) => [type, []]));
   const pack = {
@@ -158,8 +158,8 @@ export function writeSrd51MonstersPack(rawList: RawRecord[], engineDir: string, 
   }
 
   const provenance = {
-    sourcePackage: dmvPkg.name,
-    sourceVersion: dmvPkg.version,
+    sourcePackage: sourcePackage.name,
+    sourceVersion: sourcePackage.version,
     srd: "SRD 5.1 (CC-BY-4.0)",
     counts: {
       monsters: monsters.length,

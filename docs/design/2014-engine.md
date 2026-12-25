@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -57,7 +57,7 @@ In scope:
 - Built-in SRD 5.1 content (`packages/engine/content/srd51.json` and on-demand `srd51-monsters.json`) with Contract C3 key preservation.
 - A pure-TS EDN parser (ORC-125), the `.orcbrew` pipeline with load-time conversion (ORC-241), and legacy DMV character and magic-item import and export (ORC-242).
 - An edition-aware play-state rules API in `packages/engine/src/play/` for `"2014"` and `"2024"` (ORC-542).
-- The differential corpus (ORC-98) and the CI difference report (ORC-239) against `@pubdoor/dmv`.
+- The differential corpus (ORC-98) and the comparison with `@pubdoor/dmv` (ORC-239), which ended with [the last difference report](../reports/2014-engine-differences.md).
 - The app cutover (ORC-543), the bookmarklet E2E switch, and the retirement of `@pubdoor/dmv` (ORC-243).
 - Closure of six folded upkeep issues: ORC-117, ORC-120, ORC-277, ORC-402, ORC-494, and ORC-495.
 
@@ -86,7 +86,8 @@ The 2014 port extends the layout of the [2024 engine spec](2024-engine.md).[^eng
 | `src/rules2024/` | Existing 2024 rules and hooks, updated to share the upgraded core and facade. |
 | `src/rules2014/` | 2014 rules, `Built2014`, template, hooks, Custom Origin, and 2014 facade (ORC-539, ORC-540, ORC-240, ORC-541, ORC-139). |
 | `content/` | `srd52.json`, `srd52-monsters.json`, `srd51.json`, `srd51-monsters.json`, provenance files, and CC-BY-4.0 and OGL notices. |
-| `scripts/` | SRD import and check scripts, plus the differential corpus and difference report scripts (ORC-98, ORC-239). |
+| `scripts/` | SRD import and check scripts, and `srd51-source/`, the content files that the 2014 import reads. |
+| `golden/` | The golden characters of 2024, the accepted sheets of 2014 (`2014/`), and the recorded answers of the old engine (`2014-oracle/`). |
 
 # Shared core and facade upgrades
 
@@ -332,6 +333,8 @@ ORC-240 implements all 12 SRD 5.1 classes and their 12 SRD subclasses from level
 - Resources support shared pools (`shared/<key>` takes the larger maximum across classes), option costs (`fixed`, `chosen`, `slot`), and slot-cost features (Paladin Divine Smite, Ranger Primeval Awareness).
 - `Built2014.features` carries `id`, `source`, `level`, `pickGroup`, and `section` (`"action" | "bonus-action" | "reaction" | "trait"`). It also carries evaluated scaled `uses` (`ability`, `proficiency`, `level`, and `table` with `"unlimited"`, `times`, `plus`, and `min`). An amount that evaluates to 0 or less gives a feature with no `uses`.
 - A subclass can give the same selection at more than one level. The picks then share one `pickGroup`, and each picked feature has the lowest of those levels as its `level`.
+- A Ranger's favored enemy with only one language in its list gives that language with no choice (ORC-243). The lists are those of the old engine. They are not the SRD 5.1 statistics for each enemy: gnolls and lizardfolk also have Abyssal, and constructs have Modron (ORC-622). SRD 5.1: "you also learn one language of your choice that is spoken by your favored enemies, if they speak one at all".
+- The uses of Divine Sense are 1 plus the Charisma modifier with no minimum, as SRD 5.1 gives them (ORC-243).
 
 Scenarios:
 
@@ -339,6 +342,8 @@ Scenarios:
 * **Given** a level 20 Barbarian, **when** `evaluate()` runs, **then** the Rage resource has maximum `"unlimited"`.
 * **Given** a level 5 Paladin, **when** `evaluate()` runs, **then** Divine Smite appears as a slot-cost feature linked to spell slots rather than a counted pool.
 * **Given** a level 3 Champion Fighter with a Fighting Style, **when** `evaluate()` runs, **then** each feature carries `id`, `source`, `level`, `pickGroup`, and `section`.
+* **Given** a Ranger whose favored enemies are goblins and kobolds, **when** `evaluate()` runs, **then** the character knows Goblin and Draconic with no pick of a language.
+* **Given** a Paladin with Charisma 8, **when** `evaluate()` runs, **then** Divine Sense is on the sheet with no uses.
 * **Given** a homebrew subclass that gives one selection at levels 3 and 7, **when** `evaluate()` runs for a level 7 character with both picks, **then** both picked features have `level: 3`.
 
 ### The facts of a feature
@@ -885,17 +890,18 @@ Scenarios:
 
 ## Retirement of `@pubdoor/dmv`
 
-ORC-243 completes the cutover and removes the Clojure engine build:
+No package of the monorepo uses `@pubdoor/dmv` (ORC-243). What it gave has these places:
 
-1. Switch `tools/exporter-bookmarklet/docker/docker.e2e.ts` to `@orc-alchemy/engine`.
-2. Remove `@pubdoor/dmv` from every `package.json` and `bun.lock`.
-3. Keep `fixtures/` and the final difference report as a permanent historical record.
-4. Close the six folded upkeep issues (ORC-117, ORC-120, ORC-277, ORC-402, ORC-494, ORC-495).
-5. Update `AGENTS.md`, `CLAUDE.md`, and `docs/plan/` to reflect single-engine ownership.
+- **The answers of the old engine.** `fixtures/` has the sheets that it built. `packages/engine/golden/2014-oracle/` has the answers that the tests of the import and the conversion compare with. They were recorded one time and do not change, except the fields that a recorded sheet names in `accepted`: those have the value of the new engine.
+- **The source of the SRD content.** `packages/engine/scripts/srd51-source/` has the content files that `import-srd51.ts` reads. They leave out six magic items outside SRD 5.1. [`compendium.md`](compendium.md) lists the 14 other names outside SRD 5.1 that stay in the content and that the Compendium does not show.
+- **The accepted differences.** [The last difference report](../reports/2014-engine-differences.md) gives each difference of the 85 characters and its reason. The owner accepted it on 2026-12-25.
+- **The bookmarklet test.** `tools/exporter-bookmarklet/docker/docker.e2e.ts` reads the old server's data with `@orc-alchemy/engine/2014/orcbrew`.
+
+The npm package stays published, and the `ecfidler/orcpub` fork keeps its source.
 
 # Test strategy
 
-Unlike 2024, the 2014 rules have an oracle (`@pubdoor/dmv`) until ORC-243 retires it. Tests run in six groups.
+Unlike 2024, the 2014 rules had an oracle, `@pubdoor/dmv` 0.6.0, and the tests keep its recorded answers. Tests run in six groups.
 
 | Group | What it proves |
 |---|---|
@@ -903,31 +909,19 @@ Unlike 2024, the 2014 rules have an oracle (`@pubdoor/dmv`) until ORC-243 retire
 | Content and C3 tests | Every SRD 5.1 key matches `fixtures/orcbrew/_srd-baseline.template.json.gz`; all 319 spells (ORC-277), all 167 magic items (the four ORC-527 checks), all weights (ORC-528), all prose, and all class tables. |
 | EDN, `.orcbrew`, and legacy tests | Fixtures for malformed EDN line numbers (ORC-125); all 19 `.orcbrew` fixtures, `drift-01` through `drift-12`, conflict settlement, and round-trip export (ORC-241); all 11 legacy fixtures R1 to R10 and `custom-items.edn` (ORC-242); optional local private-export check (never committed). |
 | Play-state tests (`src/play/`) | Every transition rule for `"2014"` and `"2024"` across every edition branch (ORC-542). |
-| Differential corpus (`fixtures/corpus/`) | Deterministic autofill corpus generated from `@pubdoor/dmv` (ORC-98). |
-| CI difference report | Automated comparison of `@pubdoor/dmv` and `packages/engine` (`rules: "2014"`) across golden, legacy, and corpus characters (ORC-239). |
+| Recorded answers (`golden/2014-oracle/`) | The import, the export, the conversion of a pack and the SRD content give what the old engine gave, except for the accepted differences (ORC-243). |
+| Accepted sheets (`golden/2014/`) | Each golden, legacy, and corpus character builds the sheet that the owner accepted (ORC-243). |
 
-## Differential corpus and CI difference report
+## The accepted sheets
 
-ORC-98 generates a deterministic differential corpus under `fixtures/corpus/` from `@pubdoor/dmv`. The corpus covers all 12 SRD classes, all 9 SRD races at levels 1, 5, 11, and 20, multiclass seeds, class resources, and `.orcbrew` cases. The generator takes a size argument so CI uses a small committed corpus and local runs can build a large uncommitted corpus.
+`fixtures/corpus/` has 60 characters that a script made from `@pubdoor/dmv` (ORC-98). They cover all 12 SRD classes and all 9 SRD races at levels 1, 5, 11, and 20, multiclass characters, class resources, and `.orcbrew` cases. With the 14 golden characters (`fixtures/characters/`) and the 11 legacy fixtures (`fixtures/legacy/`) they are 85 characters.
 
-ORC-239 runs a CI difference report across all 14 golden characters (`fixtures/characters/`), all 11 legacy fixtures (`fixtures/legacy/`), and the committed corpus (`fixtures/corpus/`). It compares `@pubdoor/dmv` against `packages/engine` (`rules: "2014"`).
-
-CI fails when any character fails to import or evaluate. Changed sheet values print per character and grouped by field as a report, not a CI failure. Expected differences are documented:
-
-- Spell fixes from ORC-277.
-- Innate spell and Mystic Arcanum fixes from ORC-494.
-- Dragonborn Breath Weapon fixes from ORC-495.
-- Magic-item fixes from ORC-527.
-- Weight fixes from ORC-528.
-- Tie breaks by first use.
-- Dueling with no weapon hands, and the weight of a custom item from its facts, from ORC-571.
+`accepted-sheets.test.ts` imports and builds each one, and compares the values of its sheet with a file in `golden/2014/`. A change to such a file is a change of the rules, so the PR says why. `vitest -u` writes the files again.
 
 Scenarios:
 
-* **Given** the corpus generator with a fixed seed and size, **when** the script runs twice, **then** both runs emit byte-identical fixtures under `fixtures/corpus/`.
-* **Given** all golden, legacy, and corpus characters evaluate cleanly, **when** the CI difference report runs, **then** it exits `0` and prints per-character and per-field summaries.
-* **Given** a corpus character that throws during `evaluate()`, **when** the CI difference report runs, **then** it exits non-zero and names the character and error.
-* **Given** an intentional difference such as Shield weight (ORC-528), **when** the CI difference report runs, **then** it prints the difference and exits `0`.
+* **Given** the 85 characters, **when** the test runs, **then** each one imports, builds, and gives the values of its file.
+* **Given** a change that gives a Shield another weight, **when** the test runs, **then** it fails and names each character that carries one.
 
 # Proof for 2014 port
 
@@ -939,7 +933,7 @@ The *2014 port* project (ORC-97) is done when:
    - 319 spells, magic items, invocations, boons, and monsters.
 3. The pure-TS EDN parser, `.orcbrew` pipeline, and legacy DMV importer pass all line-number, drift, conflict, round-trip, and R1 to R10 tests (ORC-125, ORC-241, ORC-242).
 4. The edition-aware play-state API passes all `"2014"` and `"2024"` transition tests (ORC-542).
-5. Every character in `fixtures/characters/`, `fixtures/legacy/`, and `fixtures/corpus/` imports and evaluates cleanly in the CI difference report, with every difference reviewed and accepted (ORC-98, ORC-239).
+5. Every character in `fixtures/characters/`, `fixtures/legacy/`, and `fixtures/corpus/` imports and evaluates cleanly, with every difference from the old engine reviewed and accepted (ORC-98, ORC-239).
 6. `packages/app` runs `"2014"` and `"2024"` on `@orc-alchemy/engine` with all listed front-end workarounds deleted (ORC-543).
 7. The bookmarklet E2E test passes on `@orc-alchemy/engine`, `@pubdoor/dmv` is removed, the six folded upkeep issues close, and repo docs update (ORC-243).
 
@@ -967,7 +961,7 @@ Linear holds the tickets and their dependency relations. When Linear and this li
 
 ## Folded upkeep issues
 
-Each of these six upkeep issues is resolved by a Build ticket and closed in ORC-243 once `@pubdoor/dmv` retires:
+Each of these six upkeep issues is resolved by a Build ticket and closed in ORC-243, which retired `@pubdoor/dmv`:
 
 | Upkeep issue | Resolved by | Closed by | Summary |
 |---|---|---|---|
@@ -980,7 +974,7 @@ Each of these six upkeep issues is resolved by a Build ticket and closed in ORC-
 
 # After 2014 port
 
-Once `@pubdoor/dmv` retires, one TypeScript engine serves both editions:
+One TypeScript engine serves both editions:
 
 - The 2024 app builder and homebrew forms reuse the upgraded core features and the edition-aware `src/play/` API directly.
 - SRD 5.2.1 magic-item charges and uses can adopt the same item-uses schema in `srd52.json`.

@@ -34,6 +34,9 @@ export type CharacterFolder = "characters" | "legacy" | "corpus";
 
 const strictUrl = (folder: CharacterFolder, name: string) => new URL(`../${folder}/${name}.strict.json`, DIR);
 
+/** The metadata of a fixture character: the packs that it uses, and what it is for. */
+export const readMeta = <T>(folder: CharacterFolder, name: string): T => JSON.parse(readFileSync(new URL(`../${folder}/${name}.meta.json`, DIR), "utf8")) as T;
+
 /** The strict entity of a fixture character, in verbose Transit-JSON. */
 export const readStrict = (folder: CharacterFolder, name: string): StoredMap => JSON.parse(readFileSync(strictUrl(folder, name), "utf8"));
 

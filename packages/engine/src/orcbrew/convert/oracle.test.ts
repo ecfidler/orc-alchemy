@@ -1,9 +1,9 @@
-// The converted packs against the old engine on the stored packs: the keys of
-// the selections and options (Contract C3), and the characters that use them.
+// The converted packs against the recorded answers of the old engine on the
+// stored packs: the keys of the selections and options (Contract C3), and
+// the characters that use them.
 // Spec: docs/design/2014-engine.md ("`.orcbrew` pipeline, conflict
 // settlement, and static validation").
 
-import * as dmv from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
 import { emptyCharacter, evaluate, select } from "../../facade.ts";
 import type { Pack2014, RecordType2014 } from "../../format/srd51-schema.ts";
@@ -12,48 +12,53 @@ import { getRecord2014 } from "../../rules2014/evaluate.ts";
 import { templateFor2014 } from "../../rules2014/options.ts";
 import { knownSrd51 } from "../known-srd51.ts";
 import { pruneStoredCustom } from "../prune.ts";
+import { recordedOracle } from "../recorded-oracle.ts";
 import { checkHomebrew } from "../references.ts";
 import type { Homebrew, StoredMap } from "../stored.ts";
 import { transitToEntity2014 } from "../strict-entity.ts";
 import { FIXTURES } from "../testing.ts";
-import { characters, convert, load, newFacts, oldFacts, onBothEngines, packsOf, type Step, trees } from "./testing.ts";
+import { characters, convert, load, onBothEngines, packsOf, type Step, trees } from "./testing.ts";
+
+/** Strict entities that the old engine made. */
+const answer = recordedOracle("old-entities");
 
 const keysOf = (packs: readonly Pack2014[], type: RecordType2014) => packs.flatMap((pack) => pack[type].map(({ key }) => key));
 
-function expectSameTrees(homebrew: Homebrew, packs: readonly Pack2014[], classes: readonly string[]) {
+function expectSameTrees(name: string, packs: readonly Pack2014[], classes: readonly string[]) {
   const parents = packs.flatMap(({ subraces }) => subraces.map(({ raceKey }) => raceKey));
-  const { old, here, missingFrom } = trees(homebrew, packs, {
+  const keys = {
     race: [...new Set([...keysOf(packs, "races"), ...parents])],
     background: keysOf(packs, "backgrounds"),
     feats: keysOf(packs, "feats"),
-  });
-  expect(here).toEqual(old);
+  };
   // The other missing options are of the subclasses.
   const own = new Set((["spells", "languages", "invocations", "boons"] as const).flatMap((type) => keysOf(packs, type)));
-  for (const name of classes) expect(missingFrom(name).filter((line) => own.has(line.slice(line.lastIndexOf("/") + 1)))).toEqual([]);
+  const { old, here, missingFrom } = trees(name, packs, keys, own);
+  expect(here).toEqual(old);
+  for (const classKey of classes) expect(missingFrom(classKey)).toEqual([]);
 }
 
 /** The character on the two engines, which must have the same facts and refuse the same picks. */
-function expectSameCharacter(homebrew: Homebrew, packs: readonly Pack2014[], steps: readonly Step[]) {
-  const { built, oldBuilt, refused } = onBothEngines(homebrew, packs, steps);
-  const facts = newFacts(built, packs);
-  expect(facts).toEqual(oldFacts(oldBuilt));
-  expect(refused.here).toEqual(refused.there);
+function expectSameCharacter(name: string, packs: readonly Pack2014[], steps: readonly Step[]) {
+  const { facts, refused, old } = onBothEngines(name, packs, steps);
+  expect(facts).toEqual(old.facts);
+  expect(refused).toEqual(old.refused);
   return facts;
 }
 
 const LOADED = FIXTURES.map((file) => ({ file, homebrew: load(file) })).map((fixture) => ({ ...fixture, packs: convert(fixture.homebrew).packs }));
 
 describe("the selections and options of each fixture", () => {
-  it.each(LOADED)("$file", ({ homebrew, packs }) => {
-    expectSameTrees(homebrew, packs, packs.some(({ spells }) => spells.length > 0) ? ["bard", "cleric", "druid", "sorcerer", "warlock", "wizard"] : []);
+  it.each(LOADED)("$file", ({ file, packs }) => {
+    const casters = ["bard", "cleric", "druid", "sorcerer", "warlock", "wizard"];
+    expectSameTrees(file, packs, packs.some(({ spells }) => spells.length > 0) ? casters : []);
   });
 });
 
 describe("a character with each race, subrace, background and feat of the fixtures", () => {
-  const cases = LOADED.flatMap(({ file, homebrew, packs }) => characters(packs).map(([name, steps]) => ({ file, name, homebrew, packs, steps })));
+  const cases = LOADED.flatMap(({ file, packs }) => characters(packs).map(([name, steps]) => ({ file, name, packs, steps })));
   it("has the 35 characters", () => expect(cases).toHaveLength(35));
-  it.each(cases)("$file: $name", ({ homebrew, packs, steps }) => void expectSameCharacter(homebrew, packs, steps));
+  it.each(cases)("$file: $name", ({ file, name, packs, steps }) => void expectSameCharacter(`${file}: ${name}`, packs, steps));
 });
 
 const TEXT = "~:description";
@@ -129,13 +134,13 @@ describe("a pack with each kind of field", () => {
   it("converts without an issue", () => expect(issues).toEqual([]));
 
   it("has the selections and options of the old engine", () => {
-    expectSameTrees(FULL, packs, ["warlock"]);
+    expectSameTrees("the full pack", packs, ["warlock"]);
     const languages = JSON.stringify(templateFor2014({ packs }).selections.find(({ key }) => key === "background"));
     expect(languages).toContain('"-old-tongue-"');
   });
 
   it("builds the characters of the old engine", () => {
-    const [race, subrace, background, feat] = characters(packs).map(([, steps]) => expectSameCharacter(FULL, packs, steps));
+    const [race, subrace, background, feat] = characters(packs).map(([name, steps]) => expectSameCharacter(`the full pack: ${name}`, packs, steps));
     expect(race).toMatchObject({
       race: "Lampkin",
       subrace: "Brass Lampkin",
@@ -182,17 +187,14 @@ describe("a background with a fixed skill and a skill choice", () => {
   const place = ["background", "scribe", "skill-proficiency"];
 
   it("keeps the pick on a later change of another choice", () => {
-    expectSameTrees(homebrew, convert(homebrew).packs, []);
+    expectSameTrees("a background with a skill choice", convert(homebrew).packs, []);
     const picked = select(select(emptyCharacter("2014"), ["background"], "scribe", options), place, "history", options);
     const changed = select(picked, ["race"], "human", options);
     expect(evaluate(changed, options).built.skillProficiencies).toEqual(["insight", "history"]);
   });
 
   it("keeps the pick of an imported character", () => {
-    const old = [[["background"], "scribe"] as const, [place, "history"] as const].reduce(
-      (entity, [path, key]) => dmv.select(entity, path as never, key, { homebrew } as never) as typeof entity,
-      dmv.emptyCharacter(),
-    );
+    const old = answer<StoredMap>("the background and the skill");
     const changed = select(transitToEntity2014(old), ["race"], "human", options);
     expect(evaluate(changed, options).built.skillProficiencies).toEqual(["insight", "history"]);
   });
@@ -212,14 +214,14 @@ it("gives an item with no key of its own the key of its name", () => {
   expect(issues).toEqual([]);
   const keys = (["races", "feats", "spells", "languages"] as const).map((type) => keysOf(packs, type));
   expect(keys).toEqual([["fox-folk"], ["quick-paw"], ["fox-fire"], ["fox-speech"]]);
-  expect(trees(homebrew, packs, { race: ["fox-folk"], background: [], feats: ["quick-paw"] })).toMatchObject({
+  expect(trees("items with no key", packs, { race: ["fox-folk"], background: [], feats: ["quick-paw"] })).toMatchObject({
     old: expect.arrayContaining(["race/fox-folk", "feats/quick-paw"]),
   });
   const steps: Step[] = [
     [["race"], "fox-folk"],
     [["feats"], "quick-paw"],
   ];
-  expect(expectSameCharacter(homebrew, packs, steps)).toMatchObject({ race: "Fox Folk", speed: 35, initiative: 4 });
+  expect(expectSameCharacter("items with no key", packs, steps)).toMatchObject({ race: "Fox Folk", speed: 35, initiative: 4 });
   const entity = { selections: [{ key: "race", option: { key: "fox-folk" } }] };
   expect(pruneStoredCustom(entity, homebrew.P)).toEqual({ "~:orcpub.dnd.e5/races": homebrew.P["~:orcpub.dnd.e5/races"] });
   expect(checkHomebrew({ Q: { "~:orcpub.dnd.e5/subraces": item("Red", { "~:race": "~:fox-folk" }) }, ...homebrew }, knownSrd51())).toEqual([]);
@@ -238,7 +240,7 @@ describe("the darkvision of a subrace", () => {
   ];
   it.each([60, 120, 150])("replaces the 120 ft. of its race: %i", (range) => {
     const pack = homebrew(range);
-    expect(expectSameCharacter(pack, convert(pack).packs, steps).darkvision).toBe(range);
+    expect(expectSameCharacter(`a subrace with a darkvision of ${range}`, convert(pack).packs, steps).darkvision).toBe(range);
   });
 
   it("does not stop an item that makes it longer", () => {

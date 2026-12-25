@@ -4,16 +4,13 @@
 // import/export") and docs/plan/01-compatibility-contract.md ("C2").
 
 import { readFileSync } from "node:fs";
-import { importCharacter as importOracle, readServerEdn as readServerEdnOracle, reconcileMissingContent } from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
-import { loadStoredPacks } from "../../scripts/stored-packs.ts";
 import { optionsAt } from "../core/entity.ts";
 import { evaluate } from "../facade.ts";
 import { NEW_PLAY } from "../play/state.ts";
 import {
   type CharacterImportError,
   characterLimits,
-  convertMagicItems,
   exportCharacter,
   featureIdOf,
   type ImportedCharacter,
@@ -21,11 +18,13 @@ import {
   readServerEdn,
   readStoredPlay,
 } from "./index.ts";
+import { loadStoredPacks, packsOfCharacter } from "./pack-testing.ts";
+import { recordedOracle } from "./recorded-oracle.ts";
 import type { StoredMap } from "./stored.ts";
-import type { Homebrew } from "./stored-helpers.ts";
-import { type CharacterFolder, CUSTOM_ITEMS_EDN, characterNames, EQUIPMENT, readStrict, strictOfClass, withItems, withValues } from "./testing.ts";
+import { characterNames, EQUIPMENT, readStrict, strictOfClass, withItems, withValues } from "./testing.ts";
 
 const SERVER_EDN = readFileSync(new URL("fighter-1.server.edn", import.meta.url), "utf8");
+const answer = recordedOracle("unresolved-keys");
 const legacy = (name: string) => importCharacter(readStrict("legacy", name));
 const optionsOf = ({ entity }: ImportedCharacter, list: string) => entity.selections.find(({ key }) => key === list)?.options;
 
@@ -40,25 +39,10 @@ function errorOf(input: unknown) {
 }
 
 const FIXTURES = (["characters", "legacy"] as const).flatMap((folder) => characterNames(folder).map((name) => [folder, name] as const));
-const MAGIC_ITEMS = readServerEdn(CUSTOM_ITEMS_EDN);
-
-function contentOf(folder: CharacterFolder, name: string) {
-  const meta = JSON.parse(readFileSync(new URL(`../../../../fixtures/${folder}/${name}.meta.json`, import.meta.url), "utf8")) as {
-    orcbrew: string[];
-    magicItems?: string;
-  };
-  const stored = loadStoredPacks(meta.orcbrew);
-  const homebrew: Homebrew = Object.fromEntries(stored.map((pack) => [pack.name, pack.plugin]));
-  return {
-    packs: [...stored, ...(meta.magicItems ? [convertMagicItems(MAGIC_ITEMS).pack] : [])],
-    homebrew,
-    magicItems: meta.magicItems ? readServerEdnOracle(CUSTOM_ITEMS_EDN) : undefined,
-  };
-}
 
 describe.each(FIXTURES)("the fixture %s/%s", (folder, name) => {
   const strict = readStrict(folder, name);
-  const { packs, homebrew, magicItems } = contentOf(folder, name);
+  const packs = packsOfCharacter(folder, name);
   const imported = importCharacter(strict, { packs });
 
   it("imports with no issue, and evaluates", () => {
@@ -67,11 +51,9 @@ describe.each(FIXTURES)("the fixture %s/%s", (folder, name) => {
   });
 
   it("has the unresolved keys of the old engine", () => {
-    const oracle = reconcileMissingContent(importOracle(strict).entity, homebrew, { magicItems });
-    const expected = [...oracle.items, ...oracle.unresolvedOptions].map(({ path }) => path.join("/")).sort();
     // The old engine keeps each feat at the root.
     const oldPath = (path: readonly string[]) => path.join("/").replace(/^.*\/feats\//, "feats/");
-    expect(imported.unresolved.map(({ path }) => oldPath(path)).sort()).toEqual(expected);
+    expect(imported.unresolved.map(({ path }) => oldPath(path)).sort()).toEqual(answer(`${folder}/${name}`));
   });
 
   it("comes back from its file", () => {
