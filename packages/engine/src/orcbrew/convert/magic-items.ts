@@ -71,7 +71,7 @@ function readItem(data: StoredMap, index: number, issues: ConvertIssue[]): Store
   const place = { pack: MAGIC_ITEMS_PACK_2014, packName: MAGIC_ITEMS_PACK_2014, type: MAGIC_ITEMS, issues } as const;
   if (name === undefined) {
     const number = String(index + 1);
-    report({ ...place, storedKey: number, name: number }, [itemField("name")], "has no name, and the engine leaves it out");
+    report({ ...place, storedKey: number, name: number }, [itemField("name")], "has no name, so it is left out");
     return undefined;
   }
   const key = nameToKey(name);

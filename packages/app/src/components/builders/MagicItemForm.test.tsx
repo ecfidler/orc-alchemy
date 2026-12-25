@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { MI } from "../../compendium/test-magic-items.ts";
 import { evaluationOf } from "../../engine/character-2014.ts";
-import { loadEngine } from "../../engine/engine.ts";
+import { loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { buildCharacter } from "../../engine/test-characters.ts";
 import { useCharacter } from "../../state/character.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
@@ -15,7 +15,7 @@ import { addList, addModifier, choose, groups, pick, shown, tokens, unpick } fro
 /** True when a Save had problems and the form still has one: the line at Save lists them (ORC-489). */
 const invalid = () => screen.queryByRole("group", { name: "Problems of the form" }) !== null;
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 afterEach(resetHomebrew);
 
@@ -197,7 +197,7 @@ test("the attunement classes include a class of an enabled pack", async () => {
   expect(group("Attunement").queryByText("No limits: any creature can attune to it.")).toBeNull();
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });
-  expect((stored("spanner-of-power")!.item as Record<string, unknown>)[`${MI}attunement`]).toEqual(["~:artificer"]);
+  expect((stored("spanner-of-power")!.item as StoredMap)[`${MI}attunement`]).toEqual(["~:artificer"]);
 });
 
 test("a new item shows only its base groups, and the add list has the modifiers in form order", async () => {
@@ -248,7 +248,7 @@ test("Remove takes out only the modifier's entries, and Undo puts each back in i
   expect(tokens("Damage resistances")).toEqual(["Cold", "Fire"]);
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });
-  expect((stored("tide-ring")!.item as Record<string, unknown>)[`${MI}modifiers`]).toEqual([
+  expect((stored("tide-ring")!.item as StoredMap)[`${MI}modifiers`]).toEqual([
     wis(2),
     mod("damage-resistance", ["fire"]),
     mod("speed", [], [10]),
@@ -278,7 +278,7 @@ test("Remove of the last entries leaves no modifiers key, and a new entry after 
   fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Undo" }));
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });
-  expect((stored("ember-ring")!.item as Record<string, unknown>)[`${MI}modifiers`]).toEqual([
+  expect((stored("ember-ring")!.item as StoredMap)[`${MI}modifiers`]).toEqual([
     mod("damage-immunity", ["fire"]),
     mod("saving-throw-bonus", ["orcpub.dnd.e5.character/con"], [1]),
     mod("saving-throw-bonus", ["orcpub.dnd.e5.character/wis"], [0]),
@@ -300,7 +300,7 @@ test("Undo puts an entry back at its index, also after the user changed an earli
   fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Undo" }));
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });
-  expect((stored("wave-ring")!.item as Record<string, unknown>)[`${MI}modifiers`]).toEqual([
+  expect((stored("wave-ring")!.item as StoredMap)[`${MI}modifiers`]).toEqual([
     wis(3),
     mod("damage-resistance", ["fire"]),
     mod("speed", [], [10]),
@@ -418,9 +418,5 @@ test("a damage picker adds an entry at the end, and the X of an arg stored twice
   await unpick("Damage immunities", "Fire");
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });
-  expect((stored("twin-ring")!.item as Record<string, unknown>)[`${MI}modifiers`]).toEqual([
-    wis(1),
-    mod("damage-immunity", ["cold"]),
-    mod("damage-immunity", ["acid"]),
-  ]);
+  expect((stored("twin-ring")!.item as StoredMap)[`${MI}modifiers`]).toEqual([wis(1), mod("damage-immunity", ["cold"]), mod("damage-immunity", ["acid"])]);
 });

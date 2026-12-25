@@ -1,4 +1,5 @@
 // The vitals panel of the character sheet: armor class, initiative, speed, hit points, hit dice, death saves and conditions.
+
 import { ShadedPanel } from "@orc-alchemy/ui";
 import { useRef } from "react";
 import { AC_MENU_TITLE, acBoxName, acMenu } from "../engine/ac-pick.ts";
@@ -6,7 +7,7 @@ import { DEAD_CAUSE, isDeadOfExhaustion, maxCaption } from "../engine/conditions
 import type { Sheet } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
-import { useMarkName } from "../state/spell-records.ts";
+import { useMarkName } from "../state/character.ts";
 import { ConditionsBox } from "./ConditionsBox.tsx";
 import { DeathSavesBox } from "./DeathSavesBox.tsx";
 import { HitDiceBox } from "./HitDiceBox.tsx";

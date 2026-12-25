@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { EntryText, gearLink } from "./EntryText.tsx";
 import { type CompendiumIndex, loadSrd, makeIndex, type SrdContent } from "./index.ts";
-import type { Block } from "./srd-text.ts";
+import type { Block } from "./markdown-blocks.ts";
 
 let index: CompendiumIndex;
 let srd: SrdContent;

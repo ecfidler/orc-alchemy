@@ -18,14 +18,14 @@ import {
   withQuantity,
 } from "../components/test-inventory.tsx";
 import { characterOf, type SavedCharacter } from "../engine/character-2014.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { customItems } from "../engine/equipment.ts";
-import { srdList } from "../engine/srd-lists.ts";
 import { buildCharacter, withOldValues } from "../engine/test-characters.ts";
 import { withSpent } from "../engine/test-play.ts";
+import type { Rec } from "./homebrew-magic-items.ts";
 import { type ItemList, itemIdentity } from "./identity.ts";
 import { compendiumLink, countReading, countText, inventoryGroups, inventoryOf } from "./inventory.ts";
 import { setItemNotes } from "./item-changes.ts";
-import { magicItemBaseName, magicItemList, type Rec } from "./item-lines.ts";
 
 inventoryTestHooks();
 
@@ -219,9 +219,10 @@ test("the link of an SRD magic item opens its entry in the Compendium, for each 
   const index = makeIndex(await loadSrd(), undefined);
   const paths = new Set(index.items("magic-items").map(entryPath));
   const reached = new Set<string>();
-  for (const record of (await srdList("magic-items")) as Rec[]) {
-    const entry = magicItemBaseName(record);
-    const link = compendiumLink(magicItemList(record), String(record.key), String(record.name), entry === record.name ? undefined : entry);
+  const { contentFor2014, listRecords, magicItemFamily } = engine2014();
+  for (const { key, record } of listRecords("magicItems")) {
+    const entry = magicItemFamily(contentFor2014(), record).name;
+    const link = compendiumLink(record.list, key, record.name, entry === record.name ? undefined : entry);
     if (link === undefined) continue;
     expect(paths, link.to).toContain(link.to);
     reached.add(link.to);

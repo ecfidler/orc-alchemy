@@ -8,10 +8,11 @@
 // the engine plus the items of the enabled packs; the selections come from
 // the packs only.
 
-import type { ContentItem } from "@pubdoor/dmv";
-import { useEffect, useMemo, useState } from "react";
-import { classDisplayName, disabledInFile, itemsAt, tag, untag } from "./content.ts";
-import { srdList } from "./srd-lists.ts";
+import { disabledInFile, itemsAt, tag, untag } from "@orc-alchemy/engine/2014/stored";
+import { useMemo } from "react";
+import { once } from "./catalogs.ts";
+import { classDisplayName } from "./content.ts";
+import { engine2014, type Homebrew } from "./engine-2014.ts";
 
 export interface Choice {
   key: string;
@@ -46,39 +47,47 @@ export interface BuilderChoices {
   spellLists: string[];
 }
 
-interface Srd {
-  races: ContentItem[];
-  classes: Choice[];
-  languages: Choice[];
-  weapons: Choice[];
-  spells: SpellChoice[];
-}
+const srdChoices = (type: "classes" | "languages" | "weapons") =>
+  engine2014()
+    .listRecords(type)
+    .map(({ record: { key, name } }): Choice => ({ key, name }));
 
-let loading: Promise<Srd> | undefined;
+/** The choices of the SRD. */
+const srd = once(() => {
+  const { listRecords } = engine2014();
+  const spells = listRecords("spells").map(({ record }) => record);
+  const listed = new Set<string>(spells.flatMap(({ classes }) => classes));
+  const classes = srdChoices("classes");
+  return {
+    races: listRecords("races").map(
+      ({ record: { key, name, size, speed, darkvision, abilityIncreases = [] } }): RaceChoice => ({
+        key,
+        name,
+        size,
+        speed,
+        darkvision,
+        abilities: Object.fromEntries(abilityIncreases.map(({ ability, amount }) => [ability, amount])),
+      }),
+    ),
+    classes,
+    languages: srdChoices("languages"),
+    weapons: srdChoices("weapons"),
+    spells: spells.map(({ key, name, level }): SpellChoice => ({ key, name, level })),
+    spellClasses: classes.filter(({ key }) => listed.has(key)).sort(byName),
+  };
+});
 
-/** The SRD lists that the choices read (srdList), once they load. */
-function loadSrd(): Promise<Srd> {
-  const choice = ({ key, name }: ContentItem): Choice => ({ key, name });
-  loading ??= Promise.all([srdList("races"), srdList("classes"), srdList("languages"), srdList("weapons"), srdList("spells")]).then(
-    ([races, classes, languages, weapons, spells]) => ({
-      races,
-      classes: classes.map(choice),
-      languages: languages.map(choice),
-      weapons: weapons.map(choice),
-      spells: spells.map((s) => ({ key: s.key, name: s.name, level: Number(s.level) })),
-    }),
-  );
-  return loading;
-}
+/** The SRD classes with a spell list. */
+export const srdSpellClasses = (): Choice[] => srd().spellClasses;
 
 const ABILITY = "orcpub.dnd.e5.character/";
 
-/** The abilities map of a race, with its keys made short: "orcpub.dnd.e5.character/con" or "~:orcpub.dnd.e5.character/con" to "con". */
+/** The abilities map of a race, with its keys made short: "~:orcpub.dnd.e5.character/con" to "con". */
 const shortAbilities = (abilities: unknown) =>
   Object.fromEntries(Object.entries((abilities ?? {}) as Record<string, number>).map(([key, value]) => [untag(key).replace(ABILITY, ""), value]));
 
 /** The items of one content type in all the packs, as Transit-encoded records, with each item's pack. An item that the old app's flag turns off is left out. */
-function itemsInPacks(homebrew: Record<string, object> | undefined, type: string): { pack: string; item: Record<string, unknown> }[] {
+function itemsInPacks(homebrew: Homebrew | undefined, type: string): { pack: string; item: Record<string, unknown> }[] {
   return Object.entries(homebrew ?? {}).flatMap(([pack, plugin]) =>
     Object.values(itemsAt(plugin, tag(type)) ?? {})
       .filter((item) => !disabledInFile(item))
@@ -86,61 +95,48 @@ function itemsInPacks(homebrew: Record<string, object> | undefined, type: string
   );
 }
 
-/** The SRD class spell lists (spell_lists.cljc spell-lists). */
-const SPELL_LISTS = ["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"];
-
 const choiceOf = (item: Record<string, unknown>): Choice => ({ key: untag(item[tag("key")]), name: String(item[tag("name")] ?? "") });
 const byName = (a: Choice, b: Choice) => a.name.localeCompare(b.name);
 /** The items by key, so a pack item replaces an SRD item with the same key. */
 const unique = <T extends Choice>(items: T[]) => [...new Map(items.map((item) => [item.key, item])).values()];
 
-/** The lists for the homebrew, the enabled packs; null until the SRD lists load. */
-export function useBuilderChoices(homebrew: Record<string, object> | undefined): BuilderChoices | null {
-  const [srd, setSrd] = useState<Srd | null>(null);
-  useEffect(() => {
-    loadSrd().then(setSrd, console.error);
-  }, []);
-  return useMemo(() => {
-    if (srd === null) return null;
-    const items = (type: string) => itemsInPacks(homebrew, type);
-    const spells = items("orcpub.dnd.e5/spells");
-    return {
-      races: unique([
-        ...srd.races.map((race) => ({
-          key: race.key,
-          name: race.name,
-          size: race.size as string | undefined,
-          speed: race.speed as number | undefined,
-          darkvision: race.darkvision as number | undefined,
-          abilities: shortAbilities(race.abilities),
-        })),
-        ...items("orcpub.dnd.e5/races").map(({ item: race }) => ({
-          ...choiceOf(race),
-          size: race[tag("size")] === undefined ? undefined : untag(race[tag("size")]),
-          speed: race[tag("speed")] as number | undefined,
-          darkvision: race[tag("darkvision")] as number | undefined,
-          abilities: shortAbilities(race[tag("abilities")]),
-        })),
+/** The lists for the homebrew, the enabled packs. */
+function builderChoices(homebrew: Homebrew | undefined): BuilderChoices {
+  const { races, classes, languages, weapons, spells, spellClasses } = srd();
+  const items = (type: string) => itemsInPacks(homebrew, type);
+  const packSpells = items("orcpub.dnd.e5/spells");
+  return {
+    races: unique([
+      ...races,
+      ...items("orcpub.dnd.e5/races").map(({ item: race }) => ({
+        ...choiceOf(race),
+        size: race[tag("size")] === undefined ? undefined : untag(race[tag("size")]),
+        speed: race[tag("speed")] as number | undefined,
+        darkvision: race[tag("darkvision")] as number | undefined,
+        abilities: shortAbilities(race[tag("abilities")]),
+      })),
+    ]),
+    classes: unique([
+      ...classes,
+      ...items("orcpub.dnd.e5/classes").map(({ pack, item }) => {
+        const { key, name } = choiceOf(item);
+        return { key, name: classDisplayName(name, pack) };
+      }),
+    ]),
+    selections: unique(items("orcpub.dnd.e5/selections").map(({ item }) => choiceOf(item))).sort(byName),
+    languages: unique([...languages, ...items("orcpub.dnd.e5/languages").map(({ item }) => choiceOf(item))]).sort(byName),
+    weapons,
+    spells: unique([...spells, ...packSpells.map(({ item }) => ({ ...choiceOf(item), level: Number(item[tag("level")] ?? 0) }))]).sort(byName),
+    spellLists: [
+      ...new Set([
+        ...spellClasses.map(({ key }) => key),
+        ...packSpells.flatMap(({ item }) =>
+          Object.entries((item[tag("spell-lists")] ?? {}) as Record<string, unknown>).flatMap(([list, on]) => (on ? [untag(list)] : [])),
+        ),
       ]),
-      classes: unique([
-        ...srd.classes,
-        ...items("orcpub.dnd.e5/classes").map(({ pack, item }) => {
-          const { key, name } = choiceOf(item);
-          return { key, name: classDisplayName(name, pack) };
-        }),
-      ]),
-      selections: unique(items("orcpub.dnd.e5/selections").map(({ item }) => choiceOf(item))).sort(byName),
-      languages: unique([...srd.languages, ...items("orcpub.dnd.e5/languages").map(({ item }) => choiceOf(item))]).sort(byName),
-      weapons: srd.weapons,
-      spells: unique([...srd.spells, ...spells.map(({ item }) => ({ ...choiceOf(item), level: Number(item[tag("level")] ?? 0) }))]).sort(byName),
-      spellLists: [
-        ...new Set([
-          ...SPELL_LISTS,
-          ...spells.flatMap(({ item }) =>
-            Object.entries((item[tag("spell-lists")] ?? {}) as Record<string, unknown>).flatMap(([list, on]) => (on ? [untag(list)] : [])),
-          ),
-        ]),
-      ],
-    };
-  }, [srd, homebrew]);
+    ],
+  };
 }
+
+/** The lists for the homebrew, the enabled packs. Use it below EngineGate. */
+export const useBuilderChoices = (homebrew: Homebrew | undefined): BuilderChoices => useMemo(() => builderChoices(homebrew), [homebrew]);

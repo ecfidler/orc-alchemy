@@ -1,6 +1,7 @@
 // The filters, the sort and the address of a list (ORC-394, docs/design/compendium.md "A list" and "The filters of a
 // list are in its address"), with no React: the list frame and its tests read this module.
 
+import type { StoredMap } from "../engine/engine-2014.ts";
 import { type CompendiumIndex, type CompendiumItem, type CompendiumType, isPack, type Source, TYPES } from "./index.ts";
 
 /**
@@ -23,7 +24,7 @@ export type AddressValues<P extends AddressParts> = { [K in keyof P]: P[K]["defa
 
 /** The values of the parts in the query string. */
 export function readAddress<P extends AddressParts>(parts: P, params: URLSearchParams): AddressValues<P> {
-  const values: Record<string, unknown> = {};
+  const values: StoredMap = {};
   for (const [name, part] of Object.entries(parts)) {
     const text = params.get(name);
     values[name] = (text === null ? undefined : part.read(text)) ?? part.default;

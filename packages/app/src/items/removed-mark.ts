@@ -1,8 +1,7 @@
 // The mark "Removed" of a starting equipment pick whose items the Inventory does not have (ORC-565,
 // docs/design/character-builder.md "The starting equipment"). Pure values of a character.
 import { evaluationOf } from "../engine/character-2014.ts";
-import type { Content } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { type Content, type Entity2014, engine2014 } from "../engine/engine-2014.ts";
 import { storedItems } from "../engine/equipment.ts";
 import { ITEM_LISTS } from "./identity.ts";
 import { allItemFacts, isStartingSelection } from "./starting-picks.ts";

@@ -3,13 +3,12 @@
 import { beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, builderSteps } from "./builder.ts";
 import { evaluationOf } from "./character-2014.ts";
-import { type Homebrew, loadEngine } from "./engine.ts";
-import type { Entity2014 } from "./engine-2014.ts";
+import { type Entity2014, type Homebrew, loadEngine2014 } from "./engine-2014.ts";
 import { lineKind, otherStepLines, stepMark } from "./other-steps.ts";
 import { ARTISAN, SAGE_PACKS } from "./test-backgrounds.ts";
 import { buildCharacter, withPicks } from "./test-characters.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** The steps of the entity, and its top-level background selection. */
 function build(entity: Entity2014, homebrew?: Homebrew) {

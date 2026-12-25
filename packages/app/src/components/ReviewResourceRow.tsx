@@ -3,8 +3,10 @@
 // "Change" opens the fields of the resource card below it. A row whose resource replaces a stored plain use shows that
 // use with a line through it. An option row has the Cost control, and a selection row the cost block of the picks;
 // both are disabled until the row of their new resource is checked. The rows come from review-resource-rows.ts.
+
 import { Button, Checkbox } from "@orc-alchemy/ui";
 import { memo, type ReactNode, useState } from "react";
+import type { StoredMap } from "../engine/engine-2014.ts";
 import { CostControl } from "./builders/CostControl.tsx";
 import { withFeatureCost } from "./builders/cost-form.ts";
 import { Card, Help } from "./builders/fields.tsx";
@@ -104,15 +106,7 @@ export const ReviewResourceRow = memo(function ReviewResourceRow({
 const phraseOf = (match: TextMatch) => match.quote.slice(match.phrase.start - match.sentence.start, match.phrase.end - match.sentence.start);
 
 /** The fields of a resource row: the sentence of the pool, the stored use that the resource replaces, the summary, and Change. */
-function ResourceFields({
-  row,
-  resource,
-  onChange,
-}: {
-  row: ResourceRow;
-  resource: Record<string, unknown>;
-  onChange: (resource: Record<string, unknown>) => void;
-}) {
+function ResourceFields({ row, resource, onChange }: { row: ResourceRow; resource: StoredMap; onChange: (resource: StoredMap) => void }) {
   const [open, setOpen] = useState(false);
   const { line } = row;
   const parts = resourceParts(resource, row.source, row.className);

@@ -1,10 +1,10 @@
 // The class list (ORC-397, docs/design/compendium.md "The class list"): a grid of cards in the list frame.
 
+import { tag } from "@orc-alchemy/engine/2014/stored";
 import { PixelIcon } from "@orc-alchemy/ui";
 import { Link, useLocation } from "react-router";
 import { classIcon } from "../components/class-icons.ts";
 import { SRD_CLASS_DESCRIPTIONS } from "../engine/class-detail.ts";
-import { tag } from "../engine/content.ts";
 import type { FromList } from "./Entry.tsx";
 import type { CompendiumIndex, CompendiumItem, CompendiumType } from "./index.ts";
 import { ListFrame } from "./ListFrame.tsx";

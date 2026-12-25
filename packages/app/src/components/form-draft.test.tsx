@@ -4,14 +4,14 @@ import { answerConfirmDialog, warnsBeforeUnload } from "@orc-alchemy/ui/testing"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014, type StoredMap } from "../engine/engine-2014.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { useStorage } from "../storage/characters.ts";
 import { type FormDraft, newDraftId, packItemDraftId, readFormDraft, saveFormDraft } from "../storage/form-drafts.ts";
 import { draftTime } from "./form-draft.tsx";
 import { HomebrewBuilder } from "./HomebrewBuilder.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 afterEach(async () => {
   cleanup();
@@ -61,7 +61,7 @@ const toast = () => document.querySelector("[data-toast-status]")?.textContent ?
 const problems = (label: string) => screen.queryByRole("list", { name: `Problems: ${label}` })?.textContent ?? null;
 const draftName = async (id: string) => (await readFormDraft(id))?.record["~:name"];
 const storeFirePop = () => useHomebrew.getState().saveItem(PACK, SPELLS, FIRE_POP);
-const draft = (id: string, record: Record<string, unknown>, base: Record<string, unknown>): FormDraft => ({ id, record, base, updatedAt: TIME });
+const draft = (id: string, record: StoredMap, base: StoredMap): FormDraft => ({ id, record, base, updatedAt: TIME });
 
 test("the time of a draft is local, in the same format in each locale, with the year only when it is not this year", () => {
   const now = new Date(2026, 11, 18, 16, 0);

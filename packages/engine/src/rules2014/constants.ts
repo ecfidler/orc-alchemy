@@ -168,6 +168,9 @@ export const NATURAL_ARMOR_TORTLE: ArmorClassFormula2014 = {
   shield: true,
 };
 
+/** The proficiency bonus of a character level: 2, and 1 more at each 4 levels. */
+export const proficiencyBonusAt2014 = (level: number): number => 2 + Math.floor((Math.max(level, 1) - 1) / 4);
+
 /** Computes the 5e ability modifier for `score`. */
 export function abilityModifier2014(score: number): number {
   return Math.floor((score - 10) / 2);

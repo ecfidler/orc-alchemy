@@ -9,15 +9,14 @@ import { type Option, option, type Prereq, type Selection } from "../core/templa
 import type { BoonRecord2014, ClassChoiceSpec2014, ClassSpellGrant2014, InvocationRecord2014, ProseBlock2014 } from "../format/srd51-schema.ts";
 import { type Built2014, type ClassSpellEntry2014, m2014 } from "./built.ts";
 import type { PoolContext2014 } from "./class-selections.ts";
+import { withoutLinks2014 } from "./class-text.ts";
 import { findRecord2014, grantFor2014 } from "./content.ts";
 import { grantSkillModifiers2014, titleFromKey2014 } from "./pool-helpers.ts";
 import type { PendingFeature2014 } from "./resources.ts";
 import { buildCantripDamageBonusModifiers2014, classSpellEntryModifier2014, knowsSpellOrCantrip2014 } from "./spell-helpers.ts";
 
-const MARKED_LINK_RE = /\[\[([^:|\]]+):([^|\]]+)\|(.+?)\]\]/g;
-
 function stripMarks(text: string): string {
-  return text.replace(MARKED_LINK_RE, "$3").replace(/_(.+?)_/g, "$1");
+  return withoutLinks2014(text).replace(/_(.+?)_/g, "$1");
 }
 
 /** Extracts plain text from Compendium `ProseBlock2014[]` for sheet features and option help. */

@@ -965,6 +965,6 @@ bun run test       # vitest
 
 ## Rules
 
-- No 5e words. The package never imports `@pubdoor/dmv` or app state.
+- No 5e words. The package never imports `@orc-alchemy/engine` or app state.
 - Apps import controls from this package, never from `@base-ui/react`.
 - When you add a text color token, add its pairs to `src/theme.test.ts`.

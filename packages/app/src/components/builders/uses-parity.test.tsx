@@ -6,18 +6,17 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../../engine/engine.ts";
+import { loadEngine2014 } from "../../engine/engine-2014.ts";
 import { type SheetFeature, sheetOf } from "../../engine/sheet.ts";
 import { FEATURE_SECTIONS } from "../../engine/sheet-features.ts";
 import { ALL_15, buildCharacter } from "../../engine/test-characters.ts";
-import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
 import { CharacterSheet } from "../CharacterSheet.tsx";
 import { FEATURE_SECTION_TITLES } from "../EntrySection.tsx";
 import { Traits } from "./feature-fields.tsx";
 import { editor, type ItemRecord } from "./fields.tsx";
-import { EXAMPLE_LEVEL, EXAMPLE_SCORE } from "./uses-example.ts";
+import { EXAMPLE_LEVEL, EXAMPLE_SCORE, exampleNumbers, previewFeature } from "./uses-example.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 const LONG = "~:orcpub.dnd.e5.units/long-rest";

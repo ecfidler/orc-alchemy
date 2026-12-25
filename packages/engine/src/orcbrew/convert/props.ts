@@ -104,7 +104,7 @@ export function propMechanics(item: PackItem): OriginMechanics2014 {
   const effects = propsOn(item).map(([prop, value]): OriginMechanics2014 => {
     if (Object.hasOwn(MECHANICS, prop)) return MECHANICS[prop](item, prop, value);
     if (!TEXT_ONLY.has(prop) && !(isFeat && Object.hasOwn(CHOICES, prop))) {
-      report(item, [PROPS, prop], "has an effect that the engine does not know, and the engine leaves it out");
+      report(item, [PROPS, prop], "has an effect that is not supported, so it is left out");
     }
     return {};
   });

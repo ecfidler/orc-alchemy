@@ -4,17 +4,17 @@
 // the Transit-JSON form of the store. The values round-trip with the reader (pack-resources.ts):
 // readAmount(writeAmount(amount)) gives the same amount, and so do readFeatureCost and readPickCosts.
 
-import { isMap, tag, untag } from "../engine/content.ts";
+import { isStoredMap, tag, untag } from "@orc-alchemy/engine/2014/stored";
+import type { StoredMap, StoredValue } from "../engine/engine-2014.ts";
 import type { FeatureCost } from "../engine/feature-identity.ts";
 import type { LevelStep, ResourceAmount } from "./amount.ts";
 import { COST_KEY, PICK_COSTS_KEY } from "./pack-keys.ts";
-import type { StoredCost } from "./pack-resources.ts";
-import type { SelectionOption } from "./srd-resources.ts";
+import type { SelectionOption, StoredCost } from "./pack-resources.ts";
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 
 /** The level steps as a stored vector: `[{:from 1 :value v}]`. `write` makes the stored value of a step. */
-export function writeSteps<T>(steps: readonly LevelStep<T>[], write: (value: T) => unknown = (v) => v): Rec[] {
+export function writeSteps<T>(steps: readonly LevelStep<T>[], write: (value: T) => StoredValue = (v) => v as StoredValue): Rec[] {
   return steps.map((step) => ({ [tag("from")]: step.from, [tag("value")]: write(step.value) }));
 }
 
@@ -37,7 +37,8 @@ export function writeAmount(amount: ResourceAmount): Rec {
 }
 
 /** A cost as its stored amount value: a number, :choice, or undefined for no cost (the key is then left out). */
-const writeCost = (cost: FeatureCost | undefined): unknown => (cost?.kind === "fixed" ? cost.amount : cost?.kind === "chosen" ? tag("choice") : undefined);
+const writeCost = (cost: FeatureCost | undefined): StoredValue | undefined =>
+  cost?.kind === "fixed" ? cost.amount : cost?.kind === "chosen" ? tag("choice") : undefined;
 
 /** `{:amount v}` for a cost, {} for no cost. */
 const amountEntry = (cost: FeatureCost | undefined): Rec => {
@@ -71,12 +72,12 @@ export function writePickCosts(resource: string, option: SelectionOption): Rec {
  * pick-costs vector with no map left goes.
  */
 export function withResourceRefs(item: Rec, key: string, change: (ref: Rec) => Rec | undefined): Rec {
-  const names = (value: unknown): value is Rec => isMap(value) && untag(value[tag("resource")]) === key;
+  const names = (value: unknown): value is Rec => isStoredMap(value) && untag(value[tag("resource")]) === key;
   const next: Rec = { ...item };
   const traits = item[tag("traits")];
   if (Array.isArray(traits))
     next[tag("traits")] = traits.map((trait) => {
-      if (!isMap(trait) || !names(trait[COST_KEY])) return trait;
+      if (!isStoredMap(trait) || !names(trait[COST_KEY])) return trait;
       const { [COST_KEY]: cost, ...rest } = trait;
       const changed = change(cost as Rec);
       return changed ? { ...trait, [COST_KEY]: changed } : rest;

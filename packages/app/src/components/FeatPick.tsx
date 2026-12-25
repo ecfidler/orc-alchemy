@@ -1,19 +1,20 @@
 // The feat selection of the Feats step (ORC-435, docs/design/character-builder.md "The Feats step"): each picked feat as
 // a block, with About, Customize and Remove, its choices on this step and its choices on other steps. Below the blocks,
 // while the character has feats to pick, the list with a detail panel of the Background step (OptionList).
+
+import { unqualify } from "@orc-alchemy/engine/2014/stored";
 import { Button, Dialog, type ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { featText, type OptionText } from "../compendium/option-text.ts";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { optionsOf } from "../engine/character-2014.ts";
-import { FEAT_TYPE, unqualify } from "../engine/content.ts";
+import { FEAT_TYPE } from "../engine/content.ts";
 import { optionOrigin } from "../engine/custom.ts";
 import { engine2014 } from "../engine/engine-2014.ts";
-import { featIncreaseText, featPrereqText } from "../engine/feat-text.ts";
 import type { DetailFact } from "../engine/origin-detail.ts";
 import { otherStepLines, stepMark } from "../engine/other-steps.ts";
 import { pathKey } from "../engine/picks-over-max.ts";
-import { keyToName } from "../engine/sheet-text.ts";
+import { featIncreaseText, featPrereqText, keyToName } from "../engine/sheet-text.ts";
 import { useBuilderCharacter, useBuilderContent } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { SectionLevelProvider, useStepFrame } from "./builder-context.tsx";
@@ -207,7 +208,7 @@ function useFeatText(key: string): FeatText | null {
         ...(prerequisite ? [{ label: "Prerequisite", value: prerequisite }] : []),
         ...(increase ? [{ label: "Ability score increase", value: increase }] : []),
       ],
-      text: featText({ homebrew, custom }, [], key),
+      text: featText({ homebrew, custom }, key),
     };
   }, [homebrew, custom, content, key]);
 }

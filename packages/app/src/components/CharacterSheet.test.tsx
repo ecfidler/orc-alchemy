@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
@@ -152,7 +151,7 @@ test("an empty background or race shows a muted dash on a rule of a minimum widt
 });
 
 test("a character with no class shows with play: the class line, the hit points and the hit dice are empty (ORC-342)", async () => {
-  await loadEngine();
+  await loadEngine2014();
   const entity = engine2014().emptyCharacter();
   const play = playMocks();
   render(<CharacterSheet sheet={sheetOf({ entity })} play={play} />);
@@ -251,7 +250,7 @@ const rowTexts = (table: HTMLElement) =>
     );
 
 test("a character with only attack cantrips shows the Attacks box: Sacred Flame of the Life cleric 9, as the fork gives it (ORC-497)", async () => {
-  await loadEngine();
+  await loadEngine2014();
   const cleric = sheetOf(strictCharacter("life-cleric-9"));
   expect(cleric.weaponAttacks).toEqual([]);
   // The engine gives the Cleric the spell save DC 15. Sacred Flame is a Dexterity save, 2d8 at 9th level. Guidance,

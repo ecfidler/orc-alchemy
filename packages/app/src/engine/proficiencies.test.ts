@@ -3,14 +3,13 @@
 import { beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, type BuilderStep, builderSteps, remainingByStep, treeNodes } from "./builder.ts";
 import { evaluationOf } from "./character-2014.ts";
-import { type Homebrew, loadEngine } from "./engine.ts";
-import type { Entity2014 } from "./engine-2014.ts";
+import { type Entity2014, type Homebrew, loadEngine2014 } from "./engine-2014.ts";
 import { fixedProficiencies, proficiencyGroups, proficiencySectionName, proficiencySectionNames } from "./proficiencies.ts";
 import { fixedSources, pickSources, topSources, unavailableOptions } from "./selection-control.ts";
 import { buildCharacter, strictCharacter, withPicks } from "./test-characters.ts";
 import { FEAT_PACK, SKILL_EXPERT } from "./test-feats.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** The steps of the entity, what gives its proficiencies, and the groups of its Proficiencies step. */
 function build(entity: Entity2014, homebrew?: Homebrew) {

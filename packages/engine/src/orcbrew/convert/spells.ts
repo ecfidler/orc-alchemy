@@ -19,7 +19,7 @@ export function convertSpell(item: PackItem, { spells }: ConvertContext): SpellR
   const { data } = item;
   const level = readAt(item, ["~:level"], "a spell level", intFrom(0, 9));
   if (level === undefined) {
-    if (data["~:level"] == null) report(item, ["~:level"], "has no level, and the engine leaves it out");
+    if (data["~:level"] == null) report(item, ["~:level"], "has no level, so it is left out");
     return undefined;
   }
   const school = asSchool(data["~:school"]);

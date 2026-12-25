@@ -15,13 +15,12 @@ import {
   withAverageHitPoints,
   writeHitPoints,
 } from "./classes.ts";
-import { loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { buildCharacter, strictCharacter, withClasses, withPicks } from "./test-characters.ts";
 
 const fighterWizard = (): Entity2014 => strictCharacter("fighter-3-wizard-2").entity;
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 test("fighter-3-wizard-2 by the calls of the builder builds as the fixture, and removing the wizard leaves the fighter 3", () => {
   const options = optionsOf();

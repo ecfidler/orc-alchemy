@@ -4,11 +4,13 @@
 // each change, and the problems of fields that the form does not show are
 // listed at the top. A form does not show a problem before the user had a
 // try at the field (ORC-489, useShownProblems).
+
+import { untag } from "@orc-alchemy/engine/2014/stored";
 import { Button } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { OPTION_PACK, sameRecord, untag } from "../../engine/content.ts";
-import { engine } from "../../engine/engine.ts";
-import { type BuilderType, type ItemRecord, type Problem, problemText } from "./fields.tsx";
+import { OPTION_PACK, sameRecord } from "../../engine/content.ts";
+import { engine2014 } from "../../engine/engine-2014.ts";
+import { type BuilderType, type ItemRecord, type Problem, problemText, withValues } from "./fields.tsx";
 
 export interface CheckedRecord {
   /** The validator's problems, then those of the record as typed (BuilderType.recordProblems), then those of check. */
@@ -37,8 +39,8 @@ export function useCheckedRecord(
   const { problems, item } = useMemo(() => {
     // The record to save: the cleanup of the type at Save (BuilderType.toStore), with the option source.
     const stored = toStore ? toStore(record) : record;
-    const { problems, item } = engine().validate[validator](optionPack === undefined ? stored : { ...stored, [OPTION_PACK]: optionPack });
-    return { problems: [...problems, ...(recordProblems?.(record) ?? []), ...(check?.(item as ItemRecord) ?? [])], item: item as ItemRecord };
+    const { problems, item } = engine2014().validate[validator](optionPack === undefined ? stored : { ...stored, [OPTION_PACK]: optionPack });
+    return { problems: [...withValues(problems, item), ...(recordProblems?.(record) ?? []), ...(check?.(item as ItemRecord) ?? [])], item: item as ItemRecord };
   }, [validator, toStore, recordProblems, record, optionPack, check]);
   const changed = useMemo(() => !sameRecord(record, initial), [record, initial]);
   return { problems, item, ok: problems.length === 0, changed };

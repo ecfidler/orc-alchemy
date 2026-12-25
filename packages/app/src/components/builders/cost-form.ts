@@ -2,20 +2,18 @@
 // features-and-traits.md, "A resource in a pack" and "An option and its cost"; ORC-478). The cost of a feature is
 // :orc-alchemy.content/cost on the feature, and the cost of the picks of a selection is a map of the vector
 // :orc-alchemy.content/pick-costs of the item, in the Transit-JSON form of the store. pack-resources.ts reads them and
-// pack-writer.ts writes them. The functions here give the values of the controls from the two keys and back, give the Resource list of the Cost control, count the options of a
-// resource for its card, move the costs to a new resource key, and give the example options of the preview of a
-// resource.
-import { maps, tag, untag } from "../../engine/content.ts";
-import type { FeatureCost, FeatureSource } from "../../engine/feature-identity.ts";
-import { featureId, pickGroup } from "../../engine/feature-path.ts";
-import type { SheetFeature } from "../../engine/sheet.ts";
-import { previewFeature } from "../../engine/uses-preview.ts";
-import type { AmountNumbers } from "../../resources/amount.ts";
+// pack-writer.ts writes them. The functions here give the values of the controls from the two keys and back, give the
+// Resource list of the Cost control, count the options of a resource for its card, and move the costs to a new resource
+// key.
+
+import { tag, untag } from "@orc-alchemy/engine/2014/stored";
+import { maps } from "../../engine/content.ts";
+import type { StoredMap } from "../../engine/engine-2014.ts";
+import type { FeatureCost } from "../../engine/feature-identity.ts";
 import { COST_KEY, PICK_COSTS_KEY } from "../../resources/pack-keys.ts";
 import {
   enabledPlugins,
   itemsOf,
-  type PackOption,
   type PackResourceRecord,
   readFeatureCost,
   readPickCosts,
@@ -26,7 +24,7 @@ import { withResourceRefs, writeFeatureCost, writePickCosts } from "../../resour
 import { type ItemRecord, numbers, type Options, range } from "./fields.tsx";
 import { storedResources } from "./resource-form.ts";
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 
 /** The amount of a cost: a number, "choice" for a number that the player chooses, or "free" for no cost. */
 export type CostAmount = number | "choice" | "free";
@@ -233,63 +231,4 @@ export const withResourceKey = (item: ItemRecord, from: string, to: string): Ite
 export interface CostSource {
   classKey: string;
   subclass?: string;
-}
-
-/** The example options of the preview of a resource: the sheet features, and the options of the pack reader's shape for them. */
-export interface ResourceExamples {
-  features: SheetFeature[];
-  options: PackOption[];
-}
-
-/** No example option. */
-export const NO_EXAMPLES: ResourceExamples = { features: [], options: [] };
-
-/** The number of picks of a selection that the preview of a resource shows. */
-const EXAMPLE_PICKS = 3;
-
-/**
- * The example options of the preview of the resource `resource` of the class (homebrew-forms.md, "The preview of a
- * resource" and "The Cost control"): three picks of each selection whose pick costs name it, and each feature of the
- * item with a cost that names it, as the uses preview shows it at the numbers. The preview of a feature card gives an
- * item with that feature only. The costs come from the parse functions of the pack reader (readPickCosts and
- * readFeatureCost), as on the sheet, so that the preview shows what the form stores. Each feature is an example of
- * its own, by its place in the item, also a feature with no name or with the name of another feature.
- */
-export function resourceExamples(
-  item: ItemRecord,
-  resource: string,
-  { classKey, subclass }: CostSource,
-  selections: Readonly<Record<string, SelectionInfo>>,
-  numbers: AmountNumbers,
-): ResourceExamples {
-  const source: FeatureSource = { kind: "class", key: classKey, ...(subclass === undefined ? {} : { subclass }) };
-  const features: SheetFeature[] = [];
-  const options: PackOption[] = [];
-  const given = itemSelections(item);
-  for (const entry of pickEntries(item)) {
-    const read = readPickCosts(entry);
-    const selection = read && selections[read.option.selection];
-    if (!read || read.resource !== resource || !selection || !given.includes(read.option.selection)) continue;
-    options.push({ class: classKey, ...read });
-    for (const pick of selection.options.slice(0, EXAMPLE_PICKS))
-      features.push({
-        id: featureId(source, pick.name),
-        source,
-        level: null,
-        type: "none",
-        group: pickGroup(classKey, { key: read.option.selection, name: selection.name }),
-        name: pick.name,
-        text: pick.text,
-      });
-  }
-  maps(item[tag("traits")]).forEach((trait, i) => {
-    const cost = readFeatureCost(trait);
-    if (!cost || "slot" in cost || cost.resource !== resource) return;
-    const { feature } = previewFeature(trait, numbers);
-    const level = typeof trait[tag("level")] === "number" ? (trait[tag("level")] as number) : null;
-    // The place in the item makes the id of each example its own: two features with one name are two examples.
-    features.push({ ...feature, id: `${featureId(source, feature.name)}#${i}`, source, level });
-    options.push({ class: classKey, resource, option: { feature: { source, name: feature.name }, ...(cost.cost ? { cost: cost.cost } : {}) } });
-  });
-  return { features, options };
 }

@@ -1,9 +1,11 @@
 // The section "Interactivity" of the magic item form (ORC-568, docs/design/homebrew-forms.md "The Uses section of the
 // magic item form"): the fields of the uses form of the Inventory (ItemUsesForm.tsx), the yellow suggestion lines below
 // the Uses field, and the preview. The fields as typed are in the record of the form (item-uses-record.ts).
+
+import { MAGIC_ITEM_NAMESPACE, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { Fieldset, NoteLine } from "@orc-alchemy/ui";
 import { useMemo, useState } from "react";
-import { MAGIC_ITEM_NS, magicItemName, tag, untag } from "../../engine/content.ts";
+import { magicItemName } from "../../engine/content.ts";
 import type { UsesDraft } from "../../items/uses-form.ts";
 import { ItemUsesFields } from "../ItemUsesForm.tsx";
 import { type FormProps, Help } from "./fields.tsx";
@@ -61,8 +63,8 @@ export function ItemUsesSection({ record, onChange, problems }: FormProps) {
         problems={usesFieldProblems(problems)}
         underUses={
           <ItemSuggestionLines
-            description={String(record[tag(`${MAGIC_ITEM_NS}description`)] ?? "")}
-            type={untag(record[tag(`${MAGIC_ITEM_NS}type`)])}
+            description={String(record[tag(`${MAGIC_ITEM_NAMESPACE}description`)] ?? "")}
+            type={untag(record[tag(`${MAGIC_ITEM_NAMESPACE}type`)])}
             draft={draft}
             onUse={(next) => {
               setUsed(used + 1);

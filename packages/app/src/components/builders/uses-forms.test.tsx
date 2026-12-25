@@ -4,15 +4,15 @@
 // whose text gives suggested uses shows its line, and stores nothing until
 // the user presses "Use this" (ORC-206).
 import "fake-indexeddb/auto";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt } from "../../engine/content.ts";
-import { loadEngine } from "../../engine/engine.ts";
+import { loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -21,7 +21,7 @@ afterEach(async () => {
 const PACK = "Reef";
 
 /** Features with uses of every stored shape, and with none. */
-const TRAITS = [
+const TRAITS: StoredMap[] = [
   { "~:name": "No Uses", "~:description": "Plain." },
   { "~:name": "Fixed", "~:type": "~:action", "~:frequency": { "~:units": "~:orcpub.dnd.e5.units/long-rest", "~:amount": 3 } },
   { "~:name": "Short Unit", "~:frequency": { "~:units": "~:short-rest", "~:amount": 2 } },
@@ -53,8 +53,8 @@ const TRAITS = [
   },
 ];
 
-const base = (key: string, name: string) => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": PACK, "~:traits": TRAITS });
-const FORMS: [type: string, contentType: string, item: Record<string, unknown>][] = [
+const base = (key: string, name: string): StoredMap => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": PACK, "~:traits": TRAITS });
+const FORMS: [type: string, contentType: string, item: StoredMap][] = [
   ["race", "orcpub.dnd.e5/races", { ...base("reefborn", "Reefborn"), "~:size": "~:medium", "~:speed": 30 }],
   ["subrace", "orcpub.dnd.e5/subraces", { ...base("sea-elf", "Sea Elf"), "~:race": "~:elf" }],
   ["background", "orcpub.dnd.e5/backgrounds", base("tidewatch", "Tidewatch")],

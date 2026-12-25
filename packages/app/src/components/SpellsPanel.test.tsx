@@ -1,23 +1,19 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Button } from "@orc-alchemy/ui";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import type { SpellRef } from "../engine/sheet.ts";
 import { type KnownSpell, type Sheet, type Spellcasting, sheetOf } from "../engine/sheet.ts";
-import { loadSpellContent } from "../engine/spells.ts";
 import { fromStrict, strictCharacter } from "../engine/test-characters.ts";
 import { withSpent } from "../engine/test-play.ts";
 import { SpellsPanel, type SpellsPanelProps } from "./SpellsPanel.tsx";
 import { asPhone } from "./test-phone.ts";
 
-beforeAll(async () => {
-  await loadEngine();
-  await loadSpellContent();
-});
+beforeAll(() => loadEngine2014());
 
 afterEach(() => {
   cleanup();
@@ -241,89 +237,6 @@ test("with no spell to show, the spell view says to select a spell, and a level 
 
 /** The text of the live region, without the no-break space that marks a repeated message. */
 const liveText = (dialog: HTMLElement) => dialog.querySelector("[aria-live=polite]")!.textContent!.replace(/\u00a0/g, "");
-
-/**
- * The panel of a new page load, whose spell chunk loads only when `release` is called. `phone` makes the window a
- * phone first. Returns the dialog and `release`, which resolves when the spells are in.
- */
-async function renderLoading(at?: SpellRef) {
-  vi.resetModules();
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  vi.doMock("@pubdoor/dmv/content/spells.json", async () => {
-    await gate;
-    return vi.importActual("@pubdoor/dmv/content/spells.json");
-  });
-  const { SpellsPanel: FreshPanel } = await import("./SpellsPanel.tsx");
-  const { loadSpellContent: freshLoad } = await import("../engine/spells.ts");
-  const sheet = cleric();
-  const router = createMemoryRouter(
-    [
-      {
-        path: "/",
-        element: (
-          <FreshPanel
-            open
-            onOpenChange={() => {}}
-            spellcasting={sheet.spellcasting!}
-            classes={sheet.classes}
-            at={at}
-            builderHref="/b"
-            onSpendSlots={() => {}}
-            onPrepare={() => {}}
-          />
-        ),
-      },
-    ],
-    { initialEntries: ["/"] },
-  );
-  render(<RouterProvider router={router} />);
-  const dialog = await screen.findByRole("dialog", { name: "Spells" });
-  return {
-    dialog,
-    load: async () => {
-      release();
-      await act(() => freshLoad());
-      vi.doUnmock("@pubdoor/dmv/content/spells.json");
-    },
-  };
-}
-
-test("while the spell chunk loads, the list says so, the spell view waits, and the selected row gets the focus when the spells show", async () => {
-  const { dialog, load } = await renderLoading();
-  expect(within(dialog).getByRole("status").textContent).toBe("Loading spells…");
-  // No record yet: the spell view does not say that the app has no text.
-  expect(within(dialog).queryByText("The app has no text for this spell.")).toBeNull();
-  expect(dialog.querySelector("[data-pane=spell]")!.textContent).toBe("");
-  // The dialog gives the focus to its first control meanwhile: for a cleric, the "Prepare spells" button.
-  await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Prepare spells" })));
-  await load();
-  await waitFor(() => expect(document.activeElement).toBe(row(dialog, "Guidance")));
-  expect(viewName(dialog)).toBe("Guidance");
-});
-
-test("a focus that the user moved while the spells load stays where the user put it", async () => {
-  const { dialog, load } = await renderLoading();
-  const close = within(dialog).getByRole("button", { name: "Close" });
-  await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
-  close.focus();
-  await load();
-  await within(dialog).findAllByRole("button", { name: /^Guidance/ });
-  expect(document.activeElement).toBe(close);
-});
-
-test("on a phone, opened at a spell while the spells load, the spell view says Loading spells…, then shows the spell and says its name", async () => {
-  asPhone();
-  const { dialog, load } = await renderLoading({ key: "aid", source: "Cleric" });
-  const pane = dialog.querySelector<HTMLElement>("[data-pane=spell]")!;
-  expect(within(pane).getByText("Loading spells…")).toBeTruthy();
-  expect(within(pane).queryByText("The app has no text for this spell.")).toBeNull();
-  await load();
-  await waitFor(() => expect(viewName(dialog)).toBe("Aid"));
-  expect(liveText(dialog)).toBe("Aid");
-});
 
 test("on a phone a row replaces the list with the spell view, and Back to the list gives the focus to the row", async () => {
   asPhone();

@@ -3,7 +3,9 @@
 // this module turns their result into the lines of the form: the words of a line, which lines show, and the item that
 // "Use this" makes. The Review uses page and the import log can use the same words and the same changes.
 
-import { maps, tag } from "../../engine/content.ts";
+import { tag } from "@orc-alchemy/engine/2014/stored";
+import { maps } from "../../engine/content.ts";
+import type { StoredMap } from "../../engine/engine-2014.ts";
 import { ABILITY_NAMES } from "../../engine/sheet-text.ts";
 import { RESOURCES_KEY } from "../../resources/pack-keys.ts";
 import { readResource } from "../../resources/pack-resources.ts";
@@ -97,7 +99,7 @@ export function resourceLineText(line: ResourceLine, source: { classKey: string;
 }
 
 /** The parts of a stored resource map in a sentence (resourceSentenceParts), or none when it does not read. */
-export function resourceParts(resource: Record<string, unknown>, source: { classKey: string; subclass?: string }, className: string): string[] {
+export function resourceParts(resource: StoredMap, source: { classKey: string; subclass?: string }, className: string): string[] {
   const record = readResource(resource, source.classKey, source.subclass);
   return record ? resourceSentenceParts(record, className) : [];
 }
@@ -121,7 +123,7 @@ export function withSuggestedResource(item: ItemRecord, line: ResourceLine): Ite
  * The item with the features at the indexes out of :traits and the resource maps at the end of its Resources, as a
  * resource from a feature is stored. A stored plain use of a feature goes with it.
  */
-export function withResourcesOfFeatures(item: ItemRecord, features: readonly number[], resources: readonly Record<string, unknown>[]): ItemRecord {
+export function withResourcesOfFeatures(item: ItemRecord, features: readonly number[], resources: readonly StoredMap[]): ItemRecord {
   const traits = item[tag("traits")];
   return {
     ...item,

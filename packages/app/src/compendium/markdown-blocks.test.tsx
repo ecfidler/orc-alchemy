@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, test } from "vitest";
+import type { StoredMap } from "../engine/engine-2014.ts";
 import { EntryText } from "./EntryText.tsx";
 import { isMarkdown, markdownBlocks } from "./markdown-blocks.ts";
 
@@ -54,7 +55,7 @@ test("a text with no mark of Markdown is plain, also with line breaks and with t
 
 /** Each text of the features of the 2014 content, with its record. */
 function featureTexts(): [name: string, text: string][] {
-  const content = JSON.parse(readFileSync(join(import.meta.dirname, "../../../engine/content/srd51.json"), "utf8")) as Record<string, unknown>;
+  const content = JSON.parse(readFileSync(join(import.meta.dirname, "../../../engine/content/srd51.json"), "utf8")) as StoredMap;
   const found: [string, string][] = [];
   const walk = (value: unknown, path: string) => {
     if (Array.isArray(value)) for (const item of value) walk(item, path);

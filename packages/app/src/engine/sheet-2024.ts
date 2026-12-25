@@ -5,13 +5,12 @@
 // content. The spells, the slots and the casters come from the spell values
 // of Built2024 (ORC-229).
 
-import { type Built2024, type Content, findRecord, isProficient, type RecordType, referenceTo, SPEED_KINDS, SRD_PACK } from "@orc-alchemy/engine";
+import { type Built2024, type Content, findRecord, isProficient, type RecordType, referenceTo, SKILLS, SPEED_KINDS, SRD_PACK } from "@orc-alchemy/engine";
 import { BUILT_IN } from "@orc-alchemy/engine/2024/built-in";
 import { NO_DISADVANTAGE } from "./conditions.ts";
 import type { FeatureSource } from "./feature-identity.ts";
-import { featureId } from "./feature-path.ts";
 import type { KnownSpell, Named, Sheet, SheetFeature, SheetItem, Spellcaster, Spellcasting } from "./sheet.ts";
-import { ABILITIES, byKey, byName, keyToName, SKILLS } from "./sheet-text.ts";
+import { ABILITIES, byKey, byName, keyToName } from "./sheet-text.ts";
 
 type Feature2024 = Built2024["features"][number];
 
@@ -72,6 +71,12 @@ function sourceOf2024(built: Built2024, reference: string): FeatureSource {
   if (built.invocations.some((invocation) => invocation.key === reference)) return { kind: "class", key: "warlock" };
   return { kind: "other" };
 }
+
+/** The id of a feature (features-and-traits.md, "The id of a feature"): `class/<class key>/<name>`, `feat/<feat key>/<name>`, `race/<name>`. */
+const featureId = (source: FeatureSource, name: string) => ("key" in source ? `${source.kind}/${source.key}/${name}` : `${source.kind}/${name}`);
+
+/** The 18 skills of the engine, in name order. */
+const SKILL_ROWS = Object.entries(SKILLS).map(([key, ability]) => ({ key, name: keyToName(key).replace(" Of ", " of "), ability }));
 
 /**
  * A feature on the sheet. One rule that gives back all uses is the plain `recharge`; else `recover` lists the rules.
@@ -254,9 +259,9 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     proficiencyBonus: built.proficiencyBonus,
     initiative: built.initiative,
     passivePerception: built.passivePerception,
-    skills: SKILLS.map(([key, skillName, ability]) => ({
+    skills: SKILL_ROWS.map(({ key, name, ability }) => ({
       key,
-      name: skillName,
+      name,
       ability,
       bonus: built.skillBonuses[key as keyof Built2024["skillBonuses"]] ?? 0,
       proficient: built.skillProficiencies.includes(key as Built2024["skillProficiencies"][number]),

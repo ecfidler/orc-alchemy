@@ -21,6 +21,7 @@ import {
   type HitPointsLevel2014,
   MAX_ABILITY_SCORE,
   m2014,
+  proficiencyBonusAt2014,
   type Size2014,
   SKILLS_2014,
   type Skill2014,
@@ -166,10 +167,7 @@ export const base2014: Base<Built2014> = {
   hitDice: {},
   totalLevel: m2014.derived(["classLevels"], (q) => Object.values(q("classLevels")).reduce((sum, lvl) => sum + lvl, 0)),
   proficiencyBonusModifier: 0,
-  proficiencyBonus: m2014.derived(
-    ["totalLevel", "proficiencyBonusModifier"],
-    (q) => 2 + Math.floor((Math.max(q("totalLevel"), 1) - 1) / 4) + q("proficiencyBonusModifier"),
-  ),
+  proficiencyBonus: m2014.derived(["totalLevel", "proficiencyBonusModifier"], (q) => proficiencyBonusAt2014(q("totalLevel")) + q("proficiencyBonusModifier")),
   hitPointsMethod: "average",
   hitPointRolls: [],
   hitPointsPerLevel: m2014.derived(["hitPointRolls", "abilityModifiers"], (q) => {

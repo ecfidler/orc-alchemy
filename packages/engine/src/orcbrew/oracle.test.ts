@@ -6,8 +6,9 @@
 import { parseOrcbrew as oracle } from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
 import { parseEdn } from "../edn/index.ts";
-import { type Homebrew, parseOrcbrew } from "./index.ts";
-import { ednToStored, storedToEdn } from "./stored.ts";
+import { parseOrcbrew } from "./index.ts";
+import { ednToStored, storedToEdn } from "./stored-edn.ts";
+import type { Homebrew } from "./stored-helpers.ts";
 import { bySortedText, FIXTURES, HAS_PRIVATE, PRIVATE, read, sorted } from "./testing.ts";
 import type { ParsedOrcbrew } from "./types.ts";
 

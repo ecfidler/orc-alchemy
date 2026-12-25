@@ -10,8 +10,7 @@
 import { Button, Dialog, SplitButton } from "@orc-alchemy/ui";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { asksFirst, type CastAction, type CastChoices, type CastSpell, CONCENTRATING, concentrationQuestion, needsConcentration } from "../engine/cast.ts";
-import type { SpellRecord } from "../engine/spell-records.ts";
-import type { SlotGroup } from "../engine/spells.ts";
+import type { SlotGroup, SpellRecord } from "../engine/spells.ts";
 
 /** The column of the control: a fixed width at the end of the name block, or the full width under the name on a phone. */
 const COLUMN = "flex w-[20rem] max-w-full flex-col items-end text-right max-[600px]:w-full max-[600px]:items-start max-[600px]:text-left";

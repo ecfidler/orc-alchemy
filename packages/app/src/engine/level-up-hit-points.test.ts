@@ -2,12 +2,11 @@
 import { beforeAll, expect, test } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
 import { storedHitPoints } from "./classes.ts";
-import { loadEngine } from "./engine.ts";
-import type { Entity2014 } from "./engine-2014.ts";
+import { type Entity2014, loadEngine2014 } from "./engine-2014.ts";
 import { rollLevelUp, setLevelUpMethod, typeLevelUp } from "./level-up.ts";
 import { character, levelUp, pick, withHitPoints } from "./test-level-up.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const path = (classKey: string, level: number) => ["class", classKey, "levels", `level-${level}`, "hit-points"];
 const withCon = (entity: Entity2014, con: number) => setBaseScores(entity, "standard-scores", { ...STANDARD_SCORES, con });

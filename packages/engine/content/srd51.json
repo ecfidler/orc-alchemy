@@ -155,263 +155,317 @@
       "name": "Bagpipes",
       "category": "musical-instrument",
       "weight": 6,
-      "cost": 30
+      "cost": 30,
+      "textGroup": "musical-instrument"
     },
     {
       "key": "drum",
       "name": "Drum",
       "category": "musical-instrument",
       "weight": 3,
-      "cost": 6
+      "cost": 6,
+      "textGroup": "musical-instrument"
     },
     {
       "key": "dulcimer",
       "name": "Dulcimer",
       "category": "musical-instrument",
       "weight": 10,
-      "cost": 25
+      "cost": 25,
+      "textGroup": "musical-instrument"
     },
     {
       "key": "flute",
       "name": "Flute",
       "category": "musical-instrument",
       "weight": 1,
-      "cost": 2
+      "cost": 2,
+      "textGroup": "musical-instrument"
     },
     {
       "key": "lute",
       "name": "Lute",
       "category": "musical-instrument",
       "weight": 2,
-      "cost": 35
+      "cost": 35,
+      "textGroup": "musical-instrument"
     },
     {
       "key": "lyre",
       "name": "Lyre",
       "category": "musical-instrument",
       "weight": 2,
-      "cost": 30
+      "cost": 30,
+      "textGroup": "musical-instrument"
     },
     {
       "key": "horn",
       "name": "Horn",
       "category": "musical-instrument",
       "weight": 2,
-      "cost": 3
+      "cost": 3,
+      "textGroup": "musical-instrument"
     },
     {
       "key": "pan-flute",
       "name": "Pan Flute",
       "category": "musical-instrument",
       "weight": 2,
-      "cost": 12
+      "cost": 12,
+      "textGroup": "musical-instrument"
     },
     {
       "key": "shawm",
       "name": "Shawm",
       "category": "musical-instrument",
       "weight": 1,
-      "cost": 2
+      "cost": 2,
+      "textGroup": "musical-instrument"
     },
     {
       "key": "viol",
       "name": "Viol",
       "category": "musical-instrument",
       "weight": 1,
-      "cost": 30
+      "cost": 30,
+      "textGroup": "musical-instrument"
     },
     {
       "key": "alchemists-supplies",
       "name": "Alchemist's Supplies",
       "category": "artisans-tools",
       "weight": 8,
-      "cost": 50
+      "cost": 50,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "brewers-supplies",
       "name": "Brewer's Supplies",
       "category": "artisans-tools",
       "weight": 9,
-      "cost": 20
+      "cost": 20,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "calligraphers-supplies",
       "name": "Calligrapher's Supplies",
       "category": "artisans-tools",
       "weight": 5,
-      "cost": 10
+      "cost": 10,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "carpenters-tools",
       "name": "Carpenter's Tools",
       "category": "artisans-tools",
       "weight": 6,
-      "cost": 8
+      "cost": 8,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "cartographers-tools",
       "name": "Cartographer's Tools",
       "category": "artisans-tools",
       "weight": 6,
-      "cost": 15
+      "cost": 15,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "cobblers-tools",
       "name": "Cobbler's Tools",
       "category": "artisans-tools",
       "weight": 5,
-      "cost": 5
+      "cost": 5,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "cooks-utensils",
       "name": "Cook's Utensils",
       "category": "artisans-tools",
       "weight": 8,
-      "cost": 1
+      "cost": 1,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "glassblowers-tools",
       "name": "Glassblower's Tools",
       "category": "artisans-tools",
       "weight": 5,
-      "cost": 30
+      "cost": 30,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "jewelers-tools",
       "name": "Jeweler's Tools",
       "category": "artisans-tools",
       "weight": 2,
-      "cost": 25
+      "cost": 25,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "leatherworkers-tools",
       "name": "Leatherworker's Tools",
       "category": "artisans-tools",
       "weight": 5,
-      "cost": 5
+      "cost": 5,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "masons-tools",
       "name": "Mason's Tools",
       "category": "artisans-tools",
       "weight": 8,
-      "cost": 10
+      "cost": 10,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "painters-supplies",
       "name": "Painter's Supplies",
       "category": "artisans-tools",
       "weight": 5,
-      "cost": 10
+      "cost": 10,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "potters-tools",
       "name": "Potter's Tools",
       "category": "artisans-tools",
       "weight": 3,
-      "cost": 10
+      "cost": 10,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "smiths-tools",
       "name": "Smith's Tools",
       "category": "artisans-tools",
       "weight": 8,
-      "cost": 20
+      "cost": 20,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "tinkers-tools",
       "name": "Tinker's Tools",
       "category": "artisans-tools",
       "weight": 10,
-      "cost": 50
+      "cost": 50,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "weavers-tools",
       "name": "Weaver's Tools",
       "category": "artisans-tools",
       "weight": 5,
-      "cost": 1
+      "cost": 1,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "woodcarvers-tools",
       "name": "Woodcarver's Tools",
       "category": "artisans-tools",
       "weight": 5,
-      "cost": 1
+      "cost": 1,
+      "textGroup": "artisans-tools"
     },
     {
       "key": "disguise-kit",
       "name": "Disguise Kit",
       "category": "misc-tool",
       "weight": 3,
-      "cost": 25
+      "cost": 25,
+      "text": [
+        "This pouch of cosmetics, hair dye, and small props lets you create disguises that change your physical appearance. Proficiency with this kit lets you add your proficiency bonus to any ability checks you make to create a visual disguise."
+      ]
     },
     {
       "key": "forgery-kit",
       "name": "Forgery Kit",
       "category": "misc-tool",
       "weight": 5,
-      "cost": 15
+      "cost": 15,
+      "text": [
+        "This small box contains a variety of [[gear:paper|papers]] and [[gear:parchment|parchments]], pens and [[gear:ink|inks]], seals and [[gear:sealing-wax|sealing wax]], gold and silver leaf, and other supplies necessary to create convincing forgeries of physical documents. Proficiency with this kit lets you add your proficiency bonus to any ability checks you make to create a physical forgery of a document."
+      ]
     },
     {
       "key": "herbalism-kit",
       "name": "Herbalism Kit",
       "category": "misc-tool",
       "weight": 3,
-      "cost": 5
+      "cost": 5,
+      "text": [
+        "This kit contains a variety of instruments such as clippers, mortar and pestle, and [[gear:pouch|pouches]] and [[gear:vial|vials]] used by herbalists to create remedies and potions. Proficiency with this kit lets you add your proficiency bonus to any ability checks you make to identify or apply herbs. Also, proficiency with this kit is required to create [[gear:antitoxin|antitoxin]] and [[gear:potion-of-healing|potions of healing]]."
+      ]
     },
     {
       "key": "navigators-tools",
       "name": "Navigator's Tools",
       "category": "misc-tool",
       "weight": 2,
-      "cost": 25
+      "cost": 25,
+      "srdName": "Navigator’s Tools",
+      "text": [
+        "This set of instruments is used for navigation at sea. Proficiency with navigator's tools lets you chart a ship's course and follow navigation charts. In addition, these tools allow you to add your proficiency bonus to any ability check you make to avoid getting lost at sea."
+      ]
     },
     {
       "key": "poisoners-kit",
       "name": "Poisoner's Kit",
       "category": "misc-tool",
       "weight": 2,
-      "cost": 50
+      "cost": 50,
+      "srdName": "Poisoner’s Kit",
+      "text": [
+        "A poisoner’s kit includes the [[gear:vial|vials]], chemicals, and other equipment necessary for the creation of poisons. Proficiency with this kit lets you add your proficiency bonus to any ability checks you make to craft or use poisons."
+      ]
     },
     {
       "key": "thieves-tools",
       "name": "Thieves' Tools",
       "category": "misc-tool",
       "weight": 1,
-      "cost": 25
+      "cost": 25,
+      "srdName": "Thieves’ Tools",
+      "text": [
+        "This set of tools includes a small file, a set of lock picks, a small mirror mounted on a metal handle, a set of narrow-bladed scissors, and a pair of pliers. Proficiency with these tools lets you add your proficiency bonus to any ability checks you make to disarm traps or open locks."
+      ]
     },
     {
       "key": "dice-set",
       "name": "Dice Set",
       "category": "gaming-set",
-      "cost": 0.1
+      "cost": 0.1,
+      "textGroup": "gaming-set"
     },
     {
       "key": "dragonchess-set",
       "name": "Dragonchess Set",
-      "category": "gaming-set"
+      "category": "gaming-set",
+      "textGroup": "gaming-set"
     },
     {
       "key": "playing-card-set",
       "name": "Playing Card Set",
       "category": "gaming-set",
-      "cost": 0.5
+      "cost": 0.5,
+      "textGroup": "gaming-set"
     },
     {
       "key": "three-dragon-ante-set",
       "name": "Three-Dragon Ante Set",
-      "category": "gaming-set"
+      "category": "gaming-set",
+      "textGroup": "gaming-set"
     },
     {
       "key": "water-vehicles",
       "name": "Water Vehicles",
-      "category": "vehicle"
+      "category": "vehicle",
+      "textGroup": "vehicle"
     },
     {
       "key": "land-vehicles",
       "name": "Land Vehicles",
-      "category": "vehicle"
+      "category": "vehicle",
+      "textGroup": "vehicle"
     },
     {
       "key": "arrow",
@@ -420,7 +474,8 @@
       "weight": 0.05,
       "bundleQuantity": 20,
       "cost": 1,
-      "consumed": true
+      "consumed": true,
+      "srdName": "Arrows (20)"
     },
     {
       "key": "blowgun-needle",
@@ -429,7 +484,8 @@
       "weight": 0.02,
       "bundleQuantity": 50,
       "cost": 1,
-      "consumed": true
+      "consumed": true,
+      "srdName": "Blowgun needles (50)"
     },
     {
       "key": "crossbow-bolt",
@@ -438,7 +494,8 @@
       "weight": 0.075,
       "bundleQuantity": 20,
       "cost": 1,
-      "consumed": true
+      "consumed": true,
+      "srdName": "Crossbow bolts (20)"
     },
     {
       "key": "firearm-bullet",
@@ -456,88 +513,101 @@
       "weight": 0.075,
       "bundleQuantity": 20,
       "cost": 0.04,
-      "consumed": true
+      "consumed": true,
+      "srdName": "Sling bullets (20)"
     },
     {
       "key": "crystal",
       "name": "Crystal",
       "category": "arcane-focus",
       "weight": 1,
-      "cost": 10
+      "cost": 10,
+      "textGroup": "arcane-focus"
     },
     {
       "key": "orb",
       "name": "Orb",
       "category": "arcane-focus",
       "weight": 3,
-      "cost": 20
+      "cost": 20,
+      "textGroup": "arcane-focus"
     },
     {
       "key": "rod",
       "name": "Rod",
       "category": "arcane-focus",
       "weight": 2,
-      "cost": 10
+      "cost": 10,
+      "textGroup": "arcane-focus"
     },
     {
       "key": "staff",
       "name": "Staff",
       "category": "arcane-focus",
       "weight": 4,
-      "cost": 5
+      "cost": 5,
+      "textGroup": "arcane-focus"
     },
     {
       "key": "wand",
       "name": "Wand",
       "category": "arcane-focus",
       "weight": 1,
-      "cost": 10
+      "cost": 10,
+      "textGroup": "arcane-focus"
     },
     {
       "key": "sprig-of-mistletoe",
       "name": "Sprig of mistletoe",
       "category": "druidic-focus",
-      "cost": 1
+      "cost": 1,
+      "textGroup": "druidic-focus"
     },
     {
       "key": "totem",
       "name": "Totem",
       "category": "druidic-focus",
-      "cost": 1
+      "cost": 1,
+      "textGroup": "druidic-focus"
     },
     {
       "key": "wooden-staff",
       "name": "Wooden staff",
       "category": "druidic-focus",
       "weight": 4,
-      "cost": 5
+      "cost": 5,
+      "textGroup": "druidic-focus"
     },
     {
       "key": "yew-wand",
       "name": "Yew wand",
       "category": "druidic-focus",
       "weight": 1,
-      "cost": 10
+      "cost": 10,
+      "textGroup": "druidic-focus"
     },
     {
       "key": "amulet",
       "name": "Amulet",
       "category": "holy-symbol",
       "weight": 1,
-      "cost": 5
+      "cost": 5,
+      "textGroup": "holy-symbol"
     },
     {
       "key": "emblem",
       "name": "Emblem",
       "category": "holy-symbol",
-      "cost": 5
+      "cost": 5,
+      "textGroup": "holy-symbol"
     },
     {
       "key": "reliquary",
       "name": "Reliquary",
       "category": "holy-symbol",
       "weight": 2,
-      "cost": 5
+      "cost": 5,
+      "textGroup": "holy-symbol"
     },
     {
       "key": "clothes-common",
@@ -571,7 +641,8 @@
       "key": "mule",
       "name": "Mule",
       "category": "mount",
-      "cost": 8
+      "cost": 8,
+      "srdName": "Donkey or mule"
     },
     {
       "key": "cart",
@@ -593,7 +664,10 @@
       "category": "adventuring-gear",
       "weight": 1,
       "cost": 25,
-      "consumed": true
+      "consumed": true,
+      "text": [
+        "As an action, you can splash the contents of this vial onto a creature within 5 feet of you or throw the vial up to 20 feet, shattering it on impact. In either case, make a ranged attack against a creature or object, treating the acid as an improvised weapon. On a hit, the target takes 2d6 acid damage."
+      ]
     },
     {
       "key": "alchemist-s-fire",
@@ -601,7 +675,11 @@
       "category": "adventuring-gear",
       "weight": 1,
       "cost": 50,
-      "consumed": true
+      "consumed": true,
+      "srdName": "Alchemist’s Fire",
+      "text": [
+        "This sticky, adhesive fluid ignites when exposed to air. As an action, you can throw this flask up to 20 feet, shattering it on impact. Make a ranged attack against a creature or object, treating the alchemist's fire as an improvised weapon. On a hit, the target takes 1d4 fire damage at the start of each of its turns. A creature can end this damage by using its action to make a DC 10 Dexterity check to extinguish the flames."
+      ]
     },
     {
       "key": "alms-box",
@@ -613,7 +691,10 @@
       "name": "Antitoxin",
       "category": "adventuring-gear",
       "cost": 50,
-      "consumed": true
+      "consumed": true,
+      "text": [
+        "A creature that drinks this vial of liquid gains advantage on saving throws against poison for 1 hour. It confers no benefit to undead or constructs."
+      ]
     },
     {
       "key": "backpack",
@@ -634,7 +715,11 @@
       "weight": 2,
       "bundleQuantity": 1000,
       "cost": 1,
-      "consumed": true
+      "consumed": true,
+      "srdName": "Ball Bearings",
+      "text": [
+        "As an action, you can spill these tiny metal balls from their pouch to cover a level, square area that is 10 feet on a side. A creature moving across the covered area must succeed on a DC 10 Dexterity saving throw or fall prone. A creature moving through the area at half speed doesn’t need to make the save."
+      ]
     },
     {
       "key": "barrel",
@@ -675,14 +760,21 @@
       "name": "Block and tackle",
       "category": "adventuring-gear",
       "weight": 5,
-      "cost": 1
+      "cost": 1,
+      "srdName": "Block and Tackle",
+      "text": [
+        "A set of pulleys with a cable threaded through them and a hook to attach to objects, a block and tackle allows you to hoist up to four times the weight you can normally lift."
+      ]
     },
     {
       "key": "book",
       "name": "Book",
       "category": "adventuring-gear",
       "weight": 5,
-      "cost": 25
+      "cost": 25,
+      "text": [
+        "A book might contain poetry, historical accounts, information pertaining to a particular field of lore, diagrams and notes on gnomish contraptions, or just about anything else that can be represented using text or pictures. A book of spells is a [[gear:spellbook|spellbook]] (described later in this section)."
+      ]
     },
     {
       "key": "bottle-glass",
@@ -705,28 +797,42 @@
       "weight": 2,
       "bundleQuantity": 20,
       "cost": 1,
-      "consumed": true
+      "consumed": true,
+      "text": [
+        "As an action, you can spread a bag of caltrops to cover a square area that is 5 feet on a side. Any creature that enters the area must succeed on a DC 15 Dexterity saving throw or stop moving this turn and take 1 piercing damage. Taking this damage reduces the creature’s walking speed by 10 feet until the creature regains at least 1 hit point. A creature moving through the area at half speed doesn’t need to make the save."
+      ]
     },
     {
       "key": "candle",
       "name": "Candle",
       "category": "adventuring-gear",
       "cost": 0.01,
-      "consumed": true
+      "consumed": true,
+      "text": [
+        "For 1 hour, a candle sheds bright light in a 5-foot radius and dim light for an additional 5 feet."
+      ]
     },
     {
       "key": "case-crossbow-bolt",
       "name": "Case, crossbow bolt",
       "category": "adventuring-gear",
       "weight": 1,
-      "cost": 1
+      "cost": 1,
+      "srdName": "Case, Crossbow Bolt",
+      "text": [
+        "This wooden case can hold up to twenty [[gear:crossbow-bolt|crossbow bolts]]."
+      ]
     },
     {
       "key": "case-map-or-scroll",
       "name": "Case, map or scroll",
       "category": "adventuring-gear",
       "weight": 1,
-      "cost": 1
+      "cost": 1,
+      "srdName": "Case, Map or Scroll",
+      "text": [
+        "This cylindrical leather case can hold up to ten rolled-up sheets of [[gear:paper|paper]] or five rolled-up sheets of [[gear:parchment|parchment]]."
+      ]
     },
     {
       "key": "censer",
@@ -739,13 +845,17 @@
       "category": "adventuring-gear",
       "weight": 10,
       "bundleQuantity": 10,
-      "cost": 5
+      "cost": 5,
+      "text": [
+        "A chain has 10 hit points. It can be burst with a successful DC 20 Strength check."
+      ]
     },
     {
       "key": "chalk",
       "name": "Chalk",
       "category": "adventuring-gear",
-      "cost": 0.01
+      "cost": 0.01,
+      "srdName": "Chalk (1 piece)"
     },
     {
       "key": "chest",
@@ -759,14 +869,22 @@
       "name": "Climber’s kit",
       "category": "adventuring-gear",
       "weight": 12,
-      "cost": 25
+      "cost": 25,
+      "srdName": "Climber’s Kit",
+      "text": [
+        "A climber’s kit includes special pitons, boot tips, gloves, and a harness. You can use the climber’s kit as an action to anchor yourself; when you do, you can’t fall more than 25 feet from the point where you anchored yourself, and you can’t climb more than 25 feet away from that point without undoing the anchor."
+      ]
     },
     {
       "key": "component-pouch",
       "name": "Component pouch",
       "category": "adventuring-gear",
       "weight": 2,
-      "cost": 25
+      "cost": 25,
+      "srdName": "Component Pouch",
+      "text": [
+        "A component pouch is a small, watertight leather belt pouch that has compartments to hold all the material components and other special items you need to cast your spells, except for those components that have a specific cost (as indicated in a spell's description)."
+      ]
     },
     {
       "key": "costume",
@@ -779,14 +897,21 @@
       "name": "Crowbar",
       "category": "adventuring-gear",
       "weight": 5,
-      "cost": 2
+      "cost": 2,
+      "text": [
+        "Using a crowbar grants advantage to Strength checks where the crowbar’s leverage can be applied."
+      ]
     },
     {
       "key": "fishing-tackle",
       "name": "Fishing tackle",
       "category": "adventuring-gear",
       "weight": 4,
-      "cost": 1
+      "cost": 1,
+      "srdName": "Fishing Tackle",
+      "text": [
+        "This kit includes a wooden rod, silken line, corkwood bobbers, steel hooks, lead sinkers, velvet lures, and narrow netting."
+      ]
     },
     {
       "key": "flask-or-tankard",
@@ -827,7 +952,11 @@
         "amount": 10,
         "recharge": "none",
         "recover": "all"
-      }
+      },
+      "srdName": "Healer’s Kit",
+      "text": [
+        "This kit is a leather pouch containing bandages, salves, and splints. The kit has ten uses. As an action, you can expend one use of the kit to stabilize a creature that has 0 hit points, without needing to make a Wisdom (Medicine) check."
+      ]
     },
     {
       "key": "holy-water",
@@ -835,13 +964,18 @@
       "category": "adventuring-gear",
       "weight": 1,
       "cost": 25,
-      "consumed": true
+      "consumed": true,
+      "srdName": "Holy Water",
+      "text": [
+        "As an action, you can splash the contents of this flask onto a creature within 5 feet of you or throw it up to 20 feet, shattering it on impact. In either case, make a ranged attack against a target creature, treating the holy water as an improvised weapon. If the target is a fiend or undead, it takes 2d6 radiant damage. A [[classes:cleric|cleric]] or [[classes:paladin|paladin]] may create holy water by performing a special ritual. The ritual takes 1 hour to perform, uses 25 gp worth of powdered silver, and requires the caster to expend a 1st-level spell slot."
+      ]
     },
     {
       "key": "holy-symbol",
       "name": "Holy symbol",
       "category": "adventuring-gear",
-      "cost": 5
+      "cost": 5,
+      "textGroup": "holy-symbol"
     },
     {
       "key": "hourglass",
@@ -855,13 +989,18 @@
       "name": "Hunting trap",
       "category": "adventuring-gear",
       "weight": 25,
-      "cost": 5
+      "cost": 5,
+      "srdName": "Hunting Trap",
+      "text": [
+        "When you use your action to set it, this trap forms a saw-toothed steel ring that snaps shut when a creature steps on a pressure plate in the center. The trap is affixed by a heavy chain to an immobile object, such as a tree or a spike driven into the ground. A creature that steps on the plate must succeed on a DC 13 Dexterity saving throw or take 1d4 piercing damage and stop moving. Thereafter, until the creature breaks free of the trap, its movement is limited by the length of the chain (typically 3 feet long). A creature can use its action to make a DC 13 Strength check, freeing itself or another creature within its reach on a success. Each failed check deals 1 piercing damage to the trapped creature."
+      ]
     },
     {
       "key": "ink",
       "name": "Ink",
       "category": "adventuring-gear",
-      "cost": 10
+      "cost": 10,
+      "srdName": "Ink (1 ounce bottle)"
     },
     {
       "key": "ink-pen",
@@ -898,48 +1037,73 @@
       "name": "Lamp",
       "category": "adventuring-gear",
       "weight": 1,
-      "cost": 0.5
+      "cost": 0.5,
+      "text": [
+        "A lamp casts bright light in a 15-foot radius and dim light for an additional 30 feet. Once lit, it burns for 6 hours on a flask (1 pint) of [[gear:oil|oil]]."
+      ]
     },
     {
       "key": "lantern-bullseye",
       "name": "Lantern, bullseye",
       "category": "adventuring-gear",
       "weight": 2,
-      "cost": 10
+      "cost": 10,
+      "srdName": "Lantern, Bullseye",
+      "text": [
+        "A bullseye lantern casts bright light in a 60-foot cone and dim light for an additional 60 feet. Once lit, it burns for 6 hours on a flask (1 pint) of [[gear:oil|oil]]."
+      ]
     },
     {
       "key": "lantern-hooded",
       "name": "Lantern, hooded",
       "category": "adventuring-gear",
       "weight": 2,
-      "cost": 5
+      "cost": 5,
+      "srdName": "Lantern, Hooded",
+      "text": [
+        "A hooded lantern casts bright light in a 30-foot radius and dim light for an additional 30 feet. Once lit, it burns for 6 hours on a flask (1 pint) of [[gear:oil|oil]]. As an action, you can lower the hood, reducing the light to dim light in a 5-foot radius."
+      ]
     },
     {
       "key": "lock",
       "name": "Lock",
       "category": "adventuring-gear",
       "weight": 1,
-      "cost": 10
+      "cost": 10,
+      "text": [
+        "A key is provided with the lock. Without the key, a creature proficient with [[gear:thieves-tools|thieves’ tools]] can pick this lock with a successful DC 15 Dexterity check. Your GM may decide that better locks are available for higher prices."
+      ]
     },
     {
       "key": "magnifying-glass",
       "name": "Magnifying glass",
       "category": "adventuring-gear",
-      "cost": 100
+      "cost": 100,
+      "srdName": "Magnifying Glass",
+      "text": [
+        "This lens allows a closer look at small objects. It is also useful as a substitute for flint and steel when starting fires. Lighting a fire with a magnifying glass requires light as bright as sunlight to focus, tinder to ignite, and about 5 minutes for the fire to ignite. A magnifying glass grants advantage on any ability check made to appraise or inspect an item that is small or highly detailed."
+      ]
     },
     {
       "key": "manacles",
       "name": "Manacles",
       "category": "adventuring-gear",
       "weight": 6,
-      "cost": 2
+      "cost": 2,
+      "text": [
+        "These metal restraints can bind a Small or Medium creature. Escaping the manacles requires a successful DC 20 Dexterity check. Breaking them requires a successful DC 20 Strength check. Each set of manacles comes with one key. Without the key, a creature proficient with [[gear:thieves-tools|thieves’ tools]] can pick the manacles’ lock with a successful DC 15 Dexterity check. Manacles have 15 hit points."
+      ]
     },
     {
       "key": "mess-kit",
       "name": "Mess kit",
       "category": "adventuring-gear",
       "weight": 1,
-      "cost": 0.2
+      "cost": 0.2,
+      "srdName": "Mess Kit",
+      "text": [
+        "This tin box contains a cup and simple cutlery. The box clamps together, and one side can be used as a cooking pan and the other as a plate or shallow bowl."
+      ]
     },
     {
       "key": "mirror-steel",
@@ -954,25 +1118,31 @@
       "category": "adventuring-gear",
       "weight": 1,
       "cost": 0.1,
-      "consumed": true
+      "consumed": true,
+      "text": [
+        "Oil usually comes in a clay flask that holds 1 pint. As an action, you can splash the oil in this flask onto a creature within 5 feet of you or throw it up to 20 feet, shattering it on impact. Make a ranged attack against a target creature or object, treating the oil as an improvised weapon. On a hit, the target is covered in oil. If the target takes any fire damage before the oil dries (after 1 minute), the target takes an additional 5 fire damage from the burning oil. You can also pour a flask of oil on the ground to cover a 5-foot-square area, provided that the surface is level. If lit, the oil burns for 2 rounds and deals 5 fire damage to any creature that enters the area or ends its turn in the area. A creature can take this damage only once per turn."
+      ]
     },
     {
       "key": "paper",
       "name": "Paper",
       "category": "adventuring-gear",
-      "cost": 0.2
+      "cost": 0.2,
+      "srdName": "Paper (one sheet)"
     },
     {
       "key": "parchment",
       "name": "Parchment",
       "category": "adventuring-gear",
-      "cost": 0.1
+      "cost": 0.1,
+      "srdName": "Parchment (one sheet)"
     },
     {
       "key": "perfume",
       "name": "Perfume",
       "category": "adventuring-gear",
-      "cost": 5
+      "cost": 5,
+      "srdName": "Perfume (vial)"
     },
     {
       "key": "pick-miner-s",
@@ -993,7 +1163,11 @@
       "name": "Poison, basic",
       "category": "adventuring-gear",
       "cost": 100,
-      "consumed": true
+      "consumed": true,
+      "srdName": "Poison, Basic",
+      "text": [
+        "You can use the poison in this vial to coat one slashing or piercing weapon or up to three pieces of ammunition. Applying the poison takes an action. A creature hit by the poisoned weapon or ammunition must make a DC 10 Constitution saving throw or take 1d4 poison damage. Once applied, the poison retains potency for 1 minute before drying."
+      ]
     },
     {
       "key": "pole-10-foot-",
@@ -1015,14 +1189,21 @@
       "category": "adventuring-gear",
       "weight": 0.5,
       "cost": 50,
-      "consumed": true
+      "consumed": true,
+      "srdName": "Potion of Healing",
+      "text": [
+        "A character who drinks the magical red fluid in this vial regains 2d4 + 2 hit points. Drinking or administering a potion takes an action."
+      ]
     },
     {
       "key": "pouch",
       "name": "Pouch",
       "category": "adventuring-gear",
       "weight": 1,
-      "cost": 0.5
+      "cost": 0.5,
+      "text": [
+        "A cloth or leather pouch can hold up to 20 [[gear:sling-bullet|sling bullets]] or 50 [[gear:blowgun-needle|blowgun needles]], among other things. A compartmentalized pouch for holding spell components is called a [[gear:component-pouch|component pouch]] (described earlier in this section)."
+      ]
     },
     {
       "key": "prayer-book",
@@ -1045,14 +1226,21 @@
       "name": "Quiver",
       "category": "adventuring-gear",
       "weight": 1,
-      "cost": 1
+      "cost": 1,
+      "text": [
+        "A quiver can hold up to 20 [[gear:arrow|arrows]]."
+      ]
     },
     {
       "key": "ram-portable",
       "name": "Ram, portable",
       "category": "adventuring-gear",
       "weight": 35,
-      "cost": 4
+      "cost": 4,
+      "srdName": "Ram, Portable",
+      "text": [
+        "You can use a portable ram to break down doors. When doing so, you gain a +4 bonus on the Strength check. One other character can help you use the ram, giving you advantage on this check."
+      ]
     },
     {
       "key": "rations-1-day-",
@@ -1060,7 +1248,11 @@
       "category": "adventuring-gear",
       "weight": 2,
       "cost": 0.5,
-      "consumed": true
+      "consumed": true,
+      "srdName": "Rations",
+      "text": [
+        "Rations consist of dry foods suitable for extended travel, including jerky, dried fruit, hardtack, and nuts."
+      ]
     },
     {
       "key": "robes",
@@ -1075,7 +1267,11 @@
       "category": "adventuring-gear",
       "weight": 10,
       "bundleQuantity": 50,
-      "cost": 1
+      "cost": 1,
+      "srdName": "Rope",
+      "text": [
+        "Rope, whether made of hemp or silk, has 2 hit points and can be burst with a DC 17 Strength check."
+      ]
     },
     {
       "key": "rope-silk",
@@ -1083,7 +1279,11 @@
       "category": "adventuring-gear",
       "weight": 5,
       "bundleQuantity": 50,
-      "cost": 10
+      "cost": 10,
+      "srdName": "Rope",
+      "text": [
+        "Rope, whether made of hemp or silk, has 2 hit points and can be burst with a DC 17 Strength check."
+      ]
     },
     {
       "key": "sack",
@@ -1097,7 +1297,11 @@
       "name": "Scale, merchant’s",
       "category": "adventuring-gear",
       "weight": 3,
-      "cost": 5
+      "cost": 5,
+      "srdName": "Scale, Merchant’s",
+      "text": [
+        "A scale includes a small balance, pans, and a suitable assortment of weights up to 2 pounds. With it, you can measure the exact weight of small objects, such as raw precious metals or trade goods, to help determine their worth."
+      ]
     },
     {
       "key": "sealing-wax",
@@ -1135,7 +1339,10 @@
       "name": "Spellbook",
       "category": "adventuring-gear",
       "weight": 3,
-      "cost": 50
+      "cost": 50,
+      "text": [
+        "Essential for [[classes:wizard|wizards]], a spellbook is a leather-bound tome with 100 blank vellum pages suitable for recording spells."
+      ]
     },
     {
       "key": "spikes-iron",
@@ -1143,14 +1350,18 @@
       "category": "adventuring-gear",
       "weight": 5,
       "bundleQuantity": 10,
-      "cost": 1
+      "cost": 1,
+      "srdName": "Spikes, iron (10)"
     },
     {
       "key": "spyglass",
       "name": "Spyglass",
       "category": "adventuring-gear",
       "weight": 1,
-      "cost": 1000
+      "cost": 1000,
+      "text": [
+        "Objects viewed through a spyglass are magnified to twice their size."
+      ]
     },
     {
       "key": "string",
@@ -1163,14 +1374,21 @@
       "name": "Tent, two-person",
       "category": "adventuring-gear",
       "weight": 20,
-      "cost": 2
+      "cost": 2,
+      "srdName": "Tent",
+      "text": [
+        "A simple and portable canvas shelter, a tent sleeps two."
+      ]
     },
     {
       "key": "tinderbox",
       "name": "Tinderbox",
       "category": "adventuring-gear",
       "weight": 1,
-      "cost": 0.5
+      "cost": 0.5,
+      "text": [
+        "This small container holds flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a [[gear:torch|torch]]—or anything else with abundant, exposed fuel—takes an action. Lighting any other fire takes 1 minute."
+      ]
     },
     {
       "key": "torch",
@@ -1178,7 +1396,10 @@
       "category": "adventuring-gear",
       "weight": 1,
       "cost": 0.01,
-      "consumed": true
+      "consumed": true,
+      "text": [
+        "A torch burns for 1 hour, providing bright light in a 20-foot radius and dim light for an additional 20 feet. If you make a melee attack with a burning torch and hit, it deals 1 fire damage."
+      ]
     },
     {
       "key": "vial",
@@ -1633,7 +1854,10 @@
         "special"
       ],
       "weight": 6,
-      "cost": 10
+      "cost": 10,
+      "text": [
+        "You have disadvantage when you use a lance to attack a target within 5 feet of you. Also, a lance requires two hands to wield when you aren’t mounted."
+      ]
     },
     {
       "key": "longsword",
@@ -1955,7 +2179,11 @@
         15
       ],
       "weight": 3,
-      "cost": 1
+      "cost": 1,
+      "text": [
+        "A Large or smaller creature hit by a net is restrained until it is freed. A net has no effect on creatures that are formless, or creatures that are Huge or larger. A creature can use its action to make a DC 10 Strength check, freeing itself or another creature within its reach on a success. Dealing 5 slashing damage to the net (AC 10) also frees the creature without harming it, ending the effect and destroying the net.",
+        "When you use an action, bonus action, or reaction to attack with a net, you can make only one attack regardless of the number of attacks you can normally make."
+      ]
     },
     {
       "key": "firearm-hand",
@@ -2027,7 +2255,10 @@
       "baseAc": 2,
       "dexLimit": null,
       "weight": 6,
-      "cost": 10
+      "cost": 10,
+      "text": [
+        "A shield is made from wood or metal and is carried in one hand. Wielding a shield increases your Armor Class by 2. You can benefit from only one shield at a time."
+      ]
     },
     {
       "key": "padded",
@@ -2037,7 +2268,10 @@
       "dexLimit": null,
       "stealthDisadvantage": true,
       "weight": 8,
-      "cost": 5
+      "cost": 5,
+      "text": [
+        "Padded armor consists of quilted layers of cloth and batting."
+      ]
     },
     {
       "key": "leather",
@@ -2046,7 +2280,10 @@
       "baseAc": 11,
       "dexLimit": null,
       "weight": 10,
-      "cost": 10
+      "cost": 10,
+      "text": [
+        "The breastplate and shoulder protectors of this armor are made of leather that has been stiffened by being boiled in oil. The rest of the armor is made of softer and more flexible materials."
+      ]
     },
     {
       "key": "studded",
@@ -2055,7 +2292,11 @@
       "baseAc": 12,
       "dexLimit": null,
       "weight": 13,
-      "cost": 45
+      "cost": 45,
+      "srdName": "Studded Leather",
+      "text": [
+        "Made from tough but flexible leather, studded leather is reinforced with close-set rivets or spikes."
+      ]
     },
     {
       "key": "hide",
@@ -2064,7 +2305,10 @@
       "baseAc": 12,
       "dexLimit": 2,
       "weight": 12,
-      "cost": 10
+      "cost": 10,
+      "text": [
+        "This crude armor consists of thick furs and pelts. It is commonly worn by barbarian tribes, evil humanoids, and other folk who lack access to the tools and materials needed to create better armor."
+      ]
     },
     {
       "key": "chain-shirt",
@@ -2073,7 +2317,10 @@
       "baseAc": 13,
       "dexLimit": 2,
       "weight": 20,
-      "cost": 50
+      "cost": 50,
+      "text": [
+        "Made of interlocking metal rings, a chain shirt is worn between layers of clothing or leather. This armor offers modest protection to the wearer’s upper body and allows the sound of the rings rubbing against one another to be muffled by outer layers."
+      ]
     },
     {
       "key": "scale-mail",
@@ -2083,7 +2330,11 @@
       "dexLimit": 2,
       "stealthDisadvantage": true,
       "weight": 45,
-      "cost": 50
+      "cost": 50,
+      "srdName": "Scale Mail",
+      "text": [
+        "This armor consists of a coat and leggings (and perhaps a separate skirt) of leather covered with overlapping pieces of metal, much like the scales of a fish. The suit includes gauntlets."
+      ]
     },
     {
       "key": "breastplate",
@@ -2092,7 +2343,10 @@
       "baseAc": 14,
       "dexLimit": 2,
       "weight": 20,
-      "cost": 400
+      "cost": 400,
+      "text": [
+        "This armor consists of a fitted metal chest piece worn with supple leather. Although it leaves the legs and arms relatively unprotected, this armor provides good protection for the wearer’s vital organs while leaving the wearer relatively unencumbered."
+      ]
     },
     {
       "key": "half-plate",
@@ -2102,7 +2356,11 @@
       "dexLimit": 2,
       "stealthDisadvantage": true,
       "weight": 40,
-      "cost": 750
+      "cost": 750,
+      "srdName": "Half Plate",
+      "text": [
+        "Half plate consists of shaped metal plates that cover most of the wearer’s body. It does not include leg protection beyond simple greaves that are attached with leather straps."
+      ]
     },
     {
       "key": "ring-mail",
@@ -2112,7 +2370,11 @@
       "dexLimit": 0,
       "stealthDisadvantage": true,
       "weight": 40,
-      "cost": 30
+      "cost": 30,
+      "srdName": "Ring Mail",
+      "text": [
+        "This armor is [[armor:leather|leather armor]] with heavy rings sewn into it. The rings help reinforce the armor against blows from swords and axes. Ring mail is inferior to [[armor:chain-mail|chain mail]], and it's usually worn only by those who can’t afford better armor."
+      ]
     },
     {
       "key": "chain-mail",
@@ -2123,7 +2385,11 @@
       "strength": 13,
       "stealthDisadvantage": true,
       "weight": 55,
-      "cost": 75
+      "cost": 75,
+      "srdName": "Chain Mail",
+      "text": [
+        "Made of interlocking metal rings, chain mail includes a layer of quilted fabric worn underneath the mail to prevent chafing and to cushion the impact of blows. The suit includes gauntlets."
+      ]
     },
     {
       "key": "splint",
@@ -2134,7 +2400,10 @@
       "strength": 15,
       "stealthDisadvantage": true,
       "weight": 60,
-      "cost": 200
+      "cost": 200,
+      "text": [
+        "This armor is made of narrow vertical strips of metal riveted to a backing of leather that is worn over cloth padding. Flexible chain mail protects the joints."
+      ]
     },
     {
       "key": "plate",
@@ -2145,7 +2414,10 @@
       "strength": 15,
       "stealthDisadvantage": true,
       "weight": 65,
-      "cost": 1500
+      "cost": 1500,
+      "text": [
+        "Plate consists of shaped, interlocking metal plates to cover the entire body. A suit of plate includes gauntlets, heavy leather boots, a visored helmet, and thick layers of padding underneath the armor. Buckles and straps distribute the weight over the body."
+      ]
     },
     {
       "key": "spiked-armor",
@@ -22114,43 +22386,132 @@
   "weaponProperties": [
     {
       "key": "ammunition",
-      "name": "Ammunition"
+      "name": "Ammunition",
+      "text": [
+        "You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a [[gear:quiver|quiver]], case, or other container is part of the attack (you need a free hand to load a one-handed weapon). At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield.",
+        "If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon (see \"Improvised Weapons\" later in the section). A [[weapons:sling|sling]] must be loaded to deal any damage when used in this way."
+      ]
     },
     {
       "key": "finesse",
-      "name": "Finesse"
+      "name": "Finesse",
+      "text": [
+        "When making an attack with a finesse weapon, you use your choice of your Strength or Dexterity modifier for the attack and damage rolls. You must use the same modifier for both rolls."
+      ]
     },
     {
       "key": "heavy",
-      "name": "Heavy"
+      "name": "Heavy",
+      "text": [
+        "Small creatures have disadvantage on attack rolls with heavy weapons. A heavy weapon’s size and bulk make it too large for a Small creature to use effectively."
+      ]
     },
     {
       "key": "light",
-      "name": "Light"
+      "name": "Light",
+      "text": [
+        "A light weapon is small and easy to handle, making it ideal for use when fighting with two weapons."
+      ]
     },
     {
       "key": "loading",
-      "name": "Loading"
+      "name": "Loading",
+      "text": [
+        "Because of the time required to load this weapon, you can fire only one piece of ammunition from it when you use an action, bonus action, or reaction to fire it, regardless of the number of attacks you can normally make."
+      ]
+    },
+    {
+      "key": "range",
+      "name": "Range",
+      "text": [
+        "A weapon that can be used to make a ranged attack has a range in parentheses after the ammunition or thrown property. The range lists two numbers. The first is the weapon’s normal range in feet, and the second indicates the weapon’s long range. When attacking a target beyond normal range, you have disadvantage on the attack roll. You can’t attack a target beyond the weapon’s long range."
+      ]
     },
     {
       "key": "reach",
-      "name": "Reach"
+      "name": "Reach",
+      "text": [
+        "This weapon adds 5 feet to your reach when you attack with it, as well as when determining your reach for opportunity attacks with it."
+      ]
     },
     {
       "key": "special",
-      "name": "Special"
+      "name": "Special",
+      "text": [
+        "A weapon with the special property has unusual rules governing its use, explained in the weapon’s description (see \"Special Weapons\" later in this section)."
+      ]
     },
     {
       "key": "thrown",
-      "name": "Thrown"
+      "name": "Thrown",
+      "text": [
+        "If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a [[weapons:handaxe|handaxe]], you use your Strength, but if you throw a [[weapons:dagger|dagger]], you can use either your Strength or your Dexterity, since the [[weapons:dagger|dagger]] has the finesse property."
+      ]
     },
     {
       "key": "two-handed",
-      "name": "Two-Handed"
+      "name": "Two-Handed",
+      "text": [
+        "This weapon requires two hands when you attack with it."
+      ]
     },
     {
       "key": "versatile",
-      "name": "Versatile"
+      "name": "Versatile",
+      "text": [
+        "This weapon can be used with one or two hands. A damage value in parentheses appears with the property—the damage when the weapon is used with two hands to make a melee attack."
+      ]
+    }
+  ],
+  "equipmentGroups": [
+    {
+      "key": "arcane-focus",
+      "name": "Arcane Focus",
+      "text": [
+        "An arcane focus is a special item—an [[gear:orb|orb]], a [[gear:crystal|crystal]], a [[gear:rod|rod]], a specially constructed [[gear:staff|staff]], a wand-like length of wood, or some similar item—designed to channel the power of arcane spells. A [[classes:sorcerer|sorcerer]], [[classes:warlock|warlock]], or [[classes:wizard|wizard]] can use such an item as a spellcasting focus."
+      ]
+    },
+    {
+      "key": "druidic-focus",
+      "name": "Druidic Focus",
+      "text": [
+        "A druidic focus might be a [[gear:sprig-of-mistletoe|sprig of mistletoe]] or holly, a [[gear:yew-wand|wand]] or scepter made of yew or another special wood, a [[gear:wooden-staff|staff]] drawn whole out of a living tree, or a [[gear:totem|totem]] object incorporating feathers, fur, bones, and teeth from sacred animals. A [[classes:druid|druid]] can use such an object as a spellcasting focus."
+      ]
+    },
+    {
+      "key": "holy-symbol",
+      "name": "Holy Symbol",
+      "text": [
+        "A holy symbol is a representation of a god or pantheon. It might be an [[gear:amulet|amulet]] depicting a symbol representing a deity, the same symbol carefully engraved or inlaid as an [[gear:emblem|emblem]] on a [[armor:shield|shield]], or a tiny box holding a fragment of a sacred relic. Appendix PH-B \"Fantasy-Historical Pantheons\" lists the symbols commonly associated with many gods in the multiverse. A [[classes:cleric|cleric]] or [[classes:paladin|paladin]] can use a [[gear:holy-symbol|holy symbol]] as a spellcasting focus. To use the symbol in this way, the caster must hold it in hand, wear it visibly, or bear it on a [[armor:shield|shield]]."
+      ]
+    },
+    {
+      "key": "artisans-tools",
+      "name": "Artisan’s Tools",
+      "text": [
+        "These special tools include the items needed to pursue a craft or trade. The table shows examples of the most common types of tools, each providing items related to a single craft. Proficiency with a set of artisan’s tools lets you add your proficiency bonus to any ability checks you make using the tools in your craft. Each type of artisan’s tools requires a separate proficiency."
+      ]
+    },
+    {
+      "key": "gaming-set",
+      "name": "Gaming Set",
+      "text": [
+        "This item encompasses a wide range of game pieces, including dice and decks of cards (for games such as Three-Dragon Ante). A few common examples appear on the Tools table, but other kinds of gaming sets exist. If you are proficient with a gaming set, you can add your proficiency bonus to ability checks you make to play a game with that set. Each type of gaming set requires a separate proficiency."
+      ]
+    },
+    {
+      "key": "musical-instrument",
+      "name": "Musical Instrument",
+      "text": [
+        "Several of the most common types of musical instruments are shown on the table as examples. If you have proficiency with a given musical instrument, you can add your proficiency bonus to any ability checks you make to play music with the instrument. A [[classes:bard|bard]] can use a musical instrument as a spellcasting focus. Each type of musical instrument requires a separate proficiency."
+      ]
+    },
+    {
+      "key": "vehicle",
+      "name": "Vehicle Proficiency",
+      "text": [
+        "If you have proficiency with a certain kind of vehicle (land or water), you can add your proficiency bonus to any check you make to control that kind of vehicle in difficult circumstances."
+      ]
     }
   ],
   "sizes": [
@@ -22798,7 +23159,7 @@
         {
           "name": "Unarmored Defense",
           "level": 1,
-          "text": "While you are not wearing any armor, your Armor Class equals 10 + your Dexterity modifier + your Constitution modifier. You can use a shield and still gain this benefit.",
+          "text": "While you are not wearing any armor, your Armor Class equals 10 + your Dexterity modifier + your Constitution modifier. You can use a [[armor:shield|shield]] and still gain this benefit.",
           "section": "trait",
           "effects": {
             "armorClassFormula": {
@@ -23024,9 +23385,9 @@
       },
       "proficiencies": {
         "savingThrows": "Strength, Constitution",
-        "armorAndWeapons": "**Armor:** Light armor, medium armor, shields\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
+        "armorAndWeapons": "**Armor:** Light armor, medium armor, [[armor:shield|shields]]\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
         "skills": "Choose two from Animal Handling, Athletics, Intimidation, Nature, Perception, and Survival",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a greataxe or (b) any martial melee weapon\n- (a) two handaxes or (b) any simple weapon\n- An explorer’s pack and four javelins"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:greataxe|greataxe]] or (b) any martial melee weapon\n- (a) two [[weapons:handaxe|handaxes]] or (b) any simple weapon\n- An [[gear:explorers-pack|explorer’s pack]] and four [[weapons:javelin|javelins]]"
       },
       "table": {
         "columns": [
@@ -23745,9 +24106,9 @@
       },
       "proficiencies": {
         "savingThrows": "Dexterity, Charisma",
-        "armorAndWeapons": "**Armor:** Light armor\n\n**Weapons:** Simple weapons, hand crossbows, longswords, rapiers, shortswords\n\n**Tools:** Three musical instruments of your choice",
+        "armorAndWeapons": "**Armor:** Light armor\n\n**Weapons:** Simple weapons, [[weapons:crossbow-hand|hand crossbows]], [[weapons:longsword|longswords]], [[weapons:rapier|rapiers]], [[weapons:shortsword|shortswords]]\n\n**Tools:** Three musical instruments of your choice",
         "skills": "Choose any three",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a rapier, (b) a longsword, or (c) any simple weapon\n- (a) a diplomat’s pack or (b) an entertainer’s pack\n- (a) a lute or (b) any other musical instrument\n- Leather armor and a dagger"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:rapier|rapier]], (b) a [[weapons:longsword|longsword]], or (c) any simple weapon\n- (a) a [[gear:diplomats-pack|diplomat’s pack]] or (b) an [[gear:entertainers-pack|entertainer’s pack]]\n- (a) a [[gear:lute|lute]] or (b) any other musical instrument\n- [[armor:leather|Leather armor]] and a [[weapons:dagger|dagger]]"
       },
       "table": {
         "columns": [
@@ -23756,15 +24117,42 @@
           "Features",
           "Cantrips Known",
           "Spells Known",
-          "1st",
-          "2nd",
-          "3rd",
-          "4th",
-          "5th",
-          "6th",
-          "7th",
-          "8th",
-          "9th"
+          {
+            "heading": "1st",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "2nd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "3rd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "4th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "5th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "6th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "7th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "8th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "9th",
+            "group": "Spell slots per spell level"
+          }
         ],
         "rows": [
           [
@@ -24352,7 +24740,7 @@
         {
           "name": "Spellcasting",
           "level": 1,
-          "text": "As a conduit for divine power, you can cast cleric spells.\n\n### Cantrips\n\nAt 1st level, you know three cantrips of your choice from the cleric spell list. You learn additional cleric cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Cleric table.\n\n### Preparing and Casting Spells\n\nThe Cleric table shows how many spell slots you have to cast your spells of 1st level and higher. To cast one of these spells, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of cleric spells that are available for you to cast, choosing from the cleric spell list. When you do so, choose a number of cleric spells equal to your Wisdom modifier + your cleric level (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you are a 3rd-level cleric, you have four 1st-level and two 2nd-level spell slots. With a Wisdom of 16, your list of prepared spells can include six spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell _[[spells:cure-wounds|cure wounds]]_, you can cast it using a 1st-level or 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can change your list of prepared spells when you finish a long rest. Preparing a new list of cleric spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nWisdom is your spellcasting ability for your cleric spells. The power of your spells comes from your devotion to your deity. You use your Wisdom whenever a cleric spell refers to your spellcasting ability. In addition, you use your Wisdom modifier when setting the saving throw DC for a cleric spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Wisdom modifier\n\n**Spell attack modifier =** your proficiency bonus + your Wisdom modifier\n\n### Ritual Casting\n\nYou can cast a cleric spell as a ritual if that spell has the ritual tag and you have the spell prepared.\n\n### Spellcasting Focus\n\nYou can use a holy symbol (see “Equipment”) as a spellcasting focus for your cleric spells.",
+          "text": "As a conduit for divine power, you can cast cleric spells.\n\n### Cantrips\n\nAt 1st level, you know three cantrips of your choice from the cleric spell list. You learn additional cleric cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Cleric table.\n\n### Preparing and Casting Spells\n\nThe Cleric table shows how many spell slots you have to cast your spells of 1st level and higher. To cast one of these spells, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of cleric spells that are available for you to cast, choosing from the cleric spell list. When you do so, choose a number of cleric spells equal to your Wisdom modifier + your cleric level (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you are a 3rd-level cleric, you have four 1st-level and two 2nd-level spell slots. With a Wisdom of 16, your list of prepared spells can include six spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell _[[spells:cure-wounds|cure wounds]]_, you can cast it using a 1st-level or 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can change your list of prepared spells when you finish a long rest. Preparing a new list of cleric spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nWisdom is your spellcasting ability for your cleric spells. The power of your spells comes from your devotion to your deity. You use your Wisdom whenever a cleric spell refers to your spellcasting ability. In addition, you use your Wisdom modifier when setting the saving throw DC for a cleric spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Wisdom modifier\n\n**Spell attack modifier =** your proficiency bonus + your Wisdom modifier\n\n### Ritual Casting\n\nYou can cast a cleric spell as a ritual if that spell has the ritual tag and you have the spell prepared.\n\n### Spellcasting Focus\n\nYou can use a [[gear:holy-symbol|holy symbol]] (see “Equipment”) as a spellcasting focus for your cleric spells.",
           "section": "trait"
         },
         {
@@ -24364,7 +24752,7 @@
         {
           "name": "Channel Divinity",
           "level": 2,
-          "text": "At 2nd level, you gain the ability to channel divine energy directly from your deity, using that energy to fuel magical effects. You start with two such effects: Turn Undead and an effect determined by your domain. Some domains grant you additional effects as you advance in levels, as noted in the domain description.\n\nWhen you use your Channel Divinity, you choose which effect to create. You must then finish a short or long rest to use your Channel Divinity again.\n\nSome Channel Divinity effects require saving throws. When you use such an effect from this class, the DC equals your cleric spell save DC.\n\nBeginning at 6th level, you can use your Channel Divinity twice between rests, and beginning at 18th level, you can use it three times between rests. When you finish a short or long rest, you regain your expended uses.\n\n### Channel Divinity: Turn Undead\n\nAs an action, you present your holy symbol and speak a prayer censuring the undead. Each undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes any damage.\n\nA turned creature must spend its turns trying to move as far away from you as it can, and it can’t willingly move to a space within 30 feet of you. It also can’t take reactions. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If there’s nowhere to move, the creature can use the Dodge action.",
+          "text": "At 2nd level, you gain the ability to channel divine energy directly from your deity, using that energy to fuel magical effects. You start with two such effects: Turn Undead and an effect determined by your domain. Some domains grant you additional effects as you advance in levels, as noted in the domain description.\n\nWhen you use your Channel Divinity, you choose which effect to create. You must then finish a short or long rest to use your Channel Divinity again.\n\nSome Channel Divinity effects require saving throws. When you use such an effect from this class, the DC equals your cleric spell save DC.\n\nBeginning at 6th level, you can use your Channel Divinity twice between rests, and beginning at 18th level, you can use it three times between rests. When you finish a short or long rest, you regain your expended uses.\n\n### Channel Divinity: Turn Undead\n\nAs an action, you present your [[gear:holy-symbol|holy symbol]] and speak a prayer censuring the undead. Each undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes any damage.\n\nA turned creature must spend its turns trying to move as far away from you as it can, and it can’t willingly move to a space within 30 feet of you. It also can’t take reactions. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If there’s nowhere to move, the creature can use the Dodge action.",
           "section": "trait"
         },
         {
@@ -24389,7 +24777,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "partOf": "Channel Divinity"
         },
         {
           "name": "Ability Score Improvement",
@@ -24519,9 +24908,9 @@
       },
       "proficiencies": {
         "savingThrows": "Wisdom, Charisma",
-        "armorAndWeapons": "**Armor:** Light armor, medium armor, shields\n\n**Weapons:** Simple weapons\n\n**Tools:** None",
+        "armorAndWeapons": "**Armor:** Light armor, medium armor, [[armor:shield|shields]]\n\n**Weapons:** Simple weapons\n\n**Tools:** None",
         "skills": "Choose two from History, Insight, Medicine, Persuasion, and Religion",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a mace or (b) a warhammer (if proficient)\n- (a) scale mail, (b) leather armor, or (c) chain mail (if proficient)\n- (a) a light crossbow and 20 bolts or (b) any simple weapon\n- (a) a priest’s pack or (b) an explorer’s pack\n- A shield and a holy symbol"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:mace|mace]] or (b) a [[weapons:warhammer|warhammer]] (if proficient)\n- (a) [[armor:scale-mail|scale mail]], (b) [[armor:leather|leather armor]], or (c) [[armor:chain-mail|chain mail]] (if proficient)\n- (a) a [[weapons:crossbow-light|light crossbow]] and 20 [[gear:crossbow-bolt|bolts]] or (b) any simple weapon\n- (a) a [[gear:priests-pack|priest’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]\n- A [[armor:shield|shield]] and a [[gear:holy-symbol|holy symbol]]"
       },
       "table": {
         "columns": [
@@ -24529,15 +24918,42 @@
           "Proficiency Bonus",
           "Features",
           "Cantrips Known",
-          "1st",
-          "2nd",
-          "3rd",
-          "4th",
-          "5th",
-          "6th",
-          "7th",
-          "8th",
-          "9th"
+          {
+            "heading": "1st",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "2nd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "3rd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "4th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "5th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "6th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "7th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "8th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "9th",
+            "group": "Spell slots per spell level"
+          }
         ],
         "rows": [
           [
@@ -25082,7 +25498,7 @@
         {
           "name": "Spellcasting",
           "level": 1,
-          "text": "Drawing on the divine essence of nature itself, you can cast spells to shape that essence to your will.\n\n### Cantrips\n\nAt 1st level, you know two cantrips of your choice from the druid spell list. You learn additional druid cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Druid table.\n\n### Preparing and Casting Spells\n\nThe Druid table shows how many spell slots you have to cast your spells of 1st level and higher. To cast one of these druid spells, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of druid spells that are available for you to cast, choosing from the druid spell list. When you do so, choose a number of druid spells equal to your Wisdom modifier + your druid level (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you are a 3rd-level druid, you have four 1st-level and two 2nd-level spell slots. With a Wisdom of 16, your list of prepared spells can include six spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell _[[spells:cure-wounds|cure wounds]]_, you can cast it using a 1st-level or 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can also change your list of prepared spells when you finish a long rest. Preparing a new list of druid spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nWisdom is your spellcasting ability for your druid spells, since your magic draws upon your devotion and attunement to nature. You use your Wisdom whenever a spell refers to your spellcasting ability. In addition, you use your Wisdom modifier when setting the saving throw DC for a druid spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Wisdom modifier\n\n**Spell attack modifier =** your proficiency bonus + your Wisdom modifier\n\n### Ritual Casting\n\nYou can cast a druid spell as a ritual if that spell has the ritual tag and you have the spell prepared.\n\n### Spellcasting Focus\n\nYou can use a druidic focus (see “Equipment”) as a spellcasting focus for your druid spells.\n\n### Sacred Plants and Wood\n\nA druid holds certain plants to be sacred, particularly alder, ash, birch, elder, hazel, holly, juniper, mistletoe, oak, rowan, willow, and yew. Druids often use such plants as part of a spellcasting focus, incorporating lengths of oak or yew or sprigs of mistletoe.\n\nSimilarly, a druid uses such woods to make other objects, such as weapons and shields. Yew is associated with death and rebirth, so weapon handles for scimitars or sickles might be fashioned from it. Ash is associated with life and oak with strength. These woods make excellent hafts or whole weapons, such as clubs or quarterstaffs, as well as shields. Alder is associated with air, and it might be used for thrown weapons, such as darts or javelins.\n\nDruids from regions that lack the plants described here have chosen other plants to take on similar uses. For instance, a druid of a desert region might value the yucca tree and cactus plants.",
+          "text": "Drawing on the divine essence of nature itself, you can cast spells to shape that essence to your will.\n\n### Cantrips\n\nAt 1st level, you know two cantrips of your choice from the druid spell list. You learn additional druid cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Druid table.\n\n### Preparing and Casting Spells\n\nThe Druid table shows how many spell slots you have to cast your spells of 1st level and higher. To cast one of these druid spells, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of druid spells that are available for you to cast, choosing from the druid spell list. When you do so, choose a number of druid spells equal to your Wisdom modifier + your druid level (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you are a 3rd-level druid, you have four 1st-level and two 2nd-level spell slots. With a Wisdom of 16, your list of prepared spells can include six spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell _[[spells:cure-wounds|cure wounds]]_, you can cast it using a 1st-level or 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can also change your list of prepared spells when you finish a long rest. Preparing a new list of druid spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nWisdom is your spellcasting ability for your druid spells, since your magic draws upon your devotion and attunement to nature. You use your Wisdom whenever a spell refers to your spellcasting ability. In addition, you use your Wisdom modifier when setting the saving throw DC for a druid spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Wisdom modifier\n\n**Spell attack modifier =** your proficiency bonus + your Wisdom modifier\n\n### Ritual Casting\n\nYou can cast a druid spell as a ritual if that spell has the ritual tag and you have the spell prepared.\n\n### Spellcasting Focus\n\nYou can use a druidic focus (see “Equipment”) as a spellcasting focus for your druid spells.\n\n### Sacred Plants and Wood\n\nA druid holds certain plants to be sacred, particularly alder, ash, birch, elder, hazel, holly, juniper, mistletoe, oak, rowan, willow, and yew. Druids often use such plants as part of a spellcasting focus, incorporating lengths of oak or yew or sprigs of mistletoe.\n\nSimilarly, a druid uses such woods to make other objects, such as weapons and [[armor:shield|shields]]. Yew is associated with death and rebirth, so weapon handles for [[weapons:scimitar|scimitars]] or [[weapons:sickle|sickles]] might be fashioned from it. Ash is associated with life and oak with strength. These woods make excellent hafts or whole weapons, such as [[weapons:club|clubs]] or [[weapons:quarterstaff|quarterstaffs]], as well as [[armor:shield|shields]]. Alder is associated with air, and it might be used for thrown weapons, such as [[weapons:dart|darts]] or [[weapons:javelin|javelins]].\n\nDruids from regions that lack the plants described here have chosen other plants to take on similar uses. For instance, a druid of a desert region might value the yucca tree and cactus plants.",
           "section": "trait"
         },
         {
@@ -25244,9 +25660,9 @@
       },
       "proficiencies": {
         "savingThrows": "Intelligence, Wisdom",
-        "armorAndWeapons": "**Armor:** Light armor, medium armor, shields (druids will not wear armor or use shields made of metal)\n\n**Weapons:** Clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, spears\n\n**Tools:** Herbalism kit",
+        "armorAndWeapons": "**Armor:** Light armor, medium armor, [[armor:shield|shields]] (druids will not wear armor or use [[armor:shield|shields]] made of metal)\n\n**Weapons:** [[weapons:club|Clubs]], [[weapons:dagger|daggers]], [[weapons:dart|darts]], [[weapons:javelin|javelins]], [[weapons:mace|maces]], [[weapons:quarterstaff|quarterstaffs]], [[weapons:scimitar|scimitars]], [[weapons:sickle|sickles]], [[weapons:sling|slings]], [[weapons:spear|spears]]\n\n**Tools:** [[gear:herbalism-kit|Herbalism kit]]",
         "skills": "Choose two from Arcana, Animal Handling, Insight, Medicine, Nature, Perception, Religion, and Survival",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a wooden shield or (b) any simple weapon\n- (a) a scimitar or (b) any simple melee weapon\n- Leather armor, an explorer’s pack, and a druidic focus"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a wooden [[armor:shield|shield]] or (b) any simple weapon\n- (a) a [[weapons:scimitar|scimitar]] or (b) any simple melee weapon\n- [[armor:leather|Leather armor]], an [[gear:explorers-pack|explorer’s pack]], and a druidic focus"
       },
       "table": {
         "columns": [
@@ -25254,15 +25670,42 @@
           "Proficiency Bonus",
           "Features",
           "Cantrips Known",
-          "1st",
-          "2nd",
-          "3rd",
-          "4th",
-          "5th",
-          "6th",
-          "7th",
-          "8th",
-          "9th"
+          {
+            "heading": "1st",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "2nd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "3rd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "4th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "5th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "6th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "7th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "8th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "9th",
+            "group": "Spell slots per spell level"
+          }
         ],
         "rows": [
           [
@@ -25883,7 +26326,7 @@
         {
           "name": "Fighting Style",
           "level": 1,
-          "text": "You adopt a particular style of fighting as your specialty. Choose one of the following options. You can’t take a Fighting Style option more than once, even if you later get to choose again.\n\n### Archery\n\nYou gain a +2 bonus to attack rolls you make with ranged weapons.\n\n### Defense\n\nWhile you are wearing armor, you gain a +1 bonus to AC.\n\n### Dueling\n\nWhen you are wielding a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.\n\n### Great Weapon Fighting\n\nWhen you roll a 1 or 2 on a damage die for an attack you make with a melee weapon that you are wielding with two hands, you can reroll the die and must use the new roll, even if the new roll is a 1 or a 2. The weapon must have the two-handed or versatile property for you to gain this benefit.\n\n### Protection\n\nWhen a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a shield.\n\n### Two-Weapon Fighting\n\nWhen you engage in two-weapon fighting, you can add your ability modifier to the damage of the second attack.",
+          "text": "You adopt a particular style of fighting as your specialty. Choose one of the following options. You can’t take a Fighting Style option more than once, even if you later get to choose again.\n\n### Archery\n\nYou gain a +2 bonus to attack rolls you make with ranged weapons.\n\n### Defense\n\nWhile you are wearing armor, you gain a +1 bonus to AC.\n\n### Dueling\n\nWhen you are wielding a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.\n\n### Great Weapon Fighting\n\nWhen you roll a 1 or 2 on a damage die for an attack you make with a melee weapon that you are wielding with two hands, you can reroll the die and must use the new roll, even if the new roll is a 1 or a 2. The weapon must have the two-handed or versatile property for you to gain this benefit.\n\n### Protection\n\nWhen a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a [[armor:shield|shield]].\n\n### Two-Weapon Fighting\n\nWhen you engage in two-weapon fighting, you can add your ability modifier to the damage of the second attack.",
           "section": "trait"
         },
         {
@@ -26022,9 +26465,9 @@
       },
       "proficiencies": {
         "savingThrows": "Strength, Constitution",
-        "armorAndWeapons": "**Armor:** All armor, shields\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
+        "armorAndWeapons": "**Armor:** All armor, [[armor:shield|shields]]\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
         "skills": "Choose two skills from Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Perception, and Survival",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) chain mail or (b) leather armor, longbow, and 20 arrows\n- (a) a martial weapon and a shield or (b) two martial weapons\n- (a) a light crossbow and 20 bolts or (b) two handaxes\n- (a) a dungeoneer’s pack or (b) an explorer’s pack"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) [[armor:chain-mail|chain mail]] or (b) [[armor:leather|leather armor]], [[weapons:longbow|longbow]], and 20 [[gear:arrow|arrows]]\n- (a) a martial weapon and a [[armor:shield|shield]] or (b) two martial weapons\n- (a) a [[weapons:crossbow-light|light crossbow]] and 20 [[gear:crossbow-bolt|bolts]] or (b) two [[weapons:handaxe|handaxes]]\n- (a) a [[gear:dungeoneers-pack|dungeoneer’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]"
       },
       "table": {
         "columns": [
@@ -26330,7 +26773,7 @@
         {
           "name": "Unarmored Defense",
           "level": 1,
-          "text": "Beginning at 1st level, while you are wearing no armor and not wielding a shield, your AC equals 10 + your Dexterity modifier + your Wisdom modifier.",
+          "text": "Beginning at 1st level, while you are wearing no armor and not wielding a [[armor:shield|shield]], your AC equals 10 + your Dexterity modifier + your Wisdom modifier.",
           "section": "trait",
           "effects": {
             "armorClassFormula": {
@@ -26348,7 +26791,7 @@
         {
           "name": "Martial Arts",
           "level": 1,
-          "text": "At 1st level, your practice of martial arts gives you mastery of combat styles that use unarmed strikes and monk weapons, which are shortswords and any simple melee weapons that don’t have the two-handed or heavy property.\n\nYou gain the following benefits while you are unarmed or wielding only monk weapons and you aren’t wearing armor or wielding a shield:\n\n- You can use Dexterity instead of Strength for the attack and damage rolls of your unarmed strikes and monk weapons.\n- You can roll a d4 in place of the normal damage of your unarmed strike or monk weapon. This die changes as you gain monk levels, as shown in the Martial Arts column of the Monk table.\n- When you use the Attack action with an unarmed strike or a monk weapon on your turn, you can make one unarmed strike as a bonus action. For example, if you take the Attack action and attack with a quarterstaff, you can also make an unarmed strike as a bonus action, assuming you haven’t already taken a bonus action this turn.\n\nCertain monasteries use specialized forms of the monk weapons. For example, you might use a club that is two lengths of wood connected by a short chain (called a nunchaku) or a sickle with a shorter, straighter blade (called a kama). Whatever name you use for a monk weapon, you can use the game statistics provided for the weapon.",
+          "text": "At 1st level, your practice of martial arts gives you mastery of combat styles that use unarmed strikes and monk weapons, which are [[weapons:shortsword|shortswords]] and any simple melee weapons that don’t have the two-handed or heavy property.\n\nYou gain the following benefits while you are unarmed or wielding only monk weapons and you aren’t wearing armor or wielding a [[armor:shield|shield]]:\n\n- You can use Dexterity instead of Strength for the attack and damage rolls of your unarmed strikes and monk weapons.\n- You can roll a d4 in place of the normal damage of your unarmed strike or monk weapon. This die changes as you gain monk levels, as shown in the Martial Arts column of the Monk table.\n- When you use the Attack action with an unarmed strike or a monk weapon on your turn, you can make one unarmed strike as a bonus action. For example, if you take the Attack action and attack with a [[weapons:quarterstaff|quarterstaff]], you can also make an unarmed strike as a bonus action, assuming you haven’t already taken a bonus action this turn.\n\nCertain monasteries use specialized forms of the monk weapons. For example, you might use a [[weapons:club|club]] that is two lengths of wood connected by a short chain (called a nunchaku) or a [[weapons:sickle|sickle]] with a shorter, straighter blade (called a kama). Whatever name you use for a monk weapon, you can use the game statistics provided for the weapon.",
           "section": "bonus-action",
           "facts": [
             {
@@ -26392,7 +26835,7 @@
         {
           "name": "Unarmored Movement",
           "level": 2,
-          "text": "Starting at 2nd level, your speed increases by 10 feet while you are not wearing armor or wielding a shield. This bonus increases when you reach certain monk levels, as shown in the Monk table.\n\nAt 9th level, you gain the ability to move along vertical surfaces and across liquids on your turn without falling during the move.",
+          "text": "Starting at 2nd level, your speed increases by 10 feet while you are not wearing armor or wielding a [[armor:shield|shield]]. This bonus increases when you reach certain monk levels, as shown in the Monk table.\n\nAt 9th level, you gain the ability to move along vertical surfaces and across liquids on your turn without falling during the move.",
           "section": "trait",
           "facts": [
             {
@@ -26432,19 +26875,22 @@
           "name": "Flurry of Blows",
           "level": 2,
           "text": "Immediately after you take the Attack action on your turn, you can spend 1 ki point to make two unarmed strikes as a bonus action.",
-          "section": "bonus-action"
+          "section": "bonus-action",
+          "partOf": "Ki"
         },
         {
           "name": "Patient Defense",
           "level": 2,
           "text": "You can spend 1 ki point to take the Dodge action as a bonus action on your turn.",
-          "section": "bonus-action"
+          "section": "bonus-action",
+          "partOf": "Ki"
         },
         {
           "name": "Step of the Wind",
           "level": 2,
           "text": "You can spend 1 ki point to take the Disengage or Dash action as a bonus action on your turn, and your jump distance is doubled for the turn.",
-          "section": "bonus-action"
+          "section": "bonus-action",
+          "partOf": "Ki"
         },
         {
           "name": "Monastic Tradition",
@@ -26599,19 +27045,28 @@
           "name": "Empty Body: Invisibility",
           "level": 18,
           "text": "Beginning at 18th level, you can use your action to spend 4 ki points to become invisible for 1 minute. During that time, you also have resistance to all damage but force damage.",
-          "section": "action"
+          "section": "action",
+          "partOf": "Empty Body"
         },
         {
           "name": "Empty Body: Astral Projection",
           "level": 18,
           "text": "Additionally, you can spend 8 ki points to cast the _[[spells:astral-projection|astral projection]]_ spell, without needing material components. When you do so, you can't take any other creatures with you.",
-          "section": "action"
+          "section": "action",
+          "partOf": "Empty Body"
         },
         {
           "name": "Perfect Self",
           "level": 20,
           "text": "At 20th level, when you roll for initiative and have no ki points remaining, you regain 4 ki points.",
           "section": "trait"
+        }
+      ],
+      "splitFeatures": [
+        {
+          "name": "Empty Body",
+          "level": 18,
+          "text": "Beginning at 18th level, you can use your action to spend 4 ki points to become invisible for 1 minute. During that time, you also have resistance to all damage but force damage.\n\nAdditionally, you can spend 8 ki points to cast the _[[spells:astral-projection|astral projection]]_ spell, without needing material components. When you do so, you can’t take any other creatures with you."
         }
       ],
       "levelEffects": [
@@ -26783,9 +27238,9 @@
       },
       "proficiencies": {
         "savingThrows": "Strength, Dexterity",
-        "armorAndWeapons": "**Armor:** None\n\n**Weapons:** Simple weapons, shortswords\n\n**Tools:** Choose one type of artisan’s tools or one musical instrument",
+        "armorAndWeapons": "**Armor:** None\n\n**Weapons:** Simple weapons, [[weapons:shortsword|shortswords]]\n\n**Tools:** Choose one type of artisan’s tools or one musical instrument",
         "skills": "Choose two from Acrobatics, Athletics, History, Insight, Religion, and Stealth",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a shortsword or (b) any simple weapon\n- (a) a dungeoneer’s pack or (b) an explorer’s pack\n- 10 darts"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:shortsword|shortsword]] or (b) any simple weapon\n- (a) a [[gear:dungeoneers-pack|dungeoneer’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]\n- 10 [[weapons:dart|darts]]"
       },
       "table": {
         "columns": [
@@ -27258,13 +27713,13 @@
         {
           "name": "Fighting Style",
           "level": 2,
-          "text": "At 2nd level, you adopt a style of fighting as your specialty. Choose one of the following options. You can’t take a Fighting Style option more than once, even if you later get to choose again.\n\n### Defense\n\nWhile you are wearing armor, you gain a +1 bonus to AC.\n\n### Dueling\n\nWhen you are wielding a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.\n\n### Great Weapon Fighting\n\nWhen you roll a 1 or 2 on a damage die for an attack you make with a melee weapon that you are wielding with two hands, you can reroll the die and must use the new roll. The weapon must have the two-handed or versatile property for you to gain this benefit.\n\n### Protection\n\nWhen a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a shield.",
+          "text": "At 2nd level, you adopt a style of fighting as your specialty. Choose one of the following options. You can’t take a Fighting Style option more than once, even if you later get to choose again.\n\n### Defense\n\nWhile you are wearing armor, you gain a +1 bonus to AC.\n\n### Dueling\n\nWhen you are wielding a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.\n\n### Great Weapon Fighting\n\nWhen you roll a 1 or 2 on a damage die for an attack you make with a melee weapon that you are wielding with two hands, you can reroll the die and must use the new roll. The weapon must have the two-handed or versatile property for you to gain this benefit.\n\n### Protection\n\nWhen a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a [[armor:shield|shield]].",
           "section": "trait"
         },
         {
           "name": "Spellcasting",
           "level": 2,
-          "text": "By 2nd level, you have learned to draw on divine magic through meditation and prayer to cast spells as a [[classes:cleric|cleric]] does.\n\n### Preparing and Casting Spells\n\nThe Paladin table shows how many spell slots you have to cast your spells. To cast one of your paladin spells of 1st level or higher, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of paladin spells that are available for you to cast, choosing from the paladin spell list. When you do so, choose a number of paladin spells equal to your Charisma modifier + half your paladin level, rounded down (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you are a 5th-level paladin, you have four 1st-level and two 2nd-level spell slots. With a Charisma of 14, your list of prepared spells can include four spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell _[[spells:cure-wounds|cure wounds]]_, you can cast it using a 1st-level or a 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can change your list of prepared spells when you finish a long rest. Preparing a new list of paladin spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nCharisma is your spellcasting ability for your paladin spells, since their power derives from the strength of your convictions. You use your Charisma whenever a spell refers to your spellcasting ability. In addition, you use your Charisma modifier when setting the saving throw DC for a paladin spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Charisma modifier\n\n**Spell attack modifier =** your proficiency bonus + your Charisma modifier\n\n### Spellcasting Focus\n\nYou can use a holy symbol as a spellcasting focus for your paladin spells.",
+          "text": "By 2nd level, you have learned to draw on divine magic through meditation and prayer to cast spells as a [[classes:cleric|cleric]] does.\n\n### Preparing and Casting Spells\n\nThe Paladin table shows how many spell slots you have to cast your spells. To cast one of your paladin spells of 1st level or higher, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of paladin spells that are available for you to cast, choosing from the paladin spell list. When you do so, choose a number of paladin spells equal to your Charisma modifier + half your paladin level, rounded down (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you are a 5th-level paladin, you have four 1st-level and two 2nd-level spell slots. With a Charisma of 14, your list of prepared spells can include four spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell _[[spells:cure-wounds|cure wounds]]_, you can cast it using a 1st-level or a 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can change your list of prepared spells when you finish a long rest. Preparing a new list of paladin spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nCharisma is your spellcasting ability for your paladin spells, since their power derives from the strength of your convictions. You use your Charisma whenever a spell refers to your spellcasting ability. In addition, you use your Charisma modifier when setting the saving throw DC for a paladin spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Charisma modifier\n\n**Spell attack modifier =** your proficiency bonus + your Charisma modifier\n\n### Spellcasting Focus\n\nYou can use a [[gear:holy-symbol|holy symbol]] as a spellcasting focus for your paladin spells.",
           "section": "trait"
         },
         {
@@ -27441,20 +27896,35 @@
       },
       "proficiencies": {
         "savingThrows": "Wisdom, Charisma",
-        "armorAndWeapons": "**Armor:** All armor, shields\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
+        "armorAndWeapons": "**Armor:** All armor, [[armor:shield|shields]]\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
         "skills": "Choose two from Athletics, Insight, Intimidation, Medicine, Persuasion, and Religion",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a martial weapon and a shield or (b) two martial weapons\n- (a) five javelins or (b) any simple melee weapon\n- (a) a priest’s pack or (b) an explorer’s pack\n- Chain mail and a holy symbol"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a martial weapon and a [[armor:shield|shield]] or (b) two martial weapons\n- (a) five [[weapons:javelin|javelins]] or (b) any simple melee weapon\n- (a) a [[gear:priests-pack|priest’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]\n- [[armor:chain-mail|Chain mail]] and a [[gear:holy-symbol|holy symbol]]"
       },
       "table": {
         "columns": [
           "Level",
           "Proficiency Bonus",
           "Features",
-          "1st",
-          "2nd",
-          "3rd",
-          "4th",
-          "5th"
+          {
+            "heading": "1st",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "2nd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "3rd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "4th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "5th",
+            "group": "Spell slots per spell level"
+          }
         ],
         "rows": [
           [
@@ -32216,9 +32686,9 @@
       },
       "proficiencies": {
         "savingThrows": "Strength, Dexterity",
-        "armorAndWeapons": "**Armor:** Light armor, medium armor, shields\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
+        "armorAndWeapons": "**Armor:** Light armor, medium armor, [[armor:shield|shields]]\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
         "skills": "Choose three from Animal Handling, Athletics, Insight, Investigation, Nature, Perception, Stealth, and Survival",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) scale mail or (b) leather armor\n- (a) two shortswords or (b) two simple melee weapons\n- (a) a dungeoneer’s pack or (b) an explorer’s pack\n- A longbow and a quiver of 20 arrows"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) [[armor:scale-mail|scale mail]] or (b) [[armor:leather|leather armor]]\n- (a) two [[weapons:shortsword|shortswords]] or (b) two simple melee weapons\n- (a) a [[gear:dungeoneers-pack|dungeoneer’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]\n- A [[weapons:longbow|longbow]] and a [[gear:quiver|quiver]] of 20 [[gear:arrow|arrows]]"
       },
       "table": {
         "columns": [
@@ -32226,11 +32696,26 @@
           "Proficiency Bonus",
           "Features",
           "Spells Known",
-          "1st",
-          "2nd",
-          "3rd",
-          "4th",
-          "5th"
+          {
+            "heading": "1st",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "2nd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "3rd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "4th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "5th",
+            "group": "Spell slots per spell level"
+          }
         ],
         "rows": [
           [
@@ -32818,7 +33303,7 @@
         {
           "name": "Expertise",
           "level": 1,
-          "text": "At 1st level, choose two of your skill proficiencies, or one of your skill proficiencies and your proficiency with thieves’ tools. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies.\n\nAt 6th level, you can choose two more of your proficiencies (in skills or with thieves’ tools) to gain this benefit.",
+          "text": "At 1st level, choose two of your skill proficiencies, or one of your skill proficiencies and your proficiency with [[gear:thieves-tools|thieves’ tools]]. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies.\n\nAt 6th level, you can choose two more of your proficiencies (in skills or with [[gear:thieves-tools|thieves’ tools]]) to gain this benefit.",
           "section": "trait"
         },
         {
@@ -33009,9 +33494,9 @@
       },
       "proficiencies": {
         "savingThrows": "Dexterity, Intelligence",
-        "armorAndWeapons": "**Armor:** Light armor\n\n**Weapons:** Simple weapons, hand crossbows, longswords, rapiers, shortswords\n\n**Tools:** Thieves’ tools",
+        "armorAndWeapons": "**Armor:** Light armor\n\n**Weapons:** Simple weapons, [[weapons:crossbow-hand|hand crossbows]], [[weapons:longsword|longswords]], [[weapons:rapier|rapiers]], [[weapons:shortsword|shortswords]]\n\n**Tools:** [[gear:thieves-tools|Thieves’ tools]]",
         "skills": "Choose four from Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand, and Stealth",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a rapier or (b) a shortsword\n- (a) a shortbow and quiver of 20 arrows or (b) a shortsword\n- (a) a burglar’s pack, (b) a dungeoneer’s pack, or (c) an explorer’s pack\n- (a) Leather armor, two daggers, and thieves’ tools"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:rapier|rapier]] or (b) a [[weapons:shortsword|shortsword]]\n- (a) a [[weapons:shortbow|shortbow]] and [[gear:quiver|quiver]] of 20 [[gear:arrow|arrows]] or (b) a [[weapons:shortsword|shortsword]]\n- (a) a [[gear:burglars-pack|burglar’s pack]], (b) a [[gear:dungeoneers-pack|dungeoneer’s pack]], or (c) an [[gear:explorers-pack|explorer’s pack]]\n- (a) [[armor:leather|Leather armor]], two [[weapons:dagger|daggers]], and [[gear:thieves-tools|thieves’ tools]]"
       },
       "table": {
         "columns": [
@@ -33786,7 +34271,8 @@
           "name": "Flexible Casting",
           "level": 2,
           "text": "As a bonus action on your turn, transform unexpended sorcery points into spell slots (1st: 2, 2nd: 3, 3rd: 5, 4th: 6, 5th: 7) or convert a spell slot into sorcery points equal to the slot's level.",
-          "section": "bonus-action"
+          "section": "bonus-action",
+          "partOf": "Font of Magic"
         },
         {
           "name": "Metamagic",
@@ -33897,9 +34383,9 @@
       },
       "proficiencies": {
         "savingThrows": "Constitution, Charisma",
-        "armorAndWeapons": "**Armor:** None\n\n**Weapons:** Daggers, darts, slings, quarterstaffs, light crossbows\n\n**Tools:** None",
+        "armorAndWeapons": "**Armor:** None\n\n**Weapons:** [[weapons:dagger|Daggers]], [[weapons:dart|darts]], [[weapons:sling|slings]], [[weapons:quarterstaff|quarterstaffs]], [[weapons:crossbow-light|light crossbows]]\n\n**Tools:** None",
         "skills": "Choose two from Arcana, Deception, Insight, Intimidation, Persuasion, and Religion",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a light crossbow and 20 bolts or (b) any simple weapon\n- (a) a component pouch or (b) an arcane focus\n- (a) a dungeoneer’s pack or (b) an explorer’s pack\n- Two daggers"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:crossbow-light|light crossbow]] and 20 [[gear:crossbow-bolt|bolts]] or (b) any simple weapon\n- (a) a [[gear:component-pouch|component pouch]] or (b) an arcane focus\n- (a) a [[gear:dungeoneers-pack|dungeoneer’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]\n- Two [[weapons:dagger|daggers]]"
       },
       "table": {
         "columns": [
@@ -33909,15 +34395,42 @@
           "Features",
           "Cantrips Known",
           "Spells Known",
-          "1st",
-          "2nd",
-          "3rd",
-          "4th",
-          "5th",
-          "6th",
-          "7th",
-          "8th",
-          "9th"
+          {
+            "heading": "1st",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "2nd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "3rd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "4th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "5th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "6th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "7th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "8th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "9th",
+            "group": "Spell slots per spell level"
+          }
         ],
         "rows": [
           [
@@ -34700,7 +35213,7 @@
         {
           "name": "Pact Boon",
           "level": 3,
-          "text": "At 3rd level, your otherworldly patron bestows a gift upon you for your loyal service. You gain one of the following features of your choice.\n\n**Pact of the Chain.** You learn the _[[spells:find-familiar|find familiar]]_ spell and can cast it as a ritual. The spell doesn’t count against your number of spells known.\n\nWhen you cast the spell, you can choose one of the normal forms for your familiar or one of the following special forms: imp, pseudodragon, quasit, or sprite.\n\nAdditionally, when you take the Attack action, you can forgo one of your own attacks to allow your familiar to make one attack of its own with its reaction.\n\n**Pact of the Blade.** You can use your action to create a pact weapon in your empty hand. You can choose the form that this melee weapon takes each time you create it. You are proficient with it while you wield it. This weapon counts as magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage.\n\nYour pact weapon disappears if it is more than 5 feet away from you for 1 minute or more. It also disappears if you use this feature again, if you dismiss the weapon (no action required), or if you die.\n\nYou can transform one magic weapon into your pact weapon by performing a special ritual while you hold the weapon. You perform the ritual over the course of 1 hour, which can be done during a short rest. You can then dismiss the weapon, shunting it into an extradimensional space, and it appears whenever you create your pact weapon thereafter. You can’t affect an artifact or a sentient weapon in this way. The weapon ceases being your pact weapon if you die, if you perform the 1-hour ritual on a different weapon, or if you use a 1-hour ritual to break your bond to it. The weapon appears at your feet if it is in the extradimensional space when the bond breaks.\n\n**Pact of the Tome.** Your patron gives you a grimoire called a Book of Shadows. When you gain this feature, choose three cantrips from any class’s spell list (the three needn’t be from the same list). While the book is on your person, you can cast those cantrips at will. They don’t count against your number of cantrips known. If they don’t appear on the warlock spell list, they are nonetheless warlock spells for you.\n\nIf you lose your Book of Shadows, you can perform a 1-hour ceremony to receive a replacement from your patron. This ceremony can be performed during a short or long rest, and it destroys the previous book. The book turns to ash when you die.\n\n### Your Pact Boon\n\nEach Pact Boon option produces a special creature or an object that reflects your patron’s nature.\n\n**Pact of the Chain.** Your familiar is more cunning than a typical familiar. Its default form can be a reflection of your patron, with imps and quasits tied to [[subclasses:the-fiend|the Fiend]].\n\n**Pact of the Blade.** If you serve [[subclasses:the-fiend|the Fiend]], your weapon could be an axe made of black metal and adorned with decorative flames.\n\n**Pact of the Tome.** Your Book of Shadows could be a weighty tome bound in demon hide studded with iron, holding spells of conjuration and a wealth of forbidden lore about the sinister regions of the cosmos, a gift of [[subclasses:the-fiend|the Fiend]].",
+          "text": "At 3rd level, your otherworldly patron bestows a gift upon you for your loyal service. You gain one of the following features of your choice.\n\n**Pact of the Chain** You learn the _[[spells:find-familiar|find familiar]]_ spell and can cast it as a ritual. The spell doesn’t count against your number of spells known.\n\nWhen you cast the spell, you can choose one of the normal forms for your familiar or one of the following special forms: imp, pseudodragon, quasit, or sprite.\n\nAdditionally, when you take the Attack action, you can forgo one of your own attacks to allow your familiar to make one attack of its own with its reaction.\n\n**Pact of the Blade** You can use your action to create a pact weapon in your empty hand. You can choose the form that this melee weapon takes each time you create it. You are proficient with it while you wield it. This weapon counts as magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage.\n\nYour pact weapon disappears if it is more than 5 feet away from you for 1 minute or more. It also disappears if you use this feature again, if you dismiss the weapon (no action required), or if you die.\n\nYou can transform one magic weapon into your pact weapon by performing a special ritual while you hold the weapon. You perform the ritual over the course of 1 hour, which can be done during a short rest. You can then dismiss the weapon, shunting it into an extradimensional space, and it appears whenever you create your pact weapon thereafter. You can’t affect an artifact or a sentient weapon in this way. The weapon ceases being your pact weapon if you die, if you perform the 1-hour ritual on a different weapon, or if you use a 1-hour ritual to break your bond to it. The weapon appears at your feet if it is in the extradimensional space when the bond breaks.\n\n**Pact of the Tome** Your patron gives you a grimoire called a Book of Shadows. When you gain this feature, choose three cantrips from any class’s spell list (the three needn’t be from the same list). While the book is on your person, you can cast those cantrips at will. They don’t count against your number of cantrips known. If they don’t appear on the warlock spell list, they are nonetheless warlock spells for you.\n\nIf you lose your Book of Shadows, you can perform a 1-hour ceremony to receive a replacement from your patron. This ceremony can be performed during a short or long rest, and it destroys the previous book. The book turns to ash when you die.\n\n### Your Pact Boon\n\nEach Pact Boon option produces a special creature or an object that reflects your patron’s nature.\n\n**Pact of the Chain.** Your familiar is more cunning than a typical familiar. Its default form can be a reflection of your patron, with imps and quasits tied to [[subclasses:the-fiend|the Fiend]].\n\n**Pact of the Blade.** If you serve [[subclasses:the-fiend|the Fiend]], your weapon could be an axe made of black metal and adorned with decorative flames.\n\n**Pact of the Tome.** Your Book of Shadows could be a weighty tome bound in demon hide studded with iron, holding spells of conjuration and a wealth of forbidden lore about the sinister regions of the cosmos, a gift of [[subclasses:the-fiend|the Fiend]].",
           "section": "trait"
         },
         {
@@ -34737,7 +35250,7 @@
         "savingThrows": "Wisdom, Charisma",
         "armorAndWeapons": "**Armor:** Light armor\n\n**Weapons:** Simple weapons\n\n**Tools:** None",
         "skills": "Choose two skills from Arcana, Deception, History, Intimidation, Investigation, Nature, and Religion",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a light crossbow and 20 bolts or (b) any simple weapon\n- (a) a component pouch or (b) an arcane focus\n- (a) a scholar’s pack or (b) a dungeoneer’s pack\n- Leather armor, any simple weapon, and two daggers"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:crossbow-light|light crossbow]] and 20 [[gear:crossbow-bolt|bolts]] or (b) any simple weapon\n- (a) a [[gear:component-pouch|component pouch]] or (b) an arcane focus\n- (a) a [[gear:scholars-pack|scholar’s pack]] or (b) a [[gear:dungeoneers-pack|dungeoneer’s pack]]\n- [[armor:leather|Leather armor]], any simple weapon, and two [[weapons:dagger|daggers]]"
       },
       "table": {
         "columns": [
@@ -35168,13 +35681,13 @@
         {
           "name": "Spellcasting",
           "level": 1,
-          "text": "As a student of arcane magic, you have a spellbook containing spells that show the first glimmerings of your true power.\n\n### Cantrips\n\nAt 1st level, you know three cantrips of your choice from the wizard spell list. You learn additional wizard cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Wizard table.\n\n### Spellbook\n\nAt 1st level, you have a spellbook containing six 1st-level wizard spells of your choice. Your spellbook is the repository of the wizard spells you know, except your cantrips, which are fixed in your mind.\n\n### Preparing and Casting Spells\n\nThe Wizard table shows how many spell slots you have to cast your spells of 1st level and higher. To cast one of these spells, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of wizard spells that are available for you to cast. To do so, choose a number of wizard spells from your spellbook equal to your Intelligence modifier + your wizard level (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you’re a 3rd-level wizard, you have four 1st-level and two 2nd-level spell slots. With an Intelligence of 16, your list of prepared spells can include six spells of 1st or 2nd level, in any combination, chosen from your spellbook. If you prepare the 1st-level spell _[[spells:magic-missile|magic missile]]_, you can cast it using a 1st-level or a 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can change your list of prepared spells when you finish a long rest. Preparing a new list of wizard spells requires time spent studying your spellbook and memorizing the incantations and gestures you must make to cast the spell: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nIntelligence is your spellcasting ability for your wizard spells, since you learn your spells through dedicated study and memorization. You use your Intelligence whenever a spell refers to your spellcasting ability. In addition, you use your Intelligence modifier when setting the saving throw DC for a wizard spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Intelligence modifier\n\n**Spell attack modifier =** your proficiency bonus + your Intelligence modifier\n\n### Ritual Casting\n\nYou can cast a wizard spell as a ritual if that spell has the ritual tag and you have the spell in your spellbook. You don’t need to have the spell prepared.\n\n### Spellcasting Focus\n\nYou can use an arcane focus as a spellcasting focus for your wizard spells.\n\n### Learning Spells of 1st Level and Higher\n\nEach time you gain a wizard level, you can add two wizard spells of your choice to your spellbook for free. Each of these spells must be of a level for which you have spell slots, as shown on the Wizard table. On your adventures, you might find other spells that you can add to your spellbook (see the “Your Spellbook” sidebar).\n\n### Your Spellbook\n\nThe spells that you add to your spellbook as you gain levels reflect the arcane research you conduct on your own, as well as intellectual breakthroughs you have had about the nature of the multiverse. You might find other spells during your adventures. You could discover a spell recorded on a scroll in an evil wizard’s chest, for example, or in a dusty tome in an ancient library.\n\n**Copying a Spell into the Book.** When you find a wizard spell of 1st level or higher, you can add it to your spellbook if it is of a spell level you can prepare and if you can spare the time to decipher and copy it.\n\nCopying that spell into your spellbook involves reproducing the basic form of the spell, then deciphering the unique system of notation used by the wizard who wrote it. You must practice the spell until you understand the sounds or gestures required, then transcribe it into your spellbook using your own notation.\n\nFor each level of the spell, the process takes 2 hours and costs 50 gp. The cost represents material components you expend as you experiment with the spell to master it, as well as the fine inks you need to record it. Once you have spent this time and money, you can prepare the spell just like your other spells.\n\n**Replacing the Book.** You can copy a spell from your own spellbook into another book—for example, if you want to make a backup copy of your spellbook. This is just like copying a new spell into your spellbook, but faster and easier, since you understand your own notation and already know how to cast the spell. You need spend only 1 hour and 10 gp for each level of the copied spell.\n\nIf you lose your spellbook, you can use the same procedure to transcribe the spells that you have prepared into a new spellbook. Filling out the remainder of your spellbook requires you to find new spells to do so, as normal. For this reason, many wizards keep backup spellbooks in a safe place.\n\n**The Book’s Appearance.** Your spellbook is a unique compilation of spells, with its own decorative flourishes and margin notes. It might be a plain, functional leather volume that you received as a gift from your master, a finely bound gilt-edged tome you found in an ancient library, or even a loose collection of notes scrounged together after you lost your previous spellbook in a mishap.",
+          "text": "As a student of arcane magic, you have a [[gear:spellbook|spellbook]] containing spells that show the first glimmerings of your true power.\n\n### Cantrips\n\nAt 1st level, you know three cantrips of your choice from the wizard spell list. You learn additional wizard cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Wizard table.\n\n### Spellbook\n\nAt 1st level, you have a [[gear:spellbook|spellbook]] containing six 1st-level wizard spells of your choice. Your [[gear:spellbook|spellbook]] is the repository of the wizard spells you know, except your cantrips, which are fixed in your mind.\n\n### Preparing and Casting Spells\n\nThe Wizard table shows how many spell slots you have to cast your spells of 1st level and higher. To cast one of these spells, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of wizard spells that are available for you to cast. To do so, choose a number of wizard spells from your [[gear:spellbook|spellbook]] equal to your Intelligence modifier + your wizard level (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you’re a 3rd-level wizard, you have four 1st-level and two 2nd-level spell slots. With an Intelligence of 16, your list of prepared spells can include six spells of 1st or 2nd level, in any combination, chosen from your [[gear:spellbook|spellbook]]. If you prepare the 1st-level spell _[[spells:magic-missile|magic missile]]_, you can cast it using a 1st-level or a 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can change your list of prepared spells when you finish a long rest. Preparing a new list of wizard spells requires time spent studying your [[gear:spellbook|spellbook]] and memorizing the incantations and gestures you must make to cast the spell: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nIntelligence is your spellcasting ability for your wizard spells, since you learn your spells through dedicated study and memorization. You use your Intelligence whenever a spell refers to your spellcasting ability. In addition, you use your Intelligence modifier when setting the saving throw DC for a wizard spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Intelligence modifier\n\n**Spell attack modifier =** your proficiency bonus + your Intelligence modifier\n\n### Ritual Casting\n\nYou can cast a wizard spell as a ritual if that spell has the ritual tag and you have the spell in your [[gear:spellbook|spellbook]]. You don’t need to have the spell prepared.\n\n### Spellcasting Focus\n\nYou can use an arcane focus as a spellcasting focus for your wizard spells.\n\n### Learning Spells of 1st Level and Higher\n\nEach time you gain a wizard level, you can add two wizard spells of your choice to your [[gear:spellbook|spellbook]] for free. Each of these spells must be of a level for which you have spell slots, as shown on the Wizard table. On your adventures, you might find other spells that you can add to your [[gear:spellbook|spellbook]] (see the “Your Spellbook” sidebar).\n\n### Your Spellbook\n\nThe spells that you add to your [[gear:spellbook|spellbook]] as you gain levels reflect the arcane research you conduct on your own, as well as intellectual breakthroughs you have had about the nature of the multiverse. You might find other spells during your adventures. You could discover a spell recorded on a scroll in an evil wizard’s chest, for example, or in a dusty tome in an ancient library.\n\n**Copying a Spell into the Book.** When you find a wizard spell of 1st level or higher, you can add it to your [[gear:spellbook|spellbook]] if it is of a spell level you can prepare and if you can spare the time to decipher and copy it.\n\nCopying that spell into your [[gear:spellbook|spellbook]] involves reproducing the basic form of the spell, then deciphering the unique system of notation used by the wizard who wrote it. You must practice the spell until you understand the sounds or gestures required, then transcribe it into your [[gear:spellbook|spellbook]] using your own notation.\n\nFor each level of the spell, the process takes 2 hours and costs 50 gp. The cost represents material components you expend as you experiment with the spell to master it, as well as the fine inks you need to record it. Once you have spent this time and money, you can prepare the spell just like your other spells.\n\n**Replacing the Book.** You can copy a spell from your own [[gear:spellbook|spellbook]] into another book—for example, if you want to make a backup copy of your [[gear:spellbook|spellbook]]. This is just like copying a new spell into your [[gear:spellbook|spellbook]], but faster and easier, since you understand your own notation and already know how to cast the spell. You need spend only 1 hour and 10 gp for each level of the copied spell.\n\nIf you lose your [[gear:spellbook|spellbook]], you can use the same procedure to transcribe the spells that you have prepared into a new [[gear:spellbook|spellbook]]. Filling out the remainder of your [[gear:spellbook|spellbook]] requires you to find new spells to do so, as normal. For this reason, many wizards keep backup [[gear:spellbook|spellbooks]] in a safe place.\n\n**The Book’s Appearance.** Your [[gear:spellbook|spellbook]] is a unique compilation of spells, with its own decorative flourishes and margin notes. It might be a plain, functional leather volume that you received as a gift from your master, a finely bound gilt-edged tome you found in an ancient library, or even a loose collection of notes scrounged together after you lost your previous [[gear:spellbook|spellbook]] in a mishap.",
           "section": "trait"
         },
         {
           "name": "Arcane Recovery",
           "level": 1,
-          "text": "You have learned to regain some of your magical energy by studying your spellbook. Once per day when you finish a short rest, you can choose expended spell slots to recover. The spell slots can have a combined level that is equal to or less than half your wizard level (rounded up), and none of the slots can be 6th level or higher.\n\nFor example, if you’re a 4th-level wizard, you can recover up to two levels worth of spell slots. You can recover either a 2nd-level spell slot or two 1st-level spell slots.",
+          "text": "You have learned to regain some of your magical energy by studying your [[gear:spellbook|spellbook]]. Once per day when you finish a short rest, you can choose expended spell slots to recover. The spell slots can have a combined level that is equal to or less than half your wizard level (rounded up), and none of the slots can be 6th level or higher.\n\nFor example, if you’re a 4th-level wizard, you can recover up to two levels worth of spell slots. You can recover either a 2nd-level spell slot or two 1st-level spell slots.",
           "section": "trait",
           "uses": {
             "amount": {
@@ -35219,13 +35732,13 @@
         {
           "name": "Spell Mastery",
           "level": 18,
-          "text": "At 18th level, you have achieved such mastery over certain spells that you can cast them at will. Choose a 1st-level wizard spell and a 2nd-level wizard spell that are in your spellbook. You can cast those spells at their lowest level without expending a spell slot when you have them prepared. If you want to cast either spell at a higher level, you must expend a spell slot as normal.\n\nBy spending 8 hours in study, you can exchange one or both of the spells you chose for different spells of the same levels.",
+          "text": "At 18th level, you have achieved such mastery over certain spells that you can cast them at will. Choose a 1st-level wizard spell and a 2nd-level wizard spell that are in your [[gear:spellbook|spellbook]]. You can cast those spells at their lowest level without expending a spell slot when you have them prepared. If you want to cast either spell at a higher level, you must expend a spell slot as normal.\n\nBy spending 8 hours in study, you can exchange one or both of the spells you chose for different spells of the same levels.",
           "section": "trait"
         },
         {
           "name": "Signature Spells",
           "level": 20,
-          "text": "When you reach 20th level, you gain mastery over two powerful spells and can cast them with little effort. Choose two 3rd-level wizard spells in your spellbook as your signature spells. You always have these spells prepared, they don’t count against the number of spells you have prepared, and you can cast each of them once at 3rd level without expending a spell slot. When you do so, you can’t do so again until you finish a short or long rest.\n\nIf you want to cast either spell at a higher level, you must expend a spell slot as normal.",
+          "text": "When you reach 20th level, you gain mastery over two powerful spells and can cast them with little effort. Choose two 3rd-level wizard spells in your [[gear:spellbook|spellbook]] as your signature spells. You always have these spells prepared, they don’t count against the number of spells you have prepared, and you can cast each of them once at 3rd level without expending a spell slot. When you do so, you can’t do so again until you finish a short or long rest.\n\nIf you want to cast either spell at a higher level, you must expend a spell slot as normal.",
           "section": "trait"
         }
       ],
@@ -35235,9 +35748,9 @@
       },
       "proficiencies": {
         "savingThrows": "Intelligence, Wisdom",
-        "armorAndWeapons": "**Armor:** None\n\n**Weapons:** Daggers, darts, slings, quarterstaffs, light crossbows\n\n**Tools:** None",
+        "armorAndWeapons": "**Armor:** None\n\n**Weapons:** [[weapons:dagger|Daggers]], [[weapons:dart|darts]], [[weapons:sling|slings]], [[weapons:quarterstaff|quarterstaffs]], [[weapons:crossbow-light|light crossbows]]\n\n**Tools:** None",
         "skills": "Choose two from Arcana, History, Insight, Investigation, Medicine, and Religion",
-        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a quarterstaff or (b) a dagger\n- (a) a component pouch or (b) an arcane focus\n- (a) a scholar’s pack or (b) an explorer’s pack\n- A spellbook"
+        "startingEquipment": "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:quarterstaff|quarterstaff]] or (b) a [[weapons:dagger|dagger]]\n- (a) a [[gear:component-pouch|component pouch]] or (b) an arcane focus\n- (a) a [[gear:scholars-pack|scholar’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]\n- A [[gear:spellbook|spellbook]]"
       },
       "table": {
         "columns": [
@@ -35245,15 +35758,42 @@
           "Proficiency Bonus",
           "Features",
           "Cantrips Known",
-          "1st",
-          "2nd",
-          "3rd",
-          "4th",
-          "5th",
-          "6th",
-          "7th",
-          "8th",
-          "9th"
+          {
+            "heading": "1st",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "2nd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "3rd",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "4th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "5th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "6th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "7th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "8th",
+            "group": "Spell slots per spell level"
+          },
+          {
+            "heading": "9th",
+            "group": "Spell slots per spell level"
+          }
         ],
         "rows": [
           [
@@ -35731,7 +36271,7 @@
         {
           "name": "Channel Divinity: Preserve Life",
           "level": 2,
-          "text": "Starting at 2nd level, you can use your Channel Divinity to heal the badly injured.\n\nAs an action, you present your holy symbol and evoke healing energy that can restore a number of hit points equal to five times your cleric level. Choose any creatures within 30 feet of you, and divide those hit points among them. This feature can restore a creature to no more than half of its hit point maximum. You can’t use this feature on an undead or a construct.",
+          "text": "Starting at 2nd level, you can use your Channel Divinity to heal the badly injured.\n\nAs an action, you present your [[gear:holy-symbol|holy symbol]] and evoke healing energy that can restore a number of hit points equal to five times your cleric level. Choose any creatures within 30 feet of you, and divide those hit points among them. This feature can restore a creature to no more than half of its hit point maximum. You can’t use this feature on an undead or a construct.",
           "section": "action",
           "facts": [
             {
@@ -36418,7 +36958,7 @@
         {
           "name": "Channel Divinity",
           "level": 3,
-          "text": "When you take this oath at 3rd level, you gain the following two Channel Divinity options.\n\n**Sacred Weapon.** As an action, you can imbue one weapon that you are holding with positive energy, using your Channel Divinity. For 1 minute, you add your Charisma modifier to attack rolls made with that weapon (with a minimum bonus of +1). The weapon also emits bright light in a 20-foot radius and dim light 20 feet beyond that. If the weapon is not already magical, it becomes magical for the duration.\n\nYou can end this effect on your turn as part of any other action. If you are no longer holding or carrying this weapon, or if you fall unconscious, this effect ends.\n\n**Turn the Unholy.** As an action, you present your holy symbol and speak a prayer censuring fiends and undead, using your Channel Divinity. Each fiend or undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes damage.\n\nA turned creature must spend its turns trying to move as far away from you as it can, and it can’t willingly move to a space within 30 feet of you. It also can’t take reactions. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If there’s nowhere to move, the creature can use the Dodge action.",
+          "text": "When you take this oath at 3rd level, you gain the following two Channel Divinity options.\n\n**Sacred Weapon.** As an action, you can imbue one weapon that you are holding with positive energy, using your Channel Divinity. For 1 minute, you add your Charisma modifier to attack rolls made with that weapon (with a minimum bonus of +1). The weapon also emits bright light in a 20-foot radius and dim light 20 feet beyond that. If the weapon is not already magical, it becomes magical for the duration.\n\nYou can end this effect on your turn as part of any other action. If you are no longer holding or carrying this weapon, or if you fall unconscious, this effect ends.\n\n**Turn the Unholy.** As an action, you present your [[gear:holy-symbol|holy symbol]] and speak a prayer censuring fiends and undead, using your Channel Divinity. Each fiend or undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes damage.\n\nA turned creature must spend its turns trying to move as far away from you as it can, and it can’t willingly move to a space within 30 feet of you. It also can’t take reactions. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If there’s nowhere to move, the creature can use the Dodge action.",
           "section": "trait"
         },
         {
@@ -36442,7 +36982,8 @@
                 "min": 1
               }
             }
-          ]
+          ],
+          "partOf": "Channel Divinity"
         },
         {
           "name": "Channel Divinity: Turn the Unholy",
@@ -36466,7 +37007,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "partOf": "Channel Divinity"
         },
         {
           "name": "Aura of Devotion",
@@ -36741,7 +37283,7 @@
         {
           "name": "Fast Hands",
           "level": 3,
-          "text": "Starting at 3rd level, you can use the bonus action granted by your Cunning Action to make a Dexterity (Sleight of Hand) check, use your thieves’ tools to disarm a trap or open a lock, or take the Use an Object action.",
+          "text": "Starting at 3rd level, you can use the bonus action granted by your Cunning Action to make a Dexterity (Sleight of Hand) check, use your [[gear:thieves-tools|thieves’ tools]] to disarm a trap or open a lock, or take the Use an Object action.",
           "section": "bonus-action"
         },
         {
@@ -37052,7 +37594,7 @@
         {
           "name": "Evocation Savant",
           "level": 2,
-          "text": "Beginning when you select this school at 2nd level, the gold and time you must spend to copy an evocation spell into your spellbook is halved.",
+          "text": "Beginning when you select this school at 2nd level, the gold and time you must spend to copy an evocation spell into your [[gear:spellbook|spellbook]] is halved.",
           "section": "trait"
         },
         {
@@ -37430,13 +37972,13 @@
         {
           "name": "Dwarven Combat Training",
           "text": [
-            "You have proficiency with the battleaxe, handaxe, light hammer, and warhammer."
+            "You have proficiency with the [[weapons:battleaxe|battleaxe]], [[weapons:handaxe|handaxe]], [[weapons:light-hammer|light hammer]], and [[weapons:warhammer|warhammer]]."
           ]
         },
         {
           "name": "Tool Proficiency",
           "text": [
-            "You gain proficiency with the artisan’s tools of your choice: smith’s tools, brewer’s supplies, or mason’s tools."
+            "You gain proficiency with the artisan’s tools of your choice: [[gear:smiths-tools|smith’s tools]], [[gear:brewers-supplies|brewer’s supplies]], or [[gear:masons-tools|mason’s tools]]."
           ]
         },
         {
@@ -38259,7 +38801,7 @@
         {
           "name": "Elf Weapon Training",
           "text": [
-            "You have proficiency with the longsword, shortsword, shortbow, and longbow."
+            "You have proficiency with the [[weapons:longsword|longsword]], [[weapons:shortsword|shortsword]], [[weapons:shortbow|shortbow]], and [[weapons:longbow|longbow]]."
           ]
         },
         {
@@ -38344,7 +38886,7 @@
         {
           "name": "Tinker",
           "text": [
-            "You have proficiency with artisan’s tools (tinker’s tools). Using those tools, you can spend 1 hour and 10 gp worth of materials to construct a Tiny clockwork device (AC 5, 1 hp). The device ceases to function after 24 hours (unless you spend 1 hour repairing it to keep the device functioning), or when you use your action to dismantle it; at that time, you can reclaim the materials used to create it. You can have up to three such devices active at a time.",
+            "You have proficiency with artisan’s tools ([[gear:tinkers-tools|tinker’s tools]]). Using those tools, you can spend 1 hour and 10 gp worth of materials to construct a Tiny clockwork device (AC 5, 1 hp). The device ceases to function after 24 hours (unless you spend 1 hour repairing it to keep the device functioning), or when you use your action to dismantle it; at that time, you can reclaim the materials used to create it. You can have up to three such devices active at a time.",
             "When you create a device, choose one of the following options:",
             {
               "lead": "Clockwork Toy",
@@ -38352,7 +38894,7 @@
             },
             {
               "lead": "Fire Starter",
-              "text": "The device produces a miniature flame, which you can use to light a candle, torch, or campfire. Using the device requires your action."
+              "text": "The device produces a miniature flame, which you can use to light a [[gear:candle|candle]], [[gear:torch|torch]], or campfire. Using the device requires your action."
             },
             {
               "lead": "Music Box",
@@ -38476,7 +39018,7 @@
       "facts": {
         "skills": "Insight, Religion",
         "languages": "Two of your choice",
-        "equipment": "A holy symbol (a gift to you when you entered the priesthood), a prayer book or prayer wheel, 5 sticks of incense, vestments, a set of common clothes, and a pouch containing 15 gp"
+        "equipment": "A [[gear:holy-symbol|holy symbol]] (a gift to you when you entered the priesthood), a [[gear:prayer-book|prayer book]] or [[gear:prayer-wheel|prayer wheel]], 5 sticks of [[gear:incense|incense]], [[gear:vestements|vestments]], a set of [[gear:clothes-common|common clothes]], and a [[gear:pouch|pouch]] containing 15 gp"
       },
       "feature": {
         "name": "Shelter of the Faithful",

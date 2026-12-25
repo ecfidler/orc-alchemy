@@ -1,5 +1,6 @@
 // Offline SRD 5.1 class and subclass prose (Barbarian, Bard, Cleric) for packages/engine/content/srd51.json (ORC-240).
 
+import { spellSlotColumns } from "./srd51-classes-helpers.ts";
 import type { Srd51ClassProse, Srd51SubclassProse } from "./srd51-classes-prose.ts";
 
 export const SRD51_CLASS_PROSE_1: Readonly<Record<string, Srd51ClassProse>> = {
@@ -14,10 +15,10 @@ export const SRD51_CLASS_PROSE_1: Readonly<Record<string, Srd51ClassProse>> = {
     },
     proficiencies: {
       savingThrows: "Strength, Constitution",
-      armorAndWeapons: "**Armor:** Light armor, medium armor, shields\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
+      armorAndWeapons: "**Armor:** Light armor, medium armor, [[armor:shield|shields]]\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
       skills: "Choose two from Animal Handling, Athletics, Intimidation, Nature, Perception, and Survival",
       startingEquipment:
-        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a greataxe or (b) any martial melee weapon\n- (a) two handaxes or (b) any simple weapon\n- An explorer’s pack and four javelins",
+        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:greataxe|greataxe]] or (b) any martial melee weapon\n- (a) two [[weapons:handaxe|handaxes]] or (b) any simple weapon\n- An [[gear:explorers-pack|explorer’s pack]] and four [[weapons:javelin|javelins]]",
     },
     table: {
       columns: ["Level", "Proficiency Bonus", "Features", "Rages", "Rage Damage"],
@@ -55,7 +56,7 @@ export const SRD51_CLASS_PROSE_1: Readonly<Record<string, Srd51ClassProse>> = {
       {
         name: "Unarmored Defense",
         level: 1,
-        text: "While you are not wearing any armor, your Armor Class equals 10 + your Dexterity modifier + your Constitution modifier. You can use a shield and still gain this benefit.",
+        text: "While you are not wearing any armor, your Armor Class equals 10 + your Dexterity modifier + your Constitution modifier. You can use a [[armor:shield|shield]] and still gain this benefit.",
       },
       {
         name: "Reckless Attack",
@@ -131,13 +132,13 @@ export const SRD51_CLASS_PROSE_1: Readonly<Record<string, Srd51ClassProse>> = {
     proficiencies: {
       savingThrows: "Dexterity, Charisma",
       armorAndWeapons:
-        "**Armor:** Light armor\n\n**Weapons:** Simple weapons, hand crossbows, longswords, rapiers, shortswords\n\n**Tools:** Three musical instruments of your choice",
+        "**Armor:** Light armor\n\n**Weapons:** Simple weapons, [[weapons:crossbow-hand|hand crossbows]], [[weapons:longsword|longswords]], [[weapons:rapier|rapiers]], [[weapons:shortsword|shortswords]]\n\n**Tools:** Three musical instruments of your choice",
       skills: "Choose any three",
       startingEquipment:
-        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a rapier, (b) a longsword, or (c) any simple weapon\n- (a) a diplomat’s pack or (b) an entertainer’s pack\n- (a) a lute or (b) any other musical instrument\n- Leather armor and a dagger",
+        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:rapier|rapier]], (b) a [[weapons:longsword|longsword]], or (c) any simple weapon\n- (a) a [[gear:diplomats-pack|diplomat’s pack]] or (b) an [[gear:entertainers-pack|entertainer’s pack]]\n- (a) a [[gear:lute|lute]] or (b) any other musical instrument\n- [[armor:leather|Leather armor]] and a [[weapons:dagger|dagger]]",
     },
     table: {
-      columns: ["Level", "Proficiency Bonus", "Features", "Cantrips Known", "Spells Known", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"],
+      columns: ["Level", "Proficiency Bonus", "Features", "Cantrips Known", "Spells Known", ...spellSlotColumns(9)],
       rows: [
         ["1st", "+2", "Spellcasting, Bardic Inspiration (d6)", "2", "4", "2", "—", "—", "—", "—", "—", "—", "—", "—"],
         ["2nd", "+2", "Jack of All Trades, Song of Rest (d6)", "2", "5", "3", "—", "—", "—", "—", "—", "—", "—", "—"],
@@ -231,13 +232,13 @@ export const SRD51_CLASS_PROSE_1: Readonly<Record<string, Srd51ClassProse>> = {
     },
     proficiencies: {
       savingThrows: "Wisdom, Charisma",
-      armorAndWeapons: "**Armor:** Light armor, medium armor, shields\n\n**Weapons:** Simple weapons\n\n**Tools:** None",
+      armorAndWeapons: "**Armor:** Light armor, medium armor, [[armor:shield|shields]]\n\n**Weapons:** Simple weapons\n\n**Tools:** None",
       skills: "Choose two from History, Insight, Medicine, Persuasion, and Religion",
       startingEquipment:
-        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a mace or (b) a warhammer (if proficient)\n- (a) scale mail, (b) leather armor, or (c) chain mail (if proficient)\n- (a) a light crossbow and 20 bolts or (b) any simple weapon\n- (a) a priest’s pack or (b) an explorer’s pack\n- A shield and a holy symbol",
+        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:mace|mace]] or (b) a [[weapons:warhammer|warhammer]] (if proficient)\n- (a) [[armor:scale-mail|scale mail]], (b) [[armor:leather|leather armor]], or (c) [[armor:chain-mail|chain mail]] (if proficient)\n- (a) a [[weapons:crossbow-light|light crossbow]] and 20 [[gear:crossbow-bolt|bolts]] or (b) any simple weapon\n- (a) a [[gear:priests-pack|priest’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]\n- A [[armor:shield|shield]] and a [[gear:holy-symbol|holy symbol]]",
     },
     table: {
-      columns: ["Level", "Proficiency Bonus", "Features", "Cantrips Known", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"],
+      columns: ["Level", "Proficiency Bonus", "Features", "Cantrips Known", ...spellSlotColumns(9)],
       rows: [
         ["1st", "+2", "Spellcasting, Divine Domain", "3", "2", "—", "—", "—", "—", "—", "—", "—", "—"],
         ["2nd", "+2", "Channel Divinity (1/rest), Divine Domain feature", "3", "3", "—", "—", "—", "—", "—", "—", "—", "—"],
@@ -267,7 +268,7 @@ export const SRD51_CLASS_PROSE_1: Readonly<Record<string, Srd51ClassProse>> = {
       {
         name: "Spellcasting",
         level: 1,
-        text: "As a conduit for divine power, you can cast cleric spells.\n\n### Cantrips\n\nAt 1st level, you know three cantrips of your choice from the cleric spell list. You learn additional cleric cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Cleric table.\n\n### Preparing and Casting Spells\n\nThe Cleric table shows how many spell slots you have to cast your spells of 1st level and higher. To cast one of these spells, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of cleric spells that are available for you to cast, choosing from the cleric spell list. When you do so, choose a number of cleric spells equal to your Wisdom modifier + your cleric level (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you are a 3rd-level cleric, you have four 1st-level and two 2nd-level spell slots. With a Wisdom of 16, your list of prepared spells can include six spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell _[[spells:cure-wounds|cure wounds]]_, you can cast it using a 1st-level or 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can change your list of prepared spells when you finish a long rest. Preparing a new list of cleric spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nWisdom is your spellcasting ability for your cleric spells. The power of your spells comes from your devotion to your deity. You use your Wisdom whenever a cleric spell refers to your spellcasting ability. In addition, you use your Wisdom modifier when setting the saving throw DC for a cleric spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Wisdom modifier\n\n**Spell attack modifier =** your proficiency bonus + your Wisdom modifier\n\n### Ritual Casting\n\nYou can cast a cleric spell as a ritual if that spell has the ritual tag and you have the spell prepared.\n\n### Spellcasting Focus\n\nYou can use a holy symbol (see “Equipment”) as a spellcasting focus for your cleric spells.",
+        text: "As a conduit for divine power, you can cast cleric spells.\n\n### Cantrips\n\nAt 1st level, you know three cantrips of your choice from the cleric spell list. You learn additional cleric cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Cleric table.\n\n### Preparing and Casting Spells\n\nThe Cleric table shows how many spell slots you have to cast your spells of 1st level and higher. To cast one of these spells, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of cleric spells that are available for you to cast, choosing from the cleric spell list. When you do so, choose a number of cleric spells equal to your Wisdom modifier + your cleric level (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you are a 3rd-level cleric, you have four 1st-level and two 2nd-level spell slots. With a Wisdom of 16, your list of prepared spells can include six spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell _[[spells:cure-wounds|cure wounds]]_, you can cast it using a 1st-level or 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can change your list of prepared spells when you finish a long rest. Preparing a new list of cleric spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nWisdom is your spellcasting ability for your cleric spells. The power of your spells comes from your devotion to your deity. You use your Wisdom whenever a cleric spell refers to your spellcasting ability. In addition, you use your Wisdom modifier when setting the saving throw DC for a cleric spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Wisdom modifier\n\n**Spell attack modifier =** your proficiency bonus + your Wisdom modifier\n\n### Ritual Casting\n\nYou can cast a cleric spell as a ritual if that spell has the ritual tag and you have the spell prepared.\n\n### Spellcasting Focus\n\nYou can use a [[gear:holy-symbol|holy symbol]] (see “Equipment”) as a spellcasting focus for your cleric spells.",
       },
       {
         name: "Divine Domain",
@@ -277,7 +278,7 @@ export const SRD51_CLASS_PROSE_1: Readonly<Record<string, Srd51ClassProse>> = {
       {
         name: "Channel Divinity",
         level: 2,
-        text: "At 2nd level, you gain the ability to channel divine energy directly from your deity, using that energy to fuel magical effects. You start with two such effects: Turn Undead and an effect determined by your domain. Some domains grant you additional effects as you advance in levels, as noted in the domain description.\n\nWhen you use your Channel Divinity, you choose which effect to create. You must then finish a short or long rest to use your Channel Divinity again.\n\nSome Channel Divinity effects require saving throws. When you use such an effect from this class, the DC equals your cleric spell save DC.\n\nBeginning at 6th level, you can use your Channel Divinity twice between rests, and beginning at 18th level, you can use it three times between rests. When you finish a short or long rest, you regain your expended uses.\n\n### Channel Divinity: Turn Undead\n\nAs an action, you present your holy symbol and speak a prayer censuring the undead. Each undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes any damage.\n\nA turned creature must spend its turns trying to move as far away from you as it can, and it can’t willingly move to a space within 30 feet of you. It also can’t take reactions. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If there’s nowhere to move, the creature can use the Dodge action.",
+        text: "At 2nd level, you gain the ability to channel divine energy directly from your deity, using that energy to fuel magical effects. You start with two such effects: Turn Undead and an effect determined by your domain. Some domains grant you additional effects as you advance in levels, as noted in the domain description.\n\nWhen you use your Channel Divinity, you choose which effect to create. You must then finish a short or long rest to use your Channel Divinity again.\n\nSome Channel Divinity effects require saving throws. When you use such an effect from this class, the DC equals your cleric spell save DC.\n\nBeginning at 6th level, you can use your Channel Divinity twice between rests, and beginning at 18th level, you can use it three times between rests. When you finish a short or long rest, you regain your expended uses.\n\n### Channel Divinity: Turn Undead\n\nAs an action, you present your [[gear:holy-symbol|holy symbol]] and speak a prayer censuring the undead. Each undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes any damage.\n\nA turned creature must spend its turns trying to move as far away from you as it can, and it can’t willingly move to a space within 30 feet of you. It also can’t take reactions. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If there’s nowhere to move, the creature can use the Dodge action.",
       },
       {
         name: "Ability Score Improvement",
@@ -377,7 +378,7 @@ export const SRD51_SUBCLASS_PROSE_1: Readonly<Record<string, Srd51SubclassProse>
       {
         name: "Channel Divinity: Preserve Life",
         level: 2,
-        text: "Starting at 2nd level, you can use your Channel Divinity to heal the badly injured.\n\nAs an action, you present your holy symbol and evoke healing energy that can restore a number of hit points equal to five times your cleric level. Choose any creatures within 30 feet of you, and divide those hit points among them. This feature can restore a creature to no more than half of its hit point maximum. You can’t use this feature on an undead or a construct.",
+        text: "Starting at 2nd level, you can use your Channel Divinity to heal the badly injured.\n\nAs an action, you present your [[gear:holy-symbol|holy symbol]] and evoke healing energy that can restore a number of hit points equal to five times your cleric level. Choose any creatures within 30 feet of you, and divide those hit points among them. This feature can restore a creature to no more than half of its hit point maximum. You can’t use this feature on an undead or a construct.",
       },
       {
         name: "Blessed Healer",

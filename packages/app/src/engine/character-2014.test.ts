@@ -5,8 +5,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import { type Character2014, characterOf, currentId, evaluationOf, optionsOf, type PlayedEntity, playToStore } from "./character-2014.ts";
 import { characterContent, newCopy } from "./custom.ts";
-import { type Content, engine, type Homebrew, loadEngine } from "./engine.ts";
-import { engine2014, type PlayState } from "./engine-2014.ts";
+import { type Content, engine2014, type Homebrew, loadEngine2014, type PlayState, type StoredMap } from "./engine-2014.ts";
 import { fromStrict, strictCharacter, strictEntity, withOldValues } from "./test-characters.ts";
 import { withPlay } from "./test-play.ts";
 
@@ -14,16 +13,16 @@ const fixtures = join(import.meta.dirname, "../../../../fixtures");
 const text = (file: string) => readFileSync(join(fixtures, file), "utf8");
 const NO_PACKS: Content = { homebrew: undefined };
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** The packs and the custom magic items that a fixture names. */
 function contentOf(file: string): Content {
   const meta = JSON.parse(text(file.replace(".strict.json", ".meta.json")));
   let homebrew: Homebrew | undefined;
   for (const pack of meta.orcbrew ?? []) {
-    homebrew = engine().parseOrcbrew(text(`orcbrew/${pack}`), { name: pack.replace(".orcbrew", ""), existing: homebrew }).data!;
+    homebrew = engine2014().parseOrcbrew(text(`orcbrew/${pack}`), { name: pack.replace(".orcbrew", ""), existing: homebrew }).data!;
   }
-  return { homebrew, ...(meta.magicItems && { magicItems: engine().readServerEdn(text(`magic-items/${meta.magicItems}`)) as object[] }) };
+  return { homebrew, ...(meta.magicItems && { magicItems: engine2014().readServerEdn(text(`magic-items/${meta.magicItems}`)) as StoredMap[] }) };
 }
 
 /** A play state with each part set, within the limits of the character. */

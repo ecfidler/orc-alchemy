@@ -7,7 +7,7 @@
 // (SuggestionLines.tsx). The Review uses page (ORC-207) uses the matched
 // sentence and the place of the phrase to mark it. The rules for a resource
 // and an option are in suggested-pool.ts and suggested-resources.ts.
-import { untag } from "../../engine/content.ts";
+import { untag } from "@orc-alchemy/engine/2014/stored";
 import type { Ability } from "../../engine/sheet.ts";
 import type { LevelStep } from "../../resources/amount.ts";
 import { readPool } from "./suggested-pool.ts";

@@ -125,7 +125,7 @@ function levelModifier(
     return attacksPerAction === undefined ? undefined : { effects: { attacksPerAction } };
   }
   if (!Object.hasOwn(MODIFIERS, type)) {
-    report(item, [...path, "~:type"], "has a level modifier of a type that the engine does not know, and the engine leaves it out");
+    report(item, [...path, "~:type"], "has a level modifier of a type that is not supported, so it is left out");
     return undefined;
   }
   const { what, read } = MODIFIERS[type];

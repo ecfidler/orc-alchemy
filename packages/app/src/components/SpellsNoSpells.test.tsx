@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { act, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { noSpellsText } from "../engine/spell-feature.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -15,7 +15,7 @@ const LINE =
   "Artificer (Alternate) has a Spellcasting feature, but its pack gives the class no spells. To add them, turn on Spellcasting for the class in My Content.";
 
 beforeAll(async () => {
-  await loadEngine();
+  await loadEngine2014();
 });
 afterEach(resetBuilder);
 

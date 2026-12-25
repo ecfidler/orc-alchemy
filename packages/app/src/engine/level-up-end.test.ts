@@ -4,8 +4,7 @@ import { beforeAll, expect, test } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
 import { characterOf, evaluationOf, optionsOf, type PlayedEntity } from "./character-2014.ts";
 import { withAverageHitPoints } from "./classes.ts";
-import { loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014, type StoredPlay } from "./engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014, type StoredPlay } from "./engine-2014.ts";
 import { levelUpEnd } from "./level-up-end.ts";
 import { pickReplacement, replacementLists } from "./level-up-replacement.ts";
 import { sheetOf } from "./sheet.ts";
@@ -14,7 +13,7 @@ import { strictCharacter } from "./test-characters.ts";
 import { character, levelUp, type Picks, played, stateOf, withClassAt } from "./test-level-up.ts";
 import { playOf, spendSlots, withPlay } from "./test-play.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const SCORES = { ...STANDARD_SCORES, con: 15 };
 

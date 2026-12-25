@@ -29,6 +29,7 @@
 // A failed save (ORC-290, "A failed save") shows the alert note of the shell
 // under the header, with a "Try again" button. The sheet behind the panel
 // shows the same note.
+
 import { Button, Checkbox, Dialog, FramedBox, Label, LockIcon, PixelIcon, UseBubble } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -40,9 +41,9 @@ import type { SheetPlay } from "../engine/sheet-play.ts";
 import { bonusStr, keyToName } from "../engine/sheet-text.ts";
 import { type ListedSpell, type SourceNumbers, sourceNumbers, spellClassLine, spellGroups, spellId, spellSources } from "../engine/spell-list.ts";
 import { hasPrepareBox, prepareCountText } from "../engine/spell-prepare.ts";
-import { spellName } from "../engine/spell-records.ts";
+import { spellName } from "../engine/spells.ts";
+import { useSpellLookup } from "../state/character.ts";
 import { usePhone } from "../state/phone.ts";
-import { useSpellLookup } from "../state/spell-records.ts";
 import { useSpellSlotsFolded } from "../state/spell-slots-fold.ts";
 import { CastControl, ConcentratingLine } from "./CastControl.tsx";
 import { bubbleUses } from "./EntrySection.tsx";
@@ -368,7 +369,7 @@ function PanelBody({
   // outside prepare mode, or after "Done".
   const selectable = prepareMode ? undefined : spellGroups(spellcasting, lookup, { unprepared: true }).flatMap((group) => group.spells);
   const handle = useRef<SpellPanesHandle>(null);
-  // The bar, whose first control is the fallback of the focus while the spells load.
+  // The bar, whose first control is the fallback of the focus.
   const bar = useRef<HTMLDivElement>(null);
   // While the Spell slots block is open, only its groups are Tab stops; while it is folded, the groups on the headings are.
   const [folded, setFolded] = useSpellSlotsFolded();
@@ -452,7 +453,6 @@ function PanelBody({
         at={at}
         panes={panes}
         handle={handle}
-        fallback={() => bar.current?.querySelector("a, button")}
         // A change of a prepare count goes in the live region, with the class name: "Cleric: 9 of 8 prepared. Remove 1 spell."
         messages={counts.map((count) => prepareCountText(count, true))}
         scrollKey={prepareMode}
@@ -500,7 +500,7 @@ function PanelBody({
                       record={record?.record}
                       choices={choices}
                       concentration={concentration}
-                      concentrationName={concentration && lookup && spellName(lookup, concentration, keyToName(concentration))}
+                      concentrationName={concentration && spellName(lookup, concentration, keyToName(concentration))}
                       onCast={onCast}
                       phone={phone}
                     />

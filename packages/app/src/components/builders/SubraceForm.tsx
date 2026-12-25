@@ -8,9 +8,11 @@
 // :props :max-hp-bonus is 1, 2 or absent. The form shows its common
 // modifiers always, and the user adds the other modifiers from a list
 // (modifiers.tsx).
+
+import { tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { Field } from "@orc-alchemy/ui";
 import type { BuilderChoices, RaceChoice } from "../../engine/builder-choices.ts";
-import { packType, tag, untag } from "../../engine/content.ts";
+import { packType } from "../../engine/content.ts";
 import { Traits } from "./feature-fields.tsx";
 import {
   type BuilderType,
@@ -23,22 +25,12 @@ import {
   numbers,
   range,
   SelectField,
-  SKILLS,
   TextField,
   title,
   WithChoices,
 } from "./fields.tsx";
-import {
-  armorModifier,
-  CONDITION_CHOICES,
-  choiceModifier,
-  DAMAGE_CHOICES,
-  hitPointsModifier,
-  propModifier,
-  RESISTANCE_CHOICES,
-  toolModifier,
-  weaponChoices,
-} from "./modifier-kinds.tsx";
+import { conditions, damageTypes, resistances, skills } from "./form-lists.ts";
+import { armorModifier, choiceModifier, hitPointsModifier, propModifier, toolModifier, weaponChoices } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers } from "./modifiers.tsx";
 import { AbilityIncreases, SIZES, Spells } from "./RaceForm.tsx";
 
@@ -61,11 +53,11 @@ function subraceModifiers(edit: Edit, lists: BuilderChoices, race: RaceChoice | 
       ),
     },
     hitPointsModifier(edit),
-    propModifier(edit, "damage-resistance", "Damage Resistances", "Resistance to fire, cold, damage from traps …", RESISTANCE_CHOICES, {
+    propModifier(edit, "damage-resistance", "Damage Resistances", "Resistance to fire, cold, damage from traps …", resistances(), {
       add: "Add a damage resistance",
     }),
-    propModifier(edit, "damage-immunity", "Damage Immunities", "Poison, necrotic …", DAMAGE_CHOICES, { add: "Add a damage immunity" }),
-    propModifier(edit, "saving-throw-advantage", "Saving Throw Advantage", "Advantage on saves against being charmed, poisoned …", CONDITION_CHOICES, {
+    propModifier(edit, "damage-immunity", "Damage Immunities", "Poison, necrotic …", damageTypes(), { add: "Add a damage immunity" }),
+    propModifier(edit, "saving-throw-advantage", "Saving Throw Advantage", "Advantage on saves against being charmed, poisoned …", conditions(), {
       add: "Add a condition",
     }),
     propModifier(edit, "weapon-prof", "Weapon Proficiencies", "Longsword, shortbow, all simple weapons …", weaponChoices(lists), {
@@ -74,8 +66,8 @@ function subraceModifiers(edit: Edit, lists: BuilderChoices, race: RaceChoice | 
     }),
     armorModifier(edit),
     toolModifier(edit),
-    propModifier(edit, "skill-prof", "Skill Proficiencies", "Perception, Stealth …", SKILLS, { add: "Add a skill" }),
-    choiceModifier(edit, "skill-options", "Skill Proficiency Choice", "Choose n skills from a list", SKILLS, { add: "Add a skill option" }),
+    propModifier(edit, "skill-prof", "Skill Proficiencies", "Perception, Stealth …", skills(), { add: "Add a skill" }),
+    choiceModifier(edit, "skill-options", "Skill Proficiency Choice", "Choose n skills from a list", skills(), { add: "Add a skill option" }),
     propModifier(edit, "language", "Languages", "Elvish, Undercommon …", lists.languages, { add: "Add a language", search: true }),
     { id: "spells", name: "Spells", common: true, render: ({ name }) => <Spells edit={edit} lists={lists} legend={name} /> },
   ];

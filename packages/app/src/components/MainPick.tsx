@@ -7,7 +7,7 @@ import { type ComponentType, type ReactNode, type RefObject, useEffect, useId, u
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { BACKGROUND_TYPE } from "../engine/content.ts";
 import { RACE_TYPE } from "../engine/custom-origin.ts";
-import type { ContentType } from "../engine/engine.ts";
+import type { ContentType } from "../engine/engine-2014.ts";
 import { type OtherStepLine, otherStepLines, stepMark } from "../engine/other-steps.ts";
 import { soleSubraceName } from "../engine/race-step.ts";
 import { hasSearch, notAvailableText } from "../engine/selection-control.ts";

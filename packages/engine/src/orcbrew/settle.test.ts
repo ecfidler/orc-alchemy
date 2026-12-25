@@ -9,9 +9,7 @@ import {
   applyResolutions,
   conflictSources,
   conflictsToChoose,
-  type Homebrew,
   internalCopies,
-  itemAt,
   type KeyConflict,
   type KeyRename,
   orcbrewToEdn,
@@ -20,8 +18,8 @@ import {
   type Resolution,
   renameKey,
   settledBy,
-  withoutItem,
 } from "./index.ts";
+import { type Homebrew, itemAt, withoutItem } from "./stored-helpers.ts";
 import { HAS_PRIVATE, PRIVATE, read, sorted } from "./testing.ts";
 
 const E5 = "orcpub.dnd.e5/";

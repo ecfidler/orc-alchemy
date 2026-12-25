@@ -43,7 +43,7 @@ export interface SheetFeatureGroup {
 
 /**
  * What an option spends (features-and-traits.md, "An option and its cost"): a fixed number, a number that the
- * player chooses, or a spell slot of each level. The 2014 engine gives it to the sheet (resources/sheet-resources.ts), and
- * characterResources (resources/resources.ts) to the previews of the homebrew forms.
+ * player chooses, or a spell slot of each level. The 2014 engine gives it to the sheet and
+ * to the previews of the homebrew forms (resources/sheet-resources.ts).
  */
 export type FeatureCost = { kind: "fixed"; amount: number } | { kind: "chosen" } | { kind: "slot" };

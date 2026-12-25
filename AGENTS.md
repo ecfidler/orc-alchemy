@@ -19,9 +19,10 @@ You are the owner and long-term maintainer of this codebase, and its design is u
   `docs/design/2024-engine.md`, and the spec of its content is
   `docs/design/2024-content-format.md`. Linear project *2024 engine build*,
   in the initiative *2024 engine*, tracks the work.
-- **The 2014 engine is `@pubdoor/dmv`**, built and published from the
-  `ecfidler/orcpub` fork under `engine-js/`. The fork is also the test
-  oracle: expected values come from it, via `fixtures/`.
+- **The app runs 2014 on `packages/engine`** (`docs/design/2014-engine.md`).
+  `@pubdoor/dmv`, built and published from the `ecfidler/orcpub` fork
+  under `engine-js/`, stays the test oracle until ORC-243: expected values
+  come from it, via `fixtures/`.
 - **Never import Clojure or the engine source.** Consume the published
   package at an exact version pin.
 - **`fixtures/` is a snapshot** of the fork's `fixtures/`, with the source

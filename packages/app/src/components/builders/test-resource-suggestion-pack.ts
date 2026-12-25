@@ -2,6 +2,7 @@
 // resource and an option"): class and subclass items with one feature or one selection for each rule, and for each
 // case that is not read. The texts are written for these tests; they are not from a pack of a user. It is not under
 // fixtures/, which is a copy of the fork.
+import type { StoredMap } from "../../engine/engine-2014.ts";
 import type { CostAmount, SelectionInfo } from "./cost-form.ts";
 import type { ItemContext, OptionSuggestion, ResourceSuggestion } from "./suggested-resources.ts";
 
@@ -261,7 +262,7 @@ export const RESOURCE_PACK: ResourcePackItem[] = [
 ];
 
 /** The item record of a pack item, in the Transit-JSON form of the store: its :traits, and a Selections row for each selection. */
-export function resourcePackRecord(item: ResourcePackItem): Record<string, unknown> {
+export function resourcePackRecord(item: ResourcePackItem): StoredMap {
   return {
     "~:name": item.name,
     "~:traits": item.features.map((f) => ({

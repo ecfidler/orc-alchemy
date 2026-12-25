@@ -246,7 +246,7 @@ describe("Contract C3 bare keys vs 2024 qualified references and SRD 5.1 catalog
     expect(listRecords("conditions", OPTS_2014)).toHaveLength(14);
     expect(listRecords("languages", OPTS_2014)).toHaveLength(16);
     expect(listRecords("tools", OPTS_2014)).toHaveLength(39);
-    expect(listRecords("weaponProperties", OPTS_2014)).toHaveLength(10);
+    expect(listRecords("weaponProperties", OPTS_2014)).toHaveLength(11);
     expect(listRecords("sizes", OPTS_2014)).toHaveLength(6);
     expect(listRecords("creatureTypes", OPTS_2014)).toHaveLength(15);
     expect(listRecords("alignments", OPTS_2014)).toHaveLength(16);

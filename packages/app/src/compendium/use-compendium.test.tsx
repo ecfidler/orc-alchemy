@@ -3,7 +3,8 @@
 import "fake-indexeddb/auto";
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { ItemView } from "../items/ItemView.tsx";
 import type { ItemList } from "../items/identity.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -16,6 +17,8 @@ vi.mock("./index.ts", async (original) => {
   return { ...module, loadSrd: vi.fn(module.loadSrd) };
 });
 
+// The Inventory shows below EngineGate, so the engine is there before an item view.
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 /** Shows the item as the panel of the Inventory does. */

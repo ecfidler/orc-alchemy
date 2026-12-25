@@ -1,13 +1,13 @@
 import { beforeAll, expect, test } from "vitest";
 import { evaluationOf, type PlayedEntity } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
+import { loadEngine2014 } from "./engine-2014.ts";
 import { characterFile, readCharacterFile } from "./import.ts";
 import { sheetOf } from "./sheet.ts";
-import { loadSpellContent, setPrepared, spellLevelOf } from "./spells.ts";
+import { packSpellRecord, setPrepared, splitLevelPrefix } from "./spells.ts";
 import { buildCharacter, fromStrict, strictCharacter, strictEntity, withOldValues } from "./test-characters.ts";
 import { spendSlots, withPlay } from "./test-play.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 test("a wizard 3 and cleric 2 has the slots of a level 5 caster", () => {
   const character = buildCharacter(
@@ -43,14 +43,9 @@ test("setPrepared adds and removes a spell, by the key of the class, for each cl
   expect(prepare(both, "Druid", "entangle", true)).toBe(both);
 });
 
-test("spellLevelOf reads the SRD level, else the name's prefix", async () => {
-  const content = await loadSpellContent();
-  expect(content.size).toBe(319);
-  expect(spellLevelOf("acid-splash", "Acid Splash", content)).toBe(0);
-  expect(spellLevelOf("alarm", "1 - Alarm", content)).toBe(1);
-  expect(spellLevelOf("my-spell", "3 - My Spell", content)).toBe(3);
-  expect(spellLevelOf("my-cantrip", "My Cantrip", content)).toBeNull();
-  expect(spellLevelOf("alarm", "1 - Alarm", null)).toBe(1);
+test("splitLevelPrefix reads the level before a name", () => {
+  expect(splitLevelPrefix("3 - My Spell")).toEqual({ level: 3, name: "My Spell" });
+  expect(splitLevelPrefix("My Cantrip")).toEqual({ level: null, name: "My Cantrip" });
 });
 
 // Spent spell slots (ORC-282, docs/design/spells-panel.md "The record").
@@ -177,4 +172,13 @@ test("warlock-10-drow has pact slots only, and a write of another group has none
   expect(spent).toEqual(withPlay(warlock, { slotsSpent: { regular: {}, pact: 1 } }));
   expect(layoutOf(spent).pact).toEqual({ slotLevel: 5, count: 2, spent: 1 });
   expect(spendSlots(spent, [5, 1])).toEqual(spent);
+});
+
+test("a pack spell keeps only the texts of its text fields, without their Transit escape", () => {
+  const spell = { "~:name": "~~Zap", "~:level": 1, "~:school": "evocation", "~:casting-time": "~^1 action", "~:range": "~`5", "~:duration": "1 hour" };
+  expect(packSpellRecord("zap", spell)).toMatchObject({ name: "~Zap", castingTime: "^1 action", range: "`5", duration: "1 hour" });
+  for (const odd of [5, true, null, {}, ["x"]]) {
+    const record = packSpellRecord("zap", { "~:name": "Zap", "~:casting-time": odd, "~:range": odd, "~:duration": odd, "~:description": odd });
+    expect([record?.castingTime, record?.range, record?.duration, record?.description]).toEqual([undefined, undefined, undefined, undefined]);
+  }
 });

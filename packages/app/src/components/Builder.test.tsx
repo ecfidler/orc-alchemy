@@ -9,8 +9,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { STEP_NAMES } from "../engine/builder.ts";
 import { optionsOf, type UnbuiltCharacter } from "../engine/character-2014.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
@@ -19,7 +18,7 @@ import { summaryLineParts } from "./SummaryCard.tsx";
 import { chooseFirstClass, pickIn, section } from "./test-pick.ts";
 import { closeSheetPanel, openSheetPanel, summaryCard } from "./test-sheet-panel.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 const rail = () => within(screen.getByRole("navigation", { name: "Steps" }));

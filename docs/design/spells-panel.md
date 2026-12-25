@@ -4,7 +4,7 @@ title: Spells panel spec
 description: The settled design of the Spells panel on the character sheet - the popup with the spell list and the spell text, prepared spells, spent spell slots in the panel and on the sheet, Pact Magic slots, how a sheet change saves, the spell records, and the run order of the build tickets.
 tags: [design, sheet, spells]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T09:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-262/map-the-spells-panel
 sources:
   - id: orc-262
@@ -111,9 +111,8 @@ spell.[^orc-264] [^orc-275]
 One module gives the record for a spell key. It has no knowledge of the
 panel, so the Browse pages (ORC-87) can use it later.
 
-* The SRD records are in `@pubdoor/dmv/content/spells.json`. The app loads
-  that file as its own chunk. `packages/app/src/engine/spells.ts` loads it
-  and keeps the full record of each spell.
+* The SRD records are the spell records of the 2014 engine.
+  `packages/app/src/engine/spells.ts` has the lookup (`spellLookup`).
 * The homebrew records are in the packs (`packages/app/src/state/homebrew.ts`).
 * If a key has more than one record, the lookup uses the engine rule. A
   pack wins over the SRD. If two enabled packs have the key, the last
@@ -124,16 +123,14 @@ panel, so the Browse pages (ORC-87) can use it later.
   then gives no record, and the caller uses the name that the app makes
   from the key.
 
-The sheet loads the spell chunk when the character knows a spell. Until
-the chunk loads, the Spellcasting section shows its levels and slots, and
-no spell names. Thus a wrong name never shows.
+The records load with the engine, before the sheet shows. Thus a wrong
+name never shows.
 
 ## Spell names
 
 The sheet and the panel take the name of a spell from its record. The
 name that `sheet.ts` makes from the key is wrong for 48 SRD spells. It
-shows only for a spell with no record. If the spell chunk does not load,
-the sheet shows the names from the keys.
+shows only for a spell with no record.
 
 ## The cast note
 
@@ -201,13 +198,6 @@ The panel is a `Dialog` of `@orc-alchemy/ui` with the new wide size (see
 * A close always ends prepare mode. On the sheet, the panel opens with
   prepare mode off. In the builder, it opens in prepare mode (see
   [The builder](#the-builder)).
-* While the spell chunk loads, the list shows "Loading spells…". The
-  spell view shows no spell, and on a phone it also says "Loading
-  spells…". The focus is on the first control of the body: the prepare button
-  ("Prepare spells", or "Close" in the builder) when the bar has it, else
-  the builder link (on a touch
-  screen, on the popup). When the spells show, the selected row gets the
-  focus, if the focus is still on that control or the popup.
 
 ## The header
 

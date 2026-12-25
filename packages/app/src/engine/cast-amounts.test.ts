@@ -1,13 +1,10 @@
 import { beforeAll, expect, test } from "vitest";
 import { amountText } from "./cast.ts";
-import { loadEngine } from "./engine.ts";
-import { loadSpellContent, type SpellContent } from "./spells.ts";
+import { engine2014, loadEngine2014 } from "./engine-2014.ts";
 
-let srd: SpellContent;
-beforeAll(async () => {
-  await loadEngine();
-  srd = await loadSpellContent();
-});
+beforeAll(() => loadEngine2014());
+
+const spell = (key: string) => engine2014().getRecord("spells", key)!;
 
 /**
  * Each SRD spell whose "At Higher Levels" text says "for each slot level
@@ -28,6 +25,7 @@ const EXPECTED: Record<string, string> = {
   banishment: "+1 creature | +2 creatures",
   bless: "+1 creature | +2 creatures",
   blight: "+1d8 | +2d8",
+  "branding-smite": "+1d6 | +2d6",
   "blindness-deafness": "+1 creature | +2 creatures",
   "burning-hands": "+1d6 | +2d6",
   "call-lightning": "+1d10 | +2d10",
@@ -93,9 +91,11 @@ const EXPECTED: Record<string, string> = {
   "wall-of-thorns": "+1d8 | +2d8",
 };
 
-test("the menu shows the amount of each of the 70 SRD spells that say 'for each slot level above', or else the text", () => {
-  const forEach = [...srd.values()].filter((record) => /for each slot level above/.test(record.description ?? ""));
-  expect(forEach).toHaveLength(70);
+test("the menu shows the amount of each of the 71 SRD spells that say 'for each slot level above', or else the text", () => {
+  const forEach = engine2014()
+    .listRecords("spells")
+    .flatMap(({ record }) => (/for each slot level above/.test(record.higherLevels ?? "") ? [record] : []));
+  expect(forEach).toHaveLength(71);
   const amounts = forEach.map((record) => {
     const at = (levels: number) => amountText(record, record.level, record.level + levels);
     return [record.key, at(1) === "" ? "text" : `${at(1)} | ${at(2)}`];
@@ -104,6 +104,6 @@ test("the menu shows the amount of each of the 70 SRD spells that say 'for each 
 });
 
 test("the amount is empty at the spell level, and for a spell with no 'At Higher Levels' text", () => {
-  expect(amountText(srd.get("burning-hands")!, 1, 1)).toBe("");
-  expect(amountText(srd.get("misty-step")!, 2, 4)).toBe("");
+  expect(amountText(spell("burning-hands"), 1, 1)).toBe("");
+  expect(amountText(spell("misty-step"), 2, 4)).toBe("");
 });

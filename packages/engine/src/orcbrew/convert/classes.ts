@@ -76,7 +76,7 @@ export function readSpellcasting(item: PackItem, context: ConvertContext, title:
     const stored = item.data[SPELLCASTING];
     // A level factor that is not a kind of slots has an issue of its own.
     if (isStoredMap(stored) && Object.keys(stored).length > 0 && isNothing(stored["~:level-factor"]))
-      report(item, [SPELLCASTING], "has spellcasting without a level factor, and the engine gives no spells");
+      report(item, [SPELLCASTING], "has spellcasting without a level factor, so it has no spells");
     return undefined;
   }
   const listKey = readAt(item, [SPELLCASTING, "~:spell-list-kw"], "a class key", asKey) ?? asKey(valueAt(item.data, [SPELLCASTING, "~:spell-list"]));

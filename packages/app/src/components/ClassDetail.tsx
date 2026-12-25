@@ -7,7 +7,7 @@ import { PlainText } from "../compendium/entry-parts.tsx";
 import type { SubclassText } from "../compendium/option-text.ts";
 import { optionsOf } from "../engine/character-2014.ts";
 import { CLASS_TYPE, type ClassFeatureRow, classFacts, classFeatures, SUBCLASS_TYPE, subclassDescription, subclassFeatures } from "../engine/class-detail.ts";
-import type { ContentType } from "../engine/engine.ts";
+import type { ContentType } from "../engine/engine-2014.ts";
 import type { OptionDetail } from "../engine/origin-detail.ts";
 import { useBuilderContent } from "../state/builder-character.tsx";
 import { classIcon } from "./class-icons.ts";

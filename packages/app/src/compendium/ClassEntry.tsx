@@ -1,26 +1,24 @@
-// The entries of the classes and the subclasses (ORC-397, docs/design/compendium.md "The class entry", "The level
-// table" and "The wait for the table of a pack class"). An SRD class shows its text file, with no build of a
-// character. A pack class shows its record at once, and the parts that need the engine (the proficiencies and the
-// level table) once the engine made them.
+// The entries of the classes and the subclasses (ORC-397, docs/design/compendium.md "The class entry" and "The level
+// table"). An SRD class shows the text of its record of the engine. A pack class shows its record as the pack stores it,
+// and its proficiencies and its level table from the record that the engine makes of it (class-table.ts).
 
+import { intKeyValue, isStoredMap, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { Label, Table } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode, useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router";
 import { SRD_CLASS_DESCRIPTIONS } from "../engine/class-detail.ts";
-import { classEntrySteps, knownClassEntry, type LevelSelection, type LevelTable } from "../engine/class-steps.ts";
-import { intKeyValue, isMap, SUBCLASS_SPELL_LEVELS, tag, untag } from "../engine/content.ts";
-import { engine } from "../engine/engine.ts";
+import { packClassParts } from "../engine/class-table.ts";
+import { maps } from "../engine/content.ts";
+import { type ClassTable2014, engine2014 } from "../engine/engine-2014.ts";
 import { ordinal } from "../engine/sheet-text.ts";
 import { descriptionParts } from "../engine/spell-text.ts";
-import { storeClassEntry, storedClassEntry } from "../state/class-tables.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { EntryText, PACT_BOON_ID } from "./EntryText.tsx";
-import { EditButton, ENTRY_HEADING, FactList, type FactRow, LOAD_PROBLEM, mapsOf, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
-import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS } from "./index.ts";
+import { EditButton, ENTRY_HEADING, FactList, type FactRow, filledText, Part, plain, type Rec, Relation } from "./entry-parts.tsx";
+import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS, isPack } from "./index.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
-import { packDescription, packFeatures } from "./option-text.ts";
-import { loadSrdClass, type SrdFeature } from "./srd-text.ts";
-import { useMadeInParts } from "./use-made-in-parts.ts";
+import { type Block, markdownBlocks } from "./markdown-blocks.ts";
+import { packDescription, packFeatures, type SrdFeature, srdClassText } from "./option-text.ts";
 
 /** A feature of a class or a subclass, as an entry shows it. */
 interface Feature {
@@ -36,7 +34,7 @@ const featureId = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-const srdFeatures = (features: SrdFeature[], index: CompendiumIndex): Feature[] =>
+const srdFeatures = (features: readonly SrdFeature[], index: CompendiumIndex): Feature[] =>
   features.map(({ name, level, text }) => ({ name, level, text: <EntryText blocks={text} index={index} /> }));
 
 /**
@@ -44,7 +42,7 @@ const srdFeatures = (features: SrdFeature[], index: CompendiumIndex): Feature[] 
  * the Edit button. `id` is PACT_BOON_ID on the first pack boon of a pack Warlock with no Pact Boon feature.
  */
 function PackBoon({ boon, id }: { boon: CompendiumItem; id?: string }) {
-  const text = textOf(boon.record?.[tag("description")]);
+  const text = filledText(boon.record?.[tag("description")]);
   const { paragraphs, higherLevels } = text === undefined ? { paragraphs: ["The pack gives no text for this pact boon."] } : descriptionParts(text);
   const [first, ...rest] = [...paragraphs, ...(higherLevels ?? [])];
   return (
@@ -133,12 +131,12 @@ function Features({ features }: { features: Feature[] }) {
   );
 }
 
-/** The page at the place that the address names, such as the Pact Boon feature, once the part with that place shows. */
-function useHashPlace(ready: boolean) {
+/** The page at the place that the address names, such as the Pact Boon feature. */
+function useHashPlace() {
   const { hash } = useLocation();
   useEffect(() => {
-    if (ready && hash.length > 1) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
-  }, [ready, hash]);
+    if (hash.length > 1) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+  }, [hash]);
 }
 
 /**
@@ -147,7 +145,7 @@ function useHashPlace(ready: boolean) {
  * Channel Divinity, and "Signature Spell" opens Signature Spells. Another name that ends in " feature", such as
  * "Arcane Tradition feature", is a feature of the subclass: it opens the subclasses, when the entry has them.
  */
-function LevelTableView({ name, table, features, subclasses }: { name: string; table: LevelTable; features: Feature[]; subclasses: boolean }) {
+function LevelTableView({ name, table, features, subclasses }: { name: string; table: ClassTable2014; features: Feature[]; subclasses: boolean }) {
   const names = new Set(features.map((feature) => feature.name));
   const featureLinks = (cell: string) =>
     cell.split(", ").map((part, i) => {
@@ -187,13 +185,13 @@ function LevelTableView({ name, table, features, subclasses }: { name: string; t
   );
 }
 
-/** What a class entry shows, from the file of an SRD class or from the record of a pack class and the engine. */
+/** What a class entry shows, from the record of an SRD class, or from the stored record of a pack class and the engine. */
 interface ClassView {
   description?: ReactNode;
   hitDie?: string;
   hitPoints?: string;
-  /** Undefined while the engine makes the parts of a pack class: the wait line shows in their place, and the parts below it show. */
-  made?: { proficiencies: FactRow[]; table: LevelTable | null };
+  proficiencies: FactRow[];
+  table: ClassTable2014;
   features: Feature[];
   /** The key of the class whose spells the class casts, for the link to the spells table. */
   spellsClass?: string;
@@ -227,7 +225,7 @@ const PART_IDS = {
  * the key of the class, so a pack subclass of an SRD class shows on the SRD entry.
  */
 function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: CompendiumIndex; view: ClassView }) {
-  useHashPlace(view.made !== undefined);
+  useHashPlace();
   const subclasses = index.items("subclasses").filter((subclass) => subclass.class === item.key);
   const spells = view.spellsClass === undefined ? undefined : (index.itemFor("classes", view.spellsClass)?.name ?? item.name);
   const hasSubclasses = subclasses.length > 0 || view.subclassesText !== undefined;
@@ -266,22 +264,10 @@ function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: Co
           </Fragment>
         ))}
       </nav>
-      {view.made === undefined ? (
-        <p role="status" className="mt-4">
-          Making the level table
-        </p>
-      ) : (
-        <>
-          <FactList rows={view.made.proficiencies} />
-          <Part heading="Level table" id={PART_IDS.levelTable}>
-            {view.made.table === null ? (
-              <p>The level table could not load. Reload the page to try again.</p>
-            ) : (
-              <LevelTableView name={item.name} table={view.made.table} features={view.features} subclasses={hasSubclasses} />
-            )}
-          </Part>
-        </>
-      )}
+      <FactList rows={view.proficiencies} />
+      <Part heading="Level table" id={PART_IDS.levelTable}>
+        <LevelTableView name={item.name} table={view.table} features={view.features} subclasses={hasSubclasses} />
+      </Part>
       {hasSubclasses && (
         <Part heading={view.subclassTitle ?? "Subclasses"} id={PART_IDS.subclasses}>
           {view.subclassesText}
@@ -316,80 +302,59 @@ function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: Co
   );
 }
 
-/** The entry of an SRD class, from its file. The description is the sentence of the class card: SRD 5.1 has none. */
+/** The entry of an SRD class, from its record. The description is the sentence of the class card: SRD 5.1 has none. */
 function SrdClassParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
-  const { value: srd, failed } = useLoaded(`classes/${item.key}`, () => loadSrdClass(item.key).then((file) => file ?? null));
-  if (failed || srd === null) return LOAD_PROBLEM;
-  if (srd === undefined) return null;
-  const blocks = (value: Parameters<typeof EntryText>[0]["blocks"]) => <EntryText blocks={value} index={index} />;
-  const { proficiencies } = srd;
+  const srd = engine2014().getRecord("classes", item.key);
+  const text = srdClassText(item.key);
+  if (srd?.table === undefined || text === null) return null;
+  const blocks = (value: readonly Block[]) => <EntryText blocks={value} index={index} />;
+  const { proficiencies, facts, table, subclassesText } = srd;
   const view: ClassView = {
     description: <p>{SRD_CLASS_DESCRIPTIONS[item.key]}</p>,
-    hitDie: srd.facts.hitDie,
-    hitPoints: srd.facts.hitPointsAtLevel1,
-    made: {
-      proficiencies: [
-        ["Saving throws", proficiencies.savingThrows],
-        ["Armor and weapons", blocks(proficiencies.armorAndWeapons)],
-        ["Skills", proficiencies.skills],
-        ["Starting equipment", blocks(proficiencies.startingEquipment)],
-      ],
-      table: srd.table,
-    },
-    features: withPackBoons(item, srdFeatures(srd.features, index), index),
-    spellsClass: srd.features.some((feature) => feature.name === "Spellcasting" || feature.name === "Pact Magic") ? item.key : undefined,
+    hitDie: facts?.hitDie,
+    hitPoints: facts?.hitPointsAtLevel1,
+    proficiencies: proficiencies
+      ? [
+          ["Saving throws", proficiencies.savingThrows],
+          ["Armor and weapons", blocks(markdownBlocks(proficiencies.armorAndWeapons))],
+          ["Skills", proficiencies.skills],
+          ["Starting equipment", blocks(markdownBlocks(proficiencies.startingEquipment))],
+        ]
+      : [],
+    table,
+    features: withPackBoons(item, srdFeatures(text.features, index), index),
+    spellsClass: text.features.some((feature) => feature.name === "Spellcasting" || feature.name === "Pact Magic") ? item.key : undefined,
     subclassTitle: srd.subclassTitle,
-    subclassesText: srd.subclassesText && blocks(srd.subclassesText),
+    subclassesText: subclassesText ? blocks(markdownBlocks(subclassesText)) : undefined,
   };
   return <ClassEntryView item={item} index={index} view={view} />;
 }
 
 const numberOf = (value: unknown) => (typeof value === "number" ? value : undefined);
 
-/** The level selections of a pack class (`:level-selections`). A row with no type, level or count is left out. */
-function levelSelections(record: Rec): LevelSelection[] {
-  return mapsOf(record[tag("level-selections")]).flatMap((row) => {
-    const [type, level, num] = [textOf(row[tag("type")]), numberOf(row[tag("level")]), numberOf(row[tag("num")])];
-    return type === undefined || level === undefined || num === undefined ? [] : [{ key: untag(type), level, num }];
-  });
-}
-
 /**
- * The entry of a pack class. The description and the facts boxes come from the record, at once. The proficiencies and
- * the level table come from the engine, with the content of the store, in short parts between the frames; the engine
- * is loaded, because the index has a pack. The made parts are stored for the build and the content (class-tables.ts,
- * ORC-408), so a visit in a later session has no wait.
+ * The entry of a pack class. The description, the facts boxes and the features come from its stored record. The
+ * proficiencies and the level table come from the record that the engine makes of it.
  */
 function PackClassParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
   const record = item.record ?? {};
-  const content = useHomebrew((state) => state.content);
-  const fingerprint = useHomebrew((state) => state.fingerprint);
-  // The parts of an earlier session (ORC-408). A read parses the stored text, so it is not done again on each render.
-  const stored = useMemo(() => storedClassEntry(fingerprint, item.key), [fingerprint, item.key]);
-  const made = useMadeInParts(content, item.key, knownClassEntry(content, item.key) ?? stored, function* () {
-    const parts = yield* classEntrySteps({ engine: engine(), content }, item.key, levelSelections(record));
-    storeClassEntry(fingerprint, item.key, parts);
-    return parts;
-  });
+  const homebrew = useHomebrew((state) => state.homebrew);
+  const pack = isPack(item.source) ? item.source.pack : "";
+  const parts = useMemo(() => packClassParts(homebrew, pack, record), [homebrew, pack, record]);
   const die = numberOf(record[tag("hit-die")]);
-  const help = textOf(record[tag("help")]);
+  const help = filledText(record[tag("help")]);
   const features = withPackBoons(item, recordFeatures(record), index);
   const spellcasting = record[tag("spellcasting")];
-  const listOf = isMap(spellcasting) ? textOf(spellcasting[tag("spell-list-kw")]) : undefined;
+  const listOf = isStoredMap(spellcasting) ? filledText(spellcasting[tag("spell-list-kw")]) : undefined;
   const view: ClassView = {
     description: help === undefined && features.every((feature) => feature.text === undefined) ? <p>The pack gives no text for this class.</p> : plain(help),
     hitDie: die === undefined ? undefined : `d${die}`,
     hitPoints: die === undefined ? undefined : `${die} + your Constitution modifier`,
-    made:
-      made === null
-        ? undefined
-        : {
-            proficiencies: made.proficiencies.map(({ label, value }): FactRow => [label, value]),
-            table: made.table,
-          },
+    proficiencies: parts.proficiencies.map(({ label, value }): FactRow => [label, value]),
+    table: parts.table,
     features,
-    spellsClass: isMap(spellcasting) ? (listOf === undefined ? item.key : untag(listOf)) : undefined,
-    subclassTitle: textOf(record[tag("subclass-title")]),
+    spellsClass: isStoredMap(spellcasting) ? (listOf === undefined ? item.key : untag(listOf)) : undefined,
+    subclassTitle: filledText(record[tag("subclass-title")]),
   };
   return <ClassEntryView item={item} index={index} view={view} />;
 }
@@ -411,20 +376,20 @@ interface SpellRow {
  * nearest of the five. The rows are in the order of their levels.
  */
 function subclassSpells(record: Rec): SpellRow[] {
-  const lists = Object.entries(SUBCLASS_SPELL_LEVELS).flatMap(([classKey, at]) => {
+  const lists = Object.entries(engine2014().SUBCLASS_SPELL_LEVELS).flatMap(([classKey, at]) => {
     const levels = record[tag(`${classKey}-spells`)];
-    return Object.entries(isMap(levels) ? levels : {}).flatMap(([spellLevel, spells]) => {
+    return Object.entries(isStoredMap(levels) ? levels : {}).flatMap(([spellLevel, spells]) => {
       const level = at[Math.min(Math.max(intKeyValue(spellLevel) || 1, 1), at.length) - 1];
-      return isMap(spells) ? Object.values(spells).map((spell) => ({ level, spell })) : [];
+      return isStoredMap(spells) ? Object.values(spells).map((spell) => ({ level, spell })) : [];
     });
   });
-  const modifiers = mapsOf(record[tag("level-modifiers")]).flatMap((modifier) => {
+  const modifiers = maps(record[tag("level-modifiers")]).flatMap((modifier) => {
     const value = modifier[tag("value")];
-    return modifier[tag("type")] === tag("spell") && isMap(value) ? [{ level: numberOf(modifier[tag("level")]) ?? 1, spell: value[tag("key")] }] : [];
+    return modifier[tag("type")] === tag("spell") && isStoredMap(value) ? [{ level: numberOf(modifier[tag("level")]) ?? 1, spell: value[tag("key")] }] : [];
   });
   const byLevel = new Map<number, string[]>();
   for (const { level, spell } of [...lists, ...modifiers]) {
-    if (textOf(spell) === undefined) continue;
+    if (filledText(spell) === undefined) continue;
     const key = untag(spell);
     const keys = byLevel.get(level) ?? [];
     if (!keys.includes(key)) byLevel.set(level, [...keys, key]);
@@ -433,21 +398,19 @@ function subclassSpells(record: Rec): SpellRow[] {
 }
 
 /**
- * The entry of a subclass: the description, the features by level, and the spells of a pack subclass as a table by level. The
- * text of an SRD subclass is in the file of its class. A pack subclass with no text has one line in its place.
+ * The entry of a subclass: the description, the features by level, and the spells of a pack subclass as a table by level. A
+ * pack subclass with no text has one line in its place.
  */
 export function SubclassParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
-  const srd = item.source === "SRD";
-  const { value: file, failed } = useLoaded(srd && item.class !== undefined ? `classes/${item.class}` : undefined, () => loadSrdClass(item.class ?? ""));
-  useHashPlace(!srd || file !== undefined);
-  if (srd) {
-    const subclass = file?.subclasses.find((s) => s.key === item.key);
-    if (failed || (file !== undefined && subclass === undefined)) return LOAD_PROBLEM;
-    if (subclass === undefined) return null;
+  useHashPlace();
+  if (item.source === "SRD") {
+    const srd = engine2014().getRecord("subclasses", item.key, undefined, item.class);
+    const text = srdClassText(item.class ?? "")?.subclasses.find((s) => s.key === item.key);
+    if (srd === undefined || text === undefined) return null;
     return (
       <>
-        <EntryText blocks={subclass.description} index={index} />
-        <Features features={srdFeatures(subclass.features, index)} />
+        <EntryText blocks={markdownBlocks(srd.description ?? "")} index={index} />
+        <Features features={srdFeatures(text.features, index)} />
       </>
     );
   }

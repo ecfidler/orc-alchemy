@@ -101,11 +101,11 @@ function readItem(place: ItemPlace, tagged: string, data: StoredValue): PackItem
   const storedKey = plainKey(tagged);
   const unnamed = { ...place, storedKey, name: storedKey };
   if (!isStoredMap(data)) {
-    report(unnamed, [], "is not a map, and the engine leaves it out");
+    report(unnamed, [], "is not a map, so it is left out");
     return undefined;
   }
   const key = asKey(optionKeyOf(place.type, data, tagged));
-  if (key === undefined) report(unnamed, [], "has no key that the engine can use, and the engine leaves it out");
+  if (key === undefined) report(unnamed, [], "has no valid key, so it is left out");
   return key === undefined ? undefined : { ...place, storedKey, key, name: asText(data["~:name"]) ?? key, data };
 }
 
@@ -116,7 +116,7 @@ function readItem(place: ItemPlace, tagged: string, data: StoredValue): PackItem
 function readItems(place: ItemPlace, stored: StoredValue): PackItem[] {
   if (stored === null) return [];
   if (!isStoredMap(stored)) {
-    report({ ...place, storedKey: place.type, name: place.type }, [], "is not a map of items, and the engine leaves it out");
+    report({ ...place, storedKey: place.type, name: place.type }, [], "is not a map of items, so it is left out");
     return [];
   }
   const byKey = new Map<string, PackItem>();

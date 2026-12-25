@@ -1,7 +1,7 @@
 // The features of the Summary (ORC-609, docs/design/level-up.md "New features" and "Features that scale").
 import { FactLine } from "@orc-alchemy/ui";
 import { type ReactNode, useMemo } from "react";
-import type { LevelTexts } from "../compendium/option-text.ts";
+import { srdClassText } from "../compendium/option-text.ts";
 import { LongText } from "../components/LongText.tsx";
 import { TextView } from "../components/OptionTextPick.tsx";
 import type { SheetFeature } from "../engine/sheet.ts";
@@ -13,10 +13,13 @@ import { type NewFeature, newFeatures } from "./new-features.ts";
 import { SummaryGroup } from "./SummaryGroup.tsx";
 
 /** The new features with their full texts. `sheetFeatures` has the new features of the sheet. */
-export function NewFeatures({ frame, sheetFeatures, texts }: { frame: LevelUpFrame; sheetFeatures: SheetFeature[]; texts: LevelTexts }) {
+export function NewFeatures({ frame, sheetFeatures }: { frame: LevelUpFrame; sheetFeatures: SheetFeature[] }) {
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const custom = useBuilderCharacter((state) => state.custom);
-  const features = useMemo(() => newFeatures(sheetFeatures, frame, texts, { homebrew, custom }), [sheetFeatures, frame, texts, homebrew, custom]);
+  const features = useMemo(
+    () => newFeatures(sheetFeatures, frame, { homebrew, custom, srd: srdClassText(frame.classKey) }),
+    [sheetFeatures, frame, homebrew, custom],
+  );
   return (
     <SummaryGroup title="New features" isEmpty={features.length === 0}>
       <div className="space-y-3">

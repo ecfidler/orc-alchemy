@@ -3,8 +3,7 @@ import "fake-indexeddb/auto";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { sheetChanges } from "../engine/sheet-changes.ts";
 import { character } from "../engine/test-level-up.ts";
 import { closeApp, hero, lastDraft, openChanges, openHitPoints, openPage, openPopup, popup, press, read, summaryOf } from "./test-level-up-popup.tsx";
@@ -12,7 +11,7 @@ import { closeApp, hero, lastDraft, openChanges, openHitPoints, openPage, openPo
 vi.mock("../state/builder-character.tsx", { spy: true });
 vi.mock("../engine/sheet-changes.ts", { spy: true });
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 beforeEach(() => {
   vi.mocked(sheetChanges).mockClear();
 });

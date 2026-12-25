@@ -5,13 +5,14 @@
 // uses: the proficiency bonus for "Proficiency bonus × n", and for a table its first number above 0 in the order of
 // the levels (1 when the table has none, for example when each row is Unlimited). Each change gives the frequency and
 // the app amount to store; uses.ts makes the frequency.
+import type { StoredMap } from "../../engine/engine-2014.ts";
 import { type LevelStep, type ResourceAmount, UNLIMITED, type Unlimited } from "../../resources/amount.ts";
 import { AMOUNT_KEY } from "../../resources/pack-keys.ts";
 import { readAmount } from "../../resources/pack-resources.ts";
 import { writeAmount } from "../../resources/pack-writer.ts";
 import { amountOf, baseOf, scaledNumber, type UsesKind, usesKind, withBase, withFixed, withKind, withScaledNumber } from "./uses.ts";
 
-type TransitMap = Record<string, unknown>;
+type TransitMap = StoredMap;
 
 /** The kinds of the Uses toggle, with By level: a table by level. */
 export type AmountKind = UsesKind | "level";

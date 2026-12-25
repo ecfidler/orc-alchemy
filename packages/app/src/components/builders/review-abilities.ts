@@ -2,12 +2,13 @@
 // items"): each homebrew magic item that has no uses and is not consumable, and whose text gives suggested uses or a
 // hint. The items are in no pack, so the rows of the Review uses page (review-uses.ts) do not have them. A pure model:
 // the page shows the rows, and the store saves the items (useHomebrew loadMagicItems).
-import { MAGIC_ITEM_NS, magicItemName, tag } from "../../engine/content.ts";
-import { engine } from "../../engine/engine.ts";
+import { MAGIC_ITEM_NAMESPACE, tag } from "@orc-alchemy/engine/2014/stored";
+import { magicItemName } from "../../engine/content.ts";
+import { engine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { homebrewConsumable, homebrewUses, withHomebrewUses } from "../../items/homebrew-uses.ts";
 import { readUsesDraft, type UsesDraft, type UsesProblems, usesDraft } from "../../items/uses-form.ts";
 import type { MagicItemRecord } from "../../storage/packs.ts";
-import { type ItemRecord, problemText } from "./fields.tsx";
+import { type ItemRecord, problemText, withValues } from "./fields.tsx";
 import { type ItemHint, type ItemSuggestion, readItemText } from "./item-suggestion.ts";
 
 /** One magic item with no uses whose text gives suggested uses or a hint. */
@@ -32,7 +33,7 @@ const cache = new WeakMap<object, AbilityRow | null>();
 function rowOf({ id, item }: MagicItemRecord): AbilityRow | null {
   const uses = homebrewUses(item);
   if (uses?.amount !== undefined || uses?.options?.length || homebrewConsumable(item)) return null;
-  const text = (item as ItemRecord)[tag(`${MAGIC_ITEM_NS}description`)];
+  const text = (item as ItemRecord)[tag(`${MAGIC_ITEM_NAMESPACE}description`)];
   const reading = typeof text === "string" ? readItemText(text) : null;
   return reading && { id, name: magicItemName(item).trim() || id || "Unnamed magic item", reading };
 }
@@ -77,13 +78,18 @@ export function abilityProblems(entries: readonly { row: AbilityRow; draft: Abil
  * The magic items as stored now, with the uses and Consumable of their rows, checked by the validator as the form of a
  * magic item does. Throws when an item of a row is no longer stored, or is not valid.
  */
-export function abilityItems(records: readonly MagicItemRecord[], entries: readonly { row: AbilityRow; draft: AbilityDraft }[]): object[] {
+export function abilityItems(records: readonly MagicItemRecord[], entries: readonly { row: AbilityRow; draft: AbilityDraft }[]): StoredMap[] {
   return entries.map(({ row, draft }) => {
     const record = records.find(({ id }) => id === row.id);
     if (record === undefined) throw new Error(`${row.name} is no longer in My Content. Nothing was saved. Reload the page.`);
     const { uses, consumable } = readUsesDraft(draft.uses);
-    const { ok, problems, item } = engine().validate.magicItem(withHomebrewUses(record.item as ItemRecord, uses, consumable));
-    if (!ok) throw new Error(`${row.name}: ${problems.map((problem) => problemText(problem.path.join(" "), problem)).join(" ")}`);
+    const { ok, problems, item } = engine2014().validate.magicItem(withHomebrewUses(record.item as ItemRecord, uses, consumable));
+    if (!ok)
+      throw new Error(
+        `${row.name}: ${withValues(problems, item)
+          .map((problem) => problemText(problem.path.join(" "), problem))
+          .join(" ")}`,
+      );
     return item;
   });
 }

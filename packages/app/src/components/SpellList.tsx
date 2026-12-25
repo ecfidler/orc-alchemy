@@ -22,7 +22,7 @@ import { Button, Checkbox, Label, ListRow, LockIcon, TextInput } from "@orc-alch
 import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 import { needsConcentration } from "../engine/cast.ts";
 import { type ListSpell, levelHeading, type SpellGroup, spellId } from "../engine/spell-list.ts";
-import type { SpellLookup } from "../engine/spell-records.ts";
+import type { SpellLookup } from "../engine/spells.ts";
 import { BoxTag } from "./BoxTag.tsx";
 import { MOVES } from "./list-parts.tsx";
 
@@ -72,8 +72,7 @@ export type RowMark = ({ kind: "box"; box: RowBox } & MarkWords) | ({ kind: "non
 export interface SpellListProps<S extends ListSpell> {
   /** The groups to show: after the search, so a group with no match is not in them. */
   groups: SpellGroup<S>[];
-  /** Null while the spell chunk loads. */
-  lookup: SpellLookup | null;
+  lookup: SpellLookup;
   query: string;
   onQueryChange: (query: string) => void;
   /** The id of the selected row, or null. */
@@ -155,7 +154,6 @@ export function SpellList<S extends ListSpell>({
     first.focus();
   };
   const rowsBox = useRef<HTMLDivElement>(null);
-  if (lookup === null) return <p role="status">Loading spells…</p>;
   return (
     <>
       {/* The search field scrolls with the list. With text, a clear button is over its right end, outside the label. */}

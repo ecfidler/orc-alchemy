@@ -3,8 +3,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { characterOf, type SavedCharacter } from "./character-2014.ts";
 import { conditionsChange } from "./conditions.ts";
-import { loadEngine } from "./engine.ts";
-import { engine2014, type StoredPlay } from "./engine-2014.ts";
+import { engine2014, loadEngine2014, type StoredPlay } from "./engine-2014.ts";
 import { hitDiceChange } from "./hit-dice.ts";
 import { hitPointsChange } from "./hit-points.ts";
 import { inspirationChange, type PlayAction, slotsChange, usesChange } from "./play-change.ts";
@@ -33,7 +32,7 @@ const setTo = (amount: number): PlayAction => hitPointsChange({ kind: "set", amo
 const SURGE_ID = "class/fighter/action-surge";
 const LONG_REST: PlayAction = restChange({ kind: "long", ate: true, dawn: true, back: new Map() });
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 describe("the hit points of a character with a missing class", () => {
   /** A Fighter 3 and Wizard 2 whose wizard, or each class, is in a pack that is off. */

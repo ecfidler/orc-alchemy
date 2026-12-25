@@ -4,7 +4,8 @@
 // fork.
 
 import { type EdnValue, parseEdn } from "../edn/index.ts";
-import { ednToStored, isStoredMap, type StoredMap } from "./stored.ts";
+import { isStoredMap, type StoredMap } from "./stored.ts";
+import { ednToStored } from "./stored-edn.ts";
 
 /** The old client read only the first form of a response. */
 const FIRST_FORM = { trailing: "ignore" } as const;

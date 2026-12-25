@@ -4,7 +4,8 @@
 
 import { validateForExport as oracleCheck, parseOrcbrew as oracleParse } from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
-import { type ExportCheck, exportOrcbrew, type Homebrew, orcbrewToEdn, parseOrcbrew, renameKey, validateForExport } from "./index.ts";
+import { type ExportCheck, exportOrcbrew, orcbrewToEdn, parseOrcbrew, renameKey, validateForExport } from "./index.ts";
+import type { Homebrew } from "./stored-helpers.ts";
 import { bySortedText, FIXTURES, HAS_PRIVATE, PRIVATE, read, sorted } from "./testing.ts";
 
 const E5 = "~:orcpub.dnd.e5/";

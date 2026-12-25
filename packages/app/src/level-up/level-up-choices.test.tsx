@@ -2,23 +2,16 @@
 // option").
 import "fake-indexeddb/auto";
 import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { loadClassText } from "../compendium/option-text.ts";
-import { type Content, loadEngine } from "../engine/engine.ts";
+import { fireEvent, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
+import { type Content, loadEngine2014 } from "../engine/engine-2014.ts";
 import { character } from "../engine/test-level-up.ts";
 import { RUNE_PACK, runeOrcbrew } from "../engine/test-subclasses.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { bard2, closeApp, heading, openHitPoints, openPage, popup, popupClosed, press, railNames } from "./test-level-up-popup.tsx";
 
-// One test makes the load of the text file fail.
-vi.mock("../compendium/option-text.ts", { spy: true });
-
-beforeAll(() => loadEngine());
-beforeEach(() => {
-  vi.mocked(loadClassText).mockReset();
-  useHomebrew.setState(useHomebrew.getInitialState());
-});
+beforeAll(() => loadEngine2014());
+beforeEach(() => useHomebrew.setState(useHomebrew.getInitialState()));
 afterEach(closeApp);
 
 /** Opens the page Class choices of the character. */
@@ -117,16 +110,6 @@ test("a favored enemy has no text, so it has the control of the builder", async 
   const enemy = await choice("Favored Enemy 2");
   expect(await within(enemy).findByRole("button", { name: "Type", pressed: false })).toBeTruthy();
   expect(enemy.querySelector(".ui-list-panel")).toBeNull();
-});
-
-test("given a text file that does not load, when the page opens, then each choice has the control of the builder and a pick works", async () => {
-  vi.mocked(loadClassText).mockRejectedValue(new Error("offline"));
-  await openChoices(bard2());
-  const college = await choice("Bard College");
-  fireEvent.click(await within(college).findByRole("button", { name: "Choose Bard College" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Choose College of Lore" }));
-  expect(await within(college).findByRole("button", { name: "Change Bard College" })).toBeTruthy();
-  expect(railNames()).toContain("Class choices");
 });
 
 test("given a pack subclass with a choice, then both have the texts of the pack, and a new subclass asks before it takes the pick of the choice", async () => {

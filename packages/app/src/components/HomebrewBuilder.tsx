@@ -3,13 +3,15 @@
 // validator at each change, saved into the pack its option source names,
 // or, for a type stored outside packs, by the type's own save. Each type
 // with a form plugs in a BuilderType (builders/fields.tsx).
+
+import { isStoredMap, itemAt, optionKeyOf, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { Autocomplete, Button, ButtonLink, FieldLabel, SectionHeadings } from "@orc-alchemy/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { TYPES } from "../compendium/index.ts";
 import { entryPath } from "../compendium/list.ts";
-import { DEFAULT_PACK, itemAt, magicItemKey, magicItemName, OPTION_PACK, optionKeyOf, tag, untag } from "../engine/content.ts";
+import { DEFAULT_PACK, magicItemKey, magicItemName, OPTION_PACK } from "../engine/content.ts";
 import { flash } from "../state/flash.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { type FormDraft, magicItemDraftId, newDraftId, packItemDraftId } from "../storage/form-drafts.ts";
@@ -114,7 +116,7 @@ export function HomebrewBuilder() {
   if (pack === undefined) return <FormNotFound text={`There is no ${builder.one} ${key}`} />;
   const stored = packs.find((p) => p.id === pack);
   const item = stored && itemAt(stored.plugin, tag(builder.contentType), tag(key));
-  if (item === undefined) return <FormNotFound text={`There is no ${builder.one} ${key} in the pack ${pack}`} />;
+  if (!isStoredMap(item)) return <FormNotFound text={`There is no ${builder.one} ${key} in the pack ${pack}`} />;
   // The item saves back into its pack, unless the option source changes.
   return <BuilderForm key={draftId} builder={builder} initial={{ ...item, [OPTION_PACK]: pack }} editing={key} draft={draft} />;
 }
@@ -238,7 +240,7 @@ function BuilderForm({
       // new address. A save keeps the item on or off. The entry of an item that is off is the page of an entry that is
       // not there, as for a pack item in a pack that is off.
       const type = builder.contentType && TYPES.find((t) => t.contentType === builder.contentType && t.pages !== "none");
-      const key = builder.contentType && optionKeyOf(builder.contentType, item);
+      const key = builder.contentType && optionKeyOf(builder.contentType, item, String(item["~:key"]));
       if (from === undefined) navigate(fromPack === undefined || outside ? "/content" : packPath(optionPack));
       else if (outside) navigate(entryPath({ type: "magic-items", source: "Homebrew", key: magicItemKey(item) }));
       else navigate(type && key ? entryPath({ type: type.word, source: { pack: optionPack }, key }) : from);

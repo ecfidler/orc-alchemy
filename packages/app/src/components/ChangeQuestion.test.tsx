@@ -6,8 +6,7 @@ import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { optionsOf } from "../engine/character-2014.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
 import { RACE_PACK, TAGGED_SUBRACES, WOOD_KIN } from "../engine/test-races.ts";
 import { useCharacter } from "../state/character.ts";
@@ -15,7 +14,7 @@ import { useHomebrew } from "../state/homebrew.ts";
 import { openBuild, openStep, resetBuilder } from "./test-builder.tsx";
 import { pickIn, section } from "./test-pick.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(resetBuilder);
 
 /** A new character with the class and these picks, open in the builder at the step. */

@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -107,10 +107,9 @@ The **identity** of an item is a term of this spec only. See
   rest.
 * The sheet, the builder and the Compendium change. The homebrew magic
   item form gets an Interactivity section.
-* The app keeps the SRD 5.1 data of the items that the engine does not
-  give (the uses, the consumable items, the missing weights and the gear
-  categories) in one place: the 2014 content of the port,
-  `packages/engine/content/srd51.json`. See
+* The SRD 5.1 data of the items (the uses, the consumable items, the
+  weights, the costs, the gear categories and the texts) is in one place:
+  the 2014 content, `packages/engine/content/srd51.json`. See
   [The item data](#the-item-data).
 * One engine change, which comes with the 2014 port: Dueling with no
   weapon hands. See
@@ -373,7 +372,8 @@ The first source in this order that has a value wins.[^orc-527]
 | 3 | The key `orc-alchemy.items/uses` in the item map of the homebrew record | A homebrew magic item |
 | 4 | The item data of `srd51.json` | An SRD magic item, and the SRD gear with uses or that is consumable |
 
-* The app reads no count of an item from the engine.
+* The engine applies this order and gives the uses of each item
+  (`Built2014.itemUses`).
 * For a homebrew magic item with the key of an SRD item, the character has
   the SRD item, thus the uses are those of the SRD item
   ([Compendium § Two items with the same key](compendium.md#two-items-with-the-same-key)).
@@ -386,38 +386,31 @@ The first source in this order that has a value wins.[^orc-527]
 
 ## The item data
 
-The SRD 5.1 facts of an item that the engine does not give come from the
-2014 content of the port, `packages/engine/content/srd51.json`. The port
-ticket ORC-539 wrote them. One module of the app,
-`packages/app/src/items/item-data.ts`, reads them by list and key. No
-other module reads `srd51.json` for items.
+The SRD 5.1 facts of an item come from its record in
+`packages/engine/content/srd51.json`. The app reads the record through
+the engine: the Inventory reads `Built2014.inventory` and
+`Built2014.itemUses`, and the item view and the Compendium read the
+record by list and key.
 
 | Fact | Field of `srd51.json` | Use |
 |---|---|---|
 | The uses | `uses` | [The source of the uses](#the-source-of-the-uses), order 4 |
 | Consumable | `consumed` | [Consumable](#consumable) |
 | The engine entries that the item replaces | `replacesEngineFeatures` | [The entries of an item](#the-entries-of-an-item) |
-| The weight | `weight` | When the engine has no weight: the Shield, the 7 magic shields, 23 tools and kits, 10 musical instruments |
+| The weight | `weight` | [The item view](#the-item-view) and the weight of the Inventory |
 | The category of gear | `category` | The Gear list of the Compendium |
-| The cost | `cost` | When the engine has no cost |
+| The cost | `cost` | [The item view](#the-item-view) and the lists of the Compendium |
+| The text | `text`, `textGroup`, and `description` for a magic item | [The item view](#the-item-view) |
 
-* A fact of `srd51.json` wins over the same fact of the engine. The
-  engine fact applies when `srd51.json` has no record for the list and
-  key, for example the ten magic item names outside SRD 5.1.
 * The port owns the four tests of this data (ORC-527): each record names
   an item, each number and option name is in the SRD text, each of the
   167 SRD items with uses has a record or is on the list "text only",
   and the text rules agree with the records.
-* The app has its own test: for each record of `srd51.json` with uses or
-  `consumed`, the engine has an item with the same list and key.
-* At the cutover (ORC-543), `Built2014.itemUses` and the inventory of
-  `Built2014` take the place of this module.
 * **The six items outside SRD 5.1 with a count** (Driftglobe, Sending
   Stones, Cloak of Invisibility, Rod of the Pact Keeper +1 to +3) are
-  not in `srd51.json`. The sheet reads the 2014 engine, which has no
-  entry for them: such an item is a custom item of the character
+  not in `srd51.json`, so the engine has no entry for them. Such an item
+  of a saved character is a custom item of the character
   ([Legacy import](2014-engine.md#legacy-dmv-character-and-magic-item-importexport)).
-  Its uses show again when the Inventory reads that engine too.
 
 Scenarios:
 
@@ -1114,11 +1107,10 @@ opens.
 * The facts are in a grid of two columns, as the facts of a spell. A
   fact that holds a list (Contents, Base items) has a row of its own.
 * A fact that an item does not have gets no line.
-* The Wikipedia link of a weapon in the engine data does not show.
 * The cost shows in each place where the data has it. The app keeps no
   table of costs.
-* The text of gear, armor and weapon properties is in the SRD text files
-  of the app, by the rules of
+* The text of gear, armor and weapon properties is in `srd51.json`, by
+  the rules of
   [Compendium § The SRD text in the app](compendium.md#the-srd-text-in-the-app).
 * The panel adds the parts of the character: the quantity, Equip or
   Attune, the uses, the notes, Remove and the link.
@@ -1277,10 +1269,9 @@ No other build ticket needs an engine change. The data errors that the
 map found in the engine (the counts of Eyes of Charming, the Staff of
 the Magi and the Boots of Speed, the key `decription` of three wands,
 two spellings, the text of the Cloak of Invisibility, one id for the ten
-Dragon Scale Mails, the missing weights) are fixed in `srd51.json` by
-the port, and the app reads that data ([The item data](#the-item-data)).
-The missing costs of the SRD weapons, armor and gear go into
-`srd51.json` too.
+Dragon Scale Mails, the missing weights) are fixed in `srd51.json`, and
+the app reads that data ([The item data](#the-item-data)). `srd51.json`
+has the costs of the SRD weapons, armor and gear too.
 
 # Keyboard and screen reader
 

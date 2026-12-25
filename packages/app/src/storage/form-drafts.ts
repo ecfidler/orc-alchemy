@@ -4,7 +4,10 @@
 // is read back as unknown, and readFormDraft checks its shape. A write or a
 // delete that fails is thrown, but not reported in useStorage: the "save
 // failed" alert of the shell is about the characters, and a draft is not one.
-import { isMap, untag } from "../engine/content.ts";
+
+import { untag } from "@orc-alchemy/engine/2014/stored";
+import { isMap } from "../engine/content.ts";
+import type { StoredMap } from "../engine/engine-2014.ts";
 import { run } from "./characters.ts";
 
 // True after the first operation on the drafts. clearFormDrafts does nothing before it, so a test that does not use
@@ -20,9 +23,9 @@ export interface FormDraft {
   /** The id of the draft: newDraftId, packItemDraftId or magicItemDraftId. */
   id: string;
   /** The record of the form. */
-  record: Record<string, unknown>;
+  record: StoredMap;
   /** The saved record that the form started with. */
-  base: Record<string, unknown>;
+  base: StoredMap;
   /** The ISO time of the last write. */
   updatedAt: string;
 }

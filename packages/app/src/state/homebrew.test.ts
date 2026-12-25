@@ -4,24 +4,9 @@ import { join } from "node:path";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { PackRecord } from "../storage/packs.ts";
+import { fixturesDir, readPack, reload } from "./test-homebrew.ts";
 
-const fixturesDir = join(import.meta.dirname, "../../../../fixtures");
-const readPack = (name: string) => readFileSync(join(fixturesDir, "orcbrew", `${name}.orcbrew`), "utf8");
-const readFixture = (file: string) => JSON.parse(readFileSync(join(fixturesDir, "characters", file), "utf8"));
 const readText = (file: string) => readFileSync(join(fixturesDir, file), "utf8");
-
-/** The app's modules as a new page load has them: nothing read from storage yet, and the engine loaded. */
-async function reload() {
-  vi.resetModules();
-  const { engine, loadEngine } = await import("../engine/engine.ts");
-  await loadEngine();
-  const { bundleHomebrew, restorePacks, useHomebrew } = await import("./homebrew.ts");
-  const storage = await import("../storage/packs.ts");
-  const load = (name: string) => useHomebrew.getState().load(`${name}.orcbrew`, readPack(name));
-  const imports = await import("../engine/import.ts");
-  const drafts = await import("../storage/form-drafts.ts");
-  return { engine, bundleHomebrew, restorePacks, useHomebrew, load, drafts, ...imports, ...storage };
-}
 
 // Each test starts with an empty database.
 beforeEach(() => {
@@ -104,38 +89,31 @@ test("packs and their flags survive a reload", async () => {
   expect((await app.listPacks()).map((r) => (r as PackRecord).rules)).toEqual(["2014", "2014"]);
 });
 
-test("toggling a pack changes selections on the next evaluate", async () => {
-  const { engine, useHomebrew, load } = await reload();
-  const raceOptions = () =>
-    engine()
-      .evaluate(readFixture("fighter-1.strict.json"), { homebrew: useHomebrew.getState().homebrew })
-      .selections.find((s) => s.path.join("/") === "race")?.optionCount;
+test("a pack that is turned off gives no option, and gives them again when it is on", async () => {
+  const { useHomebrew, load, keysOf } = await reload();
+  const srd = keysOf("races");
   await load("community-mezzoloth-race");
-  expect(raceOptions()).toBe(11);
+  expect(keysOf("races")).toEqual([...srd, "mezzoloth"].sort());
   await useHomebrew.getState().setPackEnabled("community-mezzoloth-race", false);
   expect(useHomebrew.getState().homebrew).toBeUndefined();
-  expect(raceOptions()).toBe(10);
+  expect(keysOf("races")).toEqual(srd);
   await useHomebrew.getState().setPackEnabled("community-mezzoloth-race", true);
-  expect(raceOptions()).toBe(11);
+  expect(keysOf("races")).toContain("mezzoloth");
 });
 
-test("a disabled item is left out of the homebrew and its selections", async () => {
-  const { engine, useHomebrew, load } = await reload();
-  const featOptions = () =>
-    engine()
-      .evaluate(readFixture("warlock-10-drow.strict.json"), { homebrew: useHomebrew.getState().homebrew })
-      .selections.find((s) => s.path.join("/") === "feats")?.optionCount;
+test("a disabled item is left out of the homebrew and its options", async () => {
+  const { useHomebrew, load, keysOf } = await reload();
   await load("warlock-test-content");
-  expect(featOptions()).toBe(2);
+  expect(keysOf("feats")).toEqual(["grappler", "keen-mind"]);
 
   await useHomebrew.getState().setItemEnabled("warlock-test-content", "~:orcpub.dnd.e5/feats", "~:keen-mind", false);
   expect(useHomebrew.getState().homebrew!["warlock-test-content"]).toHaveProperty(["~:orcpub.dnd.e5/feats"], {});
   expect(useHomebrew.getState().homebrew!["warlock-test-content"]).toHaveProperty(["~:orcpub.dnd.e5/backgrounds", "~:spy"]);
-  expect(featOptions()).toBe(1);
+  expect(keysOf("feats")).toEqual(["grappler"]);
 
   await useHomebrew.getState().setItemEnabled("warlock-test-content", "~:orcpub.dnd.e5/feats", "~:keen-mind", true);
   expect(useHomebrew.getState().packs[0].disabledItems).toEqual([]);
-  expect(featOptions()).toBe(2);
+  expect(keysOf("feats")).toEqual(["grappler", "keen-mind"]);
 });
 
 test("setItemsEnabled turns some items off and on in one write, and a change that changes nothing writes nothing (ORC-427)", async () => {
@@ -187,60 +165,59 @@ test("a change that changes nothing keeps the same homebrew", async () => {
   expect(useHomebrew.getState().lastImport?.success).toBe(true);
 });
 
-// A feat name must be a string; the engine throws on a number.
-const breaks: PackRecord = {
-  id: "breaks",
-  rules: "2014",
+/** A record of a later version of the app. */
+const later = {
+  id: "later",
+  rules: "2024",
   enabled: true,
   disabledItems: [],
-  plugin: { "~:orcpub.dnd.e5/feats": { "~:x": { "~:name": 5 } } },
+  plugin: {},
   updatedAt: "2026-10-05T00:00:00.000Z",
-};
-const corrupted = [{ id: "wrong-shape", plugin: "not a map" }, breaks, { ...breaks, id: "for-2024", rules: "2024", plugin: {} }] as PackRecord[];
+} as unknown as PackRecord;
+const corrupted = [{ id: "wrong-shape", plugin: "not a map" } as unknown as PackRecord, later];
+/** A pack with a value that the engine cannot read: a feat name must be a text. */
+const oddValue: PackRecord = { ...later, id: "odd-value", rules: "2014", plugin: { "~:orcpub.dnd.e5/feats": { "~:x": { "~:name": 5 } } } };
 
-// The packs are built one at a time in name order once the build of all of them fails:
-// "breaks" sorts before "warlock-test-content", which still builds after it is quarantined.
-// No pair of packs was found that builds alone but not together, so no test has one.
-test("a stored record that does not read or build is quarantined and kept, and the other packs load", async () => {
+test("a stored record that cannot be read is quarantined and kept, and the other packs load, one with an odd value too", async () => {
   let app = await reload();
   await app.load("warlock-test-content");
-  await app.savePacks(corrupted);
+  await app.savePacks([...corrupted, oddValue]);
   const stored = await app.listPacks();
 
   app = await reload();
   await app.restorePacks();
   const { packs, quarantined, homebrew } = app.useHomebrew.getState();
-  expect(packs.map((p) => p.id)).toEqual(["warlock-test-content"]);
-  expect(Object.keys(homebrew!)).toEqual(["warlock-test-content"]);
+  expect(packs.map((p) => p.id)).toEqual(["odd-value", "warlock-test-content"]);
+  expect(Object.keys(homebrew!)).toEqual(["odd-value", "warlock-test-content"]);
+  expect(app.keysOf("feats")).toContain("keen-mind");
   expect(quarantined).toEqual([
-    { id: "for-2024", reason: 'The record is for rules "2024"; only 2014 packs are used.' },
+    { id: "later", reason: 'The record is for rules "2024"; only 2014 packs are used.' },
     { id: "wrong-shape", reason: "The record is not a stored pack." },
-    { id: "breaks", reason: expect.stringMatching(/^The engine could not build it: /) },
   ]);
   expect(await app.listPacks()).toEqual(stored);
 });
 
 test("the delete of a quarantined record deletes the drafts of its items (ORC-514)", async () => {
   let app = await reload();
-  await app.savePacks([breaks]);
+  await app.savePacks([later]);
   app = await reload();
   await app.restorePacks();
-  expect(app.useHomebrew.getState().quarantined.map((q) => q.id)).toEqual(["breaks"]);
+  expect(app.useHomebrew.getState().quarantined.map((q) => q.id)).toEqual(["later"]);
   const { saveFormDraft, readFormDraft, packItemDraftId } = app.drafts;
-  const id = packItemDraftId("breaks", "orcpub.dnd.e5/spells", "fire-pop");
+  const id = packItemDraftId("later", "orcpub.dnd.e5/spells", "fire-pop");
   await saveFormDraft({ id, record: { "~:name": "Changed" }, base: {}, updatedAt: "2026-12-18T15:14:00.000Z" });
-  await app.useHomebrew.getState().removeQuarantined("breaks");
+  await app.useHomebrew.getState().removeQuarantined("later");
   expect(await readFormDraft(id)).toBeUndefined();
 });
 
 test("a file with a pack named as a quarantined record is refused, and the record is kept", async () => {
   let app = await reload();
-  await app.savePacks([{ ...breaks, id: "warlock-test-content" }]);
+  await app.savePacks([{ ...later, id: "warlock-test-content" }]);
 
   app = await reload();
   await expect(app.load("warlock-test-content")).rejects.toThrow("A stored pack named warlock-test-content could not be read");
   expect(app.useHomebrew.getState().packs).toEqual([]);
-  expect(await app.listPacks()).toEqual([{ ...breaks, id: "warlock-test-content" }]);
+  expect(await app.listPacks()).toEqual([{ ...later, id: "warlock-test-content" }]);
 });
 
 test("every fixture pack that parses restores with none quarantined", { timeout: 60_000 }, async () => {
@@ -361,7 +338,7 @@ test("a bundle pack without flags keeps its stored flags, or is enabled when new
 
 test("a bundle with a pack named as a quarantined record is refused", async () => {
   let app = await reload();
-  await app.savePacks([{ ...breaks, id: "warlock-test-content" }]);
+  await app.savePacks([{ ...later, id: "warlock-test-content" }]);
   const homebrew = app.engine().parseOrcbrew(readPack("warlock-test-content"), { name: "warlock-test-content" }).data!;
 
   app = await reload();
@@ -546,36 +523,4 @@ test("an item cannot be saved into the reserved custom pack", async () => {
     reservedMessage,
   );
   expect(await app.listPacks()).toEqual([]);
-});
-
-// ORC-310: old packs can name :thunder-cannon, which engine 0.4.0 cannot build.
-const THUNDER_CANNON_RACE = `{:orcpub.dnd.e5/races
- {:gearwright {:key :gearwright :name "Gearwright" :option-pack "Weapon Test" :speed 30 :size :medium
-               :profs {:weapon-proficiency-options {:choose 1 :options {:longsword true :thunder-cannon true}}}}}}`;
-
-test("an import takes unknown weapons out of a race's weapon proficiency choice, logs them, and builds", async () => {
-  const { engine, useHomebrew, listPacks } = await reload();
-  await useHomebrew.getState().load("Weapon Test.orcbrew", THUNDER_CANNON_RACE);
-  const { lastImport, homebrew } = useHomebrew.getState();
-
-  expect(lastImport?.log.changes).toContainEqual(expect.objectContaining({ type: "removed-unknown-weapon", weapon: "thunder-cannon", name: "Gearwright" }));
-  const [stored] = (await listPacks()) as PackRecord[];
-  expect(JSON.stringify(stored!.plugin)).not.toContain("thunder-cannon");
-  expect(() => engine().buildTemplate(homebrew)).not.toThrow();
-});
-
-test("a stored pack with an unknown weapon loads without it, and is stored again without it", async () => {
-  let app = await reload();
-  const parsed = app.engine().parseOrcbrew(THUNDER_CANNON_RACE, { name: "Weapon Test" }).data!;
-  await app.savePacks([
-    { id: "Weapon Test", rules: "2014", enabled: true, disabledItems: [], plugin: parsed["Weapon Test"]!, updatedAt: "2026-11-01T00:00:00.000Z" },
-  ]);
-
-  app = await reload();
-  await app.restorePacks();
-
-  expect(app.useHomebrew.getState().quarantined).toEqual([]);
-  expect(app.useHomebrew.getState().packs.map((p) => p.id)).toEqual(["Weapon Test"]);
-  const [stored] = (await app.listPacks()) as PackRecord[];
-  expect(JSON.stringify(stored!.plugin)).not.toContain("thunder-cannon");
 });

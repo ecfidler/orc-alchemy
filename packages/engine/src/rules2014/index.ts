@@ -25,13 +25,18 @@ export type {
   BoonRecord2014,
   BreathWeaponSpec2014,
   ClassRecord2014,
+  ClassResourceSpec2014,
+  ClassTable2014,
+  ClassTableColumn2014,
   FeatRecord2014,
   InvocationRecord2014,
+  LevelStep2014,
   MonsterRecord2014,
   ProseBlock2014,
   ProseTrait2014,
   RaceRecord2014,
   ScaledAmount2014,
+  SplitFeature2014,
   SubclassRecord2014,
   SubraceRecord2014,
 } from "../format/srd51-schema.ts";
@@ -117,6 +122,7 @@ export {
   POINT_BUDGET_2014,
   POINT_COSTS_2014,
   pointCost2014,
+  proficiencyBonusAt2014,
   type RangedSpecialAttack2014,
   type Resource2014,
   type ResourceFactValue2014,
@@ -185,6 +191,7 @@ export {
   primaryAbilityLabel2014,
   upsertHitPointRoll2014,
 } from "./class-selections.ts";
+export { type ClassTextFeature2014, classTextFeatures2014, withoutLinks2014 } from "./class-text.ts";
 export {
   type AcSummary2014,
   armorValue2014,

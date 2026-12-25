@@ -5,13 +5,12 @@ import { beforeAll, expect, test } from "vitest";
 import { isMarkdown } from "../compendium/markdown-blocks.ts";
 import { singleClass } from "../resources/test-characters.ts";
 import { optionsOf, type PlayedEntity } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
-import { engine2014 } from "./engine-2014.ts";
+import { engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { sheetOf } from "./sheet.ts";
 import { allFeatures } from "./sheet-features.ts";
 import { featureText } from "./sheet-text.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const featureOf = (character: PlayedEntity, name: string) => allFeatures(sheetOf(character).features).find((feature) => feature.name === name);
 

@@ -18,15 +18,14 @@ import {
   withSlotChoice,
   withSubrace,
 } from "./custom-origin.ts";
-import { type Content, loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Content, type Entity2014, engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { characterFile, readCharacterFile } from "./import.ts";
 import { withPicks } from "./test-characters.ts";
 import { buildWith, noEditCopy, SRD } from "./test-customize.ts";
 import { fighter20 } from "./test-feats.ts";
 import { RACE_PACKS, RACE_TYPE, withHillDwarf, withSylvar, wizard1 } from "./test-races.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const optionsOf = (content: Content) => buildWith(fighter20(), content).options;
 

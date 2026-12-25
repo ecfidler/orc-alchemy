@@ -4,6 +4,7 @@
 // the homebrew store checks each one before it uses it (shapeProblem for a
 // pack).
 import { isMap } from "../engine/content.ts";
+import type { StoredMap, StoredPlugin } from "../engine/engine-2014.ts";
 import type { PackFlags } from "../engine/import.ts";
 import { run, write } from "./characters.ts";
 
@@ -13,7 +14,7 @@ export interface PackRecord extends PackFlags {
   /** .orcbrew is 2014 homebrew only (ORC-94). */
   rules: "2014";
   /** The pack's single-plugin map, as in parseOrcbrew's data. */
-  plugin: object;
+  plugin: StoredPlugin;
   updatedAt: string;
 }
 
@@ -74,7 +75,7 @@ export interface MagicItemRecord {
   /** An item turned off is left out of every character's build. */
   enabled: boolean;
   /** The item map in the old server's form, as validate.magicItem returned it. */
-  item: object;
+  item: StoredMap;
   updatedAt: string;
 }
 

@@ -4,11 +4,13 @@
 import { answerConfirmDialog, optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, beforeAll, expect, test } from "vitest";
+import { loadEngine2014 } from "../../engine/engine-2014.ts";
 import { type FeatureList, Traits } from "./feature-fields.tsx";
 import { editor, type ItemRecord } from "./fields.tsx";
 import { press } from "./test-picks.ts";
 
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 const LONG = "~:orcpub.dnd.e5.units/long-rest";

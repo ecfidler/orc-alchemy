@@ -1,10 +1,12 @@
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { answerConfirmDialog, optionNames, pickFromPicker, pickOption, removeToken, warnsBeforeUnload } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { evaluationOf } from "../../engine/character-2014.ts";
+import { loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { sheetOf } from "../../engine/sheet.ts";
 import { buildCharacter } from "../../engine/test-characters.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
@@ -16,7 +18,7 @@ import { choose, pick, shown, tokens, unpick } from "./test-picks.ts";
 import { RESOURCE_PACK, resourcePackRecord } from "./test-suggestion-pack.ts";
 import { engineAmount } from "./uses-amount.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -46,7 +48,7 @@ const clickIn = (group: string, label: string) => fireEvent.click(within(screen.
 const problems = (label: string) => screen.queryByRole("list", { name: `Problems: ${label}` })?.textContent ?? null;
 const stored = (key: string) => {
   const pack = useHomebrew.getState().packs.find((p) => p.id === DEFAULT);
-  return pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/classes", `~:${key}`) as Record<string, unknown> | undefined);
+  return pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/classes", `~:${key}`) as StoredMap | undefined);
 };
 async function saved(router: ReturnType<typeof renderAt>) {
   fireEvent.click(save());
@@ -159,7 +161,7 @@ test("Save stores the class as the old app stores it, and Edit loads it back", a
     "~:level-selections": [{ "~:type": "~:rune-carvings", "~:level": 2, "~:num": 2 }],
     "~:traits": [{ "~:name": "Rune Carver", "~:type": "~:b-action", "~:level": 2, "~:description": "You carve a rune." }],
   });
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 
   cleanup();
   renderAt(`/content/edit/class/${encodeURIComponent(DEFAULT)}/rune-knight`);
@@ -223,11 +225,10 @@ test("a class with a custom spell list stores its cantrips and spells by level",
     "~:cantrips-known": { "~i1": 2, "~i10": 1 },
     "~:spell-list": { "~i0": { "~#set": ["~:fire-bolt"] }, "~i1": { "~#set": ["~:magic-missile"] }, "~i9": { "~#set": ["~:wish"] } },
   });
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
   // At level 1 the class picks its two cantrips and two spells from its own list.
-  const e = engine();
   const content = { homebrew: useHomebrew.getState().homebrew };
-  const { selections } = e.evaluate(e.setClass(e.emptyCharacter(), 0, "hedge-mage", content), content);
+  const { selections } = evaluationOf(buildCharacter([["hedge-mage", 1]], [], undefined, content).entity, content);
   const known = (key: string) => selections.find((s) => s.key === key);
   expect(known("hedge-mage-cantrips-known")).toMatchObject({ optionCount: 1, min: 2 });
   expect(known("hedge-mage-spells-known")).toMatchObject({ optionCount: 1, min: 2 });
@@ -429,7 +430,7 @@ test("a resource that the class form saves shows on the sheet of a character of 
   expect(JSON.stringify(useHomebrew.getState().packs)).toBe(before);
   await saved(router);
 
-  const resource = (stored("tinkerer")?.[RESOURCES] as Record<string, unknown>[] | undefined)?.[0];
+  const resource = (stored("tinkerer")?.[RESOURCES] as StoredMap[] | undefined)?.[0];
   expect(resource).toEqual({
     "~:key": "~:focus",
     "~:name": "Focus",
@@ -512,7 +513,7 @@ test("the resource logic of the forms: the key, the unit names, the level of the
   expect(withUnitOne(own, "flash")["~:unit"]).toEqual({ "~:one": "flash", "~:many": "many sparks" });
   expect(withUnitOne(one, "")["~:unit"]).toBeUndefined();
   // A new level moves the first row of each table, and removes a later row at that level or lower.
-  const steps = (...pairs: [number, unknown][]) => pairs.map(([from, value]) => ({ "~:from": from, "~:value": value }));
+  const steps = (...pairs: [number, number | string][]) => pairs.map(([from, value]) => ({ "~:from": from, "~:value": value }));
   const moved = withResourceLevel(
     {
       "~:level": 2,
@@ -550,7 +551,7 @@ test("the resource logic of the forms: the key, the unit names, the level of the
 });
 
 test("a resource line: Use this makes the resource, removes the feature, sets the cost of its options, and a toast says so (ORC-480)", async () => {
-  const tinker = resourcePackRecord(RESOURCE_PACK[0]) as { "~:traits": Record<string, unknown>[] };
+  const tinker = resourcePackRecord(RESOURCE_PACK[0]) as { "~:traits": StoredMap[] };
   const named = (...names: string[]) => tinker["~:traits"].filter((t) => names.includes(t["~:name"] as string));
   await useHomebrew.getState().saveItem(DEFAULT, "~:orcpub.dnd.e5/classes", {
     "~:name": "Tinker",

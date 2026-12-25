@@ -6,14 +6,13 @@ import { answerConfirmDialog, notBusy } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { evaluationOf } from "../engine/character-2014.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
 import { useCharacter } from "../state/character.ts";
 import { itemPanel, itemRows, openEquipment, pickItem, typeQuantity } from "./test-builder-inventory.tsx";
 import { changed, inventoryFor } from "./test-inventory.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 const MACE = "weapons/mace";

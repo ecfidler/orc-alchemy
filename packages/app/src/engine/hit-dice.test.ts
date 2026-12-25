@@ -1,12 +1,12 @@
 import { beforeAll, expect, test } from "vitest";
 import type { PlayedEntity } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
+import { loadEngine2014 } from "./engine-2014.ts";
 import { type HitDiceAction, hitDiceChange, rollDie, spendStatus, validRoll } from "./hit-dice.ts";
 import { sheetOf } from "./sheet.ts";
 import { strictCharacter } from "./test-characters.ts";
 import { applied, withPlay } from "./test-play.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 test("a multiclass character has one entry for each die size, the largest first; two classes with one die size share it", () => {
   // Cleric 6 (d8), paladin 3 (d10), rogue 1 (d8), wizard 1 (d6).

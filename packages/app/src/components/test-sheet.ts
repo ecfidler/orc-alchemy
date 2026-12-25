@@ -7,18 +7,15 @@ import type { ReactElement } from "react";
 import { afterEach, beforeAll, vi } from "vitest";
 import type { PlayedEntity } from "../engine/character-2014.ts";
 import { NO_DISADVANTAGE } from "../engine/conditions.ts";
-import { engine, type Homebrew, loadEngine } from "../engine/engine.ts";
+import { engine2014, type Homebrew, loadEngine2014 } from "../engine/engine-2014.ts";
 import type { AcPick } from "../engine/play.ts";
 import type { Sheet } from "../engine/sheet.ts";
-import { loadSpellContent } from "../engine/spells.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 
-/** Adds the hooks of a sheet test file: the SRD spells load first, and each test ends with a clean page and state. */
+/** Adds the hooks of a sheet test file: the engine loads first, and each test ends with a clean page and state. */
 export function sheetTestHooks() {
-  // The Spellcasting section shows spell names only once the SRD spells are loaded.
   beforeAll(async () => {
-    await loadEngine();
-    await loadSpellContent();
+    await loadEngine2014();
   });
 
   afterEach(() => {
@@ -147,8 +144,8 @@ export const sheet: Sheet = {
 };
 
 const fixtureText = (file: string) => readFileSync(join(import.meta.dirname, "../../../../fixtures", file), "utf8");
-/** The homebrew of a pack fixture. Call loadEngine first. */
-export const orcbrewOf = (name: string): Homebrew => engine().parseOrcbrew(fixtureText(`orcbrew/${name}.orcbrew`), { name }).data!;
+/** The homebrew of a pack fixture. Call loadEngine2014 first. */
+export const orcbrewOf = (name: string): Homebrew => engine2014().parseOrcbrew(fixtureText(`orcbrew/${name}.orcbrew`), { name }).data!;
 /** What the old engine builds from a character fixture. strictCharacter (engine/test-characters.ts) gives the character. */
 export const expectedOf = (name: string) => JSON.parse(fixtureText(`characters/${name}.expected.json`));
 

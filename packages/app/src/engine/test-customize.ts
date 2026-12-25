@@ -1,14 +1,13 @@
 // Shared helpers of the Customize tests of custom.ts: the parts of the build that a test compares, and the save of a copy.
 import { evaluationOf, type UnbuiltCharacter } from "./character-2014.ts";
 import { type CopiedType, characterContent, newCopy, saveCopy } from "./custom.ts";
-import type { Content } from "./engine.ts";
-import type { Entity2014 } from "./engine-2014.ts";
+import type { Content, Entity2014, StoredPlugin } from "./engine-2014.ts";
 import { storedItems } from "./equipment.ts";
 
 /** The content with no homebrew: the SRD only. */
 export const SRD: Content = { homebrew: undefined };
 
-export const buildWith = (entity: Entity2014, content: Content, custom?: object) => evaluationOf(entity, characterContent(content, custom));
+export const buildWith = (entity: Entity2014, content: Content, custom?: StoredPlugin) => evaluationOf(entity, characterContent(content, custom));
 
 /** The items of a background in the list, as "ink" or "gp ×10". The class of fighter-20 has no starting mark on its items. */
 const startingItems = (entity: Entity2014, list: Parameters<typeof storedItems>[1]) =>
@@ -18,7 +17,7 @@ const startingItems = (entity: Entity2014, list: Parameters<typeof storedItems>[
     .sort();
 
 /** What the sheet shows of a background: the background, its skills, its tools, the count of the language picks, its starting equipment and its features. */
-export function backgroundParts(entity: Entity2014, content: Content, custom?: object) {
+export function backgroundParts(entity: Entity2014, content: Content, custom?: StoredPlugin) {
   const { built, selections, contributions } = buildWith(entity, content, custom);
   const ofBackground = ({ grant }: { grant?: { recordType?: string } }) => grant?.recordType === "backgrounds";
   return {
@@ -36,7 +35,7 @@ export function backgroundParts(entity: Entity2014, content: Content, custom?: o
 }
 
 /** What the sheet shows of a race: the race, the ability scores, the speed, darkvision, the proficiencies, the resistances and the features with their uses. */
-export function raceParts(entity: Entity2014, content: Content, custom?: object) {
+export function raceParts(entity: Entity2014, content: Content, custom?: StoredPlugin) {
   const { built } = buildWith(entity, content, custom);
   return {
     race: built.race,

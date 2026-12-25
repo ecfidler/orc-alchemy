@@ -12,13 +12,12 @@ import {
   statusOf,
   statusTokens,
 } from "./conditions.ts";
-import { loadEngine } from "./engine.ts";
-import { type ConditionKey, engine2014, type PlayState } from "./engine-2014.ts";
+import { type ConditionKey, engine2014, loadEngine2014, type PlayState } from "./engine-2014.ts";
 import { sheetOf } from "./sheet.ts";
 import { strictCharacter } from "./test-characters.ts";
 import { applied, testCharacter, withPlay } from "./test-play.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** The status part of the sheet of a character with this play state. */
 const status = (play: Partial<PlayState> = {}) => {

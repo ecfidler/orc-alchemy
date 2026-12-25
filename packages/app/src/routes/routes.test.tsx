@@ -5,8 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { pickIn, picksIn, section } from "../components/test-pick.ts";
 import { optionsOf } from "../engine/character-2014.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
@@ -14,7 +13,7 @@ import { useHomebrew } from "../state/homebrew.ts";
 import { type CharacterRecord, getCharacter, getDraft, saveDraft, useStorage } from "../storage/characters.ts";
 import { routes } from "./routes.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 afterEach(async () => {
   cleanup();
