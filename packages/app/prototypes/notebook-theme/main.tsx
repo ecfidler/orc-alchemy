@@ -44,6 +44,12 @@ const definition: PrototypeDefinition = {
           note: "All of it at once, with a color for each section. This is the loud end, to see where it gets too much. The spiral binding is here only: you left out punch holes in October.",
           render: () => <SheetPage preset="scrapbook" />,
         },
+        {
+          id: "pick",
+          label: "D: Your mix",
+          note: "The mix that you sent on December 25. It is B without the tape labels, the index tabs and the rubber stamps, and with the margin doodles. You may still refine it.",
+          render: () => <SheetPage preset="pick" />,
+        },
       ],
     },
     {

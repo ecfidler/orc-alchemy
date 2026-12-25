@@ -166,4 +166,6 @@ export const PRESETS: Record<string, Omit<Mix, "who">> = {
     ruling: "graph",
     tape: "section",
   },
+  // The mix that Ethan sent in a comment on 2026-12-25.
+  pick: { on: ["damage", "marker", "scribble", "cut", "strips", "photo", "stickers", "doodles"], ruling: "dot", tape: "class" },
 };
