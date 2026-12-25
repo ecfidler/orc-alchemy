@@ -5,8 +5,8 @@ import type { Modifier, ModifierOptions } from "../core/modifiers.ts";
 import type { ClassEffectSpec2014 } from "../format/srd51-schema.ts";
 import { ABILITY_CAP_2014, ADD_ORDER_2014, type Built2014, m2014 } from "./built.ts";
 import { type Content2014, grantFor2014 } from "./content.ts";
-import { addUnique2014, grantSkillModifiers2014 } from "./pool-helpers.ts";
-import { alwaysPreparedSpellsModifier2014 } from "./spellcasting.ts";
+import { addUnique2014, grantSkillModifiers2014, grantToolModifiers2014 } from "./pool-helpers.ts";
+import { alwaysPreparedSpellsModifier2014, knownSpellsModifier2014 } from "./spellcasting.ts";
 
 export interface EffectContext2014 {
   gate?: ModifierOptions<Built2014>;
@@ -70,7 +70,11 @@ function applyGrantAndDefenseEffects(
   const recType = extra?.recordType ?? "classes";
   const grantMode = extra?.grantMode ?? "fixed";
   const grantFor = (grantKey?: string) => ({
-    ...grantFor2014(content, recKey, recType, sourceName, { ...(grantKey ? { grantKey } : {}), grantMode }),
+    ...grantFor2014(content, recKey, recType, sourceName, {
+      parentKey: recType === "subclasses" ? classKey : undefined,
+      ...(grantKey ? { grantKey } : {}),
+      grantMode,
+    }),
     choicePath,
   });
 
@@ -88,16 +92,26 @@ function applyGrantAndDefenseEffects(
   for (const armor of effects.armorProficiencies ?? []) mods.push(addUnique2014("armorProficiencies", armor, { ...base, grant: grantFor(`armor:${armor}`) }));
   for (const weapon of effects.weaponProficiencies ?? [])
     mods.push(addUnique2014("weaponProficiencies", weapon, { ...base, grant: grantFor(`weapon:${weapon}`) }));
-  for (const tool of effects.toolProficiencies ?? []) mods.push(addUnique2014("toolProficiencies", tool, { ...base, grant: grantFor(`tool:${tool}`) }));
+  for (const tool of effects.toolProficiencies ?? []) mods.push(...grantToolModifiers2014(tool, { ...base, grant: grantFor(`tool:${tool}`) }));
   for (const skill of effects.skillProficiencies ?? []) mods.push(...grantSkillModifiers2014(skill, { ...base, grant: grantFor(`skill:${skill}`) }));
   for (const lang of effects.languages ?? []) mods.push(addUnique2014("languages", lang, { ...base, grant: grantFor(`language:${lang}`) }));
   for (const res of effects.resistances ?? []) mods.push(addUnique2014("resistances", res, base));
   for (const imm of effects.immunities ?? []) mods.push(addUnique2014("immunities", imm, base));
   for (const cond of effects.conditionImmunities ?? []) mods.push(addUnique2014("conditionImmunities", cond, base));
-  if (effects.alwaysPreparedSpells?.length) {
-    mods.push(alwaysPreparedSpellsModifier2014(content, classKey, effects.alwaysPreparedSpells, sourceName, base));
-  }
   return mods;
+}
+
+function applySpellEffects(
+  content: Content2014,
+  classKey: string,
+  sourceName: string,
+  { alwaysPreparedSpells, knownSpells }: ClassEffectSpec2014,
+  base: ModifierOptions<Built2014>,
+): Modifier<Built2014>[] {
+  return [
+    ...(alwaysPreparedSpells?.length ? [alwaysPreparedSpellsModifier2014(content, classKey, alwaysPreparedSpells, sourceName, base)] : []),
+    ...(knownSpells?.length ? [knownSpellsModifier2014(content, classKey, knownSpells, base)] : []),
+  ];
 }
 
 /** Translates every declarative field of `ClassEffectSpec2014` into `Built2014` modifiers. */
@@ -113,5 +127,6 @@ export function applyClassEffects2014(
   return [
     ...applyCombatEffects(classKey, sourceName, effects, base),
     ...applyGrantAndDefenseEffects(content, classKey, sourceName, effects, choicePath, base, extra),
+    ...applySpellEffects(content, classKey, sourceName, effects, base),
   ];
 }

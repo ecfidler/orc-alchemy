@@ -11,6 +11,8 @@ export interface PruneCustomOptions {
   keyedByNameTypes?: ReadonlySet<string>;
   /** Top-level metadata keys copied verbatim without counting as kept records. */
   metadataKeys?: ReadonlySet<string>;
+  /** The other keys that an option for a record can have, such as a stored key. `key` is the key of the record. */
+  otherKeysOf?: (bucketName: string, key: string, record: Readonly<Record<string, unknown>>) => readonly unknown[];
   /** Keep empty array buckets as `[]` when at least one record across all buckets remains. */
   preserveEmptyArrays?: boolean;
 }
@@ -36,43 +38,38 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isEntrySelected(selected: ReadonlySet<string>, key: string, name: unknown, keyedByName: boolean): boolean {
-  if (selected.has(key) || selected.has(bareKey(key))) return true;
-  if (keyedByName && typeof name === "string" && name.length > 0) {
-    return selected.has(nameToKey(name));
-  }
-  return false;
+/** Whether a chosen option names a record of the bucket. */
+function selectionTest(selected: ReadonlySet<string>, bucketName: string, { keyedByNameTypes, otherKeysOf }: PruneCustomOptions) {
+  const keyedByName = keyedByNameTypes?.has(bucketName) ?? false;
+  return (key: string, record: Readonly<Record<string, unknown>>): boolean => {
+    const { name } = record;
+    const nameKeys = keyedByName && typeof name === "string" && name.length > 0 ? [nameToKey(name)] : [];
+    return [key, ...nameKeys, ...(otherKeysOf?.(bucketName, key, record) ?? [])].some(
+      (candidate) => typeof candidate === "string" && (selected.has(candidate) || selected.has(bareKey(candidate))),
+    );
+  };
 }
+
+type SelectionTest = ReturnType<typeof selectionTest>;
 
 function pruneArrayBucket(
   bucket: readonly unknown[],
-  selected: ReadonlySet<string>,
-  keyedByName: boolean,
-  preserveEmptyArrays: boolean,
+  isSelected: SelectionTest,
+  { preserveEmptyArrays = false }: PruneCustomOptions,
 ): { value?: unknown[]; keptCount: number; changed: boolean } {
   if (bucket.length === 0) {
     return preserveEmptyArrays ? { value: bucket as unknown[], keptCount: 0, changed: false } : { keptCount: 0, changed: true };
   }
-  const kept = bucket.filter((entry) => {
-    if (!isPlainObject(entry) || typeof entry.key !== "string") return false;
-    return isEntrySelected(selected, entry.key, entry.name, keyedByName);
-  });
+  const kept = bucket.filter((entry) => isPlainObject(entry) && typeof entry.key === "string" && isSelected(entry.key, entry));
   if (kept.length === bucket.length) return { value: bucket as unknown[], keptCount: kept.length, changed: false };
   if (kept.length > 0) return { value: kept, keptCount: kept.length, changed: true };
   return preserveEmptyArrays ? { value: [], keptCount: 0, changed: true } : { keptCount: 0, changed: true };
 }
 
-function pruneMapBucket(
-  bucket: Record<string, unknown>,
-  selected: ReadonlySet<string>,
-  keyedByName: boolean,
-): { value?: Record<string, unknown>; keptCount: number; changed: boolean } {
+function pruneMapBucket(bucket: Record<string, unknown>, isSelected: SelectionTest): { value?: Record<string, unknown>; keptCount: number; changed: boolean } {
   const entries = Object.entries(bucket);
   if (entries.length === 0) return { keptCount: 0, changed: true };
-  const kept = entries.filter(([entryKey, entryValue]) => {
-    const entryName = isPlainObject(entryValue) ? entryValue.name : undefined;
-    return isEntrySelected(selected, entryKey, entryName, keyedByName);
-  });
+  const kept = entries.filter(([key, value]) => isSelected(key, isPlainObject(value) ? value : {}));
   if (kept.length === entries.length) return { value: bucket, keptCount: kept.length, changed: false };
   return kept.length > 0 ? { value: Object.fromEntries(kept), keptCount: kept.length, changed: true } : { keptCount: 0, changed: true };
 }
@@ -89,13 +86,12 @@ export function pruneCharacterCustom<T extends Record<string, unknown>>(
 ): T | undefined {
   if (!custom) return undefined;
   const selected = collectSelectedKeys(entity);
-  const { keyedByNameTypes, metadataKeys, preserveEmptyArrays = false } = options;
   const result: Record<string, unknown> = {};
   let keptRecords = 0;
   let changed = false;
 
   for (const [bucketName, bucket] of Object.entries(custom)) {
-    if (metadataKeys?.has(bucketName)) {
+    if (options.metadataKeys?.has(bucketName)) {
       result[bucketName] = bucket;
       continue;
     }
@@ -103,16 +99,16 @@ export function pruneCharacterCustom<T extends Record<string, unknown>>(
       changed = true;
       continue;
     }
-    const keyedByName = keyedByNameTypes?.has(bucketName) ?? false;
+    const isSelected = selectionTest(selected, bucketName, options);
     if (Array.isArray(bucket)) {
-      const pruned = pruneArrayBucket(bucket, selected, keyedByName, preserveEmptyArrays);
+      const pruned = pruneArrayBucket(bucket, isSelected, options);
       keptRecords += pruned.keptCount;
       if (pruned.changed) changed = true;
       if (pruned.value !== undefined) result[bucketName] = pruned.value;
       continue;
     }
     if (isPlainObject(bucket)) {
-      const pruned = pruneMapBucket(bucket, selected, keyedByName);
+      const pruned = pruneMapBucket(bucket, isSelected);
       keptRecords += pruned.keptCount;
       if (pruned.changed) changed = true;
       if (pruned.value !== undefined) result[bucketName] = pruned.value;

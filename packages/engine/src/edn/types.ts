@@ -163,6 +163,8 @@ export interface ParseEdnOptions {
   readonly knownTags?: readonly string[] | ReadonlySet<string>;
   /** When true, accept any `#tag` instead of failing with `"unknown-tag"`. Default `false`. */
   readonly allowUnknownTags?: boolean;
+  /** What to do with text after the first value, when one value is parsed: fail (`"error"`, the default), or do not read it. */
+  readonly trailing?: "error" | "ignore";
 }
 
 export type ParseEdnResult<T extends EdnValue = EdnValue> =

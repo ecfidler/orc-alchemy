@@ -7,6 +7,7 @@ import type {
   FeatureUsesSpec2014,
   ItemRecharge,
   LevelStep2014,
+  LinkedResourceOption2014,
   ResourceOptionSpec2014,
   ResourceUnit2014,
   RestRule2014,
@@ -60,6 +61,11 @@ export interface PendingResource2014 {
   spec: ClassResourceSpec2014;
 }
 
+/** An option of a resource that another record of the class gives, for example a subclass feature that spends Ki. */
+export interface PendingResourceOption2014 extends LinkedResourceOption2014 {
+  classKey: string;
+}
+
 /** Declares a feature that spends spell slots instead of a counted pool (for example Divine Smite). */
 export interface SlotCostTag2014 {
   classKey: string;
@@ -80,6 +86,7 @@ export interface ResolveFeaturesInput2014 {
   existingFeatures: readonly Feature2014[];
   pendingFeatures: readonly PendingFeature2014[];
   pendingResources: readonly PendingResource2014[];
+  pendingResourceOptions?: readonly PendingResourceOption2014[];
   slotCostTags: readonly SlotCostTag2014[];
   classLevels: Readonly<Record<string, number>>;
   totalLevel: number;
@@ -150,6 +157,7 @@ export function scaleResource2014(spec: Pick<ClassResourceSpec2014, "amount" | "
 
 /** Maps active rest rules to the primary `ItemRecharge` cadence. */
 export function primaryRecharge2014(rest: readonly RestRule2014[]): ItemRecharge {
+  if (rest.length === 0) return "none";
   if (rest.some((rule) => rule.rest === "short" && rule.amount === "all")) return "short-rest";
   if (rest.some((rule) => rule.rest === "long")) return "long-rest";
   if (rest.some((rule) => rule.rest === "short")) return "short-rest";
@@ -182,10 +190,9 @@ function evaluatePendingFeature(
   let uses: FeatureUses2014 | undefined;
   if (pending.uses) {
     const level = pending.classKey ? (classLevels[pending.classKey] ?? 0) : Math.max(1, totalLevel);
-    uses = {
-      amount: evaluateScaledAmount2014(pending.uses.amount, { level, proficiencyBonus, abilityModifiers }),
-      recharge: pending.uses.recharge,
-    };
+    const amount = evaluateScaledAmount2014(pending.uses.amount, { level, proficiencyBonus, abilityModifiers });
+    // An amount of 0 or less makes the feature a plain entry.
+    if (amount === UNLIMITED_2014 || amount > 0) uses = { amount, recharge: pending.uses.recharge };
   }
   return {
     id: pending.id,
@@ -346,6 +353,13 @@ function applyFeaturePatch(feature: Feature2014, patch: FeaturePatch | undefined
   };
 }
 
+/** The resource with the options that other records of its class add to it. */
+function withLinkedOptions(pending: PendingResource2014, links: readonly PendingResourceOption2014[]): PendingResource2014 {
+  const { classKey, spec } = pending;
+  const linked = links.filter((link) => link.classKey === classKey && (link.resource === spec.key || link.resource === spec.shared));
+  return linked.length === 0 ? pending : { ...pending, spec: { ...spec, options: [...(spec.options ?? []), ...linked.map(({ option }) => option)] } };
+}
+
 /**
  * Evaluates scaled feature uses, resolves active class resources, joins shared
  * pools (`shared/<key>`), links resource options onto features, and applies
@@ -369,7 +383,8 @@ export function resolveFeaturesAndResources2014(input: ResolveFeaturesInput2014)
   for (const pending of pendingResources) {
     const classLevel = classLevels[pending.classKey] ?? 0;
     if (classLevel < pending.spec.level) continue;
-    const resolved = evaluateOneResource(pending, classLevel, proficiencyBonus, abilityModifiers, combined, metaById, patches);
+    const withLinks = withLinkedOptions(pending, input.pendingResourceOptions ?? []);
+    const resolved = evaluateOneResource(withLinks, classLevel, proficiencyBonus, abilityModifiers, combined, metaById, patches);
     const existing = resourcesById.get(resolved.id);
     resourcesById.set(resolved.id, existing ? mergeSharedResource(existing, resolved) : resolved);
   }

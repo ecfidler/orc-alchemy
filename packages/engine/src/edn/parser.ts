@@ -1,7 +1,7 @@
 // Pure-TypeScript recursive-descent EDN parser and .orcbrew pack map validator.
 // Spec: docs/design/2014-engine.md ("Pure-TS EDN parser with line numbers").
 
-import { type EdnToken, type SourcePos, tokenizeEdn } from "./lexer.ts";
+import { EdnLexer, type EdnToken, type SourcePos } from "./lexer.ts";
 import {
   type EdnMap,
   type EdnMapEntry,
@@ -63,23 +63,28 @@ function applyMapNamespace(key: EdnValue, ns: string): EdnValue {
 }
 
 class EdnParser {
-  private readonly tokens: readonly EdnToken[];
+  private readonly lexer: EdnLexer;
+  private token: EdnToken | undefined;
   private readonly knownTags: ReadonlySet<string>;
   private readonly allowUnknownTags: boolean;
-  private index = 0;
+  private readonly ignoreTrailing: boolean;
 
-  constructor(tokens: readonly EdnToken[], options?: ParseEdnOptions) {
-    this.tokens = tokens;
+  constructor(input: string, options?: ParseEdnOptions) {
+    this.lexer = new EdnLexer(input);
     this.knownTags = new Set(options?.knownTags ?? []);
     this.allowUnknownTags = options?.allowUnknownTags ?? false;
+    this.ignoreTrailing = options?.trailing === "ignore";
   }
 
   private peek(): EdnToken {
-    return this.tokens[this.index]!;
+    this.token ??= this.lexer.next();
+    return this.token;
   }
 
   private advance(): EdnToken {
-    return this.tokens[this.index++]!;
+    const token = this.peek();
+    this.token = undefined;
+    return token;
   }
 
   private skipDiscards(): void {
@@ -233,6 +238,7 @@ class EdnParser {
       throw new EdnParseError("unexpected-eof", "Unexpected end of input: expected an EDN value", first.line, first.column);
     }
     const result = this.parseForm(recordTopLevelEntries);
+    if (this.ignoreTrailing) return result;
     this.skipDiscards();
     const trailing = this.peek();
     if (trailing.kind !== "eof") {
@@ -258,14 +264,12 @@ class EdnParser {
 
 /** Parses a single EDN value from text. Throws `EdnParseError` on invalid input. */
 export function parseEdn(input: string, options?: ParseEdnOptions): EdnValue {
-  const tokens = tokenizeEdn(input);
-  return new EdnParser(tokens, options).parseSingle(false).value;
+  return new EdnParser(input, options).parseSingle(false).value;
 }
 
 /** Parses zero or more top-level EDN values from text. Throws `EdnParseError` on invalid input. */
 export function parseEdnAll(input: string, options?: ParseEdnOptions): EdnValue[] {
-  const tokens = tokenizeEdn(input);
-  return new EdnParser(tokens, options).parseAll();
+  return new EdnParser(input, options).parseAll();
 }
 
 /** Parses a single EDN value and returns a tagged result with structured error log on failure. */
@@ -286,8 +290,7 @@ export function tryParseEdn(input: string, options?: ParseEdnOptions): ParseEdnR
  */
 export function parseOrcbrewPack(input: string, options?: ParseEdnOptions): ParseEdnResult<EdnMap> {
   try {
-    const tokens = tokenizeEdn(input);
-    const parsed = new EdnParser(tokens, options).parseSingle(true);
+    const parsed = new EdnParser(input, options).parseSingle(true);
     if (!isEdnMap(parsed.value)) {
       const error = new EdnParseError("non-map-pack", "Expected top-level EDN map for .orcbrew pack", parsed.pos.line, parsed.pos.column);
       return { ok: false, error, log: error.log };

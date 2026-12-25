@@ -36,7 +36,14 @@ import {
 import { isProficient2014 } from "./combat.ts";
 import { type Content2014, findRecord2014, grantFor2014, layerOf2014, recordsOf2014 } from "./content.ts";
 import { armorStatsOf2014, expandPackRows2014, weaponStatsOf2014 } from "./equipment.ts";
-import { languagePoolOptions2014, skillName2014, skillPoolOptions2014, titleFromKey2014, toolPoolOptions2014 } from "./pool-helpers.ts";
+import {
+  grantSkillModifiers2014,
+  languagePoolOptions2014,
+  skillName2014,
+  skillPoolOptions2014,
+  titleFromKey2014,
+  toolPoolOptions2014,
+} from "./pool-helpers.ts";
 import type { PendingFeature2014 } from "./resources.ts";
 import { spellPoolOptions2014 } from "./spellcasting.ts";
 
@@ -450,10 +457,17 @@ function buildExpertiseOptions(ctx: PoolContext2014, pool: Extract<ClassOptionPo
     return option<Built2014>({
       key: skill,
       name,
-      grant: grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, ctx.choice.name, { grantKey: `expertise:${skill}`, grantMode: "picked" }),
-      modifiers: [m2014.push("expertise", skill, { ...ctx.gate, name: ctx.choice.name })],
+      grant: grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, ctx.choice.name, {
+        parentKey: ctx.subclassKey && ctx.classKey,
+        grantKey: `expertise:${skill}`,
+        grantMode: "picked",
+      }),
+      modifiers: [
+        ...(pool.withProficiency ? grantSkillModifiers2014(skill, { ...ctx.gate, name: ctx.choice.name }) : []),
+        m2014.push("expertise", skill, { ...ctx.gate, name: ctx.choice.name }),
+      ],
       prereqs: [
-        needProfPrereq(`Proficiency in ${name}`, skill, (b) => b.skillProficiencies.includes(skill)),
+        ...(pool.withProficiency ? [] : [needProfPrereq(`Proficiency in ${name}`, skill, (b) => b.skillProficiencies.includes(skill))]),
         {
           label: `Not already expert in ${name}`,
           canChoose: (b) => !b.expertise.includes(skill),
@@ -495,6 +509,7 @@ export function buildChoicePoolOptions2014(
   const profCtx = {
     content: ctx.content,
     recordKey: ctx.recordKey,
+    parentKey: ctx.subclassKey && ctx.classKey,
     recordType: ctx.recordType,
     featureName: ctx.choice.name,
     gate: ctx.gate,

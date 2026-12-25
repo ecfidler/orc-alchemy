@@ -127,7 +127,8 @@ function parseNumberLiteral(raw: string, pos: SourcePos): number | bigint {
   throw new EdnParseError("invalid-number", `Invalid number literal '${raw}'`, pos.line, pos.column);
 }
 
-class EdnLexer {
+/** Reads the tokens of a text one at a time, so that the parser can stop before the end. */
+export class EdnLexer {
   private readonly input: string;
   private index = 0;
   private line = 1;
@@ -334,16 +335,10 @@ class EdnLexer {
     return { kind: "symbol", namespace, name, ...start };
   }
 
-  tokenize(): EdnToken[] {
-    const tokens: EdnToken[] = [];
-    while (true) {
-      this.skipWhitespaceAndComments();
-      if (this.eof()) {
-        tokens.push({ kind: "eof", ...this.pos() });
-        return tokens;
-      }
-      tokens.push(this.readNextToken());
-    }
+  /** Reads the next token. At the end of the text, each call gives an "eof" token. */
+  next(): EdnToken {
+    this.skipWhitespaceAndComments();
+    return this.eof() ? { kind: "eof", ...this.pos() } : this.readNextToken();
   }
 
   private readNextToken(): EdnToken {
@@ -360,8 +355,4 @@ class EdnLexer {
     if (ch === "#") return this.readDispatch();
     return this.readNumberOrSymbol();
   }
-}
-
-export function tokenizeEdn(input: string): EdnToken[] {
-  return new EdnLexer(input).tokenize();
 }
