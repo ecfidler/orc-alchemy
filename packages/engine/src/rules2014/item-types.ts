@@ -10,10 +10,13 @@ export type ItemList2014 = (typeof ITEM_LISTS_2014)[number];
 export type MagicItemList2014 = (typeof MAGIC_ITEM_LISTS_2014)[number];
 
 /**
- * The option value of an item in one of the item lists: its quantity, or its quantity and the equipped flag. A plain
- * number, and a value with no flag, mean equipped. For an item that needs attunement, `true` means attuned.
+ * The option value of an item in one of the item lists: its quantity, or its quantity, the equipped flag and the starting
+ * mark. A plain number, and a value with no flag, mean equipped. For an item that needs attunement, `true` means attuned.
  */
-export type ItemValue2014 = number | { quantity: number; equipped?: boolean };
+export type ItemValue2014 = number | { quantity: number; equipped?: boolean; starting?: StartingOwner2014 };
+
+/** The starting mark of an item: the fixed starting equipment of the first class, or of the background, gave it (ORC-619). */
+export type StartingOwner2014 = "class" | "background";
 
 /** One option of the uses by hand. "choice" and "chosen" are both a cost that the player chooses. */
 export interface ItemOptionFacts2014 {
@@ -74,6 +77,8 @@ export interface CustomItemInput2014 {
   uses?: ItemUses;
   consumed?: boolean;
   list?: string;
+  /** An old character can have custom items in its starting equipment. The mutations give none. */
+  starting?: StartingOwner2014;
 }
 
 /** An armor and a shield by their keys; null for none. */
@@ -130,8 +135,8 @@ export interface InventoryItem2014 {
   consumed?: boolean;
   /** The pack that holds the item. */
   source?: string;
-  /** Given by the starting equipment on each build: fixed, or from a pick. */
-  starting?: "fixed" | "pick";
+  /** From the starting equipment: stored with the mark of its owner, or given by a pick on each build. */
+  starting?: StartingOwner2014 | "pick";
   /** Content layer that supplied this item (for 4-level item-uses precedence). */
   layer?: "built-in" | "pack" | "characterCustom";
 }

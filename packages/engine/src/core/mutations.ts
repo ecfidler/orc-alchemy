@@ -110,25 +110,40 @@ function collectRefPaths<S>(template: Template<S>, entity: ChoiceTree): Map<stri
   return refs;
 }
 
-function trimRefPool<S, E extends ChoiceTree>(current: E, refPath: readonly string[], pool: ActiveSelection<S>): E {
+/** The path keys of the picks that a cleanup must not remove. */
+type KeptPicks = ReadonlySet<string>;
+const NONE_KEPT: KeptPicks = new Set();
+
+function trimRefPool<S, E extends ChoiceTree>(current: E, refPath: readonly string[], pool: ActiveSelection<S>, keep: KeptPicks): E {
+  const isKept = (key: string) => keep.has(pathKey([...refPath, key]));
   let next = current;
   const validKeys = new Set(pool.options.map((o) => o.key));
   for (const pick of optionsAt(next, refPath)) {
-    if (!validKeys.has(pick.key)) next = removeOption(next, refPath, pick.key);
+    if (!validKeys.has(pick.key) && !isKept(pick.key)) next = removeOption(next, refPath, pick.key);
   }
   const kept = optionsAt(next, refPath);
   if (pool.max === null || kept.length <= pool.max) return next;
   if (pool.allowDuplicates) {
-    const limit = pool.max;
-    return withOptionsAt(next, refPath, (opts) => opts.slice(0, limit), true);
+    // The picks to keep are the oldest ones, thus the first.
+    const limit = Math.max(pool.max, kept.filter((pick) => isKept(pick.key)).length);
+    return kept.length <= limit ? next : withOptionsAt(next, refPath, (opts) => opts.slice(0, limit), true);
   }
-  for (let i = kept.length - 1; i >= pool.max; i -= 1) {
-    next = removeOption(next, refPath, kept[i].key);
+  let over = kept.length - pool.max;
+  for (const pick of kept.toReversed()) {
+    if (over === 0) break;
+    if (isKept(pick.key)) continue;
+    next = removeOption(next, refPath, pick.key);
+    over -= 1;
   }
   return next;
 }
 
-function cleanRefPools<S, E extends ChoiceTree>(current: E, offered: readonly ActiveSelection<S>[], knownRefs: Map<string, readonly string[]>): E {
+function cleanRefPools<S, E extends ChoiceTree>(
+  current: E,
+  offered: readonly ActiveSelection<S>[],
+  knownRefs: Map<string, readonly string[]>,
+  keep: KeptPicks,
+): E {
   const offeredByRef = new Map<string, ActiveSelection<S>>();
   for (const selection of offered) {
     if (!selection.ref) continue;
@@ -141,10 +156,10 @@ function cleanRefPools<S, E extends ChoiceTree>(current: E, offered: readonly Ac
   for (const [refKey, refPath] of knownRefs) {
     const pool = offeredByRef.get(refKey);
     if (!pool) {
-      for (const pick of optionsAt(next, refPath)) next = removeOption(next, refPath, pick.key);
+      for (const pick of optionsAt(next, refPath)) if (!keep.has(pathKey([...refPath, pick.key]))) next = removeOption(next, refPath, pick.key);
       continue;
     }
-    next = trimRefPool(next, refPath, pool);
+    next = trimRefPool(next, refPath, pool, keep);
   }
   return next;
 }
@@ -166,7 +181,7 @@ function isCollidingPickedGrant(contribution: Contribution, fixedKeys: ReadonlyS
   return contribution.grant?.grantMode === "picked" && Boolean(contribution.grant.grantKey && fixedKeys.has(contribution.grant.grantKey));
 }
 
-function cleanGrantCollisions<S, E extends ChoiceTree>(current: E, contributions: Contributions<S>, protectedOptionPath?: Path): E {
+function cleanGrantCollisions<S, E extends ChoiceTree>(current: E, contributions: Contributions<S>, keep: KeptPicks, protectedOptionPath?: Path): E {
   const fixedKeys = collectFixedGrantKeys(contributions);
   if (fixedKeys.size === 0) return current;
 
@@ -187,7 +202,7 @@ function cleanGrantCollisions<S, E extends ChoiceTree>(current: E, contributions
 
   let next = current;
   for (const { path: choicePath, items } of bySource.values()) {
-    if (protectedOptionPath && samePath(choicePath, protectedOptionPath)) continue;
+    if (keep.has(pathKey(choicePath)) || (protectedOptionPath && samePath(choicePath, protectedOptionPath))) continue;
     if (!items.some((c) => isCollidingPickedGrant(c, fixedKeys))) continue;
     // Never remove a chosen option that has nested child selections on the entity.
     if (picksUnder(next, choicePath).length > 1) continue;
@@ -204,20 +219,26 @@ function cleanGrantCollisions<S, E extends ChoiceTree>(current: E, contributions
 
 /**
  * Cleans up orphaned or over-max `ref` pool picks and fixed-vs-picked grant
- * collisions after a mutation, looping to a fixed point.
+ * collisions after a mutation, looping to a fixed point. A pick whose path key is in `keep` stays.
  */
-export function cascadeCleanup<S, E extends StrictEntity<NoInfer<S>>>(template: Template<S>, beforeEntity: E, afterEntity: E, protectedOptionPath?: Path): E {
+export function cascadeCleanup<S, E extends StrictEntity<NoInfer<S>>>(
+  template: Template<S>,
+  beforeEntity: E,
+  afterEntity: E,
+  protectedOptionPath?: Path,
+  keep: KeptPicks = NONE_KEPT,
+): E {
   const knownRefs = collectRefPaths(template, beforeEntity);
   let current = afterEntity;
   for (let i = 0; i < MAX_CASCADE_ITERATIONS; i += 1) {
     const { built, contributions } = buildWithContributions(current, template);
     const offered = availableSelections(current, built, template);
-    const afterRefs = cleanRefPools(current, offered, knownRefs);
+    const afterRefs = cleanRefPools(current, offered, knownRefs, keep);
     if (afterRefs !== current) {
       current = afterRefs;
       continue;
     }
-    const afterCollisions = cleanGrantCollisions(current, contributions, protectedOptionPath);
+    const afterCollisions = cleanGrantCollisions(current, contributions, keep, protectedOptionPath);
     if (afterCollisions !== current) {
       current = afterCollisions;
       continue;
@@ -232,9 +253,17 @@ export function cascadeCleanup<S, E extends StrictEntity<NoInfer<S>>>(template: 
  * replaces the chosen option and its choices. Throws for an option that
  * is not in the selection, is already chosen, fails a prerequisite, or does
  * not fit because the selection has its maximum. In a sequential
- * selection, only the next option can be chosen.
+ * selection, only the next option can be chosen. The cleanup after the choice
+ * does not remove a pick whose path key is in `keep`.
  */
-export function select<S, E extends StrictEntity<NoInfer<S>>>(template: Template<S>, entity: E, path: Path, optionKey: string, value?: OptionValue): E {
+export function select<S, E extends StrictEntity<NoInfer<S>>>(
+  template: Template<S>,
+  entity: E,
+  path: Path,
+  optionKey: string,
+  value?: OptionValue,
+  keep?: KeptPicks,
+): E {
   const built = build(entity, template);
   const selection = offeredSelection(template, entity, built, path);
   const option = selection.options.find((o) => o.key === optionKey);
@@ -262,13 +291,13 @@ export function select<S, E extends StrictEntity<NoInfer<S>>>(template: Template
   const protectedPath = [...path, optionKey];
   if (!selection.multiselect) {
     const next = withOptionsAt(entity, path, () => [added], false);
-    return cascadeCleanup(template, entity, next, protectedPath);
+    return cascadeCleanup(template, entity, next, protectedPath, keep);
   }
   if (selection.max !== null && existing.length >= selection.max) {
     throw new MutationError(`"${selection.name}" has its maximum of ${selection.max}`);
   }
   const next = withOptionsAt(entity, path, (options) => [...options, added], true);
-  return cascadeCleanup(template, entity, next, protectedPath);
+  return cascadeCleanup(template, entity, next, protectedPath, keep);
 }
 
 /**

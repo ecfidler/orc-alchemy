@@ -22,7 +22,7 @@ import {
 } from "./built.ts";
 import { type Content2014, findRecord2014, grantFor2014, layerOf2014, recordsOf2014 } from "./content.ts";
 import { readItemValue2014 } from "./item-facts.ts";
-import { gated2014 } from "./pool-helpers.ts";
+import { addUnique2014, gated2014 } from "./pool-helpers.ts";
 
 const BELT_OF_GIANT_STRENGTH_SET: ReadonlySet<string> = new Set(BELT_OF_GIANT_STRENGTH_KEYS);
 
@@ -224,6 +224,8 @@ function convertOneModifier(
       return [m2014.push("immunities", mod.damageType, opts)];
     case "damage-vulnerability":
       return [m2014.push("vulnerabilities", mod.damageType, opts)];
+    case "condition-immunity":
+      return [addUnique2014("conditionImmunities", mod.condition, opts)];
     case "skill-bonus": {
       const targets: readonly Skill2014[] = mod.allSkills ? (Object.keys(SKILLS_2014) as Skill2014[]) : (mod.skills ?? []);
       return [
@@ -241,6 +243,13 @@ function convertOneModifier(
     case "speed-override":
     case "speed-bonus":
       return [convertSpeedModifier(record, mod, gate)];
+    case "speed-equals-walking":
+      return [
+        m2014.update("speeds", (speeds, q) => ({ ...speeds, [mod.mode]: Math.max(speeds[mod.mode] ?? 0, q("speed")) }), {
+          ...opts,
+          deps: [...gate.deps, "speed"],
+        }),
+      ];
     case "spell-attack-bonus":
       return [m2014.add("spellAttackBonus", mod.value, opts)];
     case "spell-save-dc-bonus":

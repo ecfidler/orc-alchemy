@@ -361,18 +361,6 @@ describe("the items of a starting equipment pick", () => {
     const picked = withItems({ equipment }, { itemFacts: { "equipment/torch": { picked: { quantity: 5 } } } });
     expect(row(picked, "equipment/torch")?.quantity).toBe(5);
   });
-
-  it("counts the fixed pack of a class one time when the entity stores it too", () => {
-    const barbarian = [{ key: "class", options: [{ key: "barbarian", selections: [{ key: "levels", options: [{ key: "level-1" }] }] }] }];
-    const quantity = (items: Items) => row(withItems(items, {}, barbarian), "equipment/torch")?.quantity;
-    expect([quantity({}), quantity({ equipment: { "explorers-pack": 1 } }), quantity({ equipment: { "explorers-pack": 1, torch: 3 } })]).toEqual([10, 10, 13]);
-  });
-
-  it("counts a fixed starting item one time when the entity stores it too", () => {
-    const acolyte = [{ key: "background", option: { key: "acolyte" } }];
-    const incense = built(withItems({ equipment: { incense: 3 } }, {}, acolyte)).inventory.filter((item) => item.key === "incense");
-    expect(incense).toMatchObject([{ identity: "equipment/incense", quantity: 3 }]);
-  });
 });
 
 describe("the content", () => {

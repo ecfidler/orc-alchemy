@@ -13,6 +13,7 @@ export * from "./edn/index.ts";
 export {
   addClass,
   addCoins,
+  autofill,
   buildCharacter,
   type ChangeSpec,
   contentFor,
@@ -57,6 +58,7 @@ export {
   setClassLevel,
   setCoins,
   setHitPointsMethod,
+  setItemQuantity,
   setLevelHitPoints,
   setOptionValue,
   setPreparedSpells,
@@ -124,6 +126,7 @@ export {
   settledBy,
   validateForExport,
 } from "./orcbrew/index.ts";
+export { CONDITION_KEYS, type DeathSaves, initialPlayState, type PlayState, type SlotsSpent } from "./play/state.ts";
 export {
   type AbilityScoreMethod2014,
   type AmountNumbers2014,
@@ -190,7 +193,6 @@ export {
   type AvailableOption,
   type AvailableSelection,
   addLevel,
-  autofill,
   type ContentPack,
   type Entity2024,
   type EvaluateOptions2024,

@@ -270,7 +270,7 @@ export const DRUID_CLASS: ClassRecord2014 = {
     choose: 2,
     from: ["animal-handling", "arcana", "insight", "medicine", "nature", "perception", "religion", "survival"],
   },
-  fixedStartingEquipment: [armorItem("leather")],
+  fixedStartingEquipment: [armorItem("leather"), equipItem("explorers-pack")],
   startingEquipmentChoices: [
     {
       selectionKey: "starting-equipment-druidic-focus",

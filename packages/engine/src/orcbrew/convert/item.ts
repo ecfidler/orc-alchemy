@@ -5,7 +5,7 @@
 
 import { ABILITY_KEYS, SKILL_KEYS } from "../../format/schema.ts";
 import type { Ability2014, Skill2014 } from "../../rules2014/constants.ts";
-import { CONTENT_TYPES, type ContentType, unqualify } from "../content.ts";
+import { CONTENT_TYPES, type ContentType, type MAGIC_ITEMS, unqualify } from "../content.ts";
 import { plainPath, type StoredPath } from "../display.ts";
 import type { ReferenceIssue, ReferenceKind } from "../references.ts";
 import { isNothing, isStoredKeyword, isStoredMap, isStoredText, type StoredMap, type StoredValue, textOf, untag, valueAt } from "../stored.ts";
@@ -15,17 +15,18 @@ import { isNothing, isStoredKeyword, isStoredMap, isStoredText, type StoredMap, 
  * a key that no content has. `reference` is the key that is wrong, when there
  * is one.
  */
-export interface ConvertIssue extends Omit<ReferenceIssue, "kind" | "reference"> {
+export interface ConvertIssue extends Omit<ReferenceIssue, "contentType" | "kind" | "reference"> {
+  contentType: ContentType | typeof MAGIC_ITEMS;
   kind: ReferenceKind | "unreadable" | "duplicate-key";
   reference?: string;
 }
 
-/** An enabled item of a pack, with its place and the list for its issues. */
-export interface PackItem {
+/** A stored item, with its place and the list for its issues. */
+export interface StoredItem {
   pack: string;
   /** The name of the pack. `pack` is its id, which is another one when two packs have the same name. */
   packName: string;
-  type: ContentType;
+  type: ContentType | typeof MAGIC_ITEMS;
   /** The key of the item in the map of its pack, without the "~:". */
   storedKey: string;
   /** The option key of the item, which is the key of its record. */
@@ -35,14 +36,19 @@ export interface PackItem {
   issues: ConvertIssue[];
 }
 
+/** An enabled item of a pack. */
+export interface PackItem extends StoredItem {
+  type: ContentType;
+}
+
 /** Records an issue of the item. The message is the end of a sentence that names the item. */
 export function report(
-  item: Omit<PackItem, "data" | "key">,
+  item: Omit<StoredItem, "data" | "key">,
   path: StoredPath,
   message: string,
   more: { kind?: ConvertIssue["kind"]; reference?: string } = {},
 ): void {
-  const one = CONTENT_TYPES.find(({ type }) => type === item.type)?.one ?? "item";
+  const one = CONTENT_TYPES.find(({ type }) => type === item.type)?.one ?? "magic item";
   item.issues.push({
     pack: item.pack,
     contentType: item.type,
@@ -56,13 +62,13 @@ export function report(
 }
 
 /** The value at the path when `read` can read it. No value, nil and false give undefined, and another value gives an issue too. */
-export function readAt<T>(item: PackItem, path: readonly string[], what: string, read: (value: StoredValue) => T | undefined): T | undefined {
+export function readAt<T>(item: StoredItem, path: readonly string[], what: string, read: (value: StoredValue) => T | undefined): T | undefined {
   const value = valueAt(item.data, path);
   return isNothing(value) ? undefined : readValue(item, path, value, what, read);
 }
 
 /** The value when `read` can read it, else undefined and an issue. */
-export function readValue<T>(item: PackItem, path: StoredPath, value: StoredValue, what: string, read: (value: StoredValue) => T | undefined): T | undefined {
+export function readValue<T>(item: StoredItem, path: StoredPath, value: StoredValue, what: string, read: (value: StoredValue) => T | undefined): T | undefined {
   const result = read(value);
   if (result === undefined) report(item, path, `has a value that is not ${what}, and the engine leaves it out`);
   return result;
@@ -92,7 +98,8 @@ export function asKey(value: StoredValue | undefined): string | undefined {
   return /^[^\s:]+$/.test(key) ? key : undefined;
 }
 
-function oneOf<T extends string>(keys: readonly T[]) {
+/** A reader of a key that is one of the keys. */
+export function oneOf<T extends string>(keys: readonly T[]) {
   const known = new Set<string>(keys);
   return (value: StoredValue | undefined): T | undefined => {
     const key = asKey(value);
@@ -104,16 +111,18 @@ function oneOf<T extends string>(keys: readonly T[]) {
 export const asAbility: (value: StoredValue | undefined) => Ability2014 | undefined = oneOf(ABILITY_KEYS);
 export const asSkill: (value: StoredValue | undefined) => Skill2014 | undefined = oneOf(SKILL_KEYS);
 
+/** The value when it is a stored map. */
+export const asMap = (value: StoredValue): StoredMap | undefined => (isStoredMap(value) ? value : undefined);
+
 /** The map at a path, or an empty map. Another value gives an issue. */
-export const mapAt = (item: PackItem, path: readonly string[]): StoredMap =>
-  readAt(item, path, "a map", (value) => (isStoredMap(value) ? value : undefined)) ?? {};
+export const mapAt = (item: StoredItem, path: readonly string[]): StoredMap => readAt(item, path, "a map", asMap) ?? {};
 
 /** The maps of the vector at a path, each with its path. Another value gives an issue. */
-export function mapsAt(item: PackItem, path: readonly string[]): { value: StoredMap; path: StoredPath }[] {
+export function mapsAt(item: StoredItem, path: readonly string[]): { value: StoredMap; path: StoredPath }[] {
   const list = readAt(item, path, "a list", (value) => (Array.isArray(value) ? value : undefined)) ?? [];
   return list.flatMap((entry, i) => {
     const place = [...path, i];
-    const value = entry === null ? undefined : readValue(item, place, entry, "a map", (one) => (isStoredMap(one) ? one : undefined));
+    const value = entry === null ? undefined : readValue(item, place, entry, "a map", asMap);
     return value === undefined ? [] : [{ value, path: place }];
   });
 }

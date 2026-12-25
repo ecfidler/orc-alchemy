@@ -121,6 +121,9 @@ export const listItems = (value: unknown): StoredValue[] | undefined => itemsUnd
 /** The items of a set, or of a vector in its place, or undefined for another value. */
 export const collectionItems = (value: unknown): StoredValue[] | undefined => (Array.isArray(value) ? value : itemsUnder(value, SET));
 
+/** The items of a vector, a set or a list, or undefined for another value. */
+export const anyItems = (value: unknown): StoredValue[] | undefined => collectionItems(value) ?? listItems(value);
+
 /** The keys and values, one after the other, of a stored map with composite keys, or undefined for another value. */
 export const compositeEntries = (value: unknown): StoredValue[] | undefined => itemsUnder(value, COMPOSITE_MAP);
 

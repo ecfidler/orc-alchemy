@@ -1,6 +1,7 @@
 // 2014 equipment, armor, shield, weapons, treasure options, and pure coin
 // mutations (ORC-539, ORC-528).
 
+import { optionsAt } from "../core/entity.ts";
 import { MutationError } from "../core/mutations.ts";
 import { type Option, option } from "../core/template.ts";
 import type { ArmorRecord2014, EquipmentRecord2014, WeaponRecord2014 } from "../format/srd51-schema.ts";
@@ -19,6 +20,7 @@ import {
 import { isCoinKey } from "./constants.ts";
 import { type Content2014, findRecord2014, grantFor2014, layerOf2014, recordsOf2014 } from "./content.ts";
 import { readItemValue2014 } from "./item-facts.ts";
+import { putItemQuantity } from "./starting-equipment.ts";
 
 /** Converts an `ArmorRecord2014` into `ArmorStats2014`. */
 export function armorStatsOf2014(record: ArmorRecord2014): ArmorStats2014 {
@@ -67,7 +69,7 @@ export function armorOptions2014(content: Content2014): Option<Built2014>[] {
               key,
               name: record.name,
               list: "armor",
-              quantity: readItemValue2014(value).quantity,
+              ...readItemValue2014(value),
               ...(record.weight !== undefined ? { weight: record.weight } : {}),
               equipped: true,
               layer,
@@ -157,9 +159,9 @@ export function equipmentOptions2014(content: Content2014): Option<Built2014>[] 
       grant: grantFor2014(content, key, "equipment"),
       modifiers: [
         m2014.deferred((value) => {
-          const quantity = readItemValue2014(value).quantity;
+          const { quantity, starting } = readItemValue2014(value);
           if (record.category === "pack" && record.contents) {
-            const rows = expandPackRows2014(content, record, quantity, layer);
+            const rows = expandPackRows2014(content, record, quantity, layer).map((row) => (row.isPackContainer && starting ? { ...row, starting } : row));
             return m2014.update("inventory", (items) => [...items, ...rows]);
           }
           return m2014.push("inventory", {
@@ -170,6 +172,7 @@ export function equipmentOptions2014(content: Content2014): Option<Built2014>[] 
             ...(record.weight !== undefined ? { weight: record.weight } : {}),
             ...(record.uses ? { uses: record.uses } : {}),
             ...(record.consumed !== undefined ? { consumed: record.consumed } : {}),
+            ...(starting ? { starting } : {}),
             layer,
           });
         }, 1),
@@ -221,7 +224,7 @@ export function treasureOptions2014(content: Content2014): Option<Built2014>[] {
   });
 }
 
-// Pure coin mutations (ORC-528).
+// The coins are items of the treasure list, as DMV stores them (ORC-528, ORC-619).
 
 function validateCoinCount(coin: CoinType, amount: unknown): number {
   if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 0) {
@@ -230,28 +233,30 @@ function validateCoinCount(coin: CoinType, amount: unknown): number {
   return amount;
 }
 
+/** The coins that the entity stores. The coins of a starting equipment pick are not in it. */
+export function storedCoins2014(entity: Pick<Entity2014, "selections">): Coins {
+  const coins = normalizeCoins(undefined);
+  for (const { key, value } of optionsAt(entity, ["treasure"])) if (isCoinKey(key)) coins[key] += readItemValue2014(value).quantity;
+  return coins;
+}
+
+/** Writes the count that `next` gives for each coin of `amounts`. All counts are checked before the first write. */
+function writeCoins(entity: Entity2014, amounts: Partial<Coins>, next: (current: number, amount: number, coin: CoinType) => number): Entity2014 {
+  const current = storedCoins2014(entity);
+  const counts = COIN_KEYS.flatMap((coin) =>
+    amounts[coin] === undefined ? [] : [[coin, next(current[coin], validateCoinCount(coin, amounts[coin]), coin)] as const],
+  );
+  return counts.reduce((result, [coin, count]) => (count === current[coin] ? result : putItemQuantity(result, "treasure", coin, count)), entity);
+}
+
 /** Sets coin counts on `entity`. Refuses negative or non-integer counts with `MutationError`. */
 export function setCoins(entity: Entity2014, coins: Partial<Coins>): Entity2014 {
-  const current = normalizeCoins(entity.values?.coins);
-  const next: Coins = { ...current };
-  for (const key of COIN_KEYS) {
-    if (coins[key] !== undefined) {
-      next[key] = validateCoinCount(key, coins[key]);
-    }
-  }
-  return { ...entity, values: { ...entity.values, coins: next } };
+  return writeCoins(entity, coins, (_, amount) => amount);
 }
 
 /** Adds non-negative integer coin deltas to `entity`. */
 export function addCoins(entity: Entity2014, delta: Partial<Coins>): Entity2014 {
-  const current = normalizeCoins(entity.values?.coins);
-  const next: Coins = { ...current };
-  for (const key of COIN_KEYS) {
-    if (delta[key] !== undefined) {
-      next[key] = current[key] + validateCoinCount(key, delta[key]);
-    }
-  }
-  return { ...entity, values: { ...entity.values, coins: next } };
+  return writeCoins(entity, delta, (current, amount) => current + amount);
 }
 
 /**
@@ -260,15 +265,8 @@ export function addCoins(entity: Entity2014, delta: Partial<Coins>): Entity2014 
  * coin counts unchanged (never auto-converts across denominations).
  */
 export function subtractCoins(entity: Entity2014, delta: Partial<Coins>): Entity2014 {
-  const current = normalizeCoins(entity.values?.coins);
-  const next: Coins = { ...current };
-  for (const key of COIN_KEYS) {
-    if (delta[key] === undefined) continue;
-    const amount = validateCoinCount(key, delta[key]);
-    if (current[key] - amount < 0) {
-      throw new MutationError(`Cannot subtract ${amount} ${key}: character only has ${current[key]} ${key}`);
-    }
-    next[key] = current[key] - amount;
-  }
-  return { ...entity, values: { ...entity.values, coins: next } };
+  return writeCoins(entity, delta, (current, amount, coin) => {
+    if (current < amount) throw new MutationError(`Cannot subtract ${amount} ${coin}: character only has ${current} ${coin}`);
+    return current - amount;
+  });
 }

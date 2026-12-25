@@ -265,6 +265,10 @@ export const MagicItemModifier2014 = z.discriminatedUnion("kind", [
     damageType: DmvKey,
   }),
   z.strictObject({
+    kind: z.literal("condition-immunity"),
+    condition: DmvKey,
+  }),
+  z.strictObject({
     kind: z.literal("skill-bonus"),
     value: z.int(),
     skills: z.array(SkillKey).min(1).optional(),
@@ -280,6 +284,11 @@ export const MagicItemModifier2014 = z.discriminatedUnion("kind", [
     kind: z.literal("speed-bonus"),
     mode: SpeedMode2014,
     value: z.int(),
+  }),
+  /** A special speed that is at least the walking speed. */
+  z.strictObject({
+    kind: z.literal("speed-equals-walking"),
+    mode: SpeedMode2014.exclude(["walk"]),
   }),
   z.strictObject({
     kind: z.literal("spell-attack-bonus"),
@@ -360,7 +369,8 @@ export const MagicItemRecord2014 = z.strictObject({
   list: z.enum(MAGIC_ITEM_LISTS_2014),
   type: z.enum(MAGIC_ITEM_TYPES_2014),
   subtype: z.string().min(1).optional(),
-  rarity: z.enum(MAGIC_ITEM_RARITIES_2014),
+  /** Absent on a custom item that does not say it. */
+  rarity: z.enum(MAGIC_ITEM_RARITIES_2014).optional(),
   attunement: z.boolean(),
   attunementRequirement: z.string().min(1).optional(),
   prerequisites: z.array(MagicItemPrerequisite2014).min(1).optional(),
