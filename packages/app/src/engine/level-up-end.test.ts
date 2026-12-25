@@ -68,6 +68,18 @@ test("current hit points: a Cleric 5 of 38 goes to level 6 and 45", () => {
   expect(playOf(down.end)).toMatchObject({ currentHp: 0, deathSaves: { successes: 0, failures: 1 } });
 });
 
+test("with a missing class the level adds to the stored hit points, also above the maximum that shows", () => {
+  const partial = JSON.parse(JSON.stringify(classes(["fighter", 3], ["wizard", 2])).replaceAll('"~:wizard"', '"~:gone"')) as StrictEntity;
+  const { before, start } = levelUp(partial, "fighter");
+  const [from, to] = [before, stateOf(start)].map(({ entity }) => characterOf(entity).built.maxHitPoints);
+  const at = (hitPoints: number) => {
+    const state = (s: LevelUpState): LevelUpState => ({ ...s, entity: setCurrentHitPoints(engine(), s.entity, hitPoints) as StrictEntity });
+    return storedHitPoints(levelUpEnd(engine(), state(before), state(stateOf(start)), SRD));
+  };
+  expect(to).toBeGreaterThan(from);
+  expect([at(from + 2), at(to + 2), at(from - 2)]).toEqual([to + 2, to + 2 + to - from, to - 2]);
+});
+
 /** A character with each of the classes at its level, in that order. */
 function classes(...list: [classKey: string, level: number][]): StrictEntity {
   const e = engine();

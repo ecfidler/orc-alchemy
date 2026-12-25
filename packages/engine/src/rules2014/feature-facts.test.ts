@@ -35,6 +35,12 @@ describe("the facts of a feature", () => {
     expect(factsOf("Jack of All Trades", { bard: 9 })).toEqual(["Ability check bonus +2"]);
   });
 
+  it("give half of the class level, rounded up, and only the attacks that grow", () => {
+    expect(factsOf("Arcane Recovery", { wizard: 5 })).toEqual(["Max slot levels to recover 3"]);
+    expect(factsOf("Extra Attack", { fighter: 5 })).toEqual(["Attacks 2"]);
+    expect(factsOf("Extra Attack", { barbarian: 5 })).toBeUndefined();
+  });
+
   it("have a text without the number at a level", () => {
     expect(factsOf("Divine Intervention", { cleric: 11 })).toEqual(["Chance of success 11%"]);
     expect(factsOf("Divine Intervention", { cleric: 20 })).toEqual(["Chance of success 100%"]);

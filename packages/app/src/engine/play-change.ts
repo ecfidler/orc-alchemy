@@ -18,6 +18,8 @@ export interface PlayChange {
   undo?: CastUndo;
   /** The action gives back each slot, also the stored ones past the slots of the character. */
   clearsSlots?: boolean;
+  /** The action sets the hit points. At the maximum they are full, also when the record has a number above it. */
+  setsHitPoints?: boolean;
 }
 
 /** An action of the sheet: what it makes of the play state of a character. */
@@ -29,11 +31,11 @@ export function applyPlay(
   entity: StrictEntity,
   content: Content | undefined,
   action: PlayAction,
-): { entity: StrictEntity } & Omit<PlayChange, "play" | "clearsSlots"> {
+): { entity: StrictEntity } & Omit<PlayChange, "play" | "clearsSlots" | "setsHitPoints"> {
   const character = characterOf(entity, content);
-  const { play, clearsSlots, ...said } = action(character.play, character);
+  const { play, clearsSlots, setsHitPoints, ...said } = action(character.play, character);
   const start = clearsSlots ? (clearSpentSlots(e, entity) as StrictEntity) : entity;
-  return { entity: withPlay(e, start, play, character), ...said };
+  return { entity: withPlay(e, start, play, character, setsHitPoints), ...said };
 }
 
 /** Sets the two counts of the death saves (ORC-315). */

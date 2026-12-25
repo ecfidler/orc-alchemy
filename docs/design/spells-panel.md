@@ -720,10 +720,12 @@ vector in place of a set. The same rule reads it.
 `setValue(entity, "orcpub.dnd.e5.spells/slots-used", map)`. The key needs
 its full namespace.
 
-* The value replaces the full map, so write each level.
+* The value replaces the full map, so write each level. A change of one
+  group of slots keeps the stored positions of the other groups, also the
+  positions past their slots. A long rest and a level up clear them.
 * Write sets, not arrays.
 * For `k` spent other slots and `j` spent pact slots, write the positions
-  `0` to `k-1` and `n` to `n+j-1`. Thus each write makes a clean set.
+  `0` to `k-1` and `n` to `n+j-1`. Thus a changed group is a clean set.
 * Do not write a level with no spent slots. When no slot is spent, write
   `{}`, which removes the key.
 

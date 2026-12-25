@@ -5,8 +5,8 @@
 // this file knows their Transit keys.
 import { useEffect, useState } from "react";
 import { asSet, isMap, setItems, strictValues, tag, untag } from "./content.ts";
-import type { Built2014, Engine, StrictEntity } from "./engine.ts";
-import type { Built2014 as Rules2014 } from "./engine-2014.ts";
+import type { Engine, Built2014 as OldBuilt2014, StrictEntity } from "./engine.ts";
+import type { Built2014 } from "./engine-2014.ts";
 import type { SpellRecord } from "./spell-records.ts";
 import { srdList } from "./srd-lists.ts";
 
@@ -38,7 +38,7 @@ export function loadSpellContent(): Promise<SpellContent> {
 const NO_SPELLS: SpellContent = new Map();
 
 /** The spells that the built character knows, flat: each with its level and the source that gives it, such as "Wizard". */
-export const knownSpells = (built: Built2014) =>
+export const knownSpells = (built: OldBuilt2014) =>
   Object.entries(built["spells-known"] ?? {}).flatMap(([level, known]) =>
     (known?.__entries ?? []).map(([[source, key], spell]) => ({ level: Number(level), source, key, spell })),
   );
@@ -185,7 +185,7 @@ export const clearSpentSlots = (e: Engine, entity: StrictEntity) => writeSlotPos
 export function setSpentSlots(
   e: Engine,
   entity: StrictEntity,
-  { spellSlots, pactSlots }: Pick<Rules2014, "spellSlots" | "pactSlots">,
+  { spellSlots, pactSlots }: Pick<Built2014, "spellSlots" | "pactSlots">,
   spent: ReadonlyMap<SlotGroup, number>,
 ) {
   const positions = slotPositions(entity);

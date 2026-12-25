@@ -69,8 +69,9 @@ _Avoid_: Pool (a pool is a count above 8), tracker, class resource, counter
 
 **Fact**:
 A label with a value that a feature or a resource gives this character, for
-example "Extra damage 6d6" or "Max CR 1/2". It changes with the level or
-with a number of the character. A value that never changes is in the text.
+example "Extra damage 6d6" or "Max CR 1/2". It changes with the level,
+a number or a pick of the character. A value that never changes is in the
+text.
 _Avoid_: Stat, detail, property
 
 **Cost**:

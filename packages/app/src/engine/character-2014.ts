@@ -150,13 +150,13 @@ const changedCounts = (before: Readonly<Record<string, number>>, after: Readonly
 /**
  * The hit points to write, null for full ones, or undefined for no write. The record is right when it gives the hit
  * points of the play state at the new exhaustion level. Only a maximum that exhaustion halves is written over higher hit
- * points, because they do not come back with the maximum.
+ * points, because they do not come back with the maximum. `isSet` writes them at any record.
  */
-function hitPointsToWrite(play: PlayState, character: Character2014): number | null | undefined {
+function hitPointsToWrite(play: PlayState, character: Character2014, isSet: boolean): number | null | undefined {
   const { storedPlay, hasLimits, built } = character;
   const [before, after] = [character.play, play].map(({ exhaustion }) => engine2014().maxHitPointsAt(character, exhaustion)) as [number, number];
   const isHalved = after < Math.min(storedPlay.currentHp, before);
-  if (!isHalved && Math.min(storedPlay.currentHp, after) === Math.min(play.currentHp, after)) return undefined;
+  if (!isSet && !isHalved && Math.min(storedPlay.currentHp, after) === Math.min(play.currentHp, after)) return undefined;
   // At the maximum of the engine the record has no number, so that full hit points follow a higher maximum. The maximum
   // of a character with missing content is not known, thus it is a number.
   return hasLimits && play.currentHp >= built.maxHitPoints ? null : play.currentHp;
@@ -198,8 +198,8 @@ const withPart = <K extends PlayPart>(e: Engine, entity: StrictEntity, key: K, p
  * whose value changes are written, and the entity is the same object when none does. The spent counts are written by the
  * ids of the engine. The old AC pick is not play state.
  */
-export function withPlay(e: Engine, entity: StrictEntity, play: PlayState, character: Character2014): StrictEntity {
-  const hitPoints = hitPointsToWrite(play, character);
+export function withPlay(e: Engine, entity: StrictEntity, play: PlayState, character: Character2014, setsHitPoints = false): StrictEntity {
+  const hitPoints = hitPointsToWrite(play, character, setsHitPoints);
   const start = hitPoints === undefined ? entity : (setCurrentHitPoints(e, entity, hitPoints) as StrictEntity);
   return (Object.keys(WRITERS) as PlayPart[]).reduce((next, key) => withPart(e, next, key, play, character), start);
 }
