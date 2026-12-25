@@ -4,13 +4,12 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { evaluationOf } from "../engine/character-2014.ts";
 import { DESCRIPTION_FIELDS, NAME_KEY, storedValue } from "../engine/description.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { withSheetPanel } from "./test-sheet-panel.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 /** Opens a new character in the builder, on the Description step. */

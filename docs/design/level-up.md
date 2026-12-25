@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -1234,13 +1234,9 @@ draft, the Summary and Undo fit both editions. These parts are for later:
 
 # The 2014 port
 
-The popup runs on the engine of the port (ORC-543). One part of its text
-comes later: the full text of a feature comes from `compendium/srd-text.ts`
-and `compendium/srd/*.json`, until part 3 of the
-[cutover](2014-engine.md#front-end-workarounds-removed-at-cutover) reads
-it from the content of the engine. One module,
-`compendium/option-text.ts`, reads the texts, so that only that module
-changes.
+The popup runs on the engine of the port (ORC-543). The full text of a
+feature comes from the class records of the engine. One module,
+`compendium/option-text.ts`, reads the texts.
 
 # Changes to other specs
 

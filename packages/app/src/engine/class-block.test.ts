@@ -22,14 +22,13 @@ import {
   unavailableClasses,
 } from "./class-block.ts";
 import { classHitPoints, storedHitPoints, withAverageHitPoints } from "./classes.ts";
-import { loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014, type PrereqFailure } from "./engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014, type PrereqFailure } from "./engine-2014.ts";
 import { storedItems } from "./equipment.ts";
 import { planChange } from "./removed-picks.ts";
 import { sheetOf } from "./sheet.ts";
 import { buildCharacter, strictCharacter, withClasses } from "./test-characters.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const content = { homebrew: undefined };
 const fixture = (): Entity2014 => strictCharacter("fighter-3-wizard-2").entity;

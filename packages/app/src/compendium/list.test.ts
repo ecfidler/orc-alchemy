@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from "vitest";
+import type { StoredMap } from "../engine/engine-2014.ts";
 import { type CompendiumIndex, type CompendiumItem, loadSrd, makeIndex, type SrdContent } from "./index.ts";
 import {
   entryPath,
@@ -37,7 +38,7 @@ beforeAll(async () => {
   srd = await loadSrd();
 });
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 const packItem = (key: string, name: string, more: Rec = {}): Rec => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "x", ...more });
 const plugin = (type: string, items: Rec[]) => ({ [`~:orcpub.dnd.e5/${type}`]: Object.fromEntries(items.map((item) => [item["~:key"], item])) });
 /** The SRD races, the races of Reef (one with the key of an SRD race) and of Tome, and a subrace in each source. */
@@ -271,8 +272,8 @@ describe("the spells table (ORC-393)", () => {
 
   test("each filter, and two filters together; in one filter one of the values is sufficient", () => {
     expect(agreeing("").length).toBe(322);
-    expect(agreeing("level=0").length).toBe(srd.spells.filter((s) => s.level === 0).length);
-    expect(agreeing("level=0,9").length).toBe(srd.spells.filter((s) => s.level === 0 || s.level === 9).length);
+    expect(agreeing("level=0").length).toBe(srd.spells.filter(({ spell }) => spell?.level === 0).length);
+    expect(agreeing("level=0,9").length).toBe(srd.spells.filter(({ spell }) => spell?.level === 0 || spell?.level === 9).length);
     expect(names(agreeing("class=tidecaller"))).toEqual(["Hush Reef"]);
     expect(names(agreeing("class=druid&level=2&school=conjuration"))).toEqual(["Flaming Sphere SRD", "Tide Call Reef"]);
     expect(agreeing("school=evocation").every((item) => item.spell?.school === "evocation")).toBe(true);

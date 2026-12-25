@@ -5,11 +5,12 @@
 // settlement, and static validation").
 
 import { describe, expect, it } from "vitest";
-import { evaluate } from "../../facade.ts";
+import { emptyCharacter, evaluate, select } from "../../facade.ts";
 import { type Pack2014, RECORD_SCHEMAS_2014, RECORD_TYPES_2014, type RecordType2014 } from "../../format/srd51-schema.ts";
 import { getRecord2014, listRecords2014 } from "../../rules2014/evaluate.ts";
-import { type ContentType, convertHomebrew, disabledInFile, itemsAt, optionKeyOf } from "../index.ts";
+import { convertHomebrew } from "../index.ts";
 import { type Homebrew, isStoredMap, type StoredMap, type StoredValue, tag } from "../stored.ts";
+import { type ContentType, disabledInFile, itemsAt, optionKeyOf } from "../stored-helpers.ts";
 import { FIXTURES, HAS_PRIVATE, PRIVATE } from "../testing.ts";
 import { selectionChoices } from "./context.ts";
 import { convert, load, packsOf } from "./testing.ts";
@@ -228,6 +229,17 @@ it("reads the options of a selection for the levels of the classes", () => {
   const data = { "~:name": "Paths", "~:options": [{ "~:name": "First Path" }, { "~:name": "Second Path" }] };
   const item = { pack: "P", packName: "P", type: "orcpub.dnd.e5/selections" as const, storedKey: "paths", key: "paths", name: "Paths", data, issues: [] };
   expect(selectionChoices(item)).toMatchObject({ name: "Paths", options: [{ key: "first-path" }, { key: "second-path" }] });
+});
+
+it("asks for no more weapons than the choice of a race has, and offers only the weapons that the engine knows (ORC-310)", () => {
+  const choice = { "~:choose": 2, "~:options": { "~:longsword": true, "~:thunder-cannon": true } };
+  const homebrew: Homebrew = { Forge: { [RACES]: { "~:gearwright": { ...race("Gearwright"), "~:profs": { "~:weapon-proficiency-options": choice } } } } };
+  const options = { rules: "2014" as const, packs: packsOf(homebrew) };
+  const { selections } = evaluate(select(emptyCharacter("2014"), ["race"], "gearwright", options), options);
+  const [weapons, ...others] = selections.filter(({ key }) => key === "weapon-proficiency");
+  expect(others).toEqual([]);
+  expect(weapons).toMatchObject({ min: 1, max: 1 });
+  expect(weapons.options.map(({ key }) => key)).toEqual(["longsword"]);
 });
 
 const CONVERTED = ["spells", "monsters", "backgrounds", "races", "subraces", "invocations", "boons", "feats", "languages", "classes", "subclasses"] as const;

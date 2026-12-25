@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -392,19 +392,16 @@ for it.
 from 1 to 20. It fails when a count, a die, a fact or a rest rule on the
 sheet differs from the SRD value that the test file holds.
 
-**The data of the homebrew forms.** The homebrew forms still read the
-resources of the SRD classes from a file of the app,
-`packages/app/src/resources/srd-resources.json`.[^orc-452] The sheet does
-not read it. The same test checks its options and costs against the
-engine. The file goes with part 3 of the cutover
-([2014 engine § Front-end workarounds removed at cutover](2014-engine.md#front-end-workarounds-removed-at-cutover)).
+**The data of the homebrew forms.** The homebrew forms read the resources
+of the SRD classes from the class records of the engine, the same data as
+the sheet.[^orc-452]
 
 ## A resource in a pack
 
 A pack stores a resource in the class or the subclass that gives it,
 under keys of this app. The keys are in the namespace
-`orc-alchemy.content`. The engine and the old Dungeon Master's Vault
-ignore them, and the export stays a valid `.orcbrew` file.[^orc-452]
+`orc-alchemy.content`. The old Dungeon Master's Vault
+ignores them, and the export stays a valid `.orcbrew` file.[^orc-452]
 
 | Key | On | Value |
 |---|---|---|
@@ -419,8 +416,8 @@ ignore them, and the export stays a valid `.orcbrew` file.[^orc-452]
   item holds, one that a subclass of that class holds, or an SRD resource
   of that class. A pack subclass of the monk thus stores
   `{:resource :ki :amount 2}` on its feature and no resource.
-* The engine gives no feature for a pack resource. The app adds the
-  resource to the sheet when the character has the class or the subclass
+* The engine gives no feature for a pack resource. It gives the
+  resource when the character has the class or the subclass
   at the level of the resource. A record with a `:level` that is not a
   whole number of 1 or more is not valid.
 * A pack resource has the type "none". Its level in the order of the
@@ -460,22 +457,21 @@ the exported text, and a character with the subclass of the pack builds.
 
 ## The new amounts of a plain use
 
-The engine computes the amounts of today: a number, an ability modifier,
-and a level times a number. It does not change. Two amounts are new: the
+The `:frequency` of a feature holds a number, an ability modifier, the
+proficiency bonus, or a level times a number. Two amounts are new: the
 proficiency bonus times a number above 1, and a table by level.
 
 * The form writes a new amount under `:orc-alchemy.content/amount` of
   the feature. The `:frequency` of the feature keeps the unit, and it
-  keeps an amount that the engine can read: the proficiency bonus, or
+  keeps an amount that the old app can read: the proficiency bonus, or
   for a table the first value above 0 in the order of the levels, or 1
-  when the table has none. The engine gives a feature with an amount of
-  0 no uses, and the app amount then cannot apply.
+  when the table has none.
 * The app amount of a race, subrace or background feature applies only
   when the character has that race, subrace or background item of the
   pack, by its key. A feature of the same name from another race does
   not change.
-* After the build, the app computes the amount with the function that
-  counts a resource. The app amount wins over the engine amount.
+* The engine computes the two amounts too. The new amount wins over the
+  amount of the `:frequency`.
 * A value of Unlimited shows the word "Unlimited" in the use bubble, with
   no circles and no count. An Unlimited use has no spent count, and a
   rest does not list it.

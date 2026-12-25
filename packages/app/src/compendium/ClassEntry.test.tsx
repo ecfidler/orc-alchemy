@@ -3,14 +3,12 @@
 import "fake-indexeddb/auto";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
-import { classEntrySteps, knownClassEntry } from "../engine/class-steps.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
+import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { loadEngine2014, type StoredMap } from "../engine/engine-2014.ts";
 import { routes } from "../routes/routes.tsx";
-import { CLASS_TABLES_KEY, storedClassEntry } from "../state/class-tables.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 const packItem = (key: string, name: string, more: Rec = {}): Rec => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "x", ...more });
 const trait = (name: string, level?: number, description?: string) => ({
   "~:name": name,
@@ -19,7 +17,7 @@ const trait = (name: string, level?: number, description?: string) => ({
 });
 
 beforeAll(async () => {
-  await loadEngine();
+  await loadEngine2014();
   const { saveItem } = useHomebrew.getState();
   await saveItem(
     "Forge",
@@ -75,12 +73,7 @@ beforeAll(async () => {
   );
 });
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  vi.unstubAllEnvs();
-  localStorage.clear();
-});
+afterEach(cleanup);
 
 afterAll(async () => {
   await useHomebrew.getState().remove("Forge");
@@ -135,8 +128,7 @@ test("the class list: a card for each class in the order of the names, with the 
   expect(within(tinker).getByRole("link").getAttribute("href")).toBe("/compendium/classes/pack/Forge/tinker");
 });
 
-test("an SRD class entry: the parts in order from the file, with no build of a character", async () => {
-  const evaluate = vi.spyOn(engine(), "evaluate");
+test("an SRD class entry: the parts in order from the record", async () => {
   renderAt("/compendium/classes/srd/barbarian");
   await heading("Barbarian");
   expect(await screen.findByText("A fierce warrior who can enter a battle rage.")).toBeTruthy();
@@ -170,7 +162,6 @@ test("an SRD class entry: the parts in order from the file, with no build of a c
   expect(document.getElementById("rage")?.textContent).toBe("Rage");
   expect(features().slice(0, 3)).toEqual(["Rage, Level 1", "Unarmored Defense, Level 1", "Reckless Attack, Level 2"]);
   expect(href("Path of the Berserker")).toBe("/compendium/subclasses/srd/path-of-the-berserker");
-  expect(evaluate).not.toHaveBeenCalled();
 });
 
 test("a caster: the spell slot columns under one heading, the link to its spells, and a pack subclass with its source", async () => {
@@ -242,7 +233,6 @@ test("a pack Warlock shows the pack boons after its last feature, with the id of
     .saveItem("Forge", "~:orcpub.dnd.e5/classes", packItem("warlock", "Warlock", { "~:traits": [trait("Hex Sense", 1, "You sense hexes.")] }));
   renderAt("/compendium/classes/pack/Forge/warlock");
   await heading("Warlock");
-  // The features show once the engine made the level table.
   const first = await waitFor(() => {
     const boon = document.getElementById("pact-boon");
     if (boon === null) throw new Error("No Pact Boon place yet");
@@ -265,19 +255,13 @@ test("a pack Warlock shows the pack boons after its last feature, with the id of
   await act(() => useHomebrew.getState().removeItem("Forge", "~:orcpub.dnd.e5/classes", "~:warlock"));
 });
 
-test("a pack class: the record at once with the wait line, then the proficiencies, the level table of the engine and the parts below it", async () => {
+test("a pack class: the proficiencies and the level table with the texts of the record, at once", async () => {
   renderAt("/compendium/classes/pack/Forge/tinker");
   await heading("Tinker");
-  // The wait: the line is in the place of the proficiencies and the table, and the parts from the record show (ORC-407).
-  expect(screen.getByText("Making the level table").getAttribute("role")).toBe("status");
   expect(screen.getByText(/Tinkers build things/)).toBeTruthy();
-  expect(facts()).toEqual(["Hit die: d8", "Hit points at level 1: 8 + your Constitution modifier"]);
-  expect(parts()).toEqual(["Workshop", "Features", "Spells"]);
-
-  const table = await screen.findByRole("table", { name: "Tinker by level" }, { timeout: 20_000 });
-  expect(screen.queryByText("Making the level table")).toBeNull();
   // The class gives no armor and no weapons, so that fact has no line.
-  expect(facts().slice(2)).toEqual(["Saving throws: Constitution, Intelligence"]);
+  expect(facts()).toEqual(["Hit die: d8", "Hit points at level 1: 8 + your Constitution modifier", "Saving throws: Constitution, Intelligence"]);
+  const table = screen.getByRole("table", { name: "Tinker by level" });
   const headings = within(table)
     .getAllByRole("columnheader")
     .map((th) => th.textContent);
@@ -309,101 +293,17 @@ test("a pack class: the record at once with the wait line, then the proficiencie
   // The class uses the spell list of the Wizard.
   expect(href("Wizard spells")).toBe("/compendium/spells?class=wizard");
   expect(href("Clockwork")).toBe("/compendium/subclasses/pack/Forge/clockwork");
-
-  // A second visit has no wait.
-  cleanup();
-  renderAt("/compendium/classes/pack/Forge/tinker");
-  await heading("Tinker");
-  expect(screen.queryByText("Making the level table")).toBeNull();
-  expect(screen.getByRole("table", { name: "Tinker by level" })).toBeTruthy();
-}, 30_000);
-
-test("a pack class with stored parts of this build and this content has no wait, and the engine does not make them again (ORC-408)", async () => {
-  vi.stubEnv("VITE_BUILD_COMMIT", "0123abc");
-  // A new class, so the app has no parts of it in memory.
-  await act(() => useHomebrew.getState().saveItem("Forge", "~:orcpub.dnd.e5/classes", packItem("keeper", "Keeper")));
-  const made = JSON.stringify(["0123abc", useHomebrew.getState().fingerprint]);
-  const parts = {
-    proficiencies: [{ label: "Skills", value: "Choose 2 from the stored list" }],
-    table: { columns: ["Level", "Stored"], rows: [["1st", "yes"]] },
-  };
-  localStorage.setItem(CLASS_TABLES_KEY, JSON.stringify({ made, entries: { keeper: parts } }));
-  const build = vi.spyOn(engine(), "evaluate");
-  renderAt("/compendium/classes/pack/Forge/keeper");
-  await heading("Keeper");
-  expect(screen.queryByText("Making the level table")).toBeNull();
-  expect(tableRows("Keeper by level")).toEqual(["Level|Stored", "1st|yes"]);
-  expect(facts()).toEqual(["Skills: Choose 2 from the stored list"]);
-  expect(build).not.toHaveBeenCalled();
-
-  // Parts of another build, parts of another content, and a value that is not well formed read as none.
-  const { fingerprint } = useHomebrew.getState();
-  expect(storedClassEntry(fingerprint, "keeper")).toEqual(parts);
-  expect(storedClassEntry(fingerprint, "tinker")).toBeUndefined();
-  expect(storedClassEntry(`${fingerprint} `, "keeper")).toBeUndefined();
-  vi.stubEnv("VITE_BUILD_COMMIT", "4567def");
-  expect(storedClassEntry(fingerprint, "keeper")).toBeUndefined();
-  vi.stubEnv("VITE_BUILD_COMMIT", "0123abc");
-  localStorage.setItem(CLASS_TABLES_KEY, "{not json");
-  expect(storedClassEntry(fingerprint, "keeper")).toBeUndefined();
-  localStorage.setItem(CLASS_TABLES_KEY, JSON.stringify({ made, entries: { keeper: { table: null } } }));
-  expect(storedClassEntry(fingerprint, "keeper")).toBeUndefined();
-  await act(() => useHomebrew.getState().removeItem("Forge", "~:orcpub.dnd.e5/classes", "~:keeper"));
 });
 
-test("the made parts of a pack class are stored for the build and the content, and a build with no commit stores nothing (ORC-408)", async () => {
-  // No commit: nothing is stored.
-  vi.stubEnv("VITE_BUILD_COMMIT", "");
-  await act(() => useHomebrew.getState().saveItem("Forge", "~:orcpub.dnd.e5/classes", packItem("warder", "Warder")));
-  renderAt("/compendium/classes/pack/Forge/warder");
-  await screen.findByRole("table", { name: "Warder by level" }, { timeout: 20_000 });
-  expect(localStorage.getItem(CLASS_TABLES_KEY)).toBeNull();
-  cleanup();
-
-  vi.stubEnv("VITE_BUILD_COMMIT", "0123abc");
-  await act(() => useHomebrew.getState().saveItem("Forge", "~:orcpub.dnd.e5/classes", packItem("sentry", "Sentry")));
-  const { fingerprint } = useHomebrew.getState();
-  renderAt("/compendium/classes/pack/Forge/sentry");
-  const table = await screen.findByRole("table", { name: "Sentry by level" }, { timeout: 20_000 });
-  const stored = storedClassEntry(fingerprint, "sentry");
-  expect(stored).toEqual(knownClassEntry(useHomebrew.getState().content, "sentry"));
-  expect(stored?.table?.rows).toHaveLength(20);
-  expect(stored?.table?.columns).toEqual(
-    within(table)
-      .getAllByRole("columnheader")
-      .map((th) => th.textContent),
-  );
-
-  // A change of the content: the stored parts are of another content.
-  await act(() => useHomebrew.getState().removeItem("Forge", "~:orcpub.dnd.e5/classes", "~:warder"));
-  expect(storedClassEntry(useHomebrew.getState().fingerprint, "sentry")).toBeUndefined();
-  await act(() => useHomebrew.getState().removeItem("Forge", "~:orcpub.dnd.e5/classes", "~:sentry"));
-}, 60_000);
-
-test("a pack class that the engine cannot build: the line in the place of the table, and the other parts", async () => {
-  vi.spyOn(engine(), "addLevel").mockImplementation(() => {
-    throw new Error("no level");
-  });
+test("a pack class with only a name: the line for no text, and the level table", async () => {
   renderAt("/compendium/classes/pack/Forge/blank");
   await heading("Blank");
-  expect(await screen.findByText("The level table could not load. Reload the page to try again.", {}, { timeout: 20_000 })).toBeTruthy();
   expect(screen.getByText("The pack gives no text for this class.")).toBeTruthy();
-  expect(screen.queryByRole("table")).toBeNull();
   expect(parts()).toEqual(["Level table"]);
-  expect(screen.queryByText("Making the level table")).toBeNull();
-}, 30_000);
-
-test("the level table of the engine has a column for a feature whose uses change between the levels", () => {
-  const steps = classEntrySteps({ engine: engine(), content: { homebrew: undefined } }, "barbarian", []);
-  let step = steps.next();
-  while (!step.done) step = steps.next();
-  const { proficiencies, table } = step.value;
-  expect(proficiencies.map((fact) => fact.label)).toEqual(["Saving throws", "Armor and weapons", "Skills"]);
-  expect(table?.columns).toEqual(["Level", "Proficiency bonus", "Features", "Rage"]);
-  expect(table?.rows.map((row) => row[3]).join(" ")).toBe("2 2 3 3 3 4 4 4 4 4 4 5 5 5 5 5 6 6 6 6");
+  expect(tableRows("Blank by level")).toHaveLength(21);
 });
 
-test("the subclass entries: an SRD subclass from the file of its class, and a pack subclass with its features by level and its spells", async () => {
+test("the subclass entries: an SRD subclass from its record, and a pack subclass with its features by level and its spells", async () => {
   renderAt("/compendium/subclasses/srd/life-domain");
   await heading("Life Domain");
   expect(href("Cleric")).toBe("/compendium/classes/srd/cleric");

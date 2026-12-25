@@ -9,8 +9,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll } from "vitest";
 import { characterOf, evaluationOf, type PlayedEntity, type SavedCharacter } from "../engine/character-2014.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
-import { type Content, loadEngine } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { type Content, type Entity2014, engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { organization, setOrganization } from "../engine/organization.ts";
 import type { AcPick } from "../engine/play.ts";
 import { usesChange } from "../engine/play-change.ts";
@@ -18,10 +17,10 @@ import { type Sheet, sheetOf } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { strictCharacter, strictEntity } from "../engine/test-characters.ts";
 import type { ItemFacts } from "../items/facts.ts";
+import type { Rec } from "../items/homebrew-magic-items.ts";
 import { type Inventory, inventoryOf } from "../items/inventory.ts";
 import { addCustom, type CustomFields } from "../items/item-adds.ts";
 import { type ItemToastParts, itemHandlers } from "../items/item-handlers.ts";
-import type { Rec } from "../items/item-lines.ts";
 import { sheetWithItems } from "../items/sheet-items.ts";
 import { useCharacter, useCharacterContent } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -34,7 +33,7 @@ export { fromStrict, withItem } from "../engine/test-characters.ts";
 
 /** Adds the hooks of an Inventory test file: the engine loads first, and each test ends with a clean page and no open character. */
 export function inventoryTestHooks() {
-  beforeAll(() => loadEngine());
+  beforeAll(() => loadEngine2014());
   afterEach(async () => {
     cleanup();
     await closeCharacter();

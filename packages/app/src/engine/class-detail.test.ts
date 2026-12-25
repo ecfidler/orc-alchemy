@@ -1,10 +1,10 @@
 import { beforeAll, expect, test } from "vitest";
 import { optionsOf } from "./character-2014.ts";
 import { armorWeaponsText, classFacts, classFeatures } from "./class-detail.ts";
-import { loadEngine } from "./engine.ts";
+import { loadEngine2014 } from "./engine-2014.ts";
 import { CLASS_PACKS } from "./test-classes.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const table = (rows: { level: number; names: string[] }[]) => rows.map(({ level, names }) => `${level}: ${names.join(", ")}`);
 

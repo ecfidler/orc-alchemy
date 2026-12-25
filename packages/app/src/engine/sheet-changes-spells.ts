@@ -3,8 +3,8 @@ import type { ReplacementKind } from "./level-up.ts";
 import type { KnownSpell, Named, Sheet } from "./sheet.ts";
 import { casterName, casterPairs, changeOf, countChange, type ValueChange } from "./sheet-changes-numbers.ts";
 import { byName, ordinal } from "./sheet-text.ts";
-import { type SpellLookup, spellName } from "./spell-records.ts";
 import type { PactSlots } from "./spells.ts";
+import { type SpellLookup, spellName } from "./spells.ts";
 
 /**
  * A line of Spells and slots: the names of spells, a number of spells that opens to the names ("17 spells"), or a value

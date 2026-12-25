@@ -11,14 +11,16 @@
 // and :traits a vector of :name, :type and :description maps. The controls
 // are those of docs/design/homebrew-forms.md, "Background". The form has no
 // "+ Add a modifier" button: its five groups always show.
+
+import { tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { AddButton, FieldLabel, Fieldset, type ListItem, ListModal, NumberField, NumberToggle, Picker, Token, Tokens, XButton } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import type { Choice } from "../../engine/builder-choices.ts";
-import { packType, tag, untag } from "../../engine/content.ts";
+import { once } from "../../engine/catalogs.ts";
+import { packType } from "../../engine/content.ts";
 import { TOOL_CHOICES } from "../../engine/origin-detail.ts";
 import { Traits } from "./feature-fields.tsx";
 import {
-  ARTISANS_TOOLS,
   type BuilderType,
   Checks,
   type Edit,
@@ -26,122 +28,18 @@ import {
   FormColumn,
   type FormProps,
   getIn,
-  type ItemRecord,
-  MISC_TOOLS,
-  MUSICAL_INSTRUMENTS,
   NumberChoice,
-  named,
-  nameToKw,
+  nameToKey,
   numberOrNull,
   type Path,
   RecordTextArea,
   Section,
-  SKILLS,
   TextField,
-  VEHICLES,
 } from "./fields.tsx";
+import { artisansTools, equipmentGroups, miscTools, musicalInstruments, skills, vehicles } from "./form-lists.ts";
 import { holdsValue, useAddList } from "./modifiers.tsx";
 import { MapPicker, type PickerOptions, pickedText } from "./picker-fields.tsx";
 
-// The old equipment lists (equipment.cljc), keyed as common/add-keys keys them.
-const CLOTHES = named(["Clothes, common", "Clothes, costume", "Clothes, fine", "Clothes, traveler’s"]);
-const HOLY_SYMBOLS = named(["Amulet", "Emblem", "Reliquary"]);
-const MISC_EQUIPMENT = named([
-  "Abacus",
-  "Acid",
-  "Alchemist’s fire",
-  "Alms Box",
-  "Antitoxin",
-  "Backpack",
-  "Bag of Sand",
-  "Ball bearings",
-  "Barrel",
-  "Basket",
-  "Bedroll",
-  "Bell",
-  "Blanket",
-  "Block and tackle",
-  "Book",
-  "Bottle, glass",
-  "Bucket",
-  "Caltrops",
-  "Candle",
-  "Case, crossbow bolt",
-  "Case, map or scroll",
-  "Censer",
-  "Chain",
-  "Chalk",
-  "Chest",
-  "Climber’s kit",
-  "Component pouch",
-  "Costume",
-  "Crowbar",
-  "Fishing tackle",
-  "Flask or tankard",
-  "Grappling hook",
-  "Hammer",
-  "Hammer, sledge",
-  "Healer’s kit",
-  "Holy water",
-  "Holy symbol",
-  "Hourglass",
-  "Hunting trap",
-  "Ink",
-  "Ink pen",
-  "Incense",
-  "Jug or pitcher",
-  "Knife, Small",
-  "Ladder (10-foot)",
-  "Lamp",
-  "Lantern, bullseye",
-  "Lantern, hooded",
-  "Lock",
-  "Magnifying glass",
-  "Manacles",
-  "Mess kit",
-  "Mirror, steel",
-  "Oil",
-  "Paper",
-  "Parchment",
-  "Perfume",
-  "Pick, miner’s",
-  "Piton",
-  "Poison, basic",
-  "Pole (10-foot)",
-  "Pot, iron",
-  "Potion of healing",
-  "Pouch",
-  "Prayer Book",
-  "Prayer Wheel",
-  "Purse",
-  "Quiver",
-  "Ram, portable",
-  "Rations (1 day)",
-  "Robes",
-  "Rope, hempen",
-  "Rope, silk",
-  "Sack",
-  "Scale, merchant’s",
-  "Sealing wax",
-  "Shovel",
-  "Signal whistle",
-  "Signet ring",
-  "Soap",
-  "Spellbook",
-  "Spikes, iron",
-  "Spyglass",
-  "String",
-  "Tent, two-person",
-  "Tinderbox",
-  "Torch",
-  "Vial",
-  "Vestements",
-  "Waterskin",
-  "Whetstone",
-  "Wooden Stake",
-]);
-
-/** The skills and tools are stored as the old background checkboxes stored them: a removed pick removes the key. */
 const SKILL: Path = ["profs", "skill"];
 const TOOL: Path = ["profs", "tool"];
 const toolOption = (key: string): Path => ["profs", "tool-options", key];
@@ -179,21 +77,21 @@ function anySub(id: string, option: keyof typeof TOOL_CHOICES): ToolSub {
 }
 
 // The sub-selections in their fixed order (docs/design/homebrew-forms.md, "Background"). The "Any …" tokens show first, on one line.
-const TOOL_SUBS: ToolSub[] = [
+const toolSubs = once((): ToolSub[] => [
   anySub("any-artisan", "artisans-tool"),
   {
     id: "artisan",
     name: "Artisan's tools",
     example: "Smith's tools, brewer's supplies …",
     kind: "picker",
-    items: ARTISANS_TOOLS,
+    items: artisansTools(),
     picker: { add: "Add an artisan's tool" },
   },
   anySub("any-instrument", "musical-instrument"),
   anySub("any-gaming", "gaming-set"),
-  { id: "vehicles", name: "Vehicles", example: "Land vehicles, water vehicles", kind: "checks", items: VEHICLES },
-  { id: "other", name: "Other tools", example: "Thieves' tools, herbalism kit, navigator's tools …", kind: "checks", items: MISC_TOOLS },
-];
+  { id: "vehicles", name: "Vehicles", example: "Land vehicles, water vehicles", kind: "checks", items: vehicles() },
+  { id: "other", name: "Other tools", example: "Thieves' tools, herbalism kit, navigator's tools …", kind: "checks", items: miscTools() },
+]);
 
 /** Whether the record holds a value of the sub-selection: a number that is not zero, or a tool of the block that holds a value. */
 const subHolds = (edit: Edit, sub: ToolSub) =>
@@ -217,11 +115,15 @@ const subClear = (edit: Edit, sub: ToolSub): [Path, unknown][] =>
  * does.
  */
 function ToolProficiencies({ edit }: { edit: Edit }) {
-  const list = useAddList(() => TOOL_SUBS.filter((sub) => subHolds(edit, sub)).map((sub) => sub.id));
-  const shown = TOOL_SUBS.filter((sub) => list.added.has(sub.id) || subHolds(edit, sub));
-  const hidden = TOOL_SUBS.filter((sub) => !shown.includes(sub));
+  const list = useAddList(() =>
+    toolSubs()
+      .filter((sub) => subHolds(edit, sub))
+      .map((sub) => sub.id),
+  );
+  const shown = toolSubs().filter((sub) => list.added.has(sub.id) || subHolds(edit, sub));
+  const hidden = toolSubs().filter((sub) => !shown.includes(sub));
   const add = (id: string) => {
-    const sub = TOOL_SUBS.find((s) => s.id === id)!;
+    const sub = toolSubs().find((s) => s.id === id)!;
     list.show(id);
     // An "Any …" token stores 1 at once, as the old "Any 1" box: a toggle in a token has no None.
     if (sub.kind === "any" && !subHolds(edit, sub)) edit.set(toolOption(sub.option), 1);
@@ -282,19 +184,10 @@ function ToolBlock({ edit, sub, onRemove }: { edit: Edit; sub: ToolBlockSub; onR
   );
 }
 
-const EQUIPMENT_CHOICES = [
-  { name: "Artisan's Tools", label: "Any 1 artisan's tool", items: ARTISANS_TOOLS },
-  { name: "Musical Instruments", label: "Any 1 musical instrument", items: MUSICAL_INSTRUMENTS },
-];
-/** The equipment options by group. The Compendium entry of a pack background names its equipment by them. */
-export const EQUIPMENT_GROUPS: [string, Choice[]][] = [
-  ["Clothing", CLOTHES],
-  ["Artisan's tools", ARTISANS_TOOLS],
-  ["Other tools", MISC_TOOLS],
-  ["Holy symbols", HOLY_SYMBOLS],
-  ["Other equipment", MISC_EQUIPMENT],
-];
-
+const equipmentChoices = once(() => [
+  { name: "Artisan's Tools", label: "Any 1 artisan's tool", items: artisansTools() },
+  { name: "Musical Instruments", label: "Any 1 musical instrument", items: musicalInstruments() },
+]);
 /** Where an equipment option is stored: an entry of :equipment-choices by its name, or a key of :equipment. */
 type EquipmentStore = "choice" | "item";
 /** The picker value of an equipment option, such as "item:amulet". */
@@ -306,11 +199,12 @@ function parseEquipment(value: string): { store: EquipmentStore; key: string } {
 }
 
 const PLAYERS_CHOICE = "Player's choice";
-/** The names of the choices that the list can add. */
-const KNOWN_CHOICES = new Set(EQUIPMENT_CHOICES.map((c) => c.name));
-const CHOICE_OPTIONS: ListItem<string>[] = EQUIPMENT_CHOICES.map((c) => ({ value: equipmentValue("choice", c.name), label: c.label, group: PLAYERS_CHOICE }));
-const ITEM_OPTIONS: ListItem<string>[] = EQUIPMENT_GROUPS.flatMap(([group, items]) =>
-  items.map((item) => ({ value: equipmentValue("item", item.key), label: item.name, group })),
+/** The options of the picker: the player's choices, then the items by group. */
+const choiceOptions = once((): ListItem<string>[] =>
+  equipmentChoices().map((c) => ({ value: equipmentValue("choice", c.name), label: c.label, group: PLAYERS_CHOICE })),
+);
+const itemOptions = once((): ListItem<string>[] =>
+  equipmentGroups().flatMap(([group, items]) => items.map((item) => ({ value: equipmentValue("item", item.key), label: item.name, group }))),
 );
 
 /**
@@ -326,16 +220,16 @@ const ITEM_OPTIONS: ListItem<string>[] = EQUIPMENT_GROUPS.flatMap(([group, items
  * of :equipment that is no option keeps its value.
  */
 function EquipmentPicker({ edit }: { edit: Edit }) {
-  const choices = (edit.get("equipment-choices") ?? []) as ItemRecord[];
+  const choices = edit.rows("equipment-choices");
   const holds = (value: string) => {
     const { store, key } = parseEquipment(value);
     return store === "choice" ? choices.some((c) => c[tag("name")] === key) : Boolean(edit.get("equipment", key));
   };
   const otherChoices = [...new Set(choices.map((c) => c[tag("name")]))]
-    .filter((name): name is string => typeof name === "string" && name !== "" && !KNOWN_CHOICES.has(name))
+    .filter((name): name is string => typeof name === "string" && name !== "" && !equipmentChoices().some((c) => c.name === name))
     .map((name) => ({ value: equipmentValue("choice", name), label: `Choice: ${name}`, group: PLAYERS_CHOICE }));
   // The other choices go after the known ones, so the rows and the tokens of the group stay together.
-  const options = [...CHOICE_OPTIONS, ...otherChoices, ...ITEM_OPTIONS];
+  const options = [...choiceOptions(), ...otherChoices, ...itemOptions()];
   const picked = options.map((o) => o.value).filter(holds);
   return (
     <Picker
@@ -352,7 +246,7 @@ function EquipmentPicker({ edit }: { edit: Edit }) {
           ...removed.filter((v) => v.store === "item").map(({ key }): [Path, unknown] => [["equipment", key], undefined]),
         ];
         const removedChoices = removed.filter((v) => v.store === "choice").map((v) => v.key);
-        const addedChoices = EQUIPMENT_CHOICES.filter((c) => added.some((v) => v.store === "choice" && v.key === c.name));
+        const addedChoices = equipmentChoices().filter((c) => added.some((v) => v.store === "choice" && v.key === c.name));
         if (removedChoices.length > 0 || addedChoices.length > 0)
           changes.push([
             ["equipment-choices"],
@@ -375,16 +269,16 @@ function BackgroundForm({ record, onChange, problems }: FormProps) {
   return (
     <FormColumn>
       <TextField edit={edit} problems={problems} field="name" label="Name" />
-      {key !== "" && name !== "" && key !== nameToKw(name) && (
+      {key !== "" && name !== "" && key !== nameToKey(name) && (
         <p role="note" className="text-warning">
-          The key of this background is {key}. The key of its name is {nameToKw(name)}. A character always gets a background by the key of its name, not by the
+          The key of this background is {key}. The key of its name is {nameToKey(name)}. A character always gets a background by the key of its name, not by the
           stored key. Thus a character that has the key {key} does not find this background. To make the keys the same, change the name, or make a new
           background with this name.
         </p>
       )}
       <RecordTextArea edit={edit} field="help" label="Description" />
       <Section legend="Skill proficiencies">
-        <MapPicker edit={edit} path={SKILL} items={SKILLS} picker={{ add: "Add a skill" }} removeKey />
+        <MapPicker edit={edit} path={SKILL} items={skills()} picker={{ add: "Add a skill" }} removeKey />
       </Section>
       {/* A number stores {:choose n :options {:any true}}, as the old "Any n" box, and None removes :language-options, as the old second click. */}
       <NumberChoice

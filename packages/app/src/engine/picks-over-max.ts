@@ -2,8 +2,7 @@
 
 import { type BuilderSelection, type BuilderStep, builderSteps, type StepName, treeNodes } from "./builder.ts";
 import { evaluationOf } from "./character-2014.ts";
-import type { Content } from "./engine.ts";
-import type { Entity2014, StoredPlay } from "./engine-2014.ts";
+import type { Content, Entity2014, StoredPlay } from "./engine-2014.ts";
 
 /** What a plan of a change reads: the character, and the content that it builds against. */
 export interface ChangeInput {

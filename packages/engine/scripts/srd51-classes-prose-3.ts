@@ -1,5 +1,6 @@
 // Offline SRD 5.1 class and subclass prose (Paladin, Ranger, Rogue) for packages/engine/content/srd51.json (ORC-240).
 
+import { spellSlotColumns } from "./srd51-classes-helpers.ts";
 import type { Srd51ClassProse, Srd51SubclassProse } from "./srd51-classes-prose.ts";
 
 export const SRD51_CLASS_PROSE_3: Readonly<Record<string, Srd51ClassProse>> = {
@@ -13,13 +14,13 @@ export const SRD51_CLASS_PROSE_3: Readonly<Record<string, Srd51ClassProse>> = {
     },
     proficiencies: {
       savingThrows: "Wisdom, Charisma",
-      armorAndWeapons: "**Armor:** All armor, shields\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
+      armorAndWeapons: "**Armor:** All armor, [[armor:shield|shields]]\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
       skills: "Choose two from Athletics, Insight, Intimidation, Medicine, Persuasion, and Religion",
       startingEquipment:
-        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a martial weapon and a shield or (b) two martial weapons\n- (a) five javelins or (b) any simple melee weapon\n- (a) a priest’s pack or (b) an explorer’s pack\n- Chain mail and a holy symbol",
+        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a martial weapon and a [[armor:shield|shield]] or (b) two martial weapons\n- (a) five [[weapons:javelin|javelins]] or (b) any simple melee weapon\n- (a) a [[gear:priests-pack|priest’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]\n- [[armor:chain-mail|Chain mail]] and a [[gear:holy-symbol|holy symbol]]",
     },
     table: {
-      columns: ["Level", "Proficiency Bonus", "Features", "1st", "2nd", "3rd", "4th", "5th"],
+      columns: ["Level", "Proficiency Bonus", "Features", ...spellSlotColumns(5)],
       rows: [
         ["1st", "+2", "Divine Sense, Lay on Hands", "—", "—", "—", "—", "—"],
         ["2nd", "+2", "Fighting Style, Spellcasting, Divine Smite", "2", "—", "—", "—", "—"],
@@ -60,12 +61,12 @@ export const SRD51_CLASS_PROSE_3: Readonly<Record<string, Srd51ClassProse>> = {
       {
         name: "Fighting Style",
         level: 2,
-        text: "At 2nd level, you adopt a style of fighting as your specialty. Choose one of the following options. You can’t take a Fighting Style option more than once, even if you later get to choose again.\n\n### Defense\n\nWhile you are wearing armor, you gain a +1 bonus to AC.\n\n### Dueling\n\nWhen you are wielding a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.\n\n### Great Weapon Fighting\n\nWhen you roll a 1 or 2 on a damage die for an attack you make with a melee weapon that you are wielding with two hands, you can reroll the die and must use the new roll. The weapon must have the two-handed or versatile property for you to gain this benefit.\n\n### Protection\n\nWhen a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a shield.",
+        text: "At 2nd level, you adopt a style of fighting as your specialty. Choose one of the following options. You can’t take a Fighting Style option more than once, even if you later get to choose again.\n\n### Defense\n\nWhile you are wearing armor, you gain a +1 bonus to AC.\n\n### Dueling\n\nWhen you are wielding a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.\n\n### Great Weapon Fighting\n\nWhen you roll a 1 or 2 on a damage die for an attack you make with a melee weapon that you are wielding with two hands, you can reroll the die and must use the new roll. The weapon must have the two-handed or versatile property for you to gain this benefit.\n\n### Protection\n\nWhen a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a [[armor:shield|shield]].",
       },
       {
         name: "Spellcasting",
         level: 2,
-        text: "By 2nd level, you have learned to draw on divine magic through meditation and prayer to cast spells as a [[classes:cleric|cleric]] does.\n\n### Preparing and Casting Spells\n\nThe Paladin table shows how many spell slots you have to cast your spells. To cast one of your paladin spells of 1st level or higher, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of paladin spells that are available for you to cast, choosing from the paladin spell list. When you do so, choose a number of paladin spells equal to your Charisma modifier + half your paladin level, rounded down (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you are a 5th-level paladin, you have four 1st-level and two 2nd-level spell slots. With a Charisma of 14, your list of prepared spells can include four spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell _[[spells:cure-wounds|cure wounds]]_, you can cast it using a 1st-level or a 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can change your list of prepared spells when you finish a long rest. Preparing a new list of paladin spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nCharisma is your spellcasting ability for your paladin spells, since their power derives from the strength of your convictions. You use your Charisma whenever a spell refers to your spellcasting ability. In addition, you use your Charisma modifier when setting the saving throw DC for a paladin spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Charisma modifier\n\n**Spell attack modifier =** your proficiency bonus + your Charisma modifier\n\n### Spellcasting Focus\n\nYou can use a holy symbol as a spellcasting focus for your paladin spells.",
+        text: "By 2nd level, you have learned to draw on divine magic through meditation and prayer to cast spells as a [[classes:cleric|cleric]] does.\n\n### Preparing and Casting Spells\n\nThe Paladin table shows how many spell slots you have to cast your spells. To cast one of your paladin spells of 1st level or higher, you must expend a slot of the spell’s level or higher. You regain all expended spell slots when you finish a long rest.\n\nYou prepare the list of paladin spells that are available for you to cast, choosing from the paladin spell list. When you do so, choose a number of paladin spells equal to your Charisma modifier + half your paladin level, rounded down (minimum of one spell). The spells must be of a level for which you have spell slots.\n\nFor example, if you are a 5th-level paladin, you have four 1st-level and two 2nd-level spell slots. With a Charisma of 14, your list of prepared spells can include four spells of 1st or 2nd level, in any combination. If you prepare the 1st-level spell _[[spells:cure-wounds|cure wounds]]_, you can cast it using a 1st-level or a 2nd-level slot. Casting the spell doesn’t remove it from your list of prepared spells.\n\nYou can change your list of prepared spells when you finish a long rest. Preparing a new list of paladin spells requires time spent in prayer and meditation: at least 1 minute per spell level for each spell on your list.\n\n### Spellcasting Ability\n\nCharisma is your spellcasting ability for your paladin spells, since their power derives from the strength of your convictions. You use your Charisma whenever a spell refers to your spellcasting ability. In addition, you use your Charisma modifier when setting the saving throw DC for a paladin spell you cast and when making an attack roll with one.\n\n**Spell save DC =** 8 + your proficiency bonus + your Charisma modifier\n\n**Spell attack modifier =** your proficiency bonus + your Charisma modifier\n\n### Spellcasting Focus\n\nYou can use a [[gear:holy-symbol|holy symbol]] as a spellcasting focus for your paladin spells.",
       },
       {
         name: "Divine Smite",
@@ -125,13 +126,13 @@ export const SRD51_CLASS_PROSE_3: Readonly<Record<string, Srd51ClassProse>> = {
     },
     proficiencies: {
       savingThrows: "Strength, Dexterity",
-      armorAndWeapons: "**Armor:** Light armor, medium armor, shields\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
+      armorAndWeapons: "**Armor:** Light armor, medium armor, [[armor:shield|shields]]\n\n**Weapons:** Simple weapons, martial weapons\n\n**Tools:** None",
       skills: "Choose three from Animal Handling, Athletics, Insight, Investigation, Nature, Perception, Stealth, and Survival",
       startingEquipment:
-        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) scale mail or (b) leather armor\n- (a) two shortswords or (b) two simple melee weapons\n- (a) a dungeoneer’s pack or (b) an explorer’s pack\n- A longbow and a quiver of 20 arrows",
+        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) [[armor:scale-mail|scale mail]] or (b) [[armor:leather|leather armor]]\n- (a) two [[weapons:shortsword|shortswords]] or (b) two simple melee weapons\n- (a) a [[gear:dungeoneers-pack|dungeoneer’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]\n- A [[weapons:longbow|longbow]] and a [[gear:quiver|quiver]] of 20 [[gear:arrow|arrows]]",
     },
     table: {
-      columns: ["Level", "Proficiency Bonus", "Features", "Spells Known", "1st", "2nd", "3rd", "4th", "5th"],
+      columns: ["Level", "Proficiency Bonus", "Features", "Spells Known", ...spellSlotColumns(5)],
       rows: [
         ["1st", "+2", "Favored Enemy, Natural Explorer", "—", "—", "—", "—", "—", "—"],
         ["2nd", "+2", "Fighting Style, Spellcasting", "2", "2", "—", "—", "—", "—"],
@@ -236,11 +237,12 @@ export const SRD51_CLASS_PROSE_3: Readonly<Record<string, Srd51ClassProse>> = {
     },
     proficiencies: {
       savingThrows: "Dexterity, Intelligence",
-      armorAndWeapons: "**Armor:** Light armor\n\n**Weapons:** Simple weapons, hand crossbows, longswords, rapiers, shortswords\n\n**Tools:** Thieves’ tools",
+      armorAndWeapons:
+        "**Armor:** Light armor\n\n**Weapons:** Simple weapons, [[weapons:crossbow-hand|hand crossbows]], [[weapons:longsword|longswords]], [[weapons:rapier|rapiers]], [[weapons:shortsword|shortswords]]\n\n**Tools:** [[gear:thieves-tools|Thieves’ tools]]",
       skills:
         "Choose four from Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand, and Stealth",
       startingEquipment:
-        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a rapier or (b) a shortsword\n- (a) a shortbow and quiver of 20 arrows or (b) a shortsword\n- (a) a burglar’s pack, (b) a dungeoneer’s pack, or (c) an explorer’s pack\n- (a) Leather armor, two daggers, and thieves’ tools",
+        "You start with the following equipment, in addition to the equipment granted by your background:\n\n- (a) a [[weapons:rapier|rapier]] or (b) a [[weapons:shortsword|shortsword]]\n- (a) a [[weapons:shortbow|shortbow]] and [[gear:quiver|quiver]] of 20 [[gear:arrow|arrows]] or (b) a [[weapons:shortsword|shortsword]]\n- (a) a [[gear:burglars-pack|burglar’s pack]], (b) a [[gear:dungeoneers-pack|dungeoneer’s pack]], or (c) an [[gear:explorers-pack|explorer’s pack]]\n- (a) [[armor:leather|Leather armor]], two [[weapons:dagger|daggers]], and [[gear:thieves-tools|thieves’ tools]]",
     },
     table: {
       columns: ["Level", "Proficiency Bonus", "Sneak Attack", "Features"],
@@ -274,7 +276,7 @@ export const SRD51_CLASS_PROSE_3: Readonly<Record<string, Srd51ClassProse>> = {
       {
         name: "Expertise",
         level: 1,
-        text: "At 1st level, choose two of your skill proficiencies, or one of your skill proficiencies and your proficiency with thieves’ tools. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies.\n\nAt 6th level, you can choose two more of your proficiencies (in skills or with thieves’ tools) to gain this benefit.",
+        text: "At 1st level, choose two of your skill proficiencies, or one of your skill proficiencies and your proficiency with [[gear:thieves-tools|thieves’ tools]]. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies.\n\nAt 6th level, you can choose two more of your proficiencies (in skills or with [[gear:thieves-tools|thieves’ tools]]) to gain this benefit.",
       },
       {
         name: "Sneak Attack",
@@ -361,7 +363,7 @@ export const SRD51_SUBCLASS_PROSE_3: Readonly<Record<string, Srd51SubclassProse>
       {
         name: "Channel Divinity",
         level: 3,
-        text: "When you take this oath at 3rd level, you gain the following two Channel Divinity options.\n\n**Sacred Weapon.** As an action, you can imbue one weapon that you are holding with positive energy, using your Channel Divinity. For 1 minute, you add your Charisma modifier to attack rolls made with that weapon (with a minimum bonus of +1). The weapon also emits bright light in a 20-foot radius and dim light 20 feet beyond that. If the weapon is not already magical, it becomes magical for the duration.\n\nYou can end this effect on your turn as part of any other action. If you are no longer holding or carrying this weapon, or if you fall unconscious, this effect ends.\n\n**Turn the Unholy.** As an action, you present your holy symbol and speak a prayer censuring fiends and undead, using your Channel Divinity. Each fiend or undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes damage.\n\nA turned creature must spend its turns trying to move as far away from you as it can, and it can’t willingly move to a space within 30 feet of you. It also can’t take reactions. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If there’s nowhere to move, the creature can use the Dodge action.",
+        text: "When you take this oath at 3rd level, you gain the following two Channel Divinity options.\n\n**Sacred Weapon.** As an action, you can imbue one weapon that you are holding with positive energy, using your Channel Divinity. For 1 minute, you add your Charisma modifier to attack rolls made with that weapon (with a minimum bonus of +1). The weapon also emits bright light in a 20-foot radius and dim light 20 feet beyond that. If the weapon is not already magical, it becomes magical for the duration.\n\nYou can end this effect on your turn as part of any other action. If you are no longer holding or carrying this weapon, or if you fall unconscious, this effect ends.\n\n**Turn the Unholy.** As an action, you present your [[gear:holy-symbol|holy symbol]] and speak a prayer censuring fiends and undead, using your Channel Divinity. Each fiend or undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes damage.\n\nA turned creature must spend its turns trying to move as far away from you as it can, and it can’t willingly move to a space within 30 feet of you. It also can’t take reactions. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If there’s nowhere to move, the creature can use the Dodge action.",
       },
       {
         name: "Aura of Devotion",
@@ -419,7 +421,7 @@ export const SRD51_SUBCLASS_PROSE_3: Readonly<Record<string, Srd51SubclassProse>
       {
         name: "Fast Hands",
         level: 3,
-        text: "Starting at 3rd level, you can use the bonus action granted by your Cunning Action to make a Dexterity (Sleight of Hand) check, use your thieves’ tools to disarm a trap or open a lock, or take the Use an Object action.",
+        text: "Starting at 3rd level, you can use the bonus action granted by your Cunning Action to make a Dexterity (Sleight of Hand) check, use your [[gear:thieves-tools|thieves’ tools]] to disarm a trap or open a lock, or take the Use an Object action.",
       },
       {
         name: "Second-Story Work",

@@ -7,14 +7,16 @@
 // change writes: a frequency that the user does not touch stays as it was,
 // also a short unit or a unit of the old app. The example character and the
 // sentence of the preview are in uses-example.ts.
-import { tag, unqualify, untag } from "../../engine/content.ts";
+
+import { isStoredMap, tag, unqualify, untag } from "@orc-alchemy/engine/2014/stored";
+import type { StoredMap, StoredValue } from "../../engine/engine-2014.ts";
 import type { Ability } from "../../engine/sheet.ts";
-import { DAWN, scaledBase } from "../../engine/sheet-features.ts";
+import { DAWN } from "../../engine/sheet-features.ts";
 import { abilityOfKey } from "../../engine/sheet-text.ts";
 import type { SuggestedUses } from "./suggested-uses.ts";
 
 /** A stored map in verbose Transit-JSON, such as a :frequency or its :amount. */
-type TransitMap = Record<string, unknown>;
+type TransitMap = StoredMap;
 
 export type UsesKind = "none" | "fixed" | "scaled";
 
@@ -50,16 +52,14 @@ export const PLUSES = [-3, -2, -1, 0, 1, 2, 3, 4, 5];
 /** The numbers of the Minimum select, after None. */
 export const MINIMUMS = [0, 1, 2, 3, 4, 5];
 
-const isMap = (value: unknown): value is TransitMap => typeof value === "object" && value !== null && !Array.isArray(value);
-
 /** The stored frequency as a map, or undefined for no uses. */
-const frequencyMap = (frequency: unknown) => (isMap(frequency) ? frequency : undefined);
+const frequencyMap = (frequency: unknown) => (isStoredMap(frequency) ? frequency : undefined);
 
 /** The kind of the stored uses: none, a fixed amount (also no amount, which the sheet shows as 1 use), or a scaled amount. */
 export function usesKind(frequency: unknown): UsesKind {
   const map = frequencyMap(frequency);
   if (!map) return "none";
-  return isMap(map[tag("amount")]) ? "scaled" : "fixed";
+  return isStoredMap(map[tag("amount")]) ? "scaled" : "fixed";
 }
 
 /** The name of the stored unit, without the "~:" and the namespace: "long-rest". Undefined when there is no unit. */
@@ -98,7 +98,7 @@ function fullUnit(frequency: TransitMap | undefined): string {
 }
 
 /** The stored frequency with the amount, and with its unit as the full keyword. Its other keys stay. */
-function withAmount(frequency: unknown, amount: unknown): TransitMap {
+function withAmount(frequency: unknown, amount: StoredValue): TransitMap {
   const map = frequencyMap(frequency);
   return { ...map, [tag("units")]: fullUnit(map), [tag("amount")]: amount };
 }
@@ -130,8 +130,11 @@ export const amountOf = (frequency: unknown): unknown => frequencyMap(frequency)
 /** The scaled amount of the stored frequency, or an empty map. */
 export const scaledOf = (frequency: unknown): TransitMap => {
   const amount = amountOf(frequency);
-  return isMap(amount) ? amount : {};
+  return isStoredMap(amount) ? amount : {};
 };
+
+/** Clojure truth, which the engine uses for a base: any stored value but absent, null and false. */
+const truthy = (value: unknown) => value !== undefined && value !== null && value !== false;
 
 /**
  * The base of a scaled amount, as the "Equal to" select has it: "prof",
@@ -140,8 +143,11 @@ export const scaledOf = (frequency: unknown): TransitMap => {
  * map has is the base. Undefined when the map has none.
  */
 export function baseOf(frequency: unknown): string | undefined {
-  const base = scaledBase(scaledOf(frequency));
-  return typeof base === "object" ? unqualify(untag(base.ability)) : base;
+  const amount = scaledOf(frequency);
+  const ability = amount[tag("ability")];
+  if (typeof ability === "string") return unqualify(untag(ability));
+  if (truthy(amount[tag("prof-bonus")])) return "prof";
+  return truthy(amount[tag("level")]) ? "level" : undefined;
 }
 
 /** The ability of a scaled amount's base, or null when the base is not one of the six abilities. */

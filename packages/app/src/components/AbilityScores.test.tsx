@@ -6,12 +6,11 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
 import type { UnbuiltCharacter } from "../engine/character-2014.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { strictCharacter, withClasses, withPicks } from "../engine/test-characters.ts";
 import { openBuild, openStep, resetBuilder } from "./test-builder.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   await resetBuilder();
   vi.restoreAllMocks();

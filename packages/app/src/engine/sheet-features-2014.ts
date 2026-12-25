@@ -3,7 +3,6 @@
 import type { Character2014 } from "./character-2014.ts";
 import { type Built2014, engine2014, type Feature2014 } from "./engine-2014.ts";
 import type { FeatureSource, SheetFeatureGroup, SheetFeatureType } from "./feature-identity.ts";
-import { pickGroup } from "./feature-path.ts";
 import type { Sheet, SheetFeature } from "./sheet.ts";
 import { type FeatureSection, recharge, type SheetUses, TYPE_OF_SECTION } from "./sheet-features.ts";
 import { classRecordsOf } from "./sheet-records.ts";
@@ -17,8 +16,11 @@ const SECTIONS: Record<Feature2014["section"], FeatureSection> = {
   trait: "traits",
 };
 
+/** The section of the sheet that has the feature. */
+export const sectionOf = (feature: Feature2014): FeatureSection => SECTIONS[feature.section];
+
 /** The type of the feature that a resource replaces, or none. */
-export const featureTypeOf = (feature: Feature2014 | undefined): SheetFeatureType => (feature ? TYPE_OF_SECTION[SECTIONS[feature.section]] : "none");
+export const featureTypeOf = (feature: Feature2014 | undefined): SheetFeatureType => (feature ? TYPE_OF_SECTION[sectionOf(feature)] : "none");
 
 /** The last part of an id: the key of the feature in its record. */
 const keyOf = (id: string) => id.slice(id.lastIndexOf("/") + 1);
@@ -26,7 +28,7 @@ const keyOf = (id: string) => id.slice(id.lastIndexOf("/") + 1);
 export const classKeyOf = (id: string) => (/^(?:sub)?class\//.test(id) ? id.split("/")[1] : undefined);
 
 /** The Feature source that an id of the engine gives. A feature of a magic item has the key of its item as the source. */
-function sourceOf({ id, source }: Pick<Feature2014, "id" | "source">, { inventory }: Built2014): FeatureSource {
+function sourceOf({ id, source }: Pick<Feature2014, "id" | "source">, { inventory }: Pick<Built2014, "inventory">): FeatureSource {
   const [kind = "", owner = "", part = ""] = id.split("/");
   switch (kind) {
     case "class":
@@ -56,6 +58,31 @@ export function featureUsesOf(uses: NonNullable<Feature2014["uses"]>, name: stri
   const units = unitsOf(uses.recharge);
   if (amount === "unlimited") return { amount, recharge: recharge(units ?? undefined, 1), units, name, spent: 0 };
   return { amount, recharge: recharge(units ?? undefined, amount), units, name, spent: Math.min(amount, spent) };
+}
+
+/** What the rest of a character decides of a feature: its level, its group, its uses and its spent uses. */
+interface FeaturePlace {
+  level: number | null;
+  group?: SheetFeatureGroup;
+  uses?: Feature2014["uses"];
+  spent?: number;
+}
+
+/** A feature of the engine as an entry of the sheet. Its text is Markdown, or the plain text of a pack. */
+export function toSheetFeature(feature: Feature2014, built: Pick<Built2014, "inventory">, { level, group, uses, spent = 0 }: FeaturePlace): SheetFeature {
+  const { id, facts } = feature;
+  const name = nameOf(feature);
+  return {
+    id,
+    source: sourceOf(feature, built),
+    level,
+    type: featureTypeOf(feature),
+    ...(group && { group }),
+    name,
+    text: featureText(feature.text),
+    ...(facts && { facts }),
+    ...(uses && { uses: featureUsesOf(uses, name, spent) }),
+  };
 }
 
 /** A choice of a class or its subclass: the name of its pick group, and the keys of its options. */
@@ -127,7 +154,8 @@ function featureRules(character: Character2014): FeatureRules {
     if (classKey === undefined) return undefined;
     const choice = choiceOf(classKey, feature);
     if (choice === undefined || (feature.pickGroup === undefined && !hasHeading(feature, choice.key))) return undefined;
-    return pickGroup(classKey, choice);
+    // The pick group of features-and-traits.md, "Groups", with the name of the selection as its heading.
+    return { kind: "pick", id: `pick/${classKey}/${choice.key}`, key: choice.key, name: choice.name };
   };
   const headings = new Set(
     built.features.flatMap((feature) => {
@@ -159,8 +187,7 @@ function featureRules(character: Character2014): FeatureRules {
 }
 
 /**
- * The features of the four sections, each list by name. A feature is an entry of its section with the text of the
- * engine, which is Markdown. The use of an invocation that casts a spell is a use of the spell in the engine; the sheet
+ * The features of the four sections, each list by name. The use of an invocation that casts a spell is a use of the spell in the engine; the sheet
  * shows it on the invocation too. The features that a resource replaces stay in the lists (resources/sheet-resources.ts).
  */
 export function toFeatureSections(character: Character2014): Sheet["features"] {
@@ -168,23 +195,11 @@ export function toFeatureSections(character: Character2014): Sheet["features"] {
   const { groupOf, isShown, levelOf } = featureRules(character);
   const invocationUses = engine2014().invocationUses2014(built);
   const toFeature = (feature: Feature2014): SheetFeature => {
-    const { id, facts, uses = invocationUses.get(id) } = feature;
-    const source = sourceOf(feature, built);
-    const group = groupOf(feature);
-    return {
-      id,
-      source,
-      level: levelOf(feature),
-      type: featureTypeOf(feature),
-      ...(group && { group }),
-      name: nameOf(feature),
-      text: featureText(feature.text),
-      ...(facts && { facts }),
-      ...(uses && { uses: featureUsesOf(uses, nameOf(feature), play.spent[id] ?? 0) }),
-    };
+    const { id, uses = invocationUses.get(id) } = feature;
+    return toSheetFeature(feature, built, { level: levelOf(feature), group: groupOf(feature), uses, spent: play.spent[id] });
   };
   const shown = built.features.filter(isShown);
-  const list = (section: FeatureSection) => byName(shown.filter((feature) => SECTIONS[feature.section] === section).map(toFeature));
+  const list = (section: FeatureSection) => byName(shown.filter((feature) => sectionOf(feature) === section).map(toFeature));
   return { actions: list("actions"), bonusActions: list("bonusActions"), reactions: list("reactions"), traits: list("traits") };
 }
 

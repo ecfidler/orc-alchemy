@@ -7,9 +7,10 @@
 // stays on the form until the form closes, and nothing about it is stored.
 // The module also has useAddList: the add, flash and focus logic of such a
 // list. The tool proficiencies of the background form use it too.
+
+import { isStoredSet, setItems } from "@orc-alchemy/engine/2014/stored";
 import { AddButton, AlertNote, Button, Fieldset, ListModal } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { isSet, setItems } from "../../engine/content.ts";
 import { getIn, type ItemRecord, type Path, removeIn, setIn } from "./fields.tsx";
 
 /** What a modifier's section gets: its title, and the Remove link for its section rule (Fieldset `action`), or undefined for a common modifier. */
@@ -85,7 +86,7 @@ export function holdsValue(value: unknown): boolean {
   if (typeof value === "number") return value !== 0;
   if (typeof value === "string") return value !== "";
   if (Array.isArray(value)) return value.length > 0;
-  if (isSet(value)) return setItems(value).length > 0;
+  if (isStoredSet(value)) return setItems(value).length > 0;
   if (value !== null && typeof value === "object") return Object.values(value).some(holdsValue);
   return false;
 }

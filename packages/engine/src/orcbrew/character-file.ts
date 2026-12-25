@@ -10,7 +10,8 @@ import type { Entity2014 } from "../rules2014/built.ts";
 import { parseEntity, parsePlay } from "./character-schema.ts";
 import { CharacterImportError } from "./import-error.ts";
 import { readServerEdn } from "./server-edn.ts";
-import { DuplicateKeyError, type StoredPlugin } from "./stored.ts";
+import type { StoredPlugin } from "./stored.ts";
+import { DuplicateKeyError } from "./stored-edn.ts";
 
 const FORMAT = "dmv-character";
 const RULES = "2014";

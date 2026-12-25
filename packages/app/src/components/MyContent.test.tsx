@@ -1,3 +1,4 @@
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -6,8 +7,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { IDBFactory } from "fake-indexeddb";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { evaluationOf, optionsOf } from "../engine/character-2014.ts";
 import { allPackItems, packContents } from "../engine/content.ts";
-import { buildTemplate, engine, loadEngine } from "../engine/engine.ts";
+import { engine2014, loadEngine2014, type StoredMap, type StoredPlugin } from "../engine/engine-2014.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
 import { flash, useFlash } from "../state/flash.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { listPacks, type PackRecord } from "../storage/packs.ts";
@@ -17,7 +20,7 @@ import { PackPage } from "./PackPage.tsx";
 const downloads = vi.hoisted(() => [] as { name: string; text: string }[]);
 vi.mock("./Export.tsx", () => ({ downloadText: (name: string, text: string) => downloads.push({ name, text }) }));
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 afterEach(async () => {
   cleanup();
@@ -200,19 +203,16 @@ test("a class shows its pack after its name", async () => {
 test("turning an item off leaves it out of the next evaluate; turning it on brings it back", async () => {
   await load("duplicate-external-b.orcbrew");
   renderPage(packPage("duplicate-external-b"));
-  const r8 = engine().importCharacter(readFileSync(join(fixturesDir, "legacy/r8-unresolved-keys.strict.json"), "utf8")).entity;
-  const classes = () => engine().evaluate(r8, { homebrew: useHomebrew.getState().homebrew }).built.classes;
+  const r8 = strictCharacter("r8-unresolved-keys", useHomebrew.getState().content);
+  const build = () => evaluationOf(r8.entity, useHomebrew.getState().content);
+  const classes = () => build().built.classes;
   expect(classes()).toEqual(["artificer"]);
 
   const artificer = await screen.findByRole<HTMLInputElement>("checkbox", { name: "Artificer (Alternate) (duplicate-external-b)" });
   fireEvent.click(artificer);
   await waitFor(() => expect(artificer).not.toBeChecked());
   expect(classes()).toEqual([]);
-  expect(
-    engine()
-      .reconcileMissingContent(r8, useHomebrew.getState().homebrew)
-      .items.map((u) => u.key),
-  ).toContain("artificer");
+  expect(build().unresolved.map(({ path }) => path.at(-1))).toContain("artificer");
 
   fireEvent.click(artificer);
   await waitFor(() => expect(artificer).toBeChecked());
@@ -230,7 +230,8 @@ test("the old app's off flag in a file shows as off, and turning the item or pac
   const keenMind = screen.getByRole("checkbox", { name: "Keen Mind" });
   expect(pack).not.toBeChecked();
   expect(keenMind).not.toBeChecked();
-  const feats = () => buildTemplate(useHomebrew.getState().homebrew).content.feats;
+  const { contentFor2014, recordsOf } = engine2014();
+  const feats = () => recordsOf(contentFor2014(optionsOf(useHomebrew.getState().content)), "feats").map(({ key }) => key);
   expect(feats()).not.toContain("keen-mind");
 
   fireEvent.click(pack);
@@ -312,7 +313,7 @@ test("Export downloads <pack>.orcbrew, and Export all downloads all-content.orcb
   renderPage(packPage("warlock-test-content"));
   fireEvent.click(await screen.findByRole("button", { name: "Export" }));
   await waitFor(() => expect(downloads.map((d) => d.name)).toEqual(["warlock-test-content.orcbrew"]));
-  expect(engine().parseOrcbrew(downloads[0].text, { name: "warlock-test-content" }).data).toEqual(
+  expect(engine2014().parseOrcbrew(downloads[0].text, { name: "warlock-test-content" }).data).toEqual(
     Object.fromEntries(useHomebrew.getState().packs.map((p) => [p.id, p.plugin])),
   );
 
@@ -336,7 +337,7 @@ test("Export marks a disabled pack and a disabled item with the old app's off fl
   await waitFor(() => expect(useHomebrew.getState().packs[0].enabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "Export" }));
   await waitFor(() => expect(downloads).toHaveLength(1));
-  const plugin = engine().parseOrcbrew(downloads[0].text, { name: "warlock-test-content" }).data!["warlock-test-content"] as Record<string, unknown>;
+  const plugin = engine2014().parseOrcbrew(downloads[0].text, { name: "warlock-test-content" }).data!["warlock-test-content"] as StoredMap;
   expect(plugin["~:disabled?"]).toBe(true);
   expect(plugin["~:orcpub.dnd.e5/feats"]).toMatchObject({ "~:keen-mind": { "~:disabled?": true } });
 });
@@ -345,7 +346,7 @@ test("a pack the old app would refuse lists its problems, and Export anyway down
   await load("duplicate-external-b.orcbrew");
   // Blank one class's option-pack, as a stored pack from elsewhere might have it.
   const [pack] = useHomebrew.getState().packs;
-  const plugin = pack.plugin as Record<string, Record<string, Record<string, unknown>>>;
+  const plugin = pack.plugin as Record<string, Record<string, StoredMap>>;
   const classes = plugin["~:orcpub.dnd.e5/classes"];
   useHomebrew.setState({
     packs: [{ ...pack, plugin: { ...plugin, "~:orcpub.dnd.e5/classes": { ...classes, "~:artificer": { ...classes["~:artificer"], "~:option-pack": "" } } } }],
@@ -363,8 +364,8 @@ test("a pack the old app would refuse lists its problems, and Export anyway down
 
   fireEvent.click(within(problems).getByRole("button", { name: "Export anyway" }));
   await waitFor(() => expect(downloads.map((d) => d.name)).toEqual(["duplicate-external-b.orcbrew"]));
-  const reread = engine().parseOrcbrew(downloads[0].text, { name: "duplicate-external-b" }).data!;
-  expect(engine().validateForExport(reread).valid).toBe(true);
+  const reread = engine2014().parseOrcbrew(downloads[0].text, { name: "duplicate-external-b" }).data!;
+  expect(validateForExport(reread).valid).toBe(true);
 });
 
 test("a stored pack that could not be read is listed with its warning, and Delete removes it", async () => {
@@ -374,7 +375,7 @@ test("a stored pack that could not be read is listed with its warning, and Delet
   const { MyContent: Page } = await import("./MyContent.tsx");
   const { PackPage: Pack } = await import("./PackPage.tsx");
   const good: PackRecord = { id: "good", rules: "2014", enabled: true, disabledItems: [], plugin: {}, updatedAt: "" };
-  await savePacks([good, { ...good, id: "bad", plugin: "not a map" as unknown as object }]);
+  await savePacks([good, { ...good, id: "bad", plugin: "not a map" as unknown as StoredPlugin }]);
 
   renderPage("/content", Page, Pack);
   const warning = await screen.findByRole("region", { name: "Unreadable homebrew packs" });
@@ -386,7 +387,7 @@ test("a stored pack that could not be read is listed with its warning, and Delet
 });
 
 test("the stored magic items are listed by name; each can be turned off and deleted", async () => {
-  await useHomebrew.getState().loadMagicItems(engine().readServerEdn(readFileSync(join(fixturesDir, "magic-items", "custom-items.edn"), "utf8")));
+  await useHomebrew.getState().loadMagicItems(engine2014().readServerEdn(readFileSync(join(fixturesDir, "magic-items", "custom-items.edn"), "utf8")));
   renderPage();
   const section = within(await screen.findByRole("region", { name: "Magic items" }));
   expect(section.getAllByRole("rowheader").map((th) => th.textContent)).toEqual(["Circlet of the Hawk", "Emberbrand", "Pearl of Stillwater", "Warden's Plate"]);
@@ -405,7 +406,7 @@ test("the stored magic items are listed by name; each can be turned off and dele
 });
 
 test("the name of a magic item that is on links to its entry; the name of an item that is off is text (ORC-567)", async () => {
-  await useHomebrew.getState().loadMagicItems(engine().readServerEdn(readFileSync(join(fixturesDir, "magic-items", "custom-items.edn"), "utf8")));
+  await useHomebrew.getState().loadMagicItems(engine2014().readServerEdn(readFileSync(join(fixturesDir, "magic-items", "custom-items.edn"), "utf8")));
   renderPage();
   const section = within(await screen.findByRole("region", { name: "Magic items" }));
   const link = (name: string) => section.queryByRole("link", { name })?.getAttribute("href");
@@ -419,7 +420,7 @@ test("the name of a magic item that is on links to its entry; the name of an ite
 
 test("the New content menu opens the form of a type, and only the items of a type with a form have an Edit link", async () => {
   await load("warlock-test-content.orcbrew");
-  const { item } = engine().validate.spell({
+  const { item } = engine2014().validate.spell({
     "~:name": "Fire Pop",
     "~:level": 1,
     "~:school": "evocation",
@@ -450,6 +451,8 @@ test("the New content menu opens the form of a type, and only the items of a typ
 });
 
 test("the name of an item of each of the nine types links to its entry, a boon to the Warlock; not for an item or a pack that is off (ORC-400)", async () => {
+  // A form refuses a subclass without a class, a subrace without a race, and a spell without a level.
+  const needed: Record<string, StoredMap> = { subclasses: { "~:class": "~:fighter" }, subraces: { "~:race": "~:elf" }, spells: { "~:level": 1 } };
   const item = (key: string, name: string) => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "Reef" });
   // [type, key, name, entry]. A subclass, a subrace, a background, an invocation and a boon have the key of their name.
   const nine = [
@@ -463,7 +466,7 @@ test("the name of an item of each of the nine types links to its entry, a boon t
     ["invocations", "glow", "Glow Sight", "/compendium/invocations/pack/Reef/glow-sight"],
     ["boons", "tide", "Pact of the Tide", "/compendium/classes/srd/warlock#pact-boon"],
   ];
-  for (const [type, key, name] of nine) await useHomebrew.getState().saveItem("Reef", `~:orcpub.dnd.e5/${type}`, item(key, name));
+  for (const [type, key, name] of nine) await useHomebrew.getState().saveItem("Reef", `~:orcpub.dnd.e5/${type}`, { ...item(key, name), ...needed[type] });
   // Encounters are not in the Compendium.
   await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/encounters", item("ambush", "Ambush"));
   renderPage(packPage("Reef"));

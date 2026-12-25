@@ -4,14 +4,14 @@ import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { MI } from "../../compendium/test-magic-items.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { engine2014, loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { buildCharacter } from "../../engine/test-characters.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { addRowNames, openAddList, openEquipment, searchAll } from "../test-builder-inventory.tsx";
 import { form, group, renderAt, resetHomebrew, save, stored, type, W } from "./test-magic-item.tsx";
 import { addList, choose, pick, shown, tokens, unpick } from "./test-picks.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 afterEach(resetHomebrew);
 
@@ -34,7 +34,7 @@ test("a weapon stores its base weapons, and Any replaces the others", async () =
   type("Magical damage bonus", "1");
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });
-  const item = stored("flame-blade")!.item as Record<string, unknown>;
+  const item = stored("flame-blade")!.item as StoredMap;
   // In the order of the picks, as the old checkboxes stored them.
   expect(item[`${MI}subtypes`]).toEqual(["~:scimitar", "~:longsword"]);
   expect(item[`${MI}magical-attack-bonus`]).toBe(1);
@@ -142,7 +142,7 @@ test("a Custom base weapon stores the old details, and another base weapon remov
     [`${W}ranged?`]: true,
     [`${W}range`]: { [`${W}min`]: 20, [`${W}max`]: 60 },
   });
-  expect(engine().validate.magicItem(stored("bone-club")!.item).ok).toBe(true);
+  expect(engine2014().validate.magicItem(stored("bone-club")!.item).ok).toBe(true);
 
   // The engine offers the item under its own key, with no base weapon.
   cleanup();

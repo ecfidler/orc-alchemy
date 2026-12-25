@@ -1,26 +1,26 @@
 // The loaded homebrew (doc 04 §Storage): the stored pack records, and the
 // multi-plugin map built from them, the old app's :plugins, keyed by pack
 // name; and the stored custom magic items (ORC-77). A stored pack record that
-// does not read or build is quarantined: it stays in storage as it is, is not
-// used, and the UI warns about it. A stored magic item record that is not
-// well formed is skipped, with a warning in the console.
+// cannot be read (shapeProblem) is quarantined: it stays in storage as it is,
+// is not used, and the UI warns about it. A pack that names content which is
+// not loaded is used, and the engine leaves out what it cannot find. A stored
+// magic item record that is not well formed is skipped, with a warning in the
+// console.
+import { backgroundKeyWarnings, isStoredMap, itemAt, textOf, withItem, withoutItem } from "@orc-alchemy/engine/2014/stored";
 import { create } from "zustand";
-import { applyResolutions, type Resolution } from "../engine/conflicts.ts";
-import {
-  type BackgroundKeyWarning,
-  backgroundKeyWarnings,
-  isMap,
-  itemAt,
-  magicItemKey,
-  withDisabledFlag,
-  withItem,
-  withoutDisabledFlag,
-  withoutItem,
-} from "../engine/content.ts";
+import { isMap, magicItemKey, withDisabledFlag, withoutDisabledFlag } from "../engine/content.ts";
 import { CUSTOM_PACK, reservedPackMessage } from "../engine/custom.ts";
-import { buildTemplate, type Content, engine, loadEngine, type ParsedOrcbrew } from "../engine/engine.ts";
+import {
+  type Content,
+  engine2014,
+  type Homebrew,
+  loadEngine2014,
+  type ParsedOrcbrew,
+  type Resolution,
+  type StoredMap,
+  type StoredPlugin,
+} from "../engine/engine-2014.ts";
 import type { BundleHomebrew } from "../engine/import.ts";
-import { homebrewWithoutUnknownWeapons, knownWeapons, withoutUnknownWeapons } from "../engine/unknown-weapons.ts";
 import { deleteFormDraft, deletePackDrafts, loggedDelete, magicItemDraftId, packItemDraftId } from "../storage/form-drafts.ts";
 import {
   deleteMagicItem,
@@ -39,7 +39,7 @@ import { type ItemRef, packOn, sameItem, withItemsEnabled } from "./item-on.ts";
 import { forgetSkipped, forgetSkippedItem } from "./skipped-uses.ts";
 
 interface HomebrewState {
-  /** The stored packs that read and build, sorted by name. */
+  /** The stored packs that can be read, sorted by name. */
   packs: PackRecord[];
   /** The stored records not used, with why. */
   quarantined: { id: string; reason: string }[];
@@ -48,14 +48,14 @@ interface HomebrewState {
    * so the character builds against the SRD alone. A new object only when
    * packs changes.
    */
-  homebrew: Record<string, object> | undefined;
+  homebrew: Homebrew | undefined;
   /** The stored custom magic items that are well formed, sorted by key. */
   magicItems: MagicItemRecord[];
   /**
    * The enabled magic items' maps, or undefined with none. A new array only
    * when they change.
    */
-  magicItemsOn: object[] | undefined;
+  magicItemsOn: StoredMap[] | undefined;
   /**
    * What characters build against: homebrew and magicItemsOn, as the engine's
    * options take them. A new object only when either changes.
@@ -112,7 +112,7 @@ interface HomebrewState {
    * by magicItemKey. An item replaces a stored one with its key, and keeps
    * its stored on or off flag. A new item loads enabled.
    */
-  loadMagicItems: (items: object[]) => Promise<void>;
+  loadMagicItems: (items: StoredMap[]) => Promise<void>;
   /** Turns a magic item on or off. Throws if it is not stored. */
   setMagicItemEnabled: (key: string, enabled: boolean) => Promise<void>;
   /** Removes a magic item from storage, and forgets its skipped row of the page Review abilities: Magic items. */
@@ -121,19 +121,17 @@ interface HomebrewState {
    * Stores one item, as its type's validator returned it, under its key in
    * the pack named pack. It replaces the item with that key. A pack that is
    * not stored is created, enabled. contentType is Transit-encoded. Throws,
-   * and stores nothing, if the item has no key, if the pack is quarantined
-   * or named CUSTOM_PACK, or if the packs do not build with the item. Needs
-   * the engine loaded.
+   * and stores nothing, if the item has no key, or if the pack is quarantined
+   * or named CUSTOM_PACK. The form checks the item before a save.
    */
-  saveItem: (pack: string, contentType: string, item: object) => Promise<void>;
+  saveItem: (pack: string, contentType: string, item: StoredMap) => Promise<void>;
   /**
    * Stores items of the pack named pack in one write, each under its tagged
-   * key, as saveItem stores one item: it replaces the item with that key,
-   * and the packs must build with them. Each change gives the tagged content
+   * key, as saveItem stores one item: it replaces the item with that key.
+   * Each change gives the tagged content
    * type, the tagged key and the item. The Review uses page saves its rows
    * with it. Throws, and stores nothing, if the pack is named CUSTOM_PACK,
-   * if it is not stored, if it is quarantined, or if the packs do not build
-   * with the items. Needs the engine loaded.
+   * if it is not stored, or if it is quarantined.
    */
   saveItems: (pack: string, items: ItemChange[]) => Promise<void>;
   /** Removes a record that could not be read from storage, and its warning. */
@@ -167,24 +165,18 @@ interface HomebrewState {
 export interface ItemChange {
   contentType: string;
   key: string;
-  item: object;
+  item: StoredMap;
 }
 
-/** One import's result without its data, and the name of the file it read. */
-export type LastImport = Omit<ParsedOrcbrew, "data"> & {
-  fileName: string;
-  /** The names of the packs in the file. Not there for an import that did not parse. */
-  packs?: string[];
-  /** The backgrounds in the loaded packs, after this import, whose key is not the key of their name. Not there for an import that did not parse. */
-  backgroundKeyWarnings?: BackgroundKeyWarning[];
-};
+/** One import's result without its data, and the name of the file it read. `issues` has only those of the packs of the file. */
+export type LastImport = Omit<ParsedOrcbrew, "data"> & { fileName: string };
 
 /** An import held for its key conflicts: its result, and the homebrew it parsed (the stored packs with the file merged in). */
 export interface PendingImport {
   /** New for each pending import, so the UI starts each one with no choices. */
   id: string;
   result: LastImport;
-  homebrew: Record<string, object>;
+  homebrew: Homebrew;
 }
 
 interface MergeOptions {
@@ -247,18 +239,9 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
     await restorePacks();
     const { packs } = get();
     const existing = packs.length === 0 ? undefined : pluginMap(packs);
-    const { data: parsed, ...result } = engine().parseOrcbrew(text, { name, existing, strict });
-    if (parsed === null) return set({ lastImport: { ...result, fileName } });
-    // ORC-310: a weapon that the engine does not know stops the build. The app removes it, and the log shows the change.
-    const { homebrew: data, changes: weaponChanges } = homebrewWithoutUnknownWeapons(parsed, await knownWeapons());
-    const withoutData = { ...result, log: { ...result.log, changes: [...result.log.changes, ...weaponChanges] } };
-    // data holds the stored packs too, and the engine's result does not name the packs of the file, so the
-    // file is read once more alone for their names. That takes about 90 ms for 1,200 features.
-    const lastImport = {
-      ...withoutData,
-      fileName,
-      packs: existing === undefined ? Object.keys(data) : Object.keys(engine().parseOrcbrew(text, { name }).data ?? {}),
-    };
+    const { data, ...result } = engine2014().parseOrcbrew(text, { name, existing, strict });
+    const lastImport = { ...result, fileName };
+    if (data === null) return set({ lastImport });
     // A character's own content builds as the pack CUSTOM_PACK (ORC-133), so no stored pack can have the name.
     if (CUSTOM_PACK in data) return set({ lastImport: refused(lastImport, reservedPackMessage()) });
     checkQuarantine(data);
@@ -275,11 +258,12 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
       log: { ...log, message: "Nothing was loaded from the file.", errors: [...log.errors, reason] },
       conflicts: [],
       packs: [],
+      backgroundKeyWarnings: [],
     };
   }
 
   /** Throws if the homebrew has a pack named as a quarantined record. */
-  function checkQuarantine(data: Record<string, object>) {
+  function checkQuarantine(data: Homebrew) {
     const blocked = get().quarantined.find((q) => q.id in data);
     if (blocked) {
       throw new Error(`A stored pack named ${blocked.id} could not be read; it is kept as it is, so a pack of that name cannot be loaded.`);
@@ -288,11 +272,11 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
 
   /**
    * Stores the packs of the homebrew that differ from the stored ones, and
-   * makes lastImport the import's result, with the background key warnings
-   * of the loaded packs. A changed pack takes its flags from
+   * makes lastImport the import's result, with the background key warnings of
+   * the loaded packs, and the missing content that the packs of the file name. A changed pack takes its flags from
    * flags, or keeps its stored ones, or is enabled when new.
    */
-  async function store(data: Record<string, object>, flags: BundleHomebrew["flags"], lastImport: LastImport) {
+  async function store(data: Homebrew, flags: BundleHomebrew["flags"], lastImport: LastImport) {
     const { packs } = get();
     const changed = Object.entries(data).flatMap(([id, plugin]): PackRecord[] => {
       const stored = packs.find((p) => p.id === id);
@@ -309,8 +293,15 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
       }
       return [{ id, rules: "2014", enabled, disabledItems, ...(displayName !== undefined && { displayName }), plugin, updatedAt: now() }];
     });
-    // From every loaded pack, not only the changed ones: a file that is loaded again changes nothing and must still warn.
-    lastImport = { ...lastImport, backgroundKeyWarnings: Object.entries(data).flatMap(([id, plugin]) => backgroundKeyWarnings(id, plugin)) };
+    // From the data after the choices of the user on its conflicts, and also when a file that is loaded again changes
+    // nothing. The warnings are of every loaded pack.
+    const { checkHomebrew, knownSrd51 } = engine2014();
+    const ofFile = new Set(lastImport.packs.map(textOf));
+    lastImport = {
+      ...lastImport,
+      backgroundKeyWarnings: backgroundKeyWarnings(data),
+      issues: checkHomebrew(data, knownSrd51()).filter(({ pack }) => ofFile.has(pack)),
+    };
     if (changed.length === 0) return set({ lastImport });
     await savePacks(changed);
     set({ ...withPacks([...packs.filter((p) => !changed.some((c) => c.id === p.id)), ...changed]), lastImport });
@@ -318,11 +309,10 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
 
   /**
    * Stores the items in the pack, and creates the pack, enabled, if it is
-   * not stored. Throws, and stores nothing, if the pack is quarantined or the
-   * packs do not build with the items. what names the items in the error.
-   * Runs inside queued.
+   * not stored. Throws, and stores nothing, if the pack is quarantined. Runs
+   * inside queued.
    */
-  async function putItems(pack: string, items: ItemChange[], what: string) {
+  async function putItems(pack: string, items: ItemChange[]) {
     checkPackName(pack);
     checkQuarantine({ [pack]: {} });
     const { packs } = get();
@@ -330,8 +320,6 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
     const plugin = items.reduce((result, { contentType, key, item }) => withItem(result, contentType, key, item), stored.plugin);
     const changed: PackRecord = { ...stored, plugin, updatedAt: now() };
     const others = packs.filter((p) => p.id !== pack);
-    const reason = buildProblem(pluginMap([...others, changed]));
-    if (reason !== null) throw new Error(`The engine could not build the packs with ${what}: ${reason}`);
     await savePacks([changed]);
     set(withPacks([...others, changed]));
   }
@@ -349,13 +337,13 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
     load: (fileName, text, { strict } = {}) =>
       queued(() => merge(text, { fileName, name: fileName.replace(/\.orcbrew$/i, ""), flags: {}, strict, askOnConflicts: true })),
     // Through .orcbrew text, so the bundle's packs get the same checks as a file's.
-    loadBundle: ({ homebrew, flags }, fileName) => queued(() => merge(engine().orcbrewToEdn(homebrew), { fileName, name: "dmv-export", flags })),
+    loadBundle: ({ homebrew, flags }, fileName) => queued(() => merge(engine2014().orcbrewToEdn(homebrew), { fileName, name: "dmv-export", flags })),
     resolveConflicts: (choices) =>
       queued(async () => {
         const pending = get().pending;
         if (pending === null) throw new Error("No import is waiting on its conflicts");
         const { result, homebrew } = pending;
-        const { homebrew: resolved, renames } = applyResolutions(homebrew, result.conflicts, choices);
+        const { homebrew: resolved, renames } = engine2014().applyResolutions(homebrew, result.conflicts, choices);
         const renamed = renames.map(({ pack, contentType, from, to }) => ({ type: "key-renamed", pack, "content-type": contentType, from, to }));
         await store(resolved, {}, { ...result, log: { ...result.log, changes: [...result.log.changes, ...renamed] }, conflicts: [] });
         set({ pending: null });
@@ -394,16 +382,16 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
     saveItem: (pack, contentType, item) =>
       queued(async () => {
         await restorePacks();
-        const key = (item as Record<string, unknown>)["~:key"];
+        const key = item["~:key"];
         if (typeof key !== "string") throw new Error("The item has no key");
-        await putItems(pack, [{ contentType, key, item }], "this item");
+        await putItems(pack, [{ contentType, key, item }]);
       }),
     saveItems: (pack, items) =>
       queued(async () => {
         await restorePacks();
         checkPackName(pack); // before the next check, so the reserved name gets its own message
         if (!get().packs.some((p) => p.id === pack)) throw new Error(`No pack named ${pack}`);
-        await putItems(pack, items, "these items");
+        await putItems(pack, items);
       }),
     removeQuarantined: (id) =>
       queued(async () => {
@@ -445,7 +433,7 @@ export function restorePacks(): Promise<void> {
   restoring ??= Promise.all([listPacks(), listMagicItems()])
     .then(async ([records, items]) => {
       if (records.length === 0 && items.length === 0) return;
-      await loadEngine();
+      await loadEngine2014();
       useHomebrew.setState(withMagicItems(items.filter(wellFormedMagicItem)));
       if (records.length === 0) return;
       const shaped: PackRecord[] = [];
@@ -455,19 +443,7 @@ export function restorePacks(): Promise<void> {
         if (reason === null) shaped.push(record as PackRecord);
         else quarantined.push({ id: String((record as { id?: unknown } | null)?.id), reason });
       }
-      await removeStoredUnknownWeapons(shaped);
-      // One build checks them all. If it fails, the packs are added one at a time in
-      // name order, and each that does not build with the ones before it is quarantined.
-      let packs = shaped;
-      if (shaped.length > 0 && buildProblem(pluginMap(shaped)) !== null) {
-        packs = [];
-        for (const pack of shaped) {
-          const reason = buildProblem(pluginMap([...packs, pack]));
-          if (reason === null) packs.push(pack);
-          else quarantined.push({ id: pack.id, reason: `The engine could not build it: ${reason}` });
-        }
-      }
-      useHomebrew.setState({ ...withPacks(packs), quarantined });
+      useHomebrew.setState({ ...withPacks(shaped), quarantined });
     })
     .catch((e) => {
       restoring = undefined;
@@ -485,12 +461,12 @@ function checkPackName(pack: string) {
  * The packs as the old app's .orcbrew export writes them: as stored, with
  * each pack or item that is off marked with the old app's :disabled? flag.
  */
-export function orcbrewHomebrew(): Record<string, object> {
+export function orcbrewHomebrew(): Homebrew {
   return Object.fromEntries(
     useHomebrew.getState().packs.map(({ id, enabled, plugin, disabledItems }) => {
       const flagged = disabledItems.reduce((result, [contentType, key]) => {
         const item = itemAt(result, contentType, key);
-        return item === undefined ? result : withItem(result, contentType, key, withDisabledFlag(item));
+        return !isStoredMap(item) ? result : withItem(result, contentType, key, withDisabledFlag(item));
       }, plugin);
       return [id, enabled ? flagged : withDisabledFlag(flagged)];
     }),
@@ -507,7 +483,7 @@ export function bundleHomebrew(): BundleHomebrew {
 }
 
 /** The multi-plugin map of these packs, as stored. */
-const pluginMap = (packs: PackRecord[]) => Object.fromEntries(packs.map((p) => [p.id, p.plugin]));
+const pluginMap = (packs: PackRecord[]): Homebrew => Object.fromEntries(packs.map((p) => [p.id, p.plugin]));
 
 /** True if the stored record is a magic item record whose item is valid; else warns, so it is skipped. */
 function wellFormedMagicItem(record: unknown): record is MagicItemRecord {
@@ -516,38 +492,10 @@ function wellFormedMagicItem(record: unknown): record is MagicItemRecord {
     typeof record.id === "string" &&
     typeof record.enabled === "boolean" &&
     typeof record.updatedAt === "string" &&
-    isMap(record.item) &&
-    engine().validate.magicItem(record.item).ok;
+    isStoredMap(record.item) &&
+    engine2014().validate.magicItem(record.item).ok;
   if (!ok) console.warn("A stored magic item is not well formed, so it is not used:", record);
   return ok;
-}
-
-/**
- * Removes the weapons that the engine does not know from the stored packs
- * (ORC-310), and stores each pack that changes. The changed records replace
- * the old ones in records. A pack imported before ORC-310 can have such
- * weapons.
- */
-async function removeStoredUnknownWeapons(records: PackRecord[]) {
-  const isKnown = await knownWeapons();
-  const changed: PackRecord[] = [];
-  records.forEach((record, i) => {
-    const { plugin, changes } = withoutUnknownWeapons(record.id, record.plugin, isKnown);
-    if (changes.length === 0) return;
-    for (const change of changes) console.warn(`${record.id}: ${change.description}`);
-    records[i] = { ...record, plugin, updatedAt: now() };
-    changed.push(records[i]);
-  });
-  if (changed.length > 0) await savePacks(changed);
-}
-
-function buildProblem(homebrew: Record<string, object>): string | null {
-  try {
-    buildTemplate(homebrew);
-    return null;
-  } catch (e) {
-    return e instanceof Error ? e.message : String(e);
-  }
 }
 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -589,7 +537,7 @@ function derived(
 }
 
 // Items with the old app's off flag stay in: the engine leaves them out.
-const withoutDisabled = ({ plugin, disabledItems }: PackRecord): object =>
+const withoutDisabled = ({ plugin, disabledItems }: PackRecord): StoredPlugin =>
   disabledItems.reduce((result, [contentType, key]) => withoutItem(result, contentType, key), plugin);
 
 const now = () => new Date().toISOString();

@@ -2,7 +2,7 @@
 // resources, the costs of its features, the costs of the picks of a selection and the app amount of a plain use under
 // four keys of the namespace orc-alchemy.content. The reader (pack-resources.ts), the writer (pack-writer.ts) and the
 // forms take the key names from here.
-import { tag } from "../engine/content.ts";
+import { tag } from "@orc-alchemy/engine/2014/stored";
 
 /** The namespace of the keys of the app in a pack. */
 const NS = "orc-alchemy.content";

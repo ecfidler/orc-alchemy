@@ -204,13 +204,12 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await page.goto("/compendium/feats");
   await checkTableList(page, "Feats", "2 feats");
   await page.getByRole("table", { name: "Feats" }).getByRole("row").filter({ hasText: "Tricks" }).getByRole("link", { name: "Grappler" }).click();
-  await expect(page.getByText("Characters get the Grappler of the SRD in place of this one.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/content/edit/feat/Tricks/grappler");
-  // A character gets the SRD Grappler, so its entry has no line about the other source.
-  await page.getByRole("link", { name: "Grappler of the SRD" }).click();
-  await expect(page).toHaveURL("/compendium/feats/srd/grappler");
-  await expect(page.getByText("Prerequisite")).toBeVisible();
+  // A character gets the Grappler of the pack, so the line about the other source is on the SRD entry.
   await expect(page.getByText(/Characters get the/)).toHaveCount(0);
+  await page.goto("/compendium/feats/srd/grappler");
+  await expect(page.getByText("Prerequisite")).toBeVisible();
+  await expect(page.getByText("Characters get the Grappler of Tricks in place of this one.")).toBeVisible();
 
   // The item types (ORC-566, ORC-567): each list, a link in the contents of a pack, and a homebrew magic item, whose form
   // returns to its entry. The unit tests of the lists and the entries have the filters and the facts.
@@ -234,9 +233,8 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await expect(page).toHaveURL("/compendium/magic-items/homebrew/emberbrand");
   await expect(page.getByRole("heading", { level: 1, name: "Emberbrand" })).toBeVisible();
 
-  // The pack class with missing fields: the wait line of its level table is a status region, then the table shows.
+  // The pack class with missing fields: its level table shows.
   await page.goto("/compendium/classes/pack/drift-07-missing-fields/unnamed-class");
-  await expect(page.getByRole("status").filter({ hasText: "Making the level table" })).toBeVisible();
   const levels = page.getByRole("table", { name: "[Missing Name] by level" });
   await expect(levels.getByRole("rowheader", { name: "1st" })).toBeVisible();
   await expect(levels.getByRole("columnheader")).toHaveText(["Level", "Proficiency bonus", "Features"]);

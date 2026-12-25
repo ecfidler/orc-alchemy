@@ -8,7 +8,7 @@ import { afterEach, beforeAll, expect, test } from "vitest";
 import { type StepName, useBuilderSteps } from "../engine/builder.ts";
 import { evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";
 import { CUSTOM_PACK } from "../engine/custom.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { buildCharacter, strictCharacter } from "../engine/test-characters.ts";
 import { BuilderCharacterProvider, createDraft, useBuilderEvaluation } from "../state/builder-character.tsx";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
@@ -22,7 +22,7 @@ import { resetBuilder } from "./test-builder.tsx";
 import { closed, dialogNamed, save } from "./test-customize-dialog.ts";
 import { addClass, changeClass, pickIn, picksIn, section } from "./test-pick.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(resetBuilder);
 
 /** The controls of one builder step of the character that the controls work on, with no builder page around them. */

@@ -4,8 +4,7 @@
 import { Button } from "@orc-alchemy/ui";
 import { type ReactNode, useMemo, useState } from "react";
 import { EntryText } from "../compendium/EntryText.tsx";
-import { isMarkdown, markdownBlocks } from "../compendium/markdown-blocks.ts";
-import { type Block, blocksText } from "../compendium/srd-text.ts";
+import { type Block, blocksText, isMarkdown, markdownBlocks } from "../compendium/markdown-blocks.ts";
 
 /** A text with more characters than this is cut. The headings and the tables of its blocks count too. */
 const LONG = 460;

@@ -7,6 +7,7 @@ import { ButtonLink } from "@orc-alchemy/ui";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { DEV_2024_CHARACTERS, loadDevSheet } from "../engine/dev-2024.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { usePreview2024 } from "../state/preview-2024.ts";
 import { UNNAMED } from "./CharacterList.tsx";
@@ -38,8 +39,9 @@ export function Dev2024Sheet() {
     let current = true;
     setBuilt(null);
     setFailed(null);
-    loadDevSheet(index, level).then(
-      (sheet) => current && setBuilt({ index, level, sheet }),
+    // The boxes of the sheet read the spells and the coins of the 2014 engine, and this page is not below EngineGate.
+    Promise.all([loadDevSheet(index, level), loadEngine2014()]).then(
+      ([sheet]) => current && setBuilt({ index, level, sheet }),
       (error: unknown) => current && setFailed(String(error)),
     );
     return () => {

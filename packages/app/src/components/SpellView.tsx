@@ -7,8 +7,8 @@
 // panel (ORC-320).
 import { Label } from "@orc-alchemy/ui";
 import { type ReactNode, useId } from "react";
-import type { SpellRecord, SpellRecordResult } from "../engine/spell-records.ts";
 import { castNoteLine, componentsLine, descriptionParts, durationParts, levelLine } from "../engine/spell-text.ts";
+import type { SpellRecord, SpellRecordResult } from "../engine/spells.ts";
 import { BoxTag } from "./BoxTag.tsx";
 
 export type SpellViewProps = {
@@ -91,7 +91,7 @@ export function SpellView({ name, spell, castNote, children, control }: SpellVie
 
 /** Whether the record has a fact: a casting time, a range, a duration or a component. */
 const hasSpellFacts = (record: SpellRecord | undefined) =>
-  Boolean(record?.["casting-time"] || record?.range || record?.duration || componentsLine(record?.components));
+  Boolean(record?.castingTime || record?.range || record?.duration || componentsLine(record?.components));
 
 /**
  * The facts of a spell in a grid between two rules: Casting time, Range, Duration with its Concentration tag, and
@@ -104,12 +104,12 @@ export function SpellFacts({ record }: { record: SpellRecord | undefined }) {
   // Three short facts go in one row where the box has the width, so no cell is empty (ORC-414). The components with
   // a long material text have a row of their own, so they do not count. The grid has at most three tracks, each a
   // third of the box without the two gaps, and two tracks where a third is less than 8.5rem.
-  const threeInRow = [record?.["casting-time"], record?.range, duration, components && !components.wide].filter(Boolean).length === 3;
+  const threeInRow = [record?.castingTime, record?.range, duration, components && !components.wide].filter(Boolean).length === 3;
   return (
     <dl
       className={`my-3 grid gap-x-[18px] gap-y-2 border-y border-rule-strong py-2.5 ${threeInRow ? "grid-cols-[repeat(auto-fit,minmax(max(8.5rem,calc((100%_-_36px)/3)),1fr))]" : "grid-cols-2"}`}
     >
-      {record?.["casting-time"] && <Fact label="Casting time">{record["casting-time"]}</Fact>}
+      {record?.castingTime && <Fact label="Casting time">{record.castingTime}</Fact>}
       {record?.range && <Fact label="Range">{record.range}</Fact>}
       {duration && (
         <Fact label="Duration">
@@ -129,7 +129,7 @@ export function SpellFacts({ record }: { record: SpellRecord | undefined }) {
 
 /** The description of a spell as paragraphs, with its "At Higher Levels" part apart. Nothing when the record has no description. */
 export function SpellText({ record, className = "" }: { record: SpellRecord | undefined; className?: string }) {
-  const text = record?.description ? descriptionParts(record.description) : null;
+  const text = record?.description ? descriptionParts(record.description, record.higherLevels) : null;
   if (text === null) return null;
   return (
     <div className={className}>

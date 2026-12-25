@@ -3,20 +3,16 @@ import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";
-import { loadEngine } from "../engine/engine.ts";
-import type { Entity2014 } from "../engine/engine-2014.ts";
+import { type Entity2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { type PrepareSpell, type SpellRef, sheetOf } from "../engine/sheet.ts";
-import { loadSpellContent, setPrepared } from "../engine/spells.ts";
+import { setPrepared } from "../engine/spells.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { SpellsPanel } from "./SpellsPanel.tsx";
 
 // More than one source, and the cast note, in the Spells panel (ORC-289, docs/design/spells-panel.md "The header",
 // "The list", "The spell view" and "The cast note").
 
-beforeAll(async () => {
-  await loadEngine();
-  await loadSpellContent();
-});
+beforeAll(() => loadEngine2014());
 
 afterEach(cleanup);
 

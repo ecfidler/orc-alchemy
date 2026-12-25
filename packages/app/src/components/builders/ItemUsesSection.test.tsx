@@ -4,7 +4,7 @@ import "fake-indexeddb/auto";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { MI, magicItem } from "../../compendium/test-magic-items.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { engine2014, loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { readBundleMagicItems } from "../../engine/import.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { clearFormDrafts, magicItemDraftId, readFormDraft } from "../../storage/form-drafts.ts";
@@ -31,7 +31,7 @@ const STORED = {
   ],
 };
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   await resetHomebrew();
   await clearFormDrafts();
@@ -39,7 +39,7 @@ afterEach(async () => {
 });
 
 /** Opens the form of a stored Wand of Embers with more fields. */
-async function openWand(more: Record<string, unknown> = {}, itemType = "wand") {
+async function openWand(more: StoredMap = {}, itemType = "wand") {
   await useHomebrew.getState().loadMagicItems([magicItem("Wand of Embers", itemType, { [`${MI}rarity`]: "~:rare", ...more })]);
   const router = renderAt("/content/edit/magicItem/wand-of-embers");
   await form("Edit magic item");
@@ -53,7 +53,7 @@ const lines = () => [...document.querySelectorAll(".ui-note-line")].map((line) =
 const saved = async () => {
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });
-  return stored("wand-of-embers")!.item as Record<string, unknown>;
+  return stored("wand-of-embers")!.item as StoredMap;
 };
 
 test("the section is the last one of a new item, with its help line, and the preview of an item with no uses", async () => {
@@ -150,7 +150,7 @@ test("an empty Uses field hides the fields of the count and keeps their values u
   expect(field("When the uses come back")!.value).toBe("7 days");
   expect(field("Number")!.value).toBe("2");
   type("Uses", "");
-  const { [USES]: _, ...before } = stored("wand-of-embers")!.item as Record<string, unknown>;
+  const { [USES]: _, ...before } = stored("wand-of-embers")!.item as StoredMap;
   expect(before["~:my.app/color"]).toBe("red");
   expect(await saved()).toEqual(before);
 });
@@ -237,7 +237,7 @@ test("a changed name of an option keeps the other keys of its stored option and 
     { "~:name": "Bolt", "~:cost": 2, "~:note": "Loud" },
   ];
   await openWand({ [USES]: { ...STORED, "~:options": options } });
-  const before = stored("wand-of-embers")!.item as Record<string, unknown>;
+  const before = stored("wand-of-embers")!.item as StoredMap;
   const names = section().getAllByRole<HTMLInputElement>("textbox", { name: /^Name, option \d$/ });
   // The second option takes the old name of the first.
   fireEvent.change(names[0], { target: { value: "Bats" } });
@@ -266,7 +266,7 @@ test("the preview of a consumable item has the Use button, which takes 1 from th
 
 test("the validator keeps the two keys, and Export everything writes them", async () => {
   const item = magicItem("Wand of Embers", "wand", { [`${MI}rarity`]: "~:rare", [USES]: STORED, [CONSUMED]: true });
-  const checked = engine().validate.magicItem(item);
+  const checked = engine2014().validate.magicItem(item);
   expect(checked.problems).toEqual([]);
   expect(checked.item).toMatchObject({ [USES]: STORED, [CONSUMED]: true });
   await useHomebrew.getState().loadMagicItems([item]);

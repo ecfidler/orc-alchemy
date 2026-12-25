@@ -1,4 +1,4 @@
-// Test helpers: the characters of the resource tests (ORC-469), built with the engine. Call loadEngine first. A monk 20
+// Test helpers: the characters of the resource tests (ORC-469), built with the engine. Call loadEngine2014 first. A monk 20
 // has Ki with 20 points and the options with a cost; a cleric 6 / paladin 4 has the shared Channel Divinity count; a
 // paladin 5 and a paladin 5 / warlock 5 have Divine Smite, with a slot cost (ORC-470).
 import { evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";

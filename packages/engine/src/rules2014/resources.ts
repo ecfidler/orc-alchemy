@@ -24,6 +24,7 @@ import type {
   ResourceFactValue2014,
   ResourceOptionLink2014,
 } from "./built.ts";
+import { withoutLinks2014 } from "./class-text.ts";
 
 /** Sentinel value for an unlimited resource pool or feature use count. */
 export const UNLIMITED_2014 = "unlimited" as const;
@@ -235,7 +236,7 @@ function evaluatePendingFeature(
   return {
     id: pending.id,
     name: pending.name,
-    text: pending.text,
+    text: withoutLinks2014(pending.text),
     source: pending.source,
     ...(pending.level !== undefined ? { level: pending.level } : {}),
     ...(pending.pickGroup !== undefined ? { pickGroup: pending.pickGroup } : {}),

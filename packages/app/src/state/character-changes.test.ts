@@ -1,12 +1,11 @@
 // The count of the user's changes in the store of the open character (ORC-607).
 import "fake-indexeddb/auto";
 import { beforeAll, expect, test } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { getCharacter } from "../storage/characters.ts";
 import { addCharacter, flushAutosave, useCharacter } from "./character.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const empty = () => ({ entity: engine2014().emptyCharacter() });
 const named = (entity: Entity2014, name: string) => engine2014().setValue(entity, "name", name);

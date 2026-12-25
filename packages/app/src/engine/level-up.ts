@@ -31,8 +31,7 @@ import {
   typeHitPoints,
   writeHitPoints,
 } from "./classes.ts";
-import type { Content } from "./engine.ts";
-import type { Entity2014 } from "./engine-2014.ts";
+import type { Content, Entity2014 } from "./engine-2014.ts";
 import { validRoll } from "./hit-dice.ts";
 import { stepMark } from "./other-steps.ts";
 import { byPath, pathKey } from "./picks-over-max.ts";

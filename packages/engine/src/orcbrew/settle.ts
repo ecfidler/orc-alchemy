@@ -1,8 +1,7 @@
 // The settlement of the key conflicts that parseOrcbrew reports: the choice
 // of the user for each one, applied to the homebrew before it is stored.
 // Spec: docs/design/2014-engine.md ("`.orcbrew` pipeline, conflict
-// settlement, and static validation"). Port of
-// packages/app/src/engine/conflicts.ts.
+// settlement, and static validation").
 
 import { disabledInFile, itemAt, withoutItem } from "./content.ts";
 import { type KeyRename, renameKey } from "./rename.ts";

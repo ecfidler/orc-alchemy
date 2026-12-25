@@ -13,10 +13,14 @@
 // change (ResourcesSection.tsx), each with the text of the SRD feature. The Cost
 // control of a feature lists the resources of the subclass and of its class,
 // with the SRD resource of an SRD class, such as Ki of the monk (ORC-478).
+
+import { intKey, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { AddChip, Field, Fieldset, Label, type ListItem, ListModal, Token, useRefocus } from "@orc-alchemy/ui";
 import { type ReactNode, useMemo, useRef, useState } from "react";
+import { srdClassText } from "../../compendium/option-text.ts";
 import type { BuilderChoices } from "../../engine/builder-choices.ts";
-import { intKey, packType, SUBCLASS_SPELL_LEVELS, tag, untag } from "../../engine/content.ts";
+import { mapOf, packType } from "../../engine/content.ts";
+import { engine2014 } from "../../engine/engine-2014.ts";
 import { ordinal } from "../../engine/sheet-text.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { LevelModifiers, LevelSelections } from "./ClassForm.tsx";
@@ -32,29 +36,29 @@ import {
   Help,
   type ItemRecord,
   NOT_IN_CONTENT,
-  nameToKw,
+  nameToKey,
   type Problem,
   range,
   SelectField,
-  SKILLS,
   TextField,
   title,
   WithChoices,
   YES_NO,
 } from "./fields.tsx";
+import { skills } from "./form-lists.ts";
 import { choiceModifier } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers } from "./modifiers.tsx";
-import { classResources, ResourcesSection, useSrdClass } from "./ResourcesSection.tsx";
+import { classResources, ResourcesSection } from "./ResourcesSection.tsx";
 import { SelectionCosts } from "./SelectionCosts.tsx";
 
 /**
  * The parent classes whose subclasses add spells: the field, its title, and
- * the class levels that give the spells of levels 1 to 5. A warlock has no
+ * the parent whose class levels give the spells of levels 1 to 5. A warlock has no
  * levels in the form, because a warlock chooses the spells.
  */
-const CLASS_SPELLS: Record<string, { field: string; title: string; at?: number[] }> = {
-  paladin: { field: "paladin-spells", title: "Spells", at: SUBCLASS_SPELL_LEVELS.paladin },
-  cleric: { field: "cleric-spells", title: "Domain Spells", at: SUBCLASS_SPELL_LEVELS.cleric },
+const CLASS_SPELLS: Record<string, { field: string; title: string; levelsOf?: "paladin" | "cleric" }> = {
+  paladin: { field: "paladin-spells", title: "Spells", levelsOf: "paladin" },
+  cleric: { field: "cleric-spells", title: "Domain Spells", levelsOf: "cleric" },
   warlock: { field: "warlock-spells", title: "Expanded Spells" },
 };
 /** The slots of a row: the stored index and the column heading. */
@@ -76,7 +80,8 @@ type Slot = { level: number; slot: number };
  * stack.
  */
 function SpellsTable({ edit, parent, choices }: { edit: Edit; parent: string; choices: BuilderChoices }) {
-  const { field, title: tableTitle, at } = CLASS_SPELLS[parent];
+  const { field, title: tableTitle, levelsOf } = CLASS_SPELLS[parent];
+  const at = levelsOf && engine2014().SUBCLASS_SPELL_LEVELS[levelsOf];
   const parentName = choices.classes.find((c) => c.key === parent)?.name ?? parent;
   // The slot that opened the picker. A pick goes to it, then to the other slot of the row while that is empty.
   const [open, setOpen] = useState<Slot | null>(null);
@@ -188,10 +193,7 @@ function SpellsTable({ edit, parent, choices }: { edit: Edit; parent: string; ch
 
 /** The number of spells in the stored table of a class: a map of spell levels, each a map of slots. */
 const spellCount = (table: unknown) =>
-  Object.values((table ?? {}) as ItemRecord).reduce<number>(
-    (n, row) => n + Object.values((row ?? {}) as ItemRecord).filter((spell) => spell !== undefined).length,
-    0,
-  );
+  Object.values(mapOf(table)).reduce<number>((n, row) => n + Object.values(mapOf(row)).filter((spell) => spell !== undefined).length, 0);
 
 /**
  * A line for each spells table that the subclass holds for a class other than its class (ORC-489): a change of the
@@ -215,8 +217,8 @@ function KeptSpells({ record, parent, choices }: { record: ItemRecord; parent: s
  */
 function subclassModifiers(edit: Edit, problems: Problem[], choices: BuilderChoices, parts: { resources: ReactNode; costs: ReactNode }): Modifier[] {
   return [
-    choiceModifier(edit, "skill-options", "Skill Proficiency Choice", "Choose n skills from a list", SKILLS, { add: "Add a skill option" }),
-    choiceModifier(edit, "skill-expertise-options", "Skill Expertise Choice", "Choose n skills for expertise", SKILLS, { add: "Add a skill option" }),
+    choiceModifier(edit, "skill-options", "Skill Proficiency Choice", "Choose n skills from a list", skills(), { add: "Add a skill option" }),
+    choiceModifier(edit, "skill-expertise-options", "Skill Expertise Choice", "Choose n skills for expertise", skills(), { add: "Add a skill option" }),
     {
       id: "level-modifiers",
       name: "Level modifiers",
@@ -243,11 +245,11 @@ function SubclassForm({ record, onChange, problems }: FormProps) {
   const parent = untag(edit.get("class"));
   const homebrew = useHomebrew((state) => state.homebrew);
   const selections = useMemo(() => packSelections(homebrew), [homebrew]);
-  const subclass = untag(edit.get("key")) || nameToKw(String(edit.get("name") ?? "")) || "subclass";
+  const subclass = untag(edit.get("key")) || nameToKey(String(edit.get("name") ?? "")) || "subclass";
   // The class key of the resources and the costs: the parent class, or "class" before the user chooses one.
   const classKey = parent || "class";
-  // The texts of the SRD class features, loaded as the Compendium loads them, for the SRD resources of the class.
-  const srdClass = useSrdClass(parent);
+  // The texts of the SRD class features, for the SRD resources of the class.
+  const srdClass = srdClassText(parent);
   const ofClass = parent ? classResources(parent, homebrew, srdClass) : [];
   return (
     <WithChoices>

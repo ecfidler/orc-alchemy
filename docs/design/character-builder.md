@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T06:46:12Z }
+generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -583,15 +583,13 @@ no class equipment.
   lines, not cut. The modal title is the name without the pack, and the
   line "From {pack}" is under it. The buttons name the class without the
   pack: "Choose Rune Knight", "Add Artificer (Alternate)".[^orc-488]
-* The facts and the features table come from a trial character that the
-  engine builds with the class: at level 1 for the facts, and at each
-  level from 1 to 20 for the table. The same rules thus give the text of
-  an SRD class and of a pack class. The table shows the choices of each
-  level, the features that the character has first at the level,
+* The facts and the features table come from the record of the class in
+  the engine. The same rules thus give the text of an SRD class and of a
+  pack class. The table shows the choices and the features of each level,
   "Spellcasting" or "Pact Magic" at the first level with spell slots, and
   "Extra Attack" when the number of attacks goes up. It does not show
-  the spells known of each level. The table shows when it is made, after
-  the facts.[^orc-349]
+  the spells known of each level. The table shows with the
+  facts.[^orc-349]
 * The description of a pack class is the description of its record. The
   engine has no description of an SRD class, so the app has one sentence
   for each.[^orc-349]
@@ -694,9 +692,8 @@ After the pick, each class is a **class block**.
 * The subclass dialog shows the pick, or else the first subclass, when it
   opens. The detail of a subclass is its description and a features
   table with the column headings "Level" and "Features". The table has
-  the features that a trial character with the subclass gets at each
-  level and that the class does not give, and the choices that the
-  subclass opens. The description of a pack subclass is the description
+  the features and the choices of the subclass at each level, from its
+  record. The description of a pack subclass is the description
   of its record. The engine has no description of an SRD subclass, so the
   app has one sentence for each. The panel of the picked subclass shows
   "The subclass of this character". After "Choose {subclass}", the focus

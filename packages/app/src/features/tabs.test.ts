@@ -4,7 +4,7 @@
 import { evaluate } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { beforeAll, expect, test } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import type { FeatureSource, SheetFeatureGroup } from "../engine/feature-identity.ts";
 import type { SheetFeature } from "../engine/sheet.ts";
 import { sheetOf } from "../engine/sheet.ts";
@@ -15,7 +15,7 @@ import { clericPaladin, singleClass } from "../resources/test-characters.ts";
 import { allRowIds } from "./closing.ts";
 import { type AppTab, allSections, appTabs, itemName, shortName, type TabItem, type TabSheet } from "./tabs.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const tabIds = (tabs: AppTab[]) => tabs.map((tab) => [tab.id, tab.label]);
 const tab = (tabs: AppTab[], id: string) => tabs.find((t) => t.id === id)!;

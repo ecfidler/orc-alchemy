@@ -1,29 +1,15 @@
 // The base weapon or armor section of the magic item form, and the details of a New weapon.
+
+import { tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { FieldLabel, Fieldset, NumberField, Select } from "@orc-alchemy/ui";
 import type { Choice } from "../../engine/builder-choices.ts";
-import { tag, untag, WEAPON_NS } from "../../engine/content.ts";
-import { Checks, DAMAGE_TYPES, editor, FieldRow, type FormProps, numberOrNull, numbers, type Options, range, SelectField, title } from "./fields.tsx";
+import { WEAPON_NS } from "../../engine/content.ts";
+import { Checks, editor, FieldRow, type FormProps, numberOrNull, numbers, type Options, range, SelectField, title } from "./fields.tsx";
+import { armor, damageTypes } from "./form-lists.ts";
 import { type PickItem, TogglePicker } from "./picker-fields.tsx";
 
 const W = WEAPON_NS;
 
-/** The SRD armor of the engine's content (content/armor.json), as key and name. */
-const ARMOR: [string, string][] = [
-  ["shield", "Shield"],
-  ["padded", "Padded"],
-  ["leather", "Leather"],
-  ["studded", "Studded"],
-  ["hide", "Hide"],
-  ["chain-shirt", "Chain Shirt"],
-  ["scale-mail", "Scale mail"],
-  ["breastplate", "Breastplate"],
-  ["half-plate", "Half plate"],
-  ["ring-mail", "Ring mail"],
-  ["chain-mail", "Chain mail"],
-  ["splint", "Splint"],
-  ["plate", "Plate"],
-  ["spiked-armor", "Spiked Armor"],
-];
 /**
  * The base weapon or armor select. Any is the subtype :all, and New weapon
  * the subtype :other, a weapon with its own details (the old "Custom").
@@ -43,15 +29,12 @@ const WEAPON_KINDS: PickItem[] = [
   ["sword", "All Swords"],
   ["axe", "All Axes"],
 ].map(([key, name]) => ({ key, name, group: "Kinds" }));
-/** The old armor selector's choices after All (now Any): the kinds, then the armor. */
-const ARMOR_ITEMS: PickItem[] = [
-  ...[
-    ["light", "All light"],
-    ["medium", "All medium"],
-    ["heavy", "All heavy"],
-  ].map(([key, name]) => ({ key, name, group: "Kinds" })),
-  ...ARMOR.map(([key, name]) => ({ key, name, group: "Armor" })),
-];
+/** The kinds of the old armor selector after All (now Any). The armor of the SRD follows. */
+const ARMOR_KINDS: PickItem[] = [
+  ["light", "All light"],
+  ["medium", "All medium"],
+  ["heavy", "All heavy"],
+].map(([key, name]) => ({ key, name, group: "Kinds" }));
 /** The properties of a New weapon, each with its field as key and its checkbox name. */
 const WEAPON_PROPERTIES = ["Finesse", "Versatile", "Reach", "Two-Handed", "Thrown", "Heavy", "Light", "Ammunition", "Special", "Loading"].map((name) => ({
   key: `${name.toLowerCase()}?`,
@@ -101,7 +84,9 @@ export function BaseItem({
   const has = (key: string) => subtypes.includes(tag(key));
   const base = type === "weapon" && has("other") ? "other" : has("all") ? "all" : "specific";
   const items =
-    type === "weapon" ? [...WEAPON_KINDS, ...[...weapons].sort((a, b) => a.name.localeCompare(b.name)).map((w) => ({ ...w, group: "Weapons" }))] : ARMOR_ITEMS;
+    type === "weapon"
+      ? [...WEAPON_KINDS, ...[...weapons].sort((a, b) => a.name.localeCompare(b.name)).map((w) => ({ ...w, group: "Weapons" }))]
+      : [...ARMOR_KINDS, ...armor().map((a) => ({ ...a, group: "Armor" }))];
   const value = subtypes.map(untag).filter((key) => key !== "all" && (type === "armor" || key !== "other"));
   return (
     <Fieldset legend={legend} look="section" errors={errors}>
@@ -189,7 +174,7 @@ export function NewWeaponDetails({ record, onChange }: Pick<FormProps, "record" 
           <SelectField
             label="Damage type"
             value={edit.get(`${W}damage-type`)}
-            options={DAMAGE_TYPES.map((v) => [tag(v), title(v)])}
+            options={damageTypes().map(({ key, name }) => [tag(key), name])}
             onSelect={(v) => edit.set([`${W}damage-type`], v)}
           />
         </FieldRow>

@@ -1,17 +1,18 @@
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt, withoutDisabledFlag } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
-import { exportOrcbrew } from "../../engine/orcbrew-export.ts";
+import { withoutDisabledFlag } from "../../engine/content.ts";
+import { engine2014, type Homebrew, loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { orcbrewHomebrew, useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { addModifier, choose, groups, pick, shown, tokens, unpick } from "./test-picks.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -108,16 +109,16 @@ test("the form recreates the Mezzoloth race of the community fixture, and Edit l
   fireEvent.click(save());
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
 
-  const parsed = engine().parseOrcbrew(readFileSync(join(orcbrewDir, "community-mezzoloth-race.orcbrew"), "utf8")).data as Record<string, object>;
+  const parsed = engine2014().parseOrcbrew(readFileSync(join(orcbrewDir, "community-mezzoloth-race.orcbrew"), "utf8")).data as Homebrew;
   const fixture = itemAt(parsed["Imported Content"], "~:orcpub.dnd.e5/races", "~:mezzoloth");
   expect(fixture).toHaveProperty("~:name", "Mezzoloth");
   // The old save changes nothing that the fixture does not have, so nothing is normalized.
   expect(stored("me", "mezzoloth")).toEqual(fixture);
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
   // My Content's .orcbrew export of the pack reads back as the fixture's pack, without the old pack flag the fixture carries.
-  const exported = exportOrcbrew(orcbrewHomebrew(), { pack: "me" });
+  const exported = engine2014().exportOrcbrew(orcbrewHomebrew(), { pack: "me" });
   if (!("text" in exported)) throw new Error("The pack did not export");
-  expect(engine().parseOrcbrew(exported.text, { name: "me" }).data!.me).toEqual(withoutDisabledFlag(parsed["Imported Content"]));
+  expect(engine2014().parseOrcbrew(exported.text, { name: "me" }).data!.me).toEqual(withoutDisabledFlag(parsed["Imported Content"]));
 
   cleanup();
   renderAt("/content/edit/race/me/mezzoloth");
@@ -201,7 +202,7 @@ test("the modifiers are stored as the old events store them", async () => {
     "~:spells": [{ "~:level": 3, "~:value": { "~:level": 1, "~:key": "~:shield" } }],
     "~:traits": [{ "~:name": "Bite", "~:type": "~:b-action" }],
   });
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 });
 
 test("Add a spell alone shows a blank row and stores nothing; its X takes the row away", async () => {
@@ -229,7 +230,7 @@ test("Add a spell alone shows a blank row and stores nothing; its X takes the ro
 });
 
 test("a spell row: a note while it is not complete, a spell that no loaded pack has, an X with Undo, and Enter does not save (ORC-489)", async () => {
-  const item = {
+  const item: StoredMap = {
     "~:key": "~:tidekin",
     "~:name": "Tidekin",
     "~:option-pack": "Reef",

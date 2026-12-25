@@ -1,14 +1,14 @@
 import "fake-indexeddb/auto";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt } from "../../engine/content.ts";
-import { loadEngine } from "../../engine/engine.ts";
+import { loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { addList, pick, tokens, unpick } from "./test-picks.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -35,7 +35,7 @@ const save = () => screen.getByRole<HTMLButtonElement>("button", { name: "Save" 
 const add = () => within(screen.getByRole("group", { name: LISTS })).getByRole("button", { name: ADD });
 const stored = (key: string, pack = DEFAULT) => {
   const record = useHomebrew.getState().packs.find((p) => p.id === pack);
-  return record && (itemAt(record.plugin, "~:orcpub.dnd.e5/spells", `~:${key}`) as Record<string, unknown> | undefined);
+  return record && (itemAt(record.plugin, "~:orcpub.dnd.e5/spells", `~:${key}`) as StoredMap | undefined);
 };
 async function saved(router: ReturnType<typeof renderAt>) {
   fireEvent.click(save());

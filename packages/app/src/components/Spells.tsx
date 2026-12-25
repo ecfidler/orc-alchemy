@@ -6,6 +6,7 @@
 // button opens a popup with the parts of the Spells panel of the sheet (SpellPanes): the search, the list by level, a
 // box at the left of each row that adds the spell or removes it, and the spell view. A name opens the popup at its
 // spell. The popup is in SpellPicker.tsx.
+
 import { Button, Label, LeftMark } from "@orc-alchemy/ui";
 import { Fragment, useId, useRef, useState } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
@@ -14,10 +15,10 @@ import type { SpellRef } from "../engine/sheet.ts";
 import { classesWithoutSpells, noSpellsText } from "../engine/spell-feature.ts";
 import { isSpellSelection, levelHeading, type OptionSpell, optionSpellGroups, type SpellGroup } from "../engine/spell-list.ts";
 import { prepareSpells } from "../engine/spell-prepare.ts";
-import type { SpellLookup } from "../engine/spell-records.ts";
+import type { SpellLookup } from "../engine/spells.ts";
 import { setPrepared } from "../engine/spells.ts";
 import { useBuilderEvaluation } from "../state/builder-character.tsx";
-import { useSpellLookup } from "../state/spell-records.ts";
+import { useSpellLookup } from "../state/character.ts";
 import { useSectionName } from "./builder-context.tsx";
 import { useSplitClassName } from "./ClassCards.tsx";
 import { PrepareCountText } from "./PrepareCount.tsx";
@@ -70,12 +71,10 @@ interface NewSpellsProps {
 /**
  * A selection of the Spells step. A selection whose options are spells (isSpellSelection) has the "Add spells" popup.
  * Another selection, for example Eldritch Invocations, has the control of its kind (SelectionControl). The spell
- * records tell the two apart, so the selection shows when they load. If the load fails, each selection has the control
- * of its kind.
+ * levels of the options tell the two apart.
  */
 export function SpellStepSelection({ selection, ...level }: { selection: BuilderSelection } & NewSpellsProps) {
   const lookup = useSpellLookup();
-  if (lookup === null) return null;
   return isSpellSelection(selection) ? <SpellSelection selection={selection} lookup={lookup} {...level} /> : <OtherSelection selection={selection} />;
 }
 
@@ -244,8 +243,7 @@ export function PreparedSpells() {
     <>
       {counts.map((count) => {
         const name = count.className;
-        // The names wait for the spell records, so that they show the names of the records at once, as the panel does.
-        const spells = lookup ? prepareSpells(spellcasting, name, lookup).filter((spell) => spell.prepared) : null;
+        const spells = prepareSpells(spellcasting, name, lookup).filter((spell) => spell.prepared);
         return (
           <section key={name} aria-label={`Prepared spells: ${name}`} className="space-y-2">
             {/* The count is the usual mark at the right of the heading (ORC-488); a count with no limit is text. */}
@@ -261,8 +259,8 @@ export function PreparedSpells() {
                 <PrepareCountText count={count} withClass={false} />
               </p>
             )}
-            {spells && <PreparedNames label="Prepared" spells={spells.filter((spell) => spell.prepareKind === "can-change")} />}
-            {spells && <PreparedNames label="Always prepared" spells={spells.filter((spell) => spell.prepareKind === "always")} hideEmpty />}
+            <PreparedNames label="Prepared" spells={spells.filter((spell) => spell.prepareKind === "can-change")} />
+            <PreparedNames label="Always prepared" spells={spells.filter((spell) => spell.prepareKind === "always")} hideEmpty />
           </section>
         );
       })}

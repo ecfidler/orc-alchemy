@@ -3,7 +3,7 @@
 // Spellcasting.prepareCounts of the sheet. The Spells panel and the Spells step of the builder (ORC-288) use this file.
 import type { PrepareKind } from "./engine-2014.ts";
 import type { KnownSpell, PrepareCount, Spellcasting } from "./sheet.ts";
-import { type SpellLookup, spellName } from "./spell-records.ts";
+import { type SpellLookup, spellName } from "./spells.ts";
 
 /** True for a spell that has a box in prepare mode: a spell that the user can change, or an always-prepared spell. */
 export const hasPrepareBox = (kind: PrepareKind): kind is "can-change" | "always" => kind === "can-change" || kind === "always";

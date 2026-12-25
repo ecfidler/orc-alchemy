@@ -2,8 +2,7 @@
 // record. The rules of the play state and the read of each old key are in the tests of @orc-alchemy/engine.
 import { beforeAll, expect, test } from "vitest";
 import { characterOf, type PlayedEntity, playToStore } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
-import { engine2014, type StoredPlay } from "./engine-2014.ts";
+import { engine2014, loadEngine2014, type StoredPlay } from "./engine-2014.ts";
 import { characterFile, exportBundle, readCharacterFile } from "./import.ts";
 import { acPick, setAcPick } from "./play.ts";
 import { usesChange } from "./play-change.ts";
@@ -12,7 +11,7 @@ import { allFeatures } from "./sheet-features.ts";
 import { fromStrict, type OldEntity, strictCharacter, strictEntity, withOldValues } from "./test-characters.ts";
 import { afterActions, playOf, withPlay } from "./test-play.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const warlock = () => strictCharacter("warlock-10-drow");
 

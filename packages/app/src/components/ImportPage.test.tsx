@@ -1,3 +1,4 @@
+import { renameKey } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,7 +9,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { MI, magicItem } from "../compendium/test-magic-items.ts";
 import { evaluationOf } from "../engine/character-2014.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
+import { engine2014, loadEngine2014, type StoredMap, type StoredPlugin } from "../engine/engine-2014.ts";
 import { unresolvedChoices } from "../engine/unresolved.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { type CharacterRecord, listCharacters } from "../storage/characters.ts";
@@ -103,17 +104,29 @@ test("a field fix names each item and the fields it filled", async () => {
   expect(items).toEqual(["unfinished-bolt (spells): filled name, level, school", "unnamed-class (classes): filled name"]);
 });
 
-test.each(["community-dandwiki-star-elf", "community-gmbinder-homebrew", "community-mezzoloth-race"])(
-  "the community pack %s imports with nothing to report",
-  async (name) => {
-    renderPage();
-    choose("Load homebrew file", `${name}.orcbrew`, orcbrew(`${name}.orcbrew`));
+test.each(["community-dandwiki-star-elf", "community-mezzoloth-race"])("the community pack %s imports with nothing to report", async (name) => {
+  renderPage();
+  choose("Load homebrew file", `${name}.orcbrew`, orcbrew(`${name}.orcbrew`));
 
-    expect(await screen.findByRole("listitem", { name })).toBeTruthy();
-    const log = screen.getByRole("region", { name: "Import log" });
-    expect(within(log).getByText("No issues found. The import completed cleanly.")).toBeTruthy();
-  },
-);
+  expect(await screen.findByRole("listitem", { name })).toBeTruthy();
+  const log = screen.getByRole("region", { name: "Import log" });
+  expect(within(log).getByText("No issues found. The import completed cleanly.")).toBeTruthy();
+});
+
+test("the log lists the content that a pack names and that is not loaded (ORC-543)", async () => {
+  const name = "community-gmbinder-homebrew";
+  renderPage();
+  choose("Load homebrew file", `${name}.orcbrew`, orcbrew(`${name}.orcbrew`));
+
+  expect(await screen.findByRole("listitem", { name })).toBeTruthy();
+  const log = screen.getByRole("region", { name: "Import log" });
+  expect(sectionTitles(log)).toEqual(["Missing content (2 items)"]);
+  const items = within(log)
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+  expect(items).toContain(`Waves Domain in ${name}: shape-water, snilloc-s-snowball-swarm, wall-of-water, watery-sphere, maelstrom`);
+  expect(within(log).queryByText("No issues found. The import completed cleanly.")).toBeNull();
+});
 
 test("a file that does not parse lists no pack, and its log gives the error", async () => {
   renderPage();
@@ -122,7 +135,7 @@ test("a file that does not parse lists no pack, and its log gives the error", as
   const log = await screen.findByRole("region", { name: "Import log" });
   expect(within(log).getByRole("status").textContent).toMatch(/^⚠️ Could not read file/);
   expect(sectionTitles(log)).toEqual(["Errors (1)"]);
-  expect(within(log).getByText("Unexpected EOF while reading item 1 of map.")).toBeTruthy();
+  expect(within(log).getByText("Unclosed '{', expected '}'")).toBeTruthy();
   expect(screen.queryByRole("list", { name: "Homebrew packs" })).toBeNull();
 });
 
@@ -157,7 +170,7 @@ test("a stored pack that could not be read shows a warning, and the other packs 
     const { savePacks } = await import("../storage/packs.ts");
     const { ImportPage } = await import("./ImportPage.tsx");
     const good: PackRecord = { id: "good", rules: "2014", enabled: true, disabledItems: [], plugin: {}, updatedAt: "" };
-    await savePacks([good, { ...good, id: "bad", plugin: "not a map" as unknown as object }]);
+    await savePacks([good, { ...good, id: "bad", plugin: "not a map" as unknown as StoredPlugin }]);
 
     renderPage(ImportPage);
     const warning = await screen.findByRole("alert", { name: "Unreadable homebrew packs" });
@@ -219,8 +232,8 @@ test("a file with no pack the engine can read shows its error in the log, in pla
 });
 
 test("a bundle lists its characters, and its packs' log shows under step 1", async () => {
-  await loadEngine();
-  const { data } = engine().parseOrcbrew(orcbrew("warlock-test-content.orcbrew"), { name: "warlock-test-content" });
+  await loadEngine2014();
+  const { data } = engine2014().parseOrcbrew(orcbrew("warlock-test-content.orcbrew"), { name: "warlock-test-content" });
   const bundle = { format: "dmv-export", version: 1, characters: [JSON.parse(fighter())], homebrew: data };
 
   renderPage();
@@ -255,7 +268,7 @@ test("the import result has the line of the abilities to review, when a magic it
     [`${MI}description`]: "Once used, it can't be used again until the next dawn.",
   });
   const plain = magicItem("Plain Ring", "ring", { [`${MI}rarity`]: "~:common", [`${MI}description`]: "A plain ring." });
-  const importItems = async (magicItems: object[], loaded: string) => {
+  const importItems = async (magicItems: StoredMap[], loaded: string) => {
     choose("Import dmv-export.json", "dmv-export.json", JSON.stringify({ format: "dmv-export", version: 1, characters: [], magicItems }));
     await screen.findByText(loaded);
   };
@@ -331,7 +344,7 @@ test("Skip all, then Apply, imports the file without its conflicting items", asy
   fireEvent.click(apply());
 
   expect(await screen.findByRole("listitem", { name: "duplicate-external-b" })).toBeTruthy();
-  const b = useHomebrew.getState().homebrew!["duplicate-external-b"] as Record<string, Record<string, unknown>>;
+  const b = useHomebrew.getState().homebrew!["duplicate-external-b"] as Record<string, StoredMap>;
   expect(b["~:orcpub.dnd.e5/races"]?.["~:custom-lineage"]).toBeUndefined();
   expect(useHomebrew.getState().homebrew!["duplicate-external-a"]).toHaveProperty(["~:orcpub.dnd.e5/races", "~:custom-lineage"]);
 });
@@ -354,13 +367,13 @@ test("choices made one key at a time apply each to its own conflict", async () =
 });
 
 test("an external conflict that a choice on the file's own duplicates settles asks for no choice", async () => {
-  await loadEngine();
-  const a = engine().parseOrcbrew(orcbrew("duplicate-external-a.orcbrew"), { name: "duplicate-external-a" });
+  await loadEngine2014();
+  const a = engine2014().parseOrcbrew(orcbrew("duplicate-external-a.orcbrew"), { name: "duplicate-external-a" });
   const pack = a.data!["duplicate-external-a"];
   renderPage();
   choose("Load homebrew file", "duplicate-external-a.orcbrew", orcbrew("duplicate-external-a.orcbrew"));
   await screen.findByRole("listitem", { name: "duplicate-external-a" });
-  choose("Load homebrew file", "xy.orcbrew", engine().orcbrewToEdn({ x: pack, y: pack }));
+  choose("Load homebrew file", "xy.orcbrew", engine2014().orcbrewToEdn({ x: pack, y: pack }));
   const step = await screen.findByRole("region", { name: "Resolve key conflicts" });
 
   const settled = within(step).getAllByText(/settles this one/);
@@ -371,7 +384,7 @@ test("an external conflict that a choice on the file's own duplicates settles as
   fireEvent.click(apply());
 
   expect(await screen.findByRole("listitem", { name: "x" })).toBeTruthy();
-  expect(engine().parseOrcbrew(engine().orcbrewToEdn(useHomebrew.getState().homebrew!)).conflicts).toEqual([]);
+  expect(engine2014().parseOrcbrew(engine2014().orcbrewToEdn(useHomebrew.getState().homebrew!)).conflicts).toEqual([]);
 });
 
 // ORC-131: a copy with the old app's off flag does not keep the key, and the step says which copy is off.
@@ -410,8 +423,8 @@ const unresolvedKeys = (name = "Unit Seven") =>
 
 /** duplicate-external-b, parsed, with its races and subraces renamed as given. */
 function dupB(renames: { contentType: "orcpub.dnd.e5/races" | "orcpub.dnd.e5/subraces"; from: string; to: string }[]) {
-  const b = engine().parseOrcbrew(orcbrew("duplicate-external-b.orcbrew"), { name: "duplicate-external-b" }).data!;
-  return renames.reduce((h, r) => engine().renameKey(h, { pack: "duplicate-external-b", ...r }), b);
+  const b = engine2014().parseOrcbrew(orcbrew("duplicate-external-b.orcbrew"), { name: "duplicate-external-b" }).data!;
+  return renames.reduce((h, r) => renameKey(h, { pack: "duplicate-external-b", ...r }), b);
 }
 
 async function importR8() {
@@ -434,11 +447,11 @@ test("a character with unresolved keys lists them; after its pack loads, Check a
 });
 
 test("Remap gives the option the chosen suggestion, saves the character, and lists what still does not resolve", async () => {
-  await loadEngine();
+  await loadEngine2014();
   // duplicate-external-b with its race ironwrought renamed to ironwrought-v2, which the engine suggests for ironwrought.
   const renamed = dupB([{ contentType: "orcpub.dnd.e5/races", from: "ironwrought", to: "ironwrought-v2" }]);
   renderPage();
-  choose("Load homebrew file", "b-v2.orcbrew", engine().orcbrewToEdn(renamed));
+  choose("Load homebrew file", "b-v2.orcbrew", engine2014().orcbrewToEdn(renamed));
   await screen.findByRole("listitem", { name: "duplicate-external-b" });
   await importR8();
   expect(unresolvedKeys()).toEqual(["Race: ironwrought", "Subrace: envoy"]);
@@ -469,14 +482,14 @@ test("character-test-2 lists its content keys and its other options", async () =
 });
 
 test("a key under another unresolved key offers no remap until that one resolves", async () => {
-  await loadEngine();
+  await loadEngine2014();
   // duplicate-external-b with its subrace envoy renamed, so envoy has a suggestion while its race ironwrought does not resolve.
   const renamed = dupB([
     { contentType: "orcpub.dnd.e5/races", from: "ironwrought", to: "steelborn" },
     { contentType: "orcpub.dnd.e5/subraces", from: "envoy", to: "envoy-v2" },
   ]);
   renderPage();
-  choose("Load homebrew file", "b-renamed.orcbrew", engine().orcbrewToEdn(renamed));
+  choose("Load homebrew file", "b-renamed.orcbrew", engine2014().orcbrewToEdn(renamed));
   await screen.findByRole("listitem", { name: "duplicate-external-b" });
   await importR8();
 

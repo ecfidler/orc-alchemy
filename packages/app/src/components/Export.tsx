@@ -1,8 +1,7 @@
 import { Button, type ButtonVariant } from "@orc-alchemy/ui";
 import { type ReactNode, useState } from "react";
-import { loadEngine } from "../engine/engine.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { characterFile, exportBundle } from "../engine/import.ts";
-import { exportOrcbrew } from "../engine/orcbrew-export.ts";
 import { flushAutosave, recordToExport } from "../state/character.ts";
 import { bundleHomebrew, orcbrewHomebrew, restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { getCharacter, listCharacters } from "../storage/characters.ts";
@@ -31,7 +30,7 @@ export function ExportCharacter({
       variant={variant}
       onMessage={onMessage}
       onExport={async () => {
-        await Promise.all([loadEngine(), flushAutosave(), restorePacks()]);
+        await Promise.all([loadEngine2014(), flushAutosave(), restorePacks()]);
         const record = await getCharacter(id);
         if (record === undefined) throw new Error("The character is no longer stored");
         download(`${fileName(record.name)}.json`, characterFile(recordToExport(record)));
@@ -53,7 +52,7 @@ export function ExportCharacter({
  * only, never custom content. Loads the engine on demand.
  */
 async function exportEverything(): Promise<string | null> {
-  await Promise.all([loadEngine(), flushAutosave(), restorePacks()]);
+  await Promise.all([loadEngine2014(), flushAutosave(), restorePacks()]);
   const records = await listCharacters();
   const packs = bundleHomebrew();
   const hasPacks = Object.keys(packs.homebrew).length > 0;
@@ -66,7 +65,7 @@ async function exportEverything(): Promise<string | null> {
     notices.push(`These homebrew packs could not be read and are not in the export: ${quarantined.map((q) => q.id).join(", ")}.`);
   }
   if (hasPacks) {
-    const orcbrew = exportOrcbrew(orcbrewHomebrew(), { pretty: true });
+    const orcbrew = engine2014().exportOrcbrew(orcbrewHomebrew(), { pretty: true });
     if ("invalid" in orcbrew) {
       const names = orcbrew.invalid.map((p) => p.pack).join(", ");
       notices.push(`all-content.orcbrew was not written: Dungeon Master's Vault would refuse ${names}. To see why, or to export anyway, use My Content.`);

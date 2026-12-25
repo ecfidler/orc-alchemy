@@ -1,8 +1,10 @@
 // The rules for a resource and an option (ORC-479; docs/design/homebrew-forms.md, "Rules for a resource and an
 // option"), on the test pack, and the conversion of a suggestion to the stored keys. The last part tests the lines of
 // the forms that show them (ORC-480, resource-suggestion-form.ts).
+
+import { tag } from "@orc-alchemy/engine/2014/stored";
 import { describe, expect, test } from "vitest";
-import { tag } from "../../engine/content.ts";
+import { loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { readAmount, readFeatureCost, readPickCosts, readResource } from "../../resources/pack-resources.ts";
 import { type CostResource, featureCost, pickCost, withFeatureCost, withPickCost } from "./cost-form.ts";
 import {
@@ -19,6 +21,9 @@ import {
 import { suggestedUsesValue, suggestItemResources, toResourceRecord } from "./suggested-resources.ts";
 import { readFeatureText } from "./suggested-uses.ts";
 import { RESOURCE_CASES, RESOURCE_PACK, type ResourcePackItem, resourcePackRecord } from "./test-suggestion-pack.ts";
+
+// Some suites read the suggestions before their tests run.
+await loadEngine2014();
 
 const suggest = (item: ResourcePackItem) => suggestItemResources(resourcePackRecord(item), { ...item.context, selections: item.selections });
 
@@ -102,7 +107,7 @@ describe("the matches", () => {
 });
 
 describe("the rules that read a resource", () => {
-  const one = (description: string, context = { classKey: "tinker" }, more: Record<string, unknown> = {}) =>
+  const one = (description: string, context = { classKey: "tinker" }, more: StoredMap = {}) =>
     suggestItemResources({ "~:traits": [{ "~:name": "Pool", "~:description": description, ...more }] }, context);
 
   test("you have n <unit>, an amount that the rules do not read, and a die by level in the text", () => {
@@ -215,7 +220,7 @@ describe("the conversion to the stored keys", () => {
     expect(readFeatureCost(withFeatureCost({}, quickFix.cost))).toEqual({ slot: true });
     const tricks = result.selections.find((s) => s.selection === "tricks")!;
     const item = withPickCost({}, tricks.selection, tricks.cost);
-    expect(readPickCosts((item[tag("orc-alchemy.content/pick-costs")] as Record<string, unknown>[])[0])).toEqual({
+    expect(readPickCosts((item[tag("orc-alchemy.content/pick-costs")] as StoredMap[])[0])).toEqual({
       resource: "steam-engine",
       option: { selection: "tricks", cost: { kind: "fixed", amount: 1 }, costs: { Blast: { kind: "fixed", amount: 3 } } },
     });
@@ -269,7 +274,7 @@ describe("the lines of the class and subclass forms (ORC-480)", () => {
 
   test("Use this makes the resource, sets the cost of each option, and takes the feature out of the list", () => {
     const next = withSuggestedResource(record, steam);
-    const traits = next["~:traits"] as Record<string, unknown>[];
+    const traits = next["~:traits"] as StoredMap[];
     expect(traits.map((t) => t["~:name"])).toEqual(tinker.features.slice(1).map((f) => f.name));
     expect(next["~:orc-alchemy.content/resources"]).toEqual([toResourceRecord(steam.resource)]);
     expect(featureCost(traits.find((t) => t["~:name"] === "Vent")!)).toEqual({ kind: "resource", resource: "steam-engine", amount: "choice" });
@@ -279,7 +284,7 @@ describe("the lines of the class and subclass forms (ORC-480)", () => {
     expect(resourceLines(suggestItemResources(next, { classKey: "tinker" })).map((l) => l.resource.key)).toEqual(["focus-reserve", "gear-box"]);
     // A stored plain use goes with its feature.
     const withGears = withSuggestedResource(record, gears);
-    expect((withGears["~:traits"] as Record<string, unknown>[]).some((t) => t["~:name"] === "Gear Box")).toBe(false);
+    expect((withGears["~:traits"] as StoredMap[]).some((t) => t["~:name"] === "Gear Box")).toBe(false);
   });
 
   test("a cost line: a spell slot, or a resource that the Cost control lists; an option of a new resource has none", () => {

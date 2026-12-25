@@ -31,8 +31,9 @@ import { useBuilderStatus } from "./builder-context.tsx";
 import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
 import { FormProblems, useCheckedRecord, useShownProblems } from "./builders/checked-form.tsx";
 import { featBuilder } from "./builders/FeatForm.tsx";
-import { type BuilderType, type ItemRecord, type Problem, SKILLS } from "./builders/fields.tsx";
-import { TOOL_ITEMS, weaponChoices } from "./builders/modifier-kinds.tsx";
+import type { BuilderType, ItemRecord, Problem } from "./builders/fields.tsx";
+import { skills, toolItems } from "./builders/form-lists.ts";
+import { weaponChoices } from "./builders/modifier-kinds.tsx";
 import { raceBuilder } from "./builders/RaceForm.tsx";
 import { STAY_IS_STRONG, useUnloadWarning } from "./leave-guard.tsx";
 
@@ -203,10 +204,8 @@ export function CustomizeDialog({
  * form, which has no character, so it keeps its lists.
  */
 function HeldTwice({ record, initial, contributions }: { record: ItemRecord; initial: ItemRecord; contributions: CharacterBuild["contributions"] }) {
-  // The form shows the status line while the content lists load, so this line waits with no text.
   const choices = useBuilderChoices(useHomebrew((state) => state.homebrew));
-  if (choices === null) return null;
-  const lists = { languages: choices.languages, skillProficiencies: SKILLS, toolProficiencies: TOOL_ITEMS, weaponProficiencies: weaponChoices(choices) };
+  const lists = { languages: choices.languages, skillProficiencies: skills(), toolProficiencies: toolItems(), weaponProficiencies: weaponChoices(choices) };
   const names = addedHeldElsewhere(record, initial, contributions, lists);
   if (names.length === 0) return null;
   return (

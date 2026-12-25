@@ -1,34 +1,33 @@
-// The weight and the cost of an SRD or homebrew item, as text (ORC-555, ORC-566, docs/design/inventory.md "The item
-// view"). The item view and the lists of the Compendium show the same text. A caller awaits loadItemData() first.
+// The weight and the cost of an SRD item, as text (ORC-555, ORC-566, docs/design/inventory.md "The item view"). The item
+// view and the lists of the Compendium show the same text.
 
-import { untag, WEAPON_NS } from "../engine/content.ts";
-import type { ItemList } from "./identity.ts";
-import { itemCost, itemData, itemWeight } from "./item-data.ts";
-import { costText, enginePounds, field, type Rec, weightText } from "./item-lines.ts";
+import { type ArmorRecord2014, type EquipmentRecord2014, engine2014, type MagicItemRecord2014, type WeaponRecord2014 } from "../engine/engine-2014.ts";
+import { costText, weightText } from "./item-lines.ts";
 
 /** The text of a fact that an item does not have, where the place of the fact stays: a dash. */
 export const NO_VALUE = "—";
 
-/** True for an engine record with the weapon type `ammunition`: ammunition, which is gear, and magic ammunition such as Arrow +1. */
-export const isAmmunition = (record: Rec): boolean => untag(field(record, `${WEAPON_NS}type`)) === "ammunition";
+type ItemRecord = WeaponRecord2014 | ArmorRecord2014 | EquipmentRecord2014 | MagicItemRecord2014;
+
+/** The gear that the record is a bundle of: itself, or the base of magic ammunition such as Arrow +1. */
+function gearOf(record: ItemRecord): Pick<EquipmentRecord2014, "category" | "bundleQuantity"> | undefined {
+  if ("bundleQuantity" in record) return record;
+  return "baseKey" in record && record.baseKey !== undefined ? engine2014().getRecord("equipment", record.baseKey) : undefined;
+}
 
 /**
- * The weight and the cost of an item: the item data, else the engine fact. An item sold in a bundle (the engine
- * `sell-qty`) shows the cost of the bundle, as the SRD table gives it: "4 cp for 20". Ammunition shows the weight of the
- * bundle too, from the weight of one piece in the item data. Other bundled gear, such as rope, has the weight of the
- * bundle in the data: "10 lb. for 50". A fact that the item does not have is absent.
+ * The weight and the cost of an item. An item sold in a bundle shows the cost of the bundle, as the SRD table gives it: "4
+ * cp for 20". Ammunition shows the weight of the bundle too, from the weight of one piece in its record. Other bundled
+ * gear, such as rope, has the weight of the bundle in the record: "10 lb. for 50". A fact that the item does not have is
+ * absent.
  */
-export function weightAndCost(list: ItemList, key: string, record: Rec | undefined): { weight?: string; cost?: string } {
-  const bundle = typeof record?.["sell-qty"] === "number" && record["sell-qty"] > 1 ? record["sell-qty"] : 1;
-  // Magic ammunition has no category: its engine record has the weapon type.
-  const ammunition = itemData(list, key)?.category === "ammunition" || (record !== undefined && isAmmunition(record));
+export function weightAndCost(record: ItemRecord): { weight?: string; cost?: string } {
+  const { contentFor2014, resolveMagicItemWeight } = engine2014();
+  const { category, bundleQuantity: bundle = 1 } = gearOf(record) ?? {};
   const forBundle = bundle > 1 ? ` for ${bundle.toLocaleString("en-US")}` : "";
-  const enginePound = enginePounds(record?.weight);
-  const weight = itemWeight(list, key, enginePound === undefined || !ammunition ? enginePound : enginePound / bundle);
-  const cost = itemCost(list, key, record && field(record, "cost"));
+  const weight = "rarity" in record ? resolveMagicItemWeight(contentFor2014(), record) : record.weight;
   return {
-    // The weight of ammunition is for one piece. The text gives it for the bundle, as the cost and the SRD table do.
-    ...(weight !== undefined && { weight: `${weightText(ammunition ? weight * bundle : weight)}${forBundle}` }),
-    ...(cost !== undefined && { cost: `${costText(cost)}${forBundle}` }),
+    ...(weight !== undefined && { weight: `${weightText(category === "ammunition" ? weight * bundle : weight)}${forBundle}` }),
+    ...(record.cost !== undefined && { cost: `${costText(record.cost)}${forBundle}` }),
   };
 }

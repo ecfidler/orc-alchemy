@@ -10,9 +10,12 @@
 // and :description maps, :type absent, :action or :legendary-action. The
 // form shows its common groups always, and the user adds the others from a
 // list (modifiers.tsx).
+
+import { tag } from "@orc-alchemy/engine/2014/stored";
 import { Field, FieldLabel, Fieldset, NumberField, Select, TextArea, TextInput } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode } from "react";
-import { packType, tag } from "../../engine/content.ts";
+import { mapOf, packType } from "../../engine/content.ts";
+import type { StoredValue } from "../../engine/engine-2014.ts";
 import { type FeatureList, Traits } from "./feature-fields.tsx";
 import {
   ABILITIES,
@@ -28,52 +31,14 @@ import {
   orFirst,
   range,
   Section,
-  SKILLS,
   title,
   WithChoices,
 } from "./fields.tsx";
-import { CONDITION_CHOICES, DAMAGE_CHOICES, mapPicker, propModifier, RESISTANCE_CHOICES } from "./modifier-kinds.tsx";
+import { challengeRatings, conditions, creatureTypes, damageTypes, monsterAlignments, resistances, sizes, skills } from "./form-lists.ts";
+import { mapPicker, propModifier } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers, type ModifierView } from "./modifiers.tsx";
 import { MapPicker, type PickerOptions, type PickItem } from "./picker-fields.tsx";
 
-const SIZES = ["tiny", "small", "medium", "large", "huge", "gargantuan"];
-const TYPES = [
-  "aberration",
-  "beast",
-  "celestial",
-  "construct",
-  "dragon",
-  "elemental",
-  "fey",
-  "fiend",
-  "giant",
-  "humanoid",
-  "monstrosity",
-  "ooze",
-  "plant",
-  "swarm-of-tiny-beasts",
-  "undead",
-];
-/** The old dropdown's alignments: those of the SRD monsters (spell_subs.cljs ::monsters/alignments). */
-const ALIGNMENTS = [
-  "any alignment",
-  "any chaotic alignment",
-  "any evil alignment",
-  "any non-good alignment",
-  "any non-lawful alignment",
-  "chaotic evil",
-  "chaotic good",
-  "chaotic neutral",
-  "lawful evil",
-  "lawful good",
-  "lawful neutral",
-  "neutral",
-  "neutral evil",
-  "neutral good",
-  "neutral good (50%) or neutral evil (50%)",
-  "unaligned",
-];
-const CHALLENGES = [0, 0.125, 0.25, 0.5, ...Array.from({ length: 30 }, (_, i) => i + 1)];
 const DICE = [4, 6, 8, 10, 12, 20, 100];
 /** The monster's feature list: its types (Other stores no type), its title and its add button. */
 export const MONSTER_FEATURES: FeatureList = {
@@ -89,16 +54,15 @@ export const MONSTER_FEATURES: FeatureList = {
 /** A select's number, or undefined for "-". */
 const parsed = (value: string) => (value === "" ? undefined : Number(value));
 /** The map with the key set to the value, or without the key when the value is undefined. */
-function withValue(map: ItemRecord, key: string, value: unknown): ItemRecord {
-  const next = { ...map, [key]: value };
-  if (value === undefined) delete next[key];
-  return next;
+function withValue(map: ItemRecord, key: string, value: StoredValue | undefined): ItemRecord {
+  const { [key]: _, ...rest } = map;
+  return value === undefined ? rest : { ...map, [key]: value };
 }
 
 function MonsterForm({ record, onChange, problems }: FormProps) {
-  const set = (field: string, value: unknown) => onChange(withValue(record, tag(field), value));
-  const map = (field: string) => (record[tag(field)] ?? {}) as ItemRecord;
-  const setIn = (field: string, key: string, value: unknown) => set(field, withValue(map(field), tag(key), value));
+  const set = (field: string, value: StoredValue | undefined) => onChange(withValue(record, tag(field), value));
+  const map = (field: string) => mapOf(record[tag(field)]);
+  const setIn = (field: string, key: string, value: StoredValue | undefined) => set(field, withValue(map(field), tag(key), value));
   const edit = editor(record, onChange);
   /** The options of a picker of :props: a stored key that is no option, such as a language of a pack that is not enabled, shows as a token. */
   const pickerOptions = (add: string, search = false): PickerOptions => ({ add, search, others: true });
@@ -130,7 +94,7 @@ function MonsterForm({ record, onChange, problems }: FormProps) {
   const propPicker = (prop: string, items: PickItem[], add: string) => mapPicker(edit, ["props", prop], items, pickerOptions(add));
   const hitPoints = map("hit-points");
   const saves = map("saving-throws");
-  const skills = map("skills");
+  const skillBonuses = map("skills");
   /** A group that always shows. Some are base fields: they are in the list so that the groups keep their order. */
   const common = (id: string, name: string, render: (view: ModifierView) => ReactNode): Modifier => ({ id, name, common: true, render });
   /** A text of the monster as a modifier: a section with the text field in it, so that the Remove link has a rule. */
@@ -192,16 +156,16 @@ function MonsterForm({ record, onChange, problems }: FormProps) {
     common("skills", "Skills", ({ name }) => (
       <Fieldset legend={name} look="section">
         <FieldRow>
-          {SKILLS.map(({ key, name }) => (
-            <Fragment key={key}>{select(name, skills[tag(key)], orNone(range(1, 21)), (v) => setIn("skills", key, parsed(v)))}</Fragment>
+          {skills().map(({ key, name }) => (
+            <Fragment key={key}>{select(name, skillBonuses[tag(key)], orNone(range(1, 21)), (v) => setIn("skills", key, parsed(v)))}</Fragment>
           ))}
         </FieldRow>
       </Fieldset>
     )),
-    propModifier(edit, "damage-vulnerability", "Damage vulnerabilities", "Fire, radiant …", DAMAGE_CHOICES, pickerOptions("Add a damage vulnerability")),
-    common("damage-resistance", "Damage resistances", propPicker("damage-resistance", RESISTANCE_CHOICES, "Add a damage resistance")),
-    common("damage-immunity", "Damage immunities", propPicker("damage-immunity", DAMAGE_CHOICES, "Add a damage immunity")),
-    common("condition-immunity", "Condition immunities", propPicker("condition-immunity", CONDITION_CHOICES, "Add a condition")),
+    propModifier(edit, "damage-vulnerability", "Damage vulnerabilities", "Fire, radiant …", damageTypes(), pickerOptions("Add a damage vulnerability")),
+    common("damage-resistance", "Damage resistances", propPicker("damage-resistance", resistances(), "Add a damage resistance")),
+    common("damage-immunity", "Damage immunities", propPicker("damage-immunity", damageTypes(), "Add a damage immunity")),
+    common("condition-immunity", "Condition immunities", propPicker("condition-immunity", conditions(), "Add a condition")),
     textModifier("senses", "Senses", "Darkvision 60 ft., blindsight …"),
     common("language", "Languages", ({ name }) => (
       // The SRD languages and those of the enabled packs, as the old list (::langs/languages).
@@ -217,12 +181,7 @@ function MonsterForm({ record, onChange, problems }: FormProps) {
       field(
         "challenge",
         "Challenge rating",
-        select(
-          "Challenge rating",
-          record[tag("challenge")],
-          CHALLENGES.map((c) => [c, c > 0 && c < 1 ? `1/${1 / c}` : c]),
-          (v) => set("challenge", parseFloat(v)),
-        ),
+        select("Challenge rating", record[tag("challenge")], challengeRatings(), (v) => set("challenge", parseFloat(v))),
       ),
     ),
     textModifier("description", "Special traits", "Amphibious, Magic Resistance …", true),
@@ -250,20 +209,20 @@ function MonsterForm({ record, onChange, problems }: FormProps) {
         {select(
           "Size",
           record[tag("size")],
-          SIZES.map((s) => [tag(s), title(s)]),
+          sizes().map(({ key, name }) => [tag(key), name]),
           (v) => set("size", v),
         )}
         {select(
           "Type",
           record[tag("type")],
-          TYPES.map((t) => [tag(t), title(t)]),
+          creatureTypes().map((t) => [tag(t), title(t)]),
           (v) => set("type", v),
         )}
         {select(
           "Alignment",
           record[tag("alignment")],
           // The stored words are those of a stat block, in lower case. The select shows each with a capital.
-          ALIGNMENTS.map((a) => [a, capital(a)]),
+          monsterAlignments().map((a) => [a, capital(a)]),
           (v) => set("alignment", v),
         )}
       </FieldRow>

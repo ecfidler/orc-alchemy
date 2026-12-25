@@ -5,14 +5,17 @@
 // The port reads the same keys with a strict schema (ItemUses of packages/engine/src/format/srd51-schema.ts): a count
 // has its unit, its recharge and what comes back, and a cost that the player chooses is "chosen". The writer fills the
 // parts that the user left empty, and the reader takes the default unit away again, because "use" is no name of a unit.
-import { isMap, maps, tag } from "../engine/content.ts";
+
+import { isStoredMap, tag } from "@orc-alchemy/engine/2014/stored";
+import { maps } from "../engine/content.ts";
+import type { StoredMap, StoredValue } from "../engine/engine-2014.ts";
 import { compact, type ItemOption, type ItemUses, type Recover } from "./facts.ts";
 
 /** The keys, without the "~:". */
 export const HOMEBREW_USES = "orc-alchemy.items/uses";
 export const HOMEBREW_CONSUMED = "orc-alchemy.items/consumed";
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 
 const OPTIONS = tag("options");
 const NAME = tag("name");
@@ -35,23 +38,25 @@ const readAmount = (value: unknown) => (typeof value === "number" && Number.isFi
 const readRecover = (value: unknown): Recover | undefined => readAmount(value) ?? readText(value);
 
 /** A map with the keyword keys of the parts, from the parts. */
-const tagged = (parts: Record<string, unknown>) => compact(Object.fromEntries(Object.entries(parts).map(([key, part]) => [tag(key), part])));
+const tagged = (parts: Record<string, unknown>) => compact(Object.fromEntries(Object.entries(parts).map(([key, part]) => [tag(key), part]))) as StoredMap;
 
 function readOption(value: unknown): ItemOption | undefined {
-  if (!isMap(value)) return undefined;
+  if (!isStoredMap(value)) return undefined;
   const name = readText(value[tag("name")]);
   if (name === undefined) return undefined;
   const cost = value[tag("cost")] === "choice" ? "choice" : readAmount(value[tag("cost")]);
   const own = value[tag("uses")];
-  const amount = isMap(own) ? readAmount(own[tag("amount")]) : undefined;
+  const amount = isStoredMap(own) ? readAmount(own[tag("amount")]) : undefined;
   const uses =
-    isMap(own) && amount !== undefined ? compact({ amount, recharge: readText(own[tag("recharge")]), recover: readRecover(own[tag("recover")]) }) : undefined;
+    isStoredMap(own) && amount !== undefined
+      ? compact({ amount, recharge: readText(own[tag("recharge")]), recover: readRecover(own[tag("recover")]) })
+      : undefined;
   return compact({ name, cost, uses }) as ItemOption;
 }
 
 /** The uses from their stored map; undefined for a value with no valid part. */
 function readUses(value: unknown): ItemUses | undefined {
-  if (!isMap(value)) return undefined;
+  if (!isStoredMap(value)) return undefined;
   const options = Array.isArray(value[tag("options")]) ? (value[tag("options")] as unknown[]).flatMap((o) => readOption(o) ?? []) : [];
   return compact({
     unit: readText(value[tag("unit")]),
@@ -82,24 +87,24 @@ function writeUses(uses: ItemUses | undefined) {
 }
 
 /** The options of the stored uses, each with its cost changed. */
-const withCosts = (uses: Rec, change: (cost: unknown) => unknown): Rec =>
+const withCosts = (uses: Rec, change: (cost: StoredValue) => StoredValue): Rec =>
   Array.isArray(uses[OPTIONS])
-    ? { ...uses, [OPTIONS]: uses[OPTIONS].map((option) => (isMap(option) && COST in option ? { ...option, [COST]: change(option[COST]) } : option)) }
+    ? { ...uses, [OPTIONS]: uses[OPTIONS].map((option) => (isStoredMap(option) && COST in option ? { ...option, [COST]: change(option[COST]) } : option)) }
     : uses;
 
 /** The uses that the record of a homebrew magic item gives; undefined for none, or for a value that is not valid. */
-export function homebrewUses(record: object): ItemUses | undefined {
+export function homebrewUses(record: StoredMap): ItemUses | undefined {
   const value = (record as Rec)[tag(HOMEBREW_USES)];
-  if (!isMap(value)) return undefined;
+  if (!isStoredMap(value)) return undefined;
   // "chosen" and a range {min, max} of the port are both a cost that the player chooses.
-  const uses = readUses(withCosts(value, (cost) => (cost === "chosen" || isMap(cost) ? "choice" : cost)));
+  const uses = readUses(withCosts(value, (cost) => (cost === "chosen" || isStoredMap(cost) ? "choice" : cost)));
   if (uses?.unit !== DEFAULT_UNIT) return uses;
   const { unit: _, ...rest } = uses;
   return rest;
 }
 
 /** Consumable, as the record of a homebrew magic item gives it; undefined for no value, or for a value that is not valid. */
-export function homebrewConsumable(record: object): boolean | undefined {
+export function homebrewConsumable(record: StoredMap): boolean | undefined {
   const value = (record as Rec)[tag(HOMEBREW_CONSUMED)];
   return typeof value === "boolean" ? value : undefined;
 }
@@ -113,17 +118,17 @@ function complete(uses: ItemUses): ItemUses {
 
 /** The new map with the keys of the stored map that the app does not know. */
 const withUnknown = (next: Rec, stored: unknown, known: readonly string[]): Rec =>
-  isMap(stored) ? { ...Object.fromEntries(Object.entries(stored).filter(([key]) => !known.includes(key))), ...next } : next;
+  isStoredMap(stored) ? { ...Object.fromEntries(Object.entries(stored).filter(([key]) => !known.includes(key))), ...next } : next;
 
 /** The new option with what the app does not know of its stored option: other keys, and the range of a cost that the player chooses. */
 function withStoredOption(next: Rec, stored: unknown): Rec {
-  if (!isMap(stored)) return next;
+  if (!isStoredMap(stored)) return next;
   const own = next[OWN_USES];
   return withUnknown(
     {
       ...next,
-      ...(next[COST] === "chosen" && isMap(stored[COST]) && { [COST]: stored[COST] }),
-      ...(isMap(own) && { [OWN_USES]: withUnknown(own, stored[OWN_USES], OWN_USES_KEYS) }),
+      ...(next[COST] === "chosen" && isStoredMap(stored[COST]) && { [COST]: stored[COST] }),
+      ...(isStoredMap(own) && { [OWN_USES]: withUnknown(own, stored[OWN_USES], OWN_USES_KEYS) }),
     },
     stored,
     OPTION_KEYS,
@@ -136,7 +141,7 @@ function withStoredOption(next: Rec, stored: unknown): Rec {
  * the first stored option that is left with its own name.
  */
 function withStoredParts(next: Rec, stored: unknown, names: readonly (string | undefined)[]): Rec {
-  if (!isMap(stored)) return next;
+  if (!isStoredMap(stored)) return next;
   const left = maps(stored[OPTIONS]);
   const take = (name: unknown) => {
     const at = left.findIndex((other) => other[NAME] === name);

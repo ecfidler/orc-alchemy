@@ -2,15 +2,14 @@ import "fake-indexeddb/auto";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { routes } from "./routes.tsx";
 
 // The title of the browser tab of each page (theme.md "The title of the browser tab", ORC-512).
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 afterEach(async () => {
   cleanup();
@@ -70,7 +69,8 @@ test("a page of one thing names it: a Compendium list, an entry, a pack and its 
   // A homebrew form has its h1.
   expect(await titleAt("/content/new/race")).toBe("New race - Alchemy 5e");
   expect(await titleAt("/content/edit/feat/Tome%20of%20Tricks/bookish")).toBe("Edit feat: Bookish - Alchemy 5e");
-  await useHomebrew.getState().saveItem("Tome of Tricks", "~:orcpub.dnd.e5/spells", { "~:key": "~:fireball", "~:name": "Fireball", "~:option-pack": "x" });
+  const fireball = { "~:key": "~:fireball", "~:name": "Fireball", "~:level": 3, "~:option-pack": "x" };
+  await useHomebrew.getState().saveItem("Tome of Tricks", "~:orcpub.dnd.e5/spells", fireball);
   expect(await titleAt("/content/edit/spell/Tome%20of%20Tricks/fireball")).toBe("Edit spell: Fireball - Alchemy 5e");
   await useHomebrew.getState().remove("Tome of Tricks");
 });

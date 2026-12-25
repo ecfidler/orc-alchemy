@@ -1,14 +1,12 @@
 // The resources of the sheet agree with the SRD (ORC-468, docs/design/features-and-traits.md, "The SRD resources"). The
-// test builds each SRD class at each level from 1 to 20, as srd-classes.test.ts does. It fails when a count, a die or a
+// test builds each SRD class at each level from 1 to 20. It fails when a count, a die or a
 // fact of a sheet differs from the SRD values of the tables below, and when the names and the costs of the options differ
-// from the SRD resource data of the homebrew forms.
+// from the resources of the SRD class, which the homebrew forms show.
 import { beforeAll, describe, expect, test } from "vitest";
-import { loadSrdClass, SRD_CLASS_KEYS } from "../compendium/srd-text.ts";
-import { subclassChoice } from "../engine/class-steps.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { type Sheet, type SheetFeature, sheetOf } from "../engine/sheet.ts";
-import { buildCharacter, withClasses, withPicks } from "../engine/test-characters.ts";
-import { SRD_RESOURCES } from "./srd-resources.ts";
+import { buildCharacter, SRD_CLASS_KEYS, srdSubclass, withClasses, withPicks } from "../engine/test-characters.ts";
+import { srdClassResources } from "./pack-resources.ts";
 import { clericPaladin } from "./test-characters.ts";
 
 /** A value for each level from 1 to 20, separated by spaces: "-" for no resource, "U" for Unlimited. */
@@ -102,15 +100,14 @@ const metamagicPicks = (keys: readonly string[]) => keys.map((key): [string[], s
 const sheets = new Map<string, Sheet[]>();
 
 beforeAll(async () => {
-  await loadEngine();
+  await loadEngine2014();
   for (const key of SRD_CLASS_KEYS) {
-    const subclass = (await loadSrdClass(key))!.subclasses[0].key;
-    const choice = subclassChoice(key, { homebrew: undefined })!;
+    const choice = srdSubclass(key);
     let character = buildCharacter([[key, 1]], [], { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 });
     const levels: Sheet[] = [];
     for (let level = 1; level <= 20; level++) {
       character = withClasses(character, [[key, level]]);
-      if (level === choice.level) character = withPicks(character, [[["class", key, "levels", `level-${level}`, choice.key], subclass]]);
+      if (level === choice.level) character = withPicks(character, [[choice.path, choice.subclass]]);
       if (key === "sorcerer") character = withPicks(character, metamagicPicks(METAMAGIC_PICKS[level] ?? []));
       levels.push(sheetOf(character));
     }
@@ -125,14 +122,16 @@ const short = (value: string) =>
   ({ "No flying or swimming speed": "fly+swim", "No flying speed": "fly", None: "none" })[value] ?? value.replace(/ hours?$/, "h");
 const restOf = (rest: { rest: string; amount: "all" | number }[]) => rest.map((r) => (r.amount === "all" ? r.rest : `${r.rest}${r.amount}`)).join("+");
 
-test("each record has the SRD values of the test, and its level is the SRD level of the feature that it replaces", () => {
-  expect(SRD_RESOURCES.resources.map((r) => `resource/${r.class}/${r.key}`).sort()).toEqual(Object.keys(SRD).sort());
-  for (const record of SRD_RESOURCES.resources) expect(record.level, record.key).toBe(SRD_LEVELS[record.class][record.replaces.name]);
+test("the resources of the classes are the ones with SRD values in this test", () => {
+  const ids = SRD_CLASS_KEYS.flatMap((key) => srdClassResources(key).map((r) => `resource/${key}/${r.key}`));
+  expect(ids.sort()).toEqual(Object.keys(SRD).sort());
+  for (const key of SRD_CLASS_KEYS) for (const { name, level } of srdClassResources(key)) expect(level, name).toBe(SRD_LEVELS[key][name]);
+  expect(srdClassResources("tinker")).toEqual([]);
 });
 
 describe("each SRD class at each level: the resources, their counts, dice and facts, and their options", () => {
   test.each(SRD_CLASS_KEYS)("%s", (key) => {
-    const records = SRD_RESOURCES.resources.filter((r) => r.class === key);
+    const records = srdClassResources(key);
     const named = SRD_LEVELS[key] ?? {};
     sheets.get(key)!.forEach((sheet, i) => {
       const level = i + 1;
@@ -153,16 +152,16 @@ describe("each SRD class at each level: the resources, their counts, dice and fa
         );
         expect(restOf(resource.rest), `${at}: rest`).toBe(expected.rest[i]);
         // The options are the named features of the record that the character has at the level, with the cost of the record.
-        const fixed = record.options.flatMap((o) => ("feature" in o ? [o] : []));
-        const optionNames = fixed.filter((o) => level >= named[o.feature.name]).map((o) => o.feature.name);
+        const fixed = (record.options ?? []).flatMap((o) => ("feature" in o ? [o] : []));
+        const optionNames = fixed.filter((o) => level >= named[o.feature]).map((o) => o.feature);
         const nameOf = (option: string) => allOf(out).find((f) => f.id === option)?.name;
         const picks = allOf(out).filter((f) => f.group?.id === id && !optionNames.includes(f.name));
         expect(picks.every((f) => key === "sorcerer" && resource.options.includes(f.id))).toBe(true);
         expect(resource.options.map(nameOf).sort(), `${at}: options`).toEqual([...optionNames, ...picks.map((f) => f.name)].sort());
-        for (const option of fixed.filter((o) => optionNames.includes(o.feature.name))) {
-          const feature = allOf(out).find((f) => f.name === option.feature.name)!;
-          expect(feature.group, `${at}: ${option.feature.name}`).toEqual({ kind: "resource", id, key: record.key, name: resource.name });
-          expect(feature.cost, `${at}: ${option.feature.name}`).toEqual(option.cost);
+        for (const option of fixed.filter((o) => optionNames.includes(o.feature))) {
+          const feature = allOf(out).find((f) => f.name === option.feature)!;
+          expect(feature.group, `${at}: ${option.feature}`).toEqual({ kind: "resource", id, key: record.key, name: resource.name });
+          expect(feature.cost, `${at}: ${option.feature}`).toEqual(option.cost);
         }
         expect(allOf(sheet.features).some((f) => f.id === resource.replaces)).toBe(true);
       }
@@ -194,8 +193,10 @@ test("each Metamagic pick of the record is a pick of the engine with that name",
     const sorcerer = buildCharacter([["sorcerer", 20]], metamagicPicks(picks));
     return allOf(sheetOf(sorcerer).features).flatMap((f: SheetFeature) => (f.group?.id === "pick/sorcerer/metamagic" ? [f.name] : []));
   });
-  const metamagic = SRD_RESOURCES.resources.flatMap((r) => r.options).find((o) => "selection" in o && o.selection === "metamagic");
-  expect(names.sort()).toEqual(Object.keys(metamagic && "costs" in metamagic ? metamagic.costs : {}).sort());
+  const metamagic = srdClassResources("sorcerer")
+    .flatMap((r) => r.options ?? [])
+    .find((o) => "selection" in o && o.selection === "metamagic");
+  expect(names.sort()).toEqual(Object.keys(metamagic && "costs" in metamagic ? (metamagic.costs ?? {}) : {}).sort());
 });
 
 test("a feature with a slot cost has the cost and no group", () => {

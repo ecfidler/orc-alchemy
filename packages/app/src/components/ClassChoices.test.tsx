@@ -6,12 +6,12 @@ import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { IMPROVEMENT_OPTION } from "../engine/class-choices.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
 import { openStep, resetBuilder } from "./test-builder.tsx";
 import { pickIn, picksIn, rowHead, section } from "./test-pick.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(resetBuilder);
 
 /** A character with the class at the level and these picks, open in the builder on the Class step. */

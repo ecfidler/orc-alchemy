@@ -5,9 +5,10 @@
 // resource with only that feature below it (FeaturePreview); a feature with no cost shows itself, as today. When the
 // text of a feature with no cost gives a cost of a resource of the list, or of a spell slot, a yellow line below the
 // control suggests it (ORC-480; homebrew-forms.md, "In the form").
+
+import { tag } from "@orc-alchemy/engine/2014/stored";
 import { SegmentedToggle } from "@orc-alchemy/ui";
 import { useEffect, useId, useState } from "react";
-import { tag } from "../../engine/content.ts";
 import { LabelAbove } from "./amount-fields.tsx";
 import {
   COST_AMOUNTS,
@@ -17,7 +18,6 @@ import {
   type CostSource,
   type FeatureCostValue,
   featureCost,
-  resourceExamples,
   resourceOptions,
 } from "./cost-form.ts";
 import { Help, type ItemRecord, SelectField } from "./fields.tsx";
@@ -139,7 +139,7 @@ export function FeaturePreview({ name, trait, levelName, cost }: { name: string;
       record={record}
       // In a subclass form, a resource of the class is not of this form, so its text is short (ORC-489).
       shortText={cost.source.subclass !== undefined && record.subclass === undefined}
-      examples={(numbers) => resourceExamples({ [tag("traits")]: [trait] }, record.key, cost.source, {}, numbers)}
+      examples={{ item: { [tag("traits")]: [trait] }, selections: {} }}
     />
   );
 }

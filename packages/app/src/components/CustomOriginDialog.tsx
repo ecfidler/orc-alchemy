@@ -6,6 +6,7 @@
 import { Button, Dialog, type ListItem, ListModal, type ListPanelPlace, Select, Token, Tokens, useConfirm } from "@orc-alchemy/ui";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { type BuilderSelection, pickName } from "../engine/builder.ts";
+import { once } from "../engine/catalogs.ts";
 import { evaluationOf, optionsOf } from "../engine/character-2014.ts";
 import { isCustomCopy } from "../engine/custom.ts";
 import {
@@ -23,8 +24,7 @@ import {
   withSlotChoice,
   withSubrace,
 } from "../engine/custom-origin.ts";
-import type { Content } from "../engine/engine.ts";
-import type { Entity2014 } from "../engine/engine-2014.ts";
+import type { Content, Entity2014 } from "../engine/engine-2014.ts";
 import { hasHeldElsewhere } from "../engine/held-elsewhere.ts";
 import type { OptionDetail } from "../engine/origin-detail.ts";
 import { subracesOf } from "../engine/race-step.ts";
@@ -33,7 +33,7 @@ import type { Ability } from "../engine/sheet.ts";
 import { ABILITIES } from "../engine/sheet-text.ts";
 import { useBuilderCharacter, useBuilderCharacterStore, useBuilderContent, useBuilderEvaluation } from "../state/builder-character.tsx";
 import { Help, Section } from "./builders/fields.tsx";
-import { TOOL_ITEMS } from "./builders/modifier-kinds.tsx";
+import { toolItems } from "./builders/form-lists.ts";
 import type { GuidedEdit } from "./CustomizeDialog.tsx";
 import { STAY_IS_STRONG, useUnloadWarning } from "./leave-guard.tsx";
 import type { MainPickRow } from "./MainPick.tsx";
@@ -57,16 +57,15 @@ const NOTE = (
 );
 
 /** The heading of the options in a list of a slot, in their order. A slot of a weapon has the weapons, then the tools. */
-const TOOL_RANK = new Map(TOOL_ITEMS.map(({ key }, i) => [key, i]));
 const WEAPONS = "Weapons";
 const OTHER_TOOLS = "Other tools";
 function groupOf({ kind, value }: OriginChoice): string | undefined {
   if (kind === "weapon") return WEAPONS;
-  return kind === "tool" ? (TOOL_ITEMS[TOOL_RANK.get(value) ?? -1]?.group ?? OTHER_TOOLS) : undefined;
+  return kind === "tool" ? (toolItems().find(({ key }) => key === value)?.group ?? OTHER_TOOLS) : undefined;
 }
-const GROUPS = [WEAPONS, ...new Set(TOOL_ITEMS.map(({ group }) => group ?? OTHER_TOOLS))];
+const groups = once(() => [WEAPONS, ...new Set(toolItems().map(({ group }) => group ?? OTHER_TOOLS))]);
 const byGroupAndName = (a: OriginChoice, b: OriginChoice) =>
-  GROUPS.indexOf(groupOf(a) ?? WEAPONS) - GROUPS.indexOf(groupOf(b) ?? WEAPONS) || a.name.localeCompare(b.name);
+  groups().indexOf(groupOf(a) ?? WEAPONS) - groups().indexOf(groupOf(b) ?? WEAPONS) || a.name.localeCompare(b.name);
 
 export interface CustomOriginDialogProps {
   open: boolean;

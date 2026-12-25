@@ -6,22 +6,20 @@ import { beforeAll, expect, test } from "vitest";
 import { packCharacter, resourceHomebrew } from "../resources/test-resource-pack.ts";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
 import { optionsOf, type PlayedEntity } from "./character-2014.ts";
-import { type Content, loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Content, type Entity2014, engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { startLevelUp } from "./level-up.ts";
 import { levelUpEnd } from "./level-up-end.ts";
 import { type Sheet, sheetOf } from "./sheet.ts";
 import { toSheet2024 } from "./sheet-2024.ts";
 import { FACTS_IN_NUMBERS, SAVE_DC, type SheetChanges, sheetChanges } from "./sheet-changes.ts";
 import type { ValueChange } from "./sheet-changes-numbers.ts";
-import { type SpellLookup, spellLookup } from "./spell-records.ts";
-import { loadSpellContent } from "./spells.ts";
+import { type SpellLookup, spellLookup } from "./spells.ts";
 import { character, type Picks, pick, SRD, stateOf, withClassAt } from "./test-level-up.ts";
 
 let lookup: SpellLookup;
 beforeAll(async () => {
-  await loadEngine();
-  lookup = spellLookup(await loadSpellContent(), undefined);
+  await loadEngine2014();
+  lookup = spellLookup(undefined);
 });
 
 const SCORES = { ...STANDARD_SCORES, wis: 13, cha: 15 };

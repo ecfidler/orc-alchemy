@@ -1,15 +1,15 @@
 import { beforeAll, expect, test } from "vitest";
 import { evaluationOf, type SavedCharacter } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
+import { loadEngine2014 } from "./engine-2014.ts";
 import { type PrepareCount, sheetOf } from "./sheet.ts";
 import { prepareCountText, prepareSpells } from "./spell-prepare.ts";
-import type { SpellLookup, SpellRecordResult } from "./spell-records.ts";
+import type { SpellLookup, SpellRecordResult } from "./spells.ts";
 import { setPrepared } from "./spells.ts";
 import { buildCharacter, strictCharacter } from "./test-characters.ts";
 
 // The prepare rule (ORC-287, docs/design/spells-panel.md "Preparing spells").
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const spellcastingOf = (character: SavedCharacter) => sheetOf(character).spellcasting!;
 const prepareAll = (character: SavedCharacter, className: string, keys: string[]): SavedCharacter => ({

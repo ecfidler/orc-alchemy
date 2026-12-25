@@ -1,22 +1,39 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Built2014 } from "@pubdoor/dmv";
 import { beforeAll, expect, test } from "vitest";
 import { withAcPick } from "../components/test-sheet.ts";
 import type { PlayedEntity } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "./engine-2014.ts";
 import type { AcPick } from "./play.ts";
-import { type Sheet, sheetOf } from "./sheet.ts";
+import { type Ability, type Sheet, sheetOf } from "./sheet.ts";
 import { ALL_15, buildCharacter, fromStrict, strictCharacter, strictEntity, withItem, withOldValues } from "./test-characters.ts";
 import { withPlay } from "./test-play.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
 const readFixture = (file: string) => JSON.parse(readFileSync(join(charactersDir, file), "utf8"));
+type AbilityKey = `orcpub.dnd.e5.character/${Ability}`;
 /** What the old engine builds from the character: the oracle of the numbers. */
-const builtOf = (name: string): Built2014 => readFixture(`${name}.expected.json`);
+interface OldBuilt {
+  "character-name": string;
+  "max-hit-points": number;
+  "proficiency-bonus": number;
+  initiative: number;
+  "passive-perception": number;
+  abilities: Record<AbilityKey, number>;
+  "ability-bonuses": Record<AbilityKey, number>;
+  "save-bonuses": Record<AbilityKey, number>;
+  "saving-throws": AbilityKey[];
+  "skill-bonuses": Record<string, number>;
+  "armor-class-with-armor": { armor: string | null; shield: string | null; ac: number }[];
+  "spell-slots": Record<string, number>;
+  "spells-known": Record<string, { __entries: [[ability: string, key: string], unknown][] }>;
+  "spell-modifiers": Record<string, { "spell-save-dc": number; "spell-attack-modifier": number }>;
+  "prepare-spell-count": Record<string, number>;
+  "prepares-spells": unknown;
+}
+const builtOf = (name: string): OldBuilt => readFixture(`${name}.expected.json`);
 
 const srdGolden = readdirSync(charactersDir)
   .filter((file) => file.endsWith(".meta.json"))

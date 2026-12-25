@@ -3,8 +3,7 @@ import { useNavigate } from "react-router";
 import { STANDARD_SCORES } from "../engine/abilities.ts";
 import { NAME_STEP, stepHash } from "../engine/builder.ts";
 import { optionsOf } from "../engine/character-2014.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { prepareToLimit } from "../engine/random-prepare.ts";
 import { addCharacter, refreshSummaries } from "../state/character.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
@@ -28,7 +27,7 @@ export function useCreateCharacter() {
   async function create(random: boolean) {
     setError(null);
     try {
-      await loadEngine();
+      await loadEngine2014();
       await restorePacks(); // so its summary builds with the stored packs
       const { content } = useHomebrew.getState();
       // A random character also prepares its spells up to the limit of each class (ORC-504).

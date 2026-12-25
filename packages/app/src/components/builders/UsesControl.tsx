@@ -6,11 +6,12 @@
 // writes under :orc-alchemy.content/amount (uses-amount.ts). The fields are
 // AmountFields (amount-fields.tsx), which the resource card shares. The
 // preview gets the feature as the sheet shows it from previewFeature
-// (engine/uses-preview.ts), and draws it with the sheet's EntrySection.
+// (uses-example.ts), and draws it with the sheet's EntrySection.
+
 import { ChevronButton, Label, SegmentedToggle, Select } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useState } from "react";
+import type { StoredMap } from "../../engine/engine-2014.ts";
 import { ABILITY_NAMES } from "../../engine/sheet-text.ts";
-import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
 import { useClosed } from "../../features/closing.ts";
 import { UNLIMITED } from "../../resources/amount.ts";
 import { AMOUNT_KEY } from "../../resources/pack-keys.ts";
@@ -19,7 +20,6 @@ import { type AmountActions, AmountFields, type AmountView, LabelAbove, LEVELS }
 import { amountOf, baseAbility, baseOf, rechargeOptions, scaledNumber, USES_KINDS, unitName, usesKind, withUnit } from "./uses.ts";
 import {
   type AmountKind,
-  appAmountOf,
   type FeatureUsesValue,
   featureUsesKind,
   profTimes,
@@ -30,7 +30,7 @@ import {
   withFixedUses,
   withTable,
 } from "./uses-amount.ts";
-import { EXAMPLE_LEVEL, EXAMPLE_SCORE, usesSentence } from "./uses-example.ts";
+import { EXAMPLE_LEVEL, EXAMPLE_SCORE, exampleNumbers, previewFeature, usesSentence } from "./uses-example.ts";
 
 /** The ability scores that the example character can have. */
 const SCORES = Array.from({ length: 30 }, (_, i) => i + 1);
@@ -39,7 +39,7 @@ const SCORES = Array.from({ length: 30 }, (_, i) => i + 1);
 const KINDS: [AmountKind, string][] = [...USES_KINDS, ["level", "By level"]];
 
 /** The stored uses of a feature as the amount fields show them. */
-function usesView(feature: Record<string, unknown>): AmountView {
+function usesView(feature: StoredMap): AmountView {
   const frequency = feature["~:frequency"];
   const base = baseOf(frequency);
   return {
@@ -76,9 +76,9 @@ export function UsesControl({
   appAmounts = true,
 }: {
   name: string;
-  onChange: (frequency: Record<string, unknown> | undefined, amount: Record<string, unknown> | undefined) => void;
+  onChange: (frequency: StoredMap | undefined, amount: StoredMap | undefined) => void;
   /** The stored feature: its :frequency and its app amount, and the rest for the preview. */
-  feature: Record<string, unknown>;
+  feature: StoredMap;
   levelName: string | null;
   children?: ReactNode;
   preview?: boolean;
@@ -119,7 +119,7 @@ export function UsesControl({
               aria-labelledby={labelledBy}
               options={rechargeOptions(frequency)}
               value={unitName(frequency) ?? null}
-              onValueChange={(unit) => onChange(withUnit(frequency, unit), feature[AMOUNT_KEY] as Record<string, unknown> | undefined)}
+              onValueChange={(unit) => onChange(withUnit(frequency, unit), feature[AMOUNT_KEY] as StoredMap | undefined)}
             />
           )}
         </LabelAbove>
@@ -140,17 +140,7 @@ export function UsesControl({
  * line, "Preview", that the user can open (ORC-489). Give `cost` for a
  * feature that has a cost, so its preview stays open.
  */
-export function UsesPreview({
-  name,
-  feature,
-  levelName,
-  cost = false,
-}: {
-  name: string;
-  feature: Record<string, unknown>;
-  levelName: string | null;
-  cost?: boolean;
-}) {
+export function UsesPreview({ name, feature, levelName, cost = false }: { name: string; feature: StoredMap; levelName: string | null; cost?: boolean }) {
   const [level, setLevel] = useState(EXAMPLE_LEVEL);
   const [score, setScore] = useState(EXAMPLE_SCORE);
   const frequency = feature["~:frequency"];
@@ -215,7 +205,7 @@ export function UsesPreview({
       </div>
       {scaled && (
         <p aria-live="polite" className="text-[14.5px] text-ink-muted">
-          {usesSentence(frequency, levelName, level, score, appAmountOf(feature))}
+          {usesSentence(feature, levelName, level, score)}
         </p>
       )}
     </div>

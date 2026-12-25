@@ -3,6 +3,7 @@
 // resource keys of a pack and the new amounts of a plain use (ORC-476, "A resource in a pack" and "The new amounts of a
 // plain use") use the test pack of test-resource-pack.ts. The costs that the class form and the subclass form write
 // (ORC-478) read back as the costs of that pack.
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import { beforeAll, describe, expect, test } from "vitest";
 import {
   type FeatureCostValue,
@@ -17,7 +18,7 @@ import {
 } from "../components/builders/cost-form.ts";
 import { packResourceKeys, resourceKey } from "../components/builders/resource-form.ts";
 import type { PlayedEntity } from "../engine/character-2014.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
+import { engine2014, loadEngine2014, type StoredMap, type StoredValue } from "../engine/engine-2014.ts";
 import { usesChange } from "../engine/play-change.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { allFeatures } from "../engine/sheet-features.ts";
@@ -25,14 +26,13 @@ import { fromStrict, strictEntity, withClasses, withOldValues, withPicks } from 
 import { afterActions } from "../engine/test-play.ts";
 import { type ResourceAmount, UNLIMITED } from "./amount.ts";
 import { AMOUNT_KEY, COST_KEY, PICK_COSTS_KEY, RESOURCES_KEY } from "./pack-keys.ts";
-import { NO_PACK_RESOURCES, readAmount, readPackResources, readResource } from "./pack-resources.ts";
+import { readAmount, readPackResources, readResource } from "./pack-resources.ts";
 import { writeAmount, writeSteps } from "./pack-writer.ts";
-import { characterResources } from "./resources.ts";
 import { costStatus, optionResource, resourceEntries, restTag } from "./sheet-resources.ts";
 import { clericPaladin, monk20, singleClass } from "./test-characters.ts";
 import { PACK, packCharacter, packSheetOf, resourceHomebrew, resourcePack } from "./test-resource-pack.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const SHARED = "shared/channel-divinity";
 const KI = "resource/monk/ki";
@@ -108,33 +108,33 @@ describe("a pack with the resource keys of the app (ORC-476)", () => {
   const SUBCLASSES = "~:orcpub.dnd.e5/subclasses";
   const KEYS = ["resources", "pick-costs", "cost", "amount"].map((key) => `~:orc-alchemy.content/${key}`);
   /** The values of the four keys of the app in a pack, by item and trait, so that a loss of one shows in the diff. */
-  const keysOf = (pack: Record<string, unknown>) =>
+  const keysOf = (pack: StoredMap) =>
     [CLASSES, SUBCLASSES].flatMap((type) =>
-      Object.values(pack[type] as Record<string, Record<string, unknown>>).flatMap((item) =>
-        [item, ...(item["~:traits"] as Record<string, unknown>[])].flatMap((f) => KEYS.filter((k) => k in f).map((k) => [f["~:name"], k, f[k]])),
+      Object.values(pack[type] as Record<string, StoredMap>).flatMap((item) =>
+        [item, ...(item["~:traits"] as StoredMap[])].flatMap((f) => KEYS.filter((k) => k in f).map((k) => [f["~:name"], k, f[k]])),
       ),
     );
 
   test("each key stays through validateForExport, orcbrewToEdn, parseOrcbrew and a second parse of the exported text", () => {
-    const e = engine();
+    const e = engine2014();
     const homebrew = resourceHomebrew();
     expect(keysOf(resourcePack())).toHaveLength(11);
-    expect(e.validateForExport(homebrew).valid).toBe(true);
-    const first = e.parseOrcbrew(e.orcbrewToEdn(homebrew), { name: PACK }).data?.[PACK] as Record<string, unknown>;
+    expect(validateForExport(homebrew).valid).toBe(true);
+    const first = e.parseOrcbrew(e.orcbrewToEdn(homebrew), { name: PACK }).data?.[PACK] as StoredMap;
     expect(keysOf(first)).toEqual(keysOf(resourcePack()));
-    expect(e.validateForExport({ [PACK]: first }).valid).toBe(true);
-    const second = e.parseOrcbrew(e.orcbrewToEdn({ [PACK]: first }), { name: PACK }).data?.[PACK] as Record<string, unknown>;
+    expect(validateForExport({ [PACK]: first }).valid).toBe(true);
+    const second = e.parseOrcbrew(e.orcbrewToEdn({ [PACK]: first }), { name: PACK }).data?.[PACK] as StoredMap;
     expect(keysOf(second)).toEqual(keysOf(resourcePack()));
     expect(readPackResources({ [PACK]: second })).toEqual(readPackResources(homebrew));
   });
 
-  test("the reader gives the records, the options with their costs, the slot cost and the amounts", () => {
+  test("the reader gives the resources with their class; a value that is not valid is left out", () => {
     const read = readPackResources(resourceHomebrew());
-    expect(read.resources.map((r) => [r.class, r.subclass, r.key, r.name, r.level, r.amount])).toEqual([
+    expect(read.map((r) => [r.class, r.subclass, r.key, r.name, r.level, r.amount])).toEqual([
       ["tinker", undefined, "steam", "Steam", 2, { kind: "proficiency", times: 2 }],
       ["monk", "way-of-the-kettle", "brew", "Brew", 3, { kind: "ability", ability: "wis", min: 1 }],
     ]);
-    expect(read.resources[0]).toMatchObject({
+    expect(read[0]).toMatchObject({
       unit: { one: "steam point", many: "steam points" },
       rest: [
         { rest: "short", amount: "all" },
@@ -145,29 +145,9 @@ describe("a pack with the resource keys of the app (ORC-476)", () => {
         { from: 11, value: 8 },
       ],
     });
-    const tinker = { kind: "class", key: "tinker" };
-    const kettle = { kind: "class", key: "monk", subclass: "way-of-the-kettle" };
-    expect(read.options).toEqual([
-      {
-        class: "tinker",
-        resource: "steam",
-        option: { selection: "gadgets", costs: { Hook: { kind: "fixed", amount: 2 } }, cost: { kind: "fixed", amount: 1 } },
-      },
-      { class: "tinker", resource: "steam", option: { feature: { source: tinker, name: "Vent" }, cost: { kind: "chosen" } } },
-      { class: "tinker", resource: "steam", option: { feature: { source: tinker, name: "Overdrive" } } },
-      { class: "tinker", resource: "boiler", option: { feature: { source: tinker, name: "Boiler Burst" }, cost: { kind: "fixed", amount: 1 } } },
-      { class: "monk", resource: "ki", option: { feature: { source: kettle, name: "Kettle Strike" }, cost: { kind: "fixed", amount: 2 } } },
-      { class: "monk", resource: "brew", option: { feature: { source: kettle, name: "Steep" }, cost: { kind: "fixed", amount: 1 } } },
-    ]);
-    expect(read.slotCosts).toEqual([{ source: tinker, name: "Arc Weld" }]);
-    expect(read.amounts.map((a) => [a.feature.name, a.amount.kind])).toEqual([
-      ["Spark", "table"],
-      ["Tool Sense", "proficiency"],
-    ]);
-    // A value that is not valid is left out, and no pack gives no data.
     expect(readAmount({ "~:kind": "~:table", "~:steps": [] })).toBeUndefined();
     expect(readAmount({ "~:kind": "~:ability", "~:ability": "~:luck" })).toBeUndefined();
-    expect(readPackResources(undefined)).toEqual(NO_PACK_RESOURCES);
+    expect(readPackResources(undefined)).toEqual([]);
   });
 
   test("a tinker 5 has Steam with its options and their costs; an option of a resource that no one has stays plain", () => {
@@ -235,14 +215,10 @@ describe("a pack with the resource keys of the app (ORC-476)", () => {
     expect(withCount).toContain("Tool Sense");
   });
 
-  test("a resource record with a level below 1 or not whole is left out; a pack record shows only with its class", () => {
-    const record = (level: unknown) => ({ "~:key": "~:focus", "~:level": level, "~:amount": writeAmount({ kind: "number", value: 2 }) });
+  test("a resource record with a level below 1 or not whole is left out", () => {
+    const record = (level: number | string) => ({ "~:key": "~:focus", "~:level": level, "~:amount": writeAmount({ kind: "number", value: 2 }) });
     expect([0, -1, 1.5, "1"].map((level) => readResource(record(level), "tinker", undefined))).toEqual([undefined, undefined, undefined, undefined]);
     expect(readResource(record(1), "tinker", undefined)?.level).toBe(1);
-    // A record of level 0 that does not come from the reader: a monk, without the tinker class, does not get it.
-    const steam = { ...readPackResources(resourceHomebrew()).resources[0], level: 0 };
-    const pack = { data: { ...NO_PACK_RESOURCES, resources: [steam] }, subclasses: {} };
-    expect(characterResources(packSheetOf(monk20()), undefined, pack).resources.map((r) => r.key)).toEqual(["ki"]);
   });
 
   test("the amount of a race trait applies only to a character with that race: an SRD race trait of the same name does not change", () => {
@@ -259,7 +235,6 @@ describe("a pack with the resource keys of the app (ORC-476)", () => {
       const { features } = packSheetOf(withPicks(packCharacter("monk", 1, {}, homebrew), [[["race"], key], ...picks], { homebrew }), homebrew);
       return [...features.actions, ...features.traits].find((f) => f.name === "Breath Weapon")?.uses;
     };
-    expect(readPackResources(homebrew).amounts.find((a) => a.feature.name === "Breath Weapon")?.origin).toEqual({ kind: "race", key: "drakekin" });
     expect(usesWith("drakekin")?.amount).toBe(3);
     expect(usesWith("dragonborn")?.amount).toBe(1);
   });
@@ -306,13 +281,12 @@ describe("the writer of the forms (ORC-477)", () => {
       "~:facts": [{ "~:label": "Range", "~:steps": writeSteps([{ from: 3, value: "30 ft." }]) }],
     };
     const homebrew = { Forms: { "~:orcpub.dnd.e5/classes": { "~:seer": { "~:key": "~:seer", "~:name": "Seer", [RESOURCES_KEY]: [resource] } } } };
-    expect(readPackResources(homebrew).resources).toEqual([
+    expect(readPackResources(homebrew)).toEqual([
       {
         key: "focus",
         class: "seer",
         level: 3,
         name: "Focus",
-        text: "",
         amount: { kind: "proficiency", times: 2 },
         rest: [{ rest: "short", amount: "all" }],
         die: [
@@ -324,11 +298,10 @@ describe("the writer of the forms (ORC-477)", () => {
     ]);
   });
   test("the costs that the forms write read back as the costs of the test pack (ORC-478)", () => {
-    const pack = resourcePack() as Record<string, Record<string, Record<string, unknown>>>;
+    const pack = resourcePack() as Record<string, Record<string, StoredMap>>;
     const tinker = pack["~:orcpub.dnd.e5/classes"]["~:tinker"];
     const kettle = pack["~:orcpub.dnd.e5/subclasses"]["~:way-of-the-kettle"];
-    const costOf = (item: Record<string, unknown>, name: string) =>
-      (item["~:traits"] as Record<string, unknown>[]).find((t) => t["~:name"] === name)?.[COST_KEY];
+    const costOf = (item: StoredMap, name: string) => (item["~:traits"] as StoredMap[]).find((t) => t["~:name"] === name)?.[COST_KEY];
     const written: [FeatureCostValue, unknown][] = [
       [{ kind: "resource", resource: "ki", amount: 2 }, costOf(kettle, "Kettle Strike")],
       [{ kind: "resource", resource: "steam", amount: "choice" }, costOf(tinker, "Vent")],
@@ -337,7 +310,7 @@ describe("the writer of the forms (ORC-477)", () => {
     ];
     for (const [value, stored] of written) {
       expect(withFeatureCost({}, value)[COST_KEY]).toEqual(stored);
-      expect(featureCost({ [COST_KEY]: stored })).toEqual(value);
+      expect(featureCost({ [COST_KEY]: stored as StoredValue })).toEqual(value);
     }
     expect(withFeatureCost({ "~:name": "Vent", [COST_KEY]: {} }, { kind: "none" })).toEqual({ "~:name": "Vent" });
     // The block of Gadgets: 1 steam point for each pick, and 2 for the Hook.
@@ -349,14 +322,14 @@ describe("the writer of the forms (ORC-477)", () => {
   });
 
   test("the forms count the options of a resource, move the costs to a new key, and drop the costs of a selection that no row gives (ORC-478)", () => {
-    const tinker = (resourcePack() as Record<string, Record<string, Record<string, unknown>>>)["~:orcpub.dnd.e5/classes"]["~:tinker"];
+    const tinker = (resourcePack() as Record<string, Record<string, StoredMap>>)["~:orcpub.dnd.e5/classes"]["~:tinker"];
     const selections = packSelections(resourceHomebrew());
     expect(selections.gadgets.options.map((o) => o.name)).toEqual(["Spring", "Lamp", "Hook"]);
     // Vent and Overdrive, and the three picks of Gadgets.
     expect([optionCount(tinker, "steam", selections), optionCount(tinker, "boiler", selections)]).toEqual([5, 1]);
     const moved = withResourceKey(tinker, "steam", "vapor");
     expect([optionCount(moved, "steam", selections), optionCount(moved, "vapor", selections)]).toEqual([0, 5]);
-    expect(featureCost((moved["~:traits"] as Record<string, unknown>[])[0])).toEqual({ kind: "resource", resource: "vapor", amount: "choice" });
+    expect(featureCost((moved["~:traits"] as StoredMap[])[0])).toEqual({ kind: "resource", resource: "vapor", amount: "choice" });
     const noRows = withoutUnusedPickCosts({ ...tinker, "~:level-selections": [] });
     expect(noRows[PICK_COSTS_KEY]).toBeUndefined();
     expect(withoutUnusedPickCosts(tinker)).toBe(tinker);

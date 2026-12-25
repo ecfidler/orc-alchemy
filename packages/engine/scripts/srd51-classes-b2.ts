@@ -153,12 +153,14 @@ export const DEVOTION_SUBCLASS: SubclassRecord2014 = {
       "Channel Divinity: Sacred Weapon",
       "action",
       "As an action, imbue one weapon you are holding for 1 minute: add your Charisma modifier (minimum +1) to attack rolls, emit bright light 20 feet and dim light 20 feet, and treat it as magical.",
+      { partOf: "Channel Divinity" },
     ),
     feat(
       3,
       "Channel Divinity: Turn the Unholy",
       "action",
       "As an action, present your holy symbol; each fiend or undead within 30 feet that can see or hear you must make a Wisdom saving throw or be turned for 1 minute.",
+      { partOf: "Channel Divinity" },
     ),
     feat(7, "Aura of Devotion", "trait", "You and friendly creatures within 10 feet of you (30 feet at 18th level) can't be charmed while you are conscious.", {
       effects: { conditionImmunities: ["charmed"] },

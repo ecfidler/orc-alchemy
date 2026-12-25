@@ -2,12 +2,12 @@
 // the panel"): the description, the facts, the features or traits, and the subrace table.
 import { beforeAll, expect, test } from "vitest";
 import { optionsOf } from "./character-2014.ts";
-import { type Homebrew, loadEngine } from "./engine.ts";
+import { type Homebrew, loadEngine2014, type StoredMap } from "./engine-2014.ts";
 import { backgroundDetail, countWord, raceDetail, subraceDetail } from "./origin-detail.ts";
 import { SAGE, SAGE_PACKS } from "./test-backgrounds.ts";
 import { ASH_DWARF, ASH_DWARF_PACKS, RACE_PACK, SYLVAR, TAGGED_RACES, TAGGED_SUBRACES } from "./test-races.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const background = (key: string, homebrew?: Homebrew) => backgroundDetail(key, optionsOf({ homebrew }))!;
 const race = (key: string, homebrew?: Homebrew) => raceDetail(key, optionsOf({ homebrew }))!;
@@ -22,7 +22,7 @@ const traitText = (detail: ReturnType<typeof race>, name: string) => detail.trai
 const packOf = (type: string, ...items: (object & { "~:key": string })[]): Homebrew => ({
   [RACE_PACK]: { [type]: Object.fromEntries(items.map((item) => [item["~:key"], { ...item, "~:option-pack": RACE_PACK }])) },
 });
-const packBackground = (item: object) =>
+const packBackground = (item: StoredMap) =>
   background("wanderer", packOf("~:orcpub.dnd.e5/backgrounds", { "~:key": "~:wanderer", ...{ "~:name": "Wanderer", ...item } }));
 
 test("the SRD Acolyte: its description, its skills, two languages of the player's choice, its equipment and its feature", () => {

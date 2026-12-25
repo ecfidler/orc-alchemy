@@ -1,9 +1,10 @@
 // The 2014 character of the app (docs/design/2014-engine.md): what the record keeps of it, what the engine builds from
 // its choices, and what an action of the sheet writes to its play state. The builder, the sheet and the play actions
 // share evaluationOf, so one change of a character evaluates one time.
-import { isMap } from "./content.ts";
-import type { Content } from "./engine.ts";
+
+import { isStoredMap } from "@orc-alchemy/engine/2014/stored";
 import {
+  type Content,
   type Content2014,
   type Entity2014,
   type EvaluateOptions2014,
@@ -25,7 +26,7 @@ export interface PlayedEntity {
 /** A character as the record, a draft and a file keep it. */
 export interface SavedCharacter extends PlayedEntity {
   /** The character's own options (custom.ts), in the form of a stored pack. Absent with none. */
-  custom?: object;
+  custom?: StoredPlugin;
 }
 
 /** What the engine makes of the choices of a character with its content. */
@@ -52,8 +53,6 @@ export interface Character2014 extends CharacterBuild {
 /** The content of a character without a pack. */
 const SRD_ONLY: Content = { homebrew: undefined };
 
-type StoredItems = Parameters<ReturnType<typeof engine2014>["convertMagicItems"]>[0];
-
 const optionsByContent = new WeakMap<Content, EvaluateOptions2014>();
 
 /** The options of the engine for a content (characterContent): its packs, its magic items, and the custom content of the character. The same content gives the same options. */
@@ -61,13 +60,10 @@ export function optionsOf(content: Content = SRD_ONLY): EvaluateOptions2014 {
   let options = optionsByContent.get(content);
   if (options === undefined) {
     const { homebrew, magicItems, custom } = content;
-    if (typeof homebrew === "string" || typeof magicItems === "string") throw new Error("The content must be parsed");
-    const packs = Object.entries(homebrew ?? {}).flatMap(([name, plugin]) =>
-      isMap(plugin) ? [{ format: "orcbrew" as const, name, plugin: plugin as StoredPlugin }] : [],
-    );
+    const packs = Object.entries(homebrew ?? {}).flatMap(([name, plugin]) => (isStoredMap(plugin) ? [{ format: "orcbrew" as const, name, plugin }] : []));
     // The engine keeps its result by the identity of the array.
-    const items = magicItems?.length ? [engine2014().convertMagicItems(magicItems as unknown as StoredItems).pack] : [];
-    options = engine2014().characterOptions([...packs, ...items], custom as StoredPlugin | undefined);
+    const items = magicItems?.length ? [engine2014().convertMagicItems(magicItems).pack] : [];
+    options = engine2014().characterOptions([...packs, ...items], custom);
     optionsByContent.set(content, options);
   }
   return options;
@@ -92,7 +88,7 @@ function build(entity: Entity2014, content: Content): CharacterBuild {
 
 /**
  * The build of an entity with its content (characterContent). The same objects give the same result, so do not change
- * it. Throws when the engine cannot build the character, and before loadEngine resolves.
+ * it. Throws when the engine cannot build the character, and before loadEngine2014 resolves.
  */
 export function evaluationOf(entity: Entity2014, content: Content = SRD_ONLY): CharacterBuild {
   let builds = buildsByContent.get(content);

@@ -17,10 +17,13 @@
 // each feature and the cost blocks of the Selections section (ORC-478) write
 // :orc-alchemy.content/cost and :orc-alchemy.content/pick-costs (cost-form.ts);
 // at Save the form drops the pick costs of a selection that no row gives.
+
+import { intKey, intKeyValue, setItems, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { Chips, FieldErrors, Fieldset, XButton } from "@orc-alchemy/ui";
 import { type ReactNode, useMemo } from "react";
 import type { BuilderChoices } from "../../engine/builder-choices.ts";
-import { intKey, intKeyValue, packType, setItems, tag, untag } from "../../engine/content.ts";
+import { listOf, mapOf, packType } from "../../engine/content.ts";
+import { engine2014 } from "../../engine/engine-2014.ts";
 import { ordinal } from "../../engine/sheet-text.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { costResources, packSelections, withoutUnusedPickCosts } from "./cost-form.ts";
@@ -32,8 +35,6 @@ import {
   abilityKey,
   type BuilderType,
   Checks,
-  CONDITIONS,
-  DAMAGE_TYPES,
   type Edit,
   editor,
   FieldRow,
@@ -43,7 +44,7 @@ import {
   Help,
   type ItemRecord,
   NotComplete,
-  nameToKw,
+  nameToKey,
   numbers,
   type Options,
   type Problem,
@@ -52,30 +53,25 @@ import {
   range,
   rowLabels,
   SelectField,
-  SKILLS,
   SPELL_LEVELS,
   setIn,
   TextField,
-  TOOLS,
   title,
   WithChoices,
   withStored,
   YES_NO,
 } from "./fields.tsx";
+import { conditions, damageTypes, skills, toolItems } from "./form-lists.ts";
 import { ChoicePicker, type PickItem, SetPicker, withOthers } from "./picker-fields.tsx";
 import { ResourcesSection } from "./ResourcesSection.tsx";
 import { useRowUndo } from "./row-undo.tsx";
 import { SelectionCosts } from "./SelectionCosts.tsx";
 
-/** The old app's spells-known schedules (classes.cljc), by the level at which slots start. */
-const SCHEDULES: Record<number, Record<number, number>> = {
-  1: { 1: 2, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 13: 1, 15: 1, 17: 1 },
-  2: { 2: 2, 3: 1, 5: 1, 7: 1, 9: 1, 11: 1, 13: 1, 15: 1, 17: 1, 19: 1 },
-  3: { 3: 3, 4: 1, 7: 1, 8: 1, 10: 1, 11: 1, 13: 1, 14: 1, 16: 1, 19: 1, 20: 1 },
-};
 const LEVELS = numbers(range(1, 21));
 
-const transitSchedule = (factor: number) => Object.fromEntries(Object.entries(SCHEDULES[factor]).map(([level, n]) => [intKey(Number(level)), n]));
+/** The spells known by level, by the level at which the slots start. */
+const transitSchedule = (factor: 1 | 2 | 3) =>
+  Object.fromEntries(Object.entries(engine2014().SCHEDULES[factor]).map(([level, n]) => [intKey(Number(level)), n]));
 const keywords = (keys: string[], text: (key: string) => string = (k) => k): Options => keys.map((key) => [tag(key), text(key)]);
 
 /**
@@ -95,15 +91,15 @@ function modifierTypes(choices: BuilderChoices): [key: string, name: string, val
         a[1].localeCompare(b[1]),
       ),
     ],
-    ["damage-resistance", "Damage Resistance", keywords(DAMAGE_TYPES)],
-    ["damage-immunity", "Damage Immunity", keywords(DAMAGE_TYPES)],
+    ["damage-resistance", "Damage Resistance", keywords(damageTypes().map(({ key }) => key))],
+    ["damage-immunity", "Damage Immunity", keywords(damageTypes().map(({ key }) => key))],
     ["flying-speed", "Flying Speed", speeds],
     ["flying-speed-equals-walking-speed", "Flying Speed Equals Walking Speed"],
     ["num-attacks", "Number of Attacks", numbers(range(2, 5))],
-    ["saving-throw-advantage", "Saving Throw Advantage", CONDITIONS.map((c) => [tag(nameToKw(c)), c])],
-    ["skill-prof", "Skill Proficiency", SKILLS.map(({ key, name }) => [tag(key), name])],
+    ["saving-throw-advantage", "Saving Throw Advantage", conditions().map(({ key, name }) => [tag(key), name])],
+    ["skill-prof", "Skill Proficiency", skills().map(({ key, name }) => [tag(key), name])],
     ["swimming-speed", "Swimming Speed", speeds],
-    ["tool-prof", "Tool Proficiency", TOOLS.map(({ key, name }) => [tag(key), name])],
+    ["tool-prof", "Tool Proficiency", toolItems().map(({ key, name }) => [tag(key), name])],
   ];
 }
 
@@ -127,7 +123,7 @@ interface SectionProps extends ListProps {
 
 /** :level-modifiers, each a :type, the :level it unlocks at and a :value. */
 export function LevelModifiers({ edit, problems, choices, legend = "Level modifiers", action }: SectionProps) {
-  const rows = (edit.get("level-modifiers") ?? []) as ItemRecord[];
+  const rows = edit.rows("level-modifiers");
   const types = modifierTypes(choices);
   const spells: Options = choices.spells.map(({ key, name }) => [tag(key), name]);
   const undo = useRowUndo(rows, (next) => edit.set(["level-modifiers"], next));
@@ -145,7 +141,7 @@ export function LevelModifiers({ edit, problems, choices, legend = "Level modifi
           const at = (...path: (string | number)[]) => ["level-modifiers", i, ...path];
           const type = typeOf(row);
           const value = row[tag("value")];
-          const spell = (type?.[0] === "spell" && value && typeof value === "object" ? value : {}) as ItemRecord;
+          const spell = type?.[0] === "spell" ? mapOf(value) : {};
           const complete =
             type !== undefined &&
             (type[0] === "spell" ? spell[tag("ability")] !== undefined && spell[tag("key")] !== undefined : !type[2] || value !== undefined);
@@ -220,7 +216,7 @@ export function LevelModifiers({ edit, problems, choices, legend = "Level modifi
 
 /** :level-selections, each a selection :type of the packs, the :level it is given at and the :num to select. */
 export function LevelSelections({ edit, problems, choices, legend = "Selections", action, children }: SectionProps & { children?: ReactNode }) {
-  const rows = (edit.get("level-selections") ?? []) as ItemRecord[];
+  const rows = edit.rows("level-selections");
   // The pick costs of a selection that no row gives stay until Save (toStore), so a change and a change back keeps them (ORC-478).
   const setRows = (next: ItemRecord[]) => edit.set(["level-selections"], next);
   const undo = useRowUndo(rows, setRows);
@@ -277,7 +273,7 @@ function Spellcasting({ edit, problems, choices }: ListProps) {
   const spellcasting = edit.get("spellcasting") as ItemRecord | undefined;
   const factor = Number(edit.get("spellcasting", "level-factor") ?? 1);
   const cantrips = edit.get("spellcasting", "cantrips?") === true;
-  const cantripsKnown = (edit.get("spellcasting", "cantrips-known") ?? {}) as ItemRecord;
+  const cantripsKnown = edit.map("spellcasting", "cantrips-known");
   const extraCantrips = Object.keys(cantripsKnown)
     .map(intKeyValue)
     .filter((level) => level !== 1)
@@ -340,7 +336,9 @@ function Spellcasting({ edit, problems, choices }: ListProps) {
               label="First spell slots at level"
               value={factor}
               options={numbers([1, 2, 3])}
-              onSelect={(v) => edit.set(["spellcasting"], { ...spellcasting, [tag("level-factor")]: v, [tag("spells-known")]: transitSchedule(v as number) })}
+              onSelect={(v) =>
+                edit.set(["spellcasting"], { ...spellcasting, [tag("level-factor")]: v, [tag("spells-known")]: transitSchedule(v as 1 | 2 | 3) })
+              }
             />
           </>
         )}
@@ -389,9 +387,9 @@ function Spellcasting({ edit, problems, choices }: ListProps) {
 
 function ClassForm({ record, onChange, problems }: FormProps) {
   const edit = editor(record, onChange);
-  const asiLevels = (edit.get("ability-increase-levels") ?? []) as number[];
+  const asiLevels = listOf(edit.get("ability-increase-levels")).filter((level) => typeof level === "number");
   const className = String(edit.get("name") ?? "").trim() || "Class";
-  const classKey = untag(edit.get("key")) || nameToKw(className);
+  const classKey = untag(edit.get("key")) || nameToKey(className);
   const homebrew = useHomebrew((state) => state.homebrew);
   const selections = useMemo(() => packSelections(homebrew), [homebrew]);
   // The Resource list of the Cost control: the resources of this class (ORC-478).
@@ -437,8 +435,8 @@ function ClassForm({ record, onChange, problems }: FormProps) {
             />
           </Fieldset>
           <Spellcasting edit={edit} problems={problems} choices={choices} />
-          <ChoicePicker edit={edit} legend="Skill Proficiency Choice" field="skill-options" items={SKILLS} picker={{ add: "Add a skill option" }} />
-          <ChoicePicker edit={edit} legend="Skill Expertise Choice" field="skill-expertise-options" items={SKILLS} picker={{ add: "Add a skill option" }} />
+          <ChoicePicker edit={edit} legend="Skill Proficiency Choice" field="skill-options" items={skills()} picker={{ add: "Add a skill option" }} />
+          <ChoicePicker edit={edit} legend="Skill Expertise Choice" field="skill-expertise-options" items={skills()} picker={{ add: "Add a skill option" }} />
           <LevelModifiers edit={edit} problems={problems} choices={choices} />
           <ResourcesSection record={record} onChange={onChange} classKey={classKey} levelName={className} selections={selections} />
           <LevelSelections edit={edit} problems={problems} choices={choices}>

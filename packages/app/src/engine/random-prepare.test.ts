@@ -1,6 +1,5 @@
 import { beforeAll, expect, test } from "vitest";
-import { loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { prepareToLimit, spellsToPrepare } from "./random-prepare.ts";
 import type { Spellcasting } from "./sheet.ts";
 import { sheetOf } from "./sheet.ts";
@@ -8,7 +7,7 @@ import { sheetOf } from "./sheet.ts";
 // The Random character prepares spells up to the limit of each class (ORC-504). The tests check counts, not which
 // spells, so that a change of the autofill does not break them.
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const countsOf = (entity: Entity2014) => sheetOf({ entity }).spellcasting?.prepareCounts ?? [];
 

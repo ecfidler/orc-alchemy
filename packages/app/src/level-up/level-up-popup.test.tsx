@@ -7,8 +7,7 @@ import { openSheetPanel } from "../components/test-sheet-panel.ts";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
 import { storedHitPoints } from "../engine/classes.ts";
 import { CUSTOM_PACK, characterContent } from "../engine/custom.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { character, pick, withClassAt } from "../engine/test-level-up.ts";
 import { flushAutosave, useCharacter } from "../state/character.ts";
@@ -34,7 +33,7 @@ import {
   withHitPoints,
 } from "./test-level-up-popup.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(closeApp);
 
 const HP = (classKey: string, level: number) => ["class", classKey, "levels", `level-${level}`, "hit-points"];

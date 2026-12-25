@@ -41,11 +41,11 @@ function basesOf<T>(bases: readonly Base<T>[], groups: ReadonlySet<string>, subt
   return bases.filter(({ key, group }) => subtypes.some((subtype) => (groups.has(subtype) ? subtype === group : subtype === key)));
 }
 
-function weaponDetails({ key: _key, name: _name, weight: _weight, cost: _cost, ...details }: WeaponRecord2014): WeaponDetails {
+function weaponDetails({ key: _key, name: _name, weight: _weight, cost: _cost, text: _text, ...details }: WeaponRecord2014): WeaponDetails {
   return details;
 }
 
-function armorDetails({ key: _key, name: _name, weight: _weight, cost: _cost, ...details }: ArmorRecord2014): ArmorDetails {
+function armorDetails({ key: _key, name: _name, weight: _weight, cost: _cost, srdName: _srdName, text: _text, ...details }: ArmorRecord2014): ArmorDetails {
   return details;
 }
 
@@ -99,7 +99,7 @@ function damageOf(item: StoredItem, base: WeaponDetails["damage"]): WeaponDetail
   const die = readAt(item, [weaponField("damage-die")], "a die", intFrom(1)) ?? base?.die;
   const type = readAt(item, [weaponField("damage-type")], "a damage type", asKey) ?? base?.type;
   if (count !== undefined && die !== undefined && type !== undefined) return { count, die, type };
-  if (count ?? die ?? type) report(item, [], "has only a part of its damage, and the engine leaves it out");
+  if (count ?? die ?? type) report(item, [], "has only a part of its damage, so it is left out");
   return undefined;
 }
 
@@ -165,7 +165,7 @@ function named<T>(
 ): MagicItemBase[] {
   if (bases.length === 0) {
     const names = subtypes.map((subtype) => `"${subtype}"`).join(", ");
-    report(item, [itemField("subtypes")], `is for the base ${names}, which the SRD does not have, and the engine leaves it out`, { reference: subtypes[0] });
+    report(item, [itemField("subtypes")], `is for the base ${names}, which is not in the SRD 5.1 rules, so it is left out`, { reference: subtypes[0] });
   }
   return bases.map((base) => ({ ...(bases.length > 1 ? { suffix: base.name } : {}), fields: fieldsOf(base) }));
 }

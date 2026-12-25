@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { AC_MENU_TITLE, acBoxName, acMenu, acRowName } from "./ac-pick.ts";
 import type { PlayedEntity } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
+import { loadEngine2014 } from "./engine-2014.ts";
 import { characterFile, exportBundle, readCharacterFile } from "./import.ts";
 import { type AcPick, acPick, setAcPick } from "./play.ts";
 import { sheetOf } from "./sheet.ts";
@@ -56,7 +56,7 @@ test("the name of the box and the title of the menu", () => {
 });
 
 describe("with the engine", () => {
-  beforeAll(() => loadEngine());
+  beforeAll(() => loadEngine2014());
   /** fighter-20 with no worn armor and no wielded shield, and with this AC pick, as a saved character of before the worn pair. */
   const unworn = (pick: AcPick) => {
     const { wornArmor: _armor, wieldedShield: _shield, ...values } = strictCharacter("fighter-20").entity.values!;

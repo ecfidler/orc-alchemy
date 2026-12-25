@@ -88,11 +88,11 @@ function readModifier(item: StoredItem, path: StoredPath, stored: StoredValue): 
   if (modifier === undefined) return [];
   const name = asKey(modifier[KEY]) ?? "";
   if (!Object.hasOwn(READERS, name)) {
-    report(item, [...path, KEY], "has an effect that the engine does not know, and the engine leaves it out");
+    report(item, [...path, KEY], "has an effect that is not supported, so it is left out");
     return [];
   }
   const read = READERS[name](argsOf(modifier));
-  if (read === undefined) report(item, [...path, ARGS], `has the effect "${name}" with a wrong value, and the engine leaves it out`);
+  if (read === undefined) report(item, [...path, ARGS], `has the effect "${name}" with a wrong value, so it is left out`);
   return read ?? [];
 }
 

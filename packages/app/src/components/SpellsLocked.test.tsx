@@ -1,8 +1,7 @@
 import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import { loadSpellContent } from "../engine/spells.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { caster, known, open } from "./spells-step-testing.tsx";
 
 // This test is in its own file because a vi.mock applies to the whole file. No SRD spell option has a prerequisite, so
@@ -19,10 +18,7 @@ vi.mock("./SelectionControl.tsx", async (importOriginal) => {
   };
 });
 
-beforeAll(async () => {
-  await loadEngine();
-  await loadSpellContent();
-});
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 test("a spell that the character cannot take has the lock, a dimmed name and its reason; its spell view says Not available.", async () => {

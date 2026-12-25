@@ -6,7 +6,7 @@ import { expect, vi } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
 import { evaluationOf, optionsOf, type PlayedEntity } from "../engine/character-2014.ts";
 import { addAClass } from "../engine/class-block.ts";
-import type { Entity2014 } from "../engine/engine-2014.ts";
+import type { Entity2014, StoredPlugin } from "../engine/engine-2014.ts";
 import { character, type Picks, pick, played, withClassAt, withHitPoints } from "../engine/test-level-up.ts";
 import { routes } from "../routes/routes.tsx";
 import { createDraft } from "../state/builder-character.tsx";
@@ -28,7 +28,7 @@ export async function closeApp() {
 export const bard2 = () => withHitPoints(character("bard", 2), "bard", 2, "average", 5);
 
 /** Stores the character and opens its page. `built` gives what the engine makes of the open character. */
-export async function openPage(start: Entity2014 | PlayedEntity, path: "sheet" | "build" = "sheet", custom?: object) {
+export async function openPage(start: Entity2014 | PlayedEntity, path: "sheet" | "build" = "sheet", custom?: StoredPlugin) {
   const id = await addCharacter({ ...played(start), custom });
   const router = createMemoryRouter(routes, { initialEntries: [`/${path}/${id}`] });
   render(<RouterProvider router={router} />);

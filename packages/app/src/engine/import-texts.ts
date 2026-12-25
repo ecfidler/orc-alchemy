@@ -1,6 +1,6 @@
 // The texts of a character import: why a file did not import, and what the import changed or left out. The engine gives
 // codes and data (CharacterImportError and CharacterImportIssue).
-import { CONTENT_TYPES } from "./content.ts";
+import { CONTENT_TYPES } from "@orc-alchemy/engine/2014/stored";
 import { type CharacterImportIssue, engine2014 } from "./engine-2014.ts";
 
 type CustomProblem = Extract<CharacterImportIssue, { reason: "custom-content" }>["problem"];

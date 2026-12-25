@@ -5,24 +5,24 @@
 // resource. In a subclass form, each resource of the class shows above the cards as a card that the user cannot
 // change, with its preview: for a subclass of an SRD class the SRD resource, such as Ki of the monk, and for a pack
 // class the resources of its class item. Each card says how many options the resource has, and its preview shows
-// them (ORC-478). An SRD resource of the class has the text of the SRD feature that it replaces, from the SRD class
-// file of the Compendium, which loads as a chunk of its own. Under the help text, a yellow line suggests a resource
+// them (ORC-478). An SRD resource of the class has the text of the SRD feature that it replaces, from the
+// SRD record of the class. Under the help text, a yellow line suggests a resource
 // for each feature whose text gives one; its "Use this" makes the resource and sets the cost of its options, and a
 // toast says what it did (ORC-480; homebrew-forms.md, "In the form").
+
+import { tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { Fieldset, Toast, useConfirm } from "@orc-alchemy/ui";
 import { useMemo, useState } from "react";
-import { loadSrdClass, type SrdClass, srdFeatureText } from "../../compendium/srd-text.ts";
-import { useLoaded } from "../../compendium/use-loaded.ts";
-import { tag, untag } from "../../engine/content.ts";
+import { type SrdClassText, srdFeatureText } from "../../compendium/option-text.ts";
+import type { StoredMap } from "../../engine/engine-2014.ts";
 import { RESOURCES_KEY } from "../../resources/pack-keys.ts";
-import { type PackResourceRecord, readPackResources } from "../../resources/pack-resources.ts";
-import { SRD_RESOURCES } from "../../resources/srd-resources.ts";
+import { type PackResourceRecord, readPackResources, srdClassResources } from "../../resources/pack-resources.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
-import { costResources, optionCount, optionCountText, resourceExamples, type SelectionInfo, withResourceKey } from "./cost-form.ts";
+import { costResources, optionCount, optionCountText, type SelectionInfo, withResourceKey } from "./cost-form.ts";
 import { AddButton, Card, Help, type ItemRecord } from "./fields.tsx";
 import { ResourceCard } from "./ResourceCard.tsx";
 import { newResource, packResourceKeys, resourceKey, resourceSummary, storedResources, withoutResource } from "./resource-form.ts";
-import { type ExamplesAt, ResourcePreview } from "./resource-preview.tsx";
+import { type Examples, ResourcePreview } from "./resource-preview.tsx";
 import {
   featureLabel,
   featureName,
@@ -37,38 +37,21 @@ import { SuggestionLine } from "./SuggestionLines.tsx";
 import { suggestItemResources } from "./suggested-resources.ts";
 
 /** The question of the confirm dialog that deletes a resource: "Delete “Focus”?". */
-export const deleteResourceQuestion = (resource: Record<string, unknown>) => {
+export const deleteResourceQuestion = (resource: StoredMap) => {
   const name = String(resource[tag("name")] ?? "").trim();
   return `Delete ${name === "" ? "this resource" : `“${name}”`}?`;
 };
 
 /**
- * The SRD class with the key, loaded as the Compendium loads it (loadSrdClass), or undefined while it loads, after a
- * load that fails, and for a key that is not an SRD class.
- */
-export const useSrdClass = (key: string): SrdClass | undefined => useLoaded(`classes/${key}`, () => loadSrdClass(key)).value;
-
-/**
- * The resources of a class that a subclass form shows: the SRD resources of an SRD class, with the name of the
- * engine feature that each replaces and the text of that feature in `srdClass` (useSrdClass), and the resources of the
+ * The resources of a class that a subclass form shows: the SRD resources of an SRD class, with the text
+ * of the feature that each replaces, from `srdClass` (srdClassText), and the resources of the
  * class item of a loaded pack. `homebrew` is the loaded packs, as the sheet reads them.
  */
-export function classResources(classKey: string, homebrew: unknown, srdClass?: SrdClass): PackResourceRecord[] {
-  const srd: PackResourceRecord[] = SRD_RESOURCES.resources
-    .filter((r) => r.class === classKey)
-    .map(({ key, class: c, level, unit, amount, rest, die, facts, replaces }) => ({
-      key,
-      class: c,
-      level,
-      ...(unit ? { unit } : {}),
-      amount,
-      rest,
-      ...(die ? { die } : {}),
-      ...(facts ? { facts } : {}),
-      name: replaces.name,
-      text: srdFeatureText(srdClass, replaces.name),
-    }));
-  const pack = readPackResources(homebrew).resources.filter((r) => r.class === classKey && r.subclass === undefined && !srd.some((s) => s.key === r.key));
+export function classResources(classKey: string, homebrew: unknown, srdClass: SrdClassText | null = null): PackResourceRecord[] {
+  const srd = srdClassResources(classKey).map(
+    (resource): PackResourceRecord => ({ ...resource, class: classKey, text: srdFeatureText(srdClass, resource.name) }),
+  );
+  const pack = readPackResources(homebrew).filter((r) => r.class === classKey && r.subclass === undefined && !srd.some((s) => s.key === r.key));
   return [...srd, ...pack];
 }
 
@@ -76,7 +59,7 @@ export function classResources(classKey: string, homebrew: unknown, srdClass?: S
  * A resource of the class in a subclass form: its name, one line with its values, the number of options of the
  * subclass, and its preview with them.
  */
-function ClassResourceCard({ record, className, options, examples }: { record: PackResourceRecord; className: string; options: number; examples: ExamplesAt }) {
+function ClassResourceCard({ record, className, options, examples }: { record: PackResourceRecord; className: string; options: number; examples: Examples }) {
   return (
     <Card
       top={
@@ -120,15 +103,15 @@ export function ResourcesSection({
 }) {
   const [confirm, confirmDialog] = useConfirm();
   const resources = storedResources(record);
-  const keyOf = (resource: Record<string, unknown>) => untag(resource[tag("key")]);
+  const keyOf = (resource: StoredMap) => untag(resource[tag("key")]);
   // The keys that the item stored when the form opened. They do not change with the name.
   const [stored] = useState(() => new Set(resources.map(keyOf)));
   // The keys of the other resources of the class: of the class, of the class item and each other subclass in the loaded packs, and the other cards.
   const homebrew = useHomebrew((state) => state.homebrew);
   const inPacks = useMemo(() => packResourceKeys(homebrew, classKey, subclass), [homebrew, classKey, subclass]);
   const taken = (except: number) => [...ofClass.map((r) => r.key), ...inPacks, ...resources.filter((_, i) => i !== except).map(keyOf)];
-  const setAll = (next: Record<string, unknown>[]) => onChange({ ...record, [RESOURCES_KEY]: next });
-  const setAt = (i: number, resource: Record<string, unknown>) => setAll(resources.map((r, j) => (j === i ? resource : r)));
+  const setAll = (next: StoredMap[]) => onChange({ ...record, [RESOURCES_KEY]: next });
+  const setAt = (i: number, resource: StoredMap) => setAll(resources.map((r, j) => (j === i ? resource : r)));
   // A new key moves each cost that names the resource with it (ORC-478).
   const rename = (i: number, name: string) => {
     const resource = resources[i];
@@ -137,10 +120,7 @@ export function ResourcesSection({
     onChange(withResourceKey({ ...record, [RESOURCES_KEY]: resources.map((r, j) => (j === i ? next : r)) }, keyOf(resource), key));
   };
   const source = { classKey, ...(subclass === undefined ? {} : { subclass }) };
-  const examples =
-    (key: string): ExamplesAt =>
-    (numbers) =>
-      resourceExamples(record, key, source, selections, numbers);
+  const examples = { item: record, selections };
   const remove = async (i: number) => {
     if (await confirm(deleteResourceQuestion(resources[i]), "Delete resource", undefined, { actionIcon: "trash" })) onChange(withoutResource(record, i));
   };
@@ -172,7 +152,7 @@ export function ResourcesSection({
       ))}
       <Toast status={toast.text} statusKey={toast.key} />
       {ofClass.map((r) => (
-        <ClassResourceCard key={r.key} record={r} className={levelName} options={optionCount(record, r.key, selections)} examples={examples(r.key)} />
+        <ClassResourceCard key={r.key} record={r} className={levelName} options={optionCount(record, r.key, selections)} examples={examples} />
       ))}
       {resources.map((resource, i) => (
         <ResourceCard
@@ -186,7 +166,7 @@ export function ResourcesSection({
           onName={(name) => rename(i, name)}
           onDelete={() => void remove(i)}
           options={optionCount(record, keyOf(resource), selections)}
-          examples={examples(keyOf(resource))}
+          examples={examples}
         />
       ))}
       <AddButton onClick={() => setAll([...resources, newResource(resourceKey("", taken(-1)), 1)])}>Add a resource</AddButton>

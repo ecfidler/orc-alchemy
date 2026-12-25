@@ -479,25 +479,6 @@ test("a Life cleric's domain spells show with no note", async () => {
   expect(spellNames("1st")).toEqual(["Bless", "Cure Wounds"]);
 });
 
-test("until the SRD spells load, the section shows its levels and slots and no spell names", async () => {
-  // A new page load: the spell chunk is not loaded yet.
-  vi.resetModules();
-  const { CharacterSheet: FreshSheet } = await import("./CharacterSheet.tsx");
-  render(<FreshSheet sheet={sheetOf(strictCharacter("wizard-1"))} />);
-  const section = screen.getByRole("group", { name: "Spellcasting" });
-  expect(
-    within(section)
-      .getAllByRole("rowheader")
-      .map((cell) => cell.textContent),
-  ).toEqual(["Cantrips", "1st"]);
-  expect(within(spellsRow("1st")).getByRole("img", { name: "1st-level slots: 0 of 2" })).toBeTruthy();
-  expect(within(section).queryAllByRole("listitem")).toEqual([]);
-  expect(within(section).queryByText(/Minor Illusion|Alarm/)).toBeNull();
-  // Then the names show.
-  expect(await within(section).findByText("Alarm")).toBeTruthy();
-  expect(spellNames("1st")).toEqual(["Alarm", "Burning Hands", "Charm Person", "Color Spray"]);
-});
-
 // The ways into the Spells panel (ORC-285).
 test("with onOpenSpells, an All spells button ends the section rule, and each spell name, cantrips and a cantrip line included, opens the panel at it", () => {
   const open = vi.fn();

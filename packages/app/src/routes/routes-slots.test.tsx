@@ -4,14 +4,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { openSheetPanel } from "../components/test-sheet-panel.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { withPlay } from "../engine/test-play.ts";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
 import { getCharacter, getDraft, useStorage } from "../storage/characters.ts";
 import { routes } from "./routes.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 afterEach(async () => {
   cleanup();

@@ -1,16 +1,13 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import type { SpellRecordResult } from "../engine/spell-records.ts";
-import { loadSpellContent, type SpellContent } from "../engine/spells.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
+import type { SpellRecordResult } from "../engine/spells.ts";
 import { SpellView } from "./SpellView.tsx";
 
-let srd: SpellContent;
-beforeAll(async () => {
-  srd = await loadSpellContent();
-});
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
-const srdSpell = (key: string): SpellRecordResult => ({ record: srd.get(key)!, from: "SRD" });
+const srdSpell = (key: string): SpellRecordResult => ({ record: engine2014().getRecord("spells", key)!, from: "SRD" });
 /** The facts as label to value, in their order. */
 const facts = (view: HTMLElement) =>
   [...view.querySelectorAll("dl > div")].map((fact) => [fact.querySelector("dt")?.textContent, fact.querySelector("dd")?.textContent]);
@@ -106,7 +103,7 @@ test("a pack spell with no duration and no components has no line for them; its 
       name: "Frost Step",
       level: 2,
       school: "unknown",
-      "casting-time": "1 bonus action",
+      castingTime: "1 bonus action",
       range: "Self",
       description: "You step on frost.",
     },

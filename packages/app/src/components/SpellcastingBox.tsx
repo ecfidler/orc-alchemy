@@ -1,11 +1,12 @@
 // The Spellcasting section of the character sheet: the caster boxes, the cantrip lines and the table of spells by level.
+
 import { Button, FramedBox, Label, ShadedPanel, SlotCircles } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode } from "react";
 import type { OpenSpells, Sheet, Spellcasting, SpendSlots } from "../engine/sheet.ts";
 import { bonusStr, ordinal } from "../engine/sheet-text.ts";
 import { type ListedSpell, spellGroups } from "../engine/spell-list.ts";
 import { slotGroupsOf, spentText } from "../engine/spell-slots.ts";
-import { useSpellLookup } from "../state/spell-records.ts";
+import { useSpellLookup } from "../state/character.ts";
 import { abbr, NARROW_TAPS, RowBox, Tag } from "./sheet-parts.tsx";
 
 /**
@@ -85,7 +86,7 @@ export function SpellcastingBox({
           ))}
         </ShadedPanel>
       )}
-      {lines.size > 0 && lookup !== null && (
+      {lines.size > 0 && (
         // role="list": without bullets, Safari does not name a ul as a list.
         <ul role="list" className="grid gap-0.5 text-[14.5px]">
           {[...lines].map((source) => (
@@ -142,8 +143,8 @@ export function SpellcastingBox({
                 {/* role="list": without bullets, Safari does not name a ul as a list. The comma stays on the line of the
                     spell name: a line can break after a button, so the item does not wrap, and only its parts do. The
                     line breaks after the space of the comma (ORC-485). */}
-                {lookup !== null && spells.length === 0 && <span className="text-ink-muted">{emptyRowText}</span>}
-                {lookup !== null && spells.length > 0 && (
+                {spells.length === 0 && <span className="text-ink-muted">{emptyRowText}</span>}
+                {spells.length > 0 && (
                   <ul
                     role="list"
                     className="[&>li]:inline [&>li]:whitespace-nowrap [&>li]:after:whitespace-normal [&>li:not(:last-child)]:after:content-[',_']"
