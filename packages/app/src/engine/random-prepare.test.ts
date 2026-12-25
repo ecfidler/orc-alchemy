@@ -1,5 +1,6 @@
 import { beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "./engine.ts";
+import { loadEngine } from "./engine.ts";
+import { type Entity2014, engine2014 } from "./engine-2014.ts";
 import { prepareToLimit, spellsToPrepare } from "./random-prepare.ts";
 import type { Spellcasting } from "./sheet.ts";
 import { sheetOf } from "./sheet.ts";
@@ -9,7 +10,7 @@ import { sheetOf } from "./sheet.ts";
 
 beforeAll(() => loadEngine());
 
-const countsOf = (entity: StrictEntity) => sheetOf(entity).spellcasting?.prepareCounts ?? [];
+const countsOf = (entity: Entity2014) => sheetOf({ entity }).spellcasting?.prepareCounts ?? [];
 
 test("the spells to prepare of each class: up to the limit, from the spells that are not prepared, and none with no limit", () => {
   const spell = (key: string, source: string, prepared = false) => ({
@@ -38,8 +39,8 @@ test("the spells to prepare of each class: up to the limit, from the spells that
 test("a random character has no spell to prepare and none to remove", () => {
   let classes = 0;
   for (let seed = 1; seed <= 8; seed++) {
-    const autofilled = engine().autofill(engine().emptyCharacter(), { seed });
-    const entity = prepareToLimit(engine(), autofilled);
+    const autofilled = engine2014().autofill(engine2014().emptyCharacter(), { seed, rules: "2014", packs: [] });
+    const entity = prepareToLimit(autofilled);
     for (const count of countsOf(entity)) expect(count.left === null || count.left === 0).toBe(true);
     // A class with spells to prepare before has them prepared after.
     for (const count of countsOf(autofilled).filter((c) => (c.left ?? 0) > 0)) {
@@ -52,6 +53,6 @@ test("a random character has no spell to prepare and none to remove", () => {
 }, 30_000);
 
 test("a character with no spells does not change", () => {
-  const entity = engine().emptyCharacter();
-  expect(prepareToLimit(engine(), entity)).toBe(entity);
+  const entity = engine2014().emptyCharacter();
+  expect(prepareToLimit(entity)).toBe(entity);
 });

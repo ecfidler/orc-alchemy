@@ -2,43 +2,29 @@
 // Equipped, the lines with their counts and Use buttons, the list that scrolls, and the footer with its doors.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, expect, test, vi } from "vitest";
-import { engine, type StrictEntity } from "../engine/engine.ts";
-import type { SheetPlay } from "../engine/sheet-play.ts";
-import { srdList } from "../engine/srd-lists.ts";
-import { withSpent } from "../engine/test-play.ts";
-import { removeItem, setItemQuantity } from "../items/item-changes.ts";
+import { evaluationOf } from "../engine/character-2014.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { ADD_ITEM, EQUIPPED, SheetEquipment } from "./SheetEquipment.tsx";
-import { current, dialog, fighter, inventoryFor, inventoryTestHooks, itemSheet, type Page, panel, showPage, withItem } from "./test-inventory.tsx";
+import { changed, current, dialog, fighter, inventoryFor, inventoryTestHooks, itemSheet, panel, showPage, withItem, withQuantity } from "./test-inventory.tsx";
 import { sheet } from "./test-sheet.ts";
 import { WEIGHT } from "./WeightPopup.tsx";
 
 inventoryTestHooks();
 
 let gearKeys: string[] = [];
-beforeAll(async () => {
-  gearKeys = (await srdList("equipment")).map((item) => item.key);
+beforeAll(() => {
+  gearKeys = engine2014()
+    .recordsOf(evaluationOf(fighter().entity).content, "equipment")
+    .map((item) => item.key);
 });
 
-/**
- * The play of the sheet page: a change of a count writes its spent uses; Use takes 1 from the quantity; the add
- * handlers make the box show "+ Add item".
- */
-const playOf = ({ state, set }: Page): Partial<SheetPlay> => ({
-  onUses: (id, spent) => set(withSpent(state.entity, id, spent)),
-  onUseItem: (item) => set(setItemQuantity(engine(), state.entity, item.identity, item.quantity - 1)),
-  onAddItem: vi.fn(),
-  onCoin: vi.fn(),
-  onAddCustom: vi.fn(),
-});
-
-const show = (entity: StrictEntity) => showPage(entity, playOf);
 const box = () => screen.getByRole("group", { name: "Equipment" });
 const lineTexts = () => [...box().querySelectorAll("[data-equipment-line]")].map((line) => line.textContent);
 
 test("given 30 items, the list scrolls in the box with the Gold box, and + Add item and the weight line stay in view", () => {
   let entity = fighter();
   for (const key of gearKeys.slice(0, 30)) entity = withItem(entity, "equipment", key);
-  show(entity);
+  showPage(entity);
   const scroll = box().querySelector<HTMLElement>("[data-equipment-scroll]")!;
   // The list shows 20 lines of 28px and then scrolls; on a phone it shows all lines.
   expect(scroll.className).toContain("overflow-y-auto");
@@ -55,7 +41,7 @@ test("given 30 items, the list scrolls in the box with the Gold box, and + Add i
 });
 
 test("given a Wand of Magic Missiles with 7 charges, the line shows the number 7 in a pill, not circles", () => {
-  show(withItem(fighter(), "other-magic-items", "wand-of-magic-missiles"));
+  showPage(withItem(fighter(), "other-magic-items", "wand-of-magic-missiles"));
   const line = box().querySelector<HTMLElement>('[data-equipment-line="other-magic-items/wand-of-magic-missiles"]')!;
   expect(within(line).queryByRole("slider")).toBeNull();
   const pill = within(line).getByRole("button", { name: /^Wand of Magic Missiles, 7 of 7 charges left$/i });
@@ -67,7 +53,7 @@ test("given a Wand of Magic Missiles with 7 charges, the line shows the number 7
 });
 
 test("given two Wands of Magic Missiles, the line shows one count of 14 charges", () => {
-  show(setItemQuantity(engine(), withItem(fighter(), "other-magic-items", "wand-of-magic-missiles"), "other-magic-items/wand-of-magic-missiles", 2));
+  showPage(withQuantity(withItem(fighter(), "other-magic-items", "wand-of-magic-missiles"), "other-magic-items/wand-of-magic-missiles", 2));
   expect(within(box()).getAllByRole("button", { name: /^Wand of Magic Missiles, 14 of 14 charges left$/i })).toHaveLength(1);
 });
 
@@ -80,30 +66,27 @@ test("an equipped Dagger is in the group Equipped of the box, and one that is no
       lines.findIndex((line) => line.className.includes("border-ink"))
     );
   };
-  show(withItem(fighter(), "weapons", "dagger", true));
+  showPage(withItem(fighter(), "weapons", "dagger", true));
   expect(daggerEquipped()).toBe(true);
   cleanup();
-  show(withItem(fighter(), "weapons", "dagger"));
+  showPage(withItem(fighter(), "weapons", "dagger"));
   expect(daggerEquipped()).toBe(false);
 });
 
 test("given a Pearl of Power, a click on its circle spends the use, and the circle has the slash", () => {
-  show(withItem(fighter(), "other-magic-items", "pearl-of-power"));
+  showPage(withItem(fighter(), "other-magic-items", "pearl-of-power"));
   const circles = () => within(box()).getByRole("slider", { name: /^Pearl of Power$/i });
   fireEvent.click(circles().querySelector(".ui-slot-circle")!);
   expect(circles().getAttribute("aria-valuetext")).toBe("0 of 1 uses left");
   expect(circles().querySelector(".ui-slot-circle")?.hasAttribute("data-marked")).toBe(true);
 });
 
-test("while the Inventory loads, the box shows its lines and keeps the space of the footer, with no control (ORC-570)", () => {
+test("a sheet with no Inventory (the 2024 sheet) has its lines, and no footer and no control", () => {
   const { equipment } = itemSheet(fighter());
-  const { container } = render(<SheetEquipment equipment={equipment} armorClassOptions={[]} columns={1} inventory={null} onOpenAdd={() => {}} />);
-  expect(lineTexts().length).toBeGreaterThan(0);
-  expect(container.querySelector(".invisible")?.textContent).toContain(ADD_ITEM);
-  // A sheet with no Inventory (the 2024 sheet) has no footer and no space for it.
-  cleanup();
   render(<SheetEquipment equipment={equipment} armorClassOptions={[]} columns={1} />);
-  expect(box().querySelector(".invisible")).toBeNull();
+  expect(lineTexts().length).toBeGreaterThan(0);
+  expect(box().querySelector("[data-equipment-footer]")).toBeNull();
+  expect(within(box()).queryByRole("button")).toBeNull();
 });
 
 test("the label Equipped and its rule show above and below the equipped items, and not with no equipped item", () => {
@@ -123,43 +106,43 @@ test("the label Equipped and its rule show above and below the equipped items, a
 });
 
 test("an item of a pick shows its new quantity, and a removed item of a pick has no line", () => {
-  const e = engine();
-  const changed = setItemQuantity(e, fighter(), "weapons/handaxe", 3);
-  show(changed);
+  const three = withQuantity(fighter(), "weapons/handaxe", 3);
+  showPage(three);
   expect(lineTexts()).toContain("Handaxe ×3");
-  const removed = removeItem(e, changed, e.evaluate(changed).built, "weapons/handaxe")!.entity;
-  show(removed);
-  expect(screen.getAllByRole("group", { name: "Equipment" }).at(-1)?.textContent).not.toContain("Handaxe");
+  cleanup();
+  const { removeInventoryItem } = engine2014();
+  showPage(changed(three, (entity) => removeInventoryItem(entity, evaluationOf(entity).built.inventory, "weapons/handaxe")!.entity));
+  expect(box().textContent).not.toContain("Handaxe");
 });
 
 test("+ Add item opens the popup in the list to add from", () => {
-  show(fighter());
+  showPage(fighter());
   fireEvent.click(within(box()).getByRole("button", { name: ADD_ITEM }));
   expect(dialog().getByRole("button", { name: "Done" })).toBeTruthy();
 });
 
 test("the name of a line opens the popup with its item in the panel", () => {
-  show(fighter());
+  showPage(fighter());
   fireEvent.click(within(box()).getByRole("button", { name: /^Handaxe/ }));
   expect(panel().getByRole("heading", { name: /^Handaxe/ })).toBeTruthy();
 });
 
 const POTION = "other-magic-items/potion-of-healing";
 /** The entity with `n` Potions of Healing. */
-const withPotions = (n: number) => setItemQuantity(engine(), withItem(fighter(), "other-magic-items", "potion-of-healing"), POTION, n);
+const withPotions = (n: number) => withQuantity(withItem(fighter(), "other-magic-items", "potion-of-healing"), POTION, n);
 const potionLine = () => box().querySelector<HTMLElement>(`[data-equipment-line="${POTION}"]`);
 const potionUse = () => within(potionLine()!).getByRole("button", { name: /^Use Potion of Healing$/i });
 
 test("given a Potion of Healing at quantity 0, its line stays and its Use button is disabled", () => {
-  show(withPotions(0));
+  showPage(withPotions(0));
   expect(potionLine()).not.toBeNull();
   expect(potionUse().getAttribute("aria-disabled") ?? potionUse().getAttribute("disabled")).not.toBeNull();
 });
 
 test("given a Potion of Healing at quantity 1, a click on Use in the box takes 1 from the quantity", async () => {
-  show(withPotions(1));
+  showPage(withPotions(1));
   fireEvent.click(potionUse());
-  await waitFor(() => expect(inventoryFor(current).items.find((item) => item.identity === POTION)?.quantity).toBe(0));
+  await waitFor(() => expect(inventoryFor(current()).items.find((item) => item.identity === POTION)?.quantity).toBe(0));
 });
 
 /** The Equipment box of the fighter with the weight of the Inventory changed to `total` of `capacity`. */

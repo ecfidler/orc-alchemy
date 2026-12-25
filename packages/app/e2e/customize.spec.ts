@@ -32,10 +32,10 @@ test("Customize a feat, then add a modifier and a prerequisite in the dialog wit
   await page.keyboard.press("Enter");
 
   const dialog = page.getByRole("dialog", { name: "Customize Grappler" });
-  const name = dialog.getByRole("textbox", { name: "Name" });
+  const name = dialog.getByRole("textbox", { name: "Name", exact: true });
   await expect(name).toBeFocused();
   await expect(name).toHaveValue("Grappler (Custom)");
-  await expect(dialog.getByRole("textbox", { name: "Description" })).toHaveValue("Restrain a creature you are grappling");
+  await expect(dialog.getByRole("textbox", { name: "Description", exact: true })).toHaveValue(/advantage on attack rolls against a creature you are grappling/);
 
   // "+ Add a modifier" opens its list over the dialog. Enter adds the first modifier, and its first control gets the focus, in the dialog.
   const add = dialog.getByRole("button", { name: "Add a modifier" });
@@ -86,7 +86,7 @@ test("Customize a feat, then add a modifier and a prerequisite in the dialog wit
   // Edit custom opens the copy, with its prerequisite. The modifier added with no value does not show.
   await page.keyboard.press("Enter");
   const again = page.getByRole("dialog", { name: "Edit custom feat" });
-  await expect(again.getByRole("textbox", { name: "Name" })).toHaveValue("Grappler (Custom)");
+  await expect(again.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Grappler (Custom)");
   await expect(again.getByText("The ability to cast at least one spell", { exact: true })).toBeVisible();
   await expect(again.getByRole("group", { name: "Skill or Tool Proficiency", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -104,7 +104,7 @@ test("Customize the SRD background, then add equipment and a tool with the picke
   const name = dialog.getByRole("textbox", { name: "Name", exact: true });
   await expect(name).toBeFocused();
   await expect(name).toHaveValue("Acolyte (Custom)");
-  await expect(dialog.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Your life has been devoted to serving a god or gods.");
+  await expect(dialog.getByRole("textbox", { name: "Description", exact: true })).toHaveValue(/^You have spent your life in the service of a temple/);
   await expect(dialog.getByRole("button", { name: "Add a modifier" })).toHaveCount(0);
 
   // The equipment picker opens over the dialog with the focus in its search. A search and Enter on the first row pick it; Escape closes only the list.
@@ -175,15 +175,16 @@ test("Customize the SRD background, then add equipment and a tool with the picke
   await expect(edit).toBeFocused();
 });
 
-test("Customize the SRD race: the note shows with no line of removed picks, and a new feature with uses shows on the sheet", async ({ page }) => {
+test("Customize the SRD race: the note shows, the subrace stays, and a new feature with uses shows on the sheet", async ({ page }) => {
   const builder = await openStep(page, /^Race/);
   await builder.getByRole("button", { name: "Customize Human" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Customize Human" });
   await expect(dialog.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Human (Custom)");
   await expect(dialog.getByRole("note").first()).toContainText("Tasha's Cauldron of Everything (page 8)");
-  // The copy holds the subrace and the variant, so no line of removed picks shows.
-  await expect(dialog.getByRole("note")).toHaveCount(1);
+  // The copy keeps the subrace and the variant. The line names only the pick of Common, which the Human gives already.
+  await expect(dialog.getByRole("note")).toHaveCount(2);
+  await expect(dialog.getByRole("note").nth(1)).toHaveText("Save removes these picks of the character: Languages (Common).");
 
   // The proficiencies that the note names are in the "+ Add a modifier" list, which opens over the dialog.
   await dialog.getByRole("button", { name: "Add a modifier" }).click();
@@ -202,7 +203,7 @@ test("Customize the SRD race: the note shows with no line of removed picks, and 
   await expect(dialog).toBeHidden();
 
   await expect(builder.getByRole("button", { name: "Edit custom Human (Custom)" })).toBeFocused();
-  await expect(summaryCard(page).getByLabel("Race", { exact: true })).toHaveText("Human (Custom)");
+  await expect(summaryCard(page).getByLabel("Race", { exact: true })).toHaveText("Human (Custom) (Illuskan)");
   const sheet = await openSheetPanel(page);
   const bubble = sheet.getByRole("group", { name: "Second Wind of the Plains" });
   // The full sheet panel shows the uses and takes no clicks.
@@ -259,7 +260,7 @@ test("Custom Origin with the keyboard: move a bonus, swap a language and a skill
     await expect(dialog.getByRole("button", { name: now })).toBeFocused();
   }
   await expect(dialog.getByRole("note").nth(1)).toHaveText(
-    "Save removes these picks of the character: Subrace (Illuskan), Variant (Standard Human), Languages (Draconic).",
+    "Save removes these picks of the character: Subrace (Illuskan), Variant (Standard Human), Languages (Common).",
   );
 
   await dialog.getByRole("button", { name: "Save" }).focus();

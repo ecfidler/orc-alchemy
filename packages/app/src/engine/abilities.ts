@@ -1,14 +1,10 @@
-// The Ability scores step (ORC-57): the base scores and how they were set, read
-// from and written to the strict entity, with the old character_builder.cljs
-// rules for point buy, rolls and swaps, and the increases built adds to them.
-import type { AvailableSelection, Built2014 } from "@pubdoor/dmv";
+// The Ability scores step (ORC-57): the base scores and how they were set, read from and written to the entity, with the
+// rules of the page for point buy and swaps, and the increases of each ability by the kind of their source.
 import { CLASS_ORDERS } from "./arrange.ts";
 import { levelOfKey, sourcedHeading } from "./builder.ts";
-import { unqualify } from "./content.ts";
-import { type Content, engine, type StrictEntity } from "./engine.ts";
+import { type Built2014, type Entity2014, engine2014 } from "./engine-2014.ts";
 import type { Ability, Sheet } from "./sheet.ts";
 import { ABILITIES } from "./sheet-text.ts";
-import { KEY, MAP_VALUE, OPTION, rootOf, type StrictNode, selectionsOf, unkeyword } from "./strict.ts";
 
 export type Scores = Record<Ability, number>;
 
@@ -16,9 +12,9 @@ export type Scores = Record<Ability, number>;
 export type Method = "manual-entry" | "point-buy" | "standard-roll" | "standard-scores";
 
 export const STANDARD_SCORES: Scores = { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 };
-export const POINT_BUY_POINTS = 27;
-/** The point cost of each score from 8 to 15. */
-export const POINT_BUY_COSTS: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+
+/** The points of point buy, and the cost of each score from 8 to 15. */
+const pointBuy = () => ({ points: engine2014().POINT_BUDGET, costs: engine2014().POINT_COSTS });
 
 const scoresOf = (score: (ability: Ability) => number) => Object.fromEntries(ABILITIES.map((ability) => [ability, score(ability)])) as Scores;
 
@@ -28,58 +24,40 @@ export const POINT_BUY_START: Scores = scoresOf(() => 8);
 /** The highest base score that point buy gives. */
 export const POINT_BUY_MAX = 15;
 
-/** An ability's key in the strict entity's scores. */
-const scoreKey = (ability: Ability) => `~:orcpub.dnd.e5.character/${ability}`;
+/** The method and the base scores of the entity. A score that it does not have is 10, as in the engine. method is null without a method. */
+export function baseScores(entity: Entity2014): { method: Method | null; scores: Scores } {
+  const [option] = engine2014().optionsAt(entity, ["ability-scores"]);
+  const values = (typeof option?.value === "object" ? option.value : {}) as Partial<Scores>;
+  return { method: (option?.key as Method | undefined) ?? null, scores: scoresOf((a) => values[a] ?? 10) };
+}
 
 /**
- * The entity's method and base scores, from the strict entity's ability-scores
- * selection. As the old app, an option without scores has 8s for point buy
- * and the standard scores otherwise. method is null without the selection.
+ * Sets the method and its base scores. It does not check the scores: the page has the limits of each method, and the
+ * scores of an older character can be outside of them, such as a point buy with too many points.
  */
-export function baseScores(entity: StrictEntity): { method: Method | null; scores: Scores } {
-  const option = selectionsOf(rootOf(entity)).find((s) => s[KEY] === "~:ability-scores")?.[OPTION] as StrictNode | undefined;
-  const key = option?.[KEY] as string | undefined;
-  const method = key === undefined ? null : (unkeyword(key) as Method);
-  const values = (option?.[MAP_VALUE] ?? {}) as Record<string, number>;
-  const fallback = method === "point-buy" ? POINT_BUY_START : STANDARD_SCORES;
-  return { method, scores: scoresOf((a) => values[scoreKey(a)] ?? fallback[a]) };
-}
-
-/** Sets the method and its base scores in one mutation. */
-export function setBaseScores(entity: StrictEntity, method: Method, scores: Scores, content?: Content): StrictEntity {
-  const value = Object.fromEntries(ABILITIES.map((a) => [scoreKey(a), scores[a]]));
-  return engine().setField(entity, ["ability-scores", method], value, content);
-}
+export const setBaseScores = (entity: Entity2014, method: Method, scores: Scores): Entity2014 =>
+  engine2014().setChosenOption(entity, ["ability-scores"], { key: method, value: scoresOf((a) => scores[a]) });
 
 /** Point-buy points left of 27; negative for too many, and null when a score is outside 8 to 15, so has no cost. */
 export function pointsLeft(scores: Scores): number | null {
-  let spent = 0;
-  for (const a of ABILITIES) {
-    const cost = POINT_BUY_COSTS[scores[a]];
-    if (cost === undefined) return null;
-    spent += cost;
-  }
-  return POINT_BUY_POINTS - spent;
+  const cost = engine2014().pointCost(scores);
+  return cost === null ? null : pointBuy().points - cost;
 }
 
-/** As the old point buy: not above 15, nor a total of 20, nor with too few points left. */
+/** Not above 15, nor a total of 20, nor with too few points left. */
 export function canIncrease(scores: Scores, ability: Ability, total: number): boolean {
   const left = pointsLeft(scores);
   const score = scores[ability];
   if (left === null || score >= POINT_BUY_MAX || total >= 20) return false;
-  return POINT_BUY_COSTS[score + 1] - POINT_BUY_COSTS[score] <= left;
+  const { costs } = pointBuy();
+  return costs[score + 1] - costs[score] <= left;
 }
 
-/** As the old point buy: not below 8. */
+/** Not below 8. */
 export const canDecrease = (scores: Scores, ability: Ability) => scores[ability] > 8;
 
-/** The old standard-ability-rolls: 4d6, dropping the lowest die, for each ability. */
-export function rollScores(random: () => number = Math.random): Scores {
-  return scoresOf(() => {
-    const dice = [0, 1, 2, 3].map(() => 1 + Math.floor(random() * 6));
-    return dice.reduce((sum, die) => sum + die, 0) - Math.min(...dice);
-  });
-}
+/** 4d6 without the lowest die, for each ability. */
+export const rollScores = (random?: () => number): Scores => engine2014().rollAbilityScoreSet(random);
 
 /** The two abilities change their scores, for a drag of one score to a different box or two clicks (ORC-345). */
 export function swapAbilities(scores: Scores, a: Ability, b: Ability): Scores {
@@ -92,57 +70,17 @@ export function swapAbilities(scores: Scores, a: Ability, b: Ability): Scores {
  */
 export function nextPointCost(scores: Scores, ability: Ability): number | null {
   const score = scores[ability];
-  const now = POINT_BUY_COSTS[score];
-  const next = POINT_BUY_COSTS[score + 1];
+  const { costs } = pointBuy();
+  const now = costs[score];
+  const next = costs[score + 1];
   return now === undefined || next === undefined ? null : next - now;
 }
 
-export interface AbilityRows {
-  race: Scores;
-  subrace: Scores;
-  /** The ability score improvements picked, such as at fighter level 4 or the half-elf's choice. */
-  improvements: Scores;
-  /** Increases built has besides race and subrace, such as from feats. */
-  other: Scores;
-  total: Scores;
-  modifier: Scores;
-}
-
-/** Ability keys to amounts, by short name; homebrew can use unqualified keys. */
-const byAbility = (map: unknown) => {
-  const scores = scoresOf(() => 0);
-  for (const [key, n] of Object.entries((map ?? {}) as Record<string, number>)) {
-    const ability = unqualify(key) as Ability;
-    if (ability in scores) scores[ability] += n;
-  }
-  return scores;
-};
-
-/** The rows the builder shows under the base scores, computed and read-only. */
-export function abilityRows(built: Built2014, selections: AvailableSelection[]): AbilityRows {
-  const race = byAbility(built["race-ability-increases"]);
-  const subrace = byAbility(built["subrace-ability-increases"]);
-  const increases = byAbility(built["ability-increases"]);
-  const improvements = scoresOf(() => 0);
-  for (const s of selections) {
-    if (s.key !== "asi") continue;
-    for (const key of s.selected) {
-      const ability = unqualify(key) as Ability;
-      if (ability in improvements) improvements[ability]++;
-    }
-  }
-  return {
-    race,
-    subrace,
-    improvements,
-    other: scoresOf((a) => increases[a] - race[a] - subrace[a]),
-    total: byAbility(built.abilities),
-    modifier: byAbility(built["ability-bonuses"]),
-  };
-}
-
-/** Where an increase of an ability score comes from, in the order that the box shows the tokens (ORC-345). */
-export const INCREASE_SOURCES = ["Race", "Subrace", "Improvement", "Feat", "Other"] as const;
+/**
+ * Where an increase of an ability score comes from, in the order that the box shows the tokens (ORC-345). An Improvement
+ * is an Ability Score Improvement of a class level, and Class is a feature of a class.
+ */
+export const INCREASE_SOURCES = ["Race", "Subrace", "Class", "Improvement", "Feat", "Item"] as const;
 export type IncreaseSource = (typeof INCREASE_SOURCES)[number];
 
 /** An increase of one ability from one kind of source, for example +2 from the race. A label "more" folds the rest. */
@@ -151,47 +89,36 @@ export interface Increase {
   amount: number;
 }
 
-/**
- * The kind of source of an asi selection (a choice of increases), from its path: under a feat it is "Feat", under the
- * race "Race" (the half-elf's two +1) or "Subrace", under a class "Improvement" (an Ability Score Improvement).
- */
-export function asiSource(path: readonly string[]): IncreaseSource {
-  if (path.includes("feats")) return "Feat";
-  if (path[0] === "race") return path.includes("subrace") ? "Subrace" : "Race";
-  if (path[0] === "class") return "Improvement";
-  return "Other";
+const RECORD_SOURCES: Record<string, IncreaseSource> = { races: "Race", subraces: "Subrace", feats: "Feat", classes: "Class", subclasses: "Class" };
+
+function sourceOf({ grant }: Built2014["abilityIncreases"][number]): IncreaseSource {
+  if (grant?.choicePath?.includes("ability-score-improvement")) return "Improvement";
+  return RECORD_SOURCES[grant?.recordType ?? ""] ?? "Item";
 }
 
 /**
- * The increases of each ability by the kind of their source, in the order of INCREASE_SOURCES, without the zeros. The
- * race and the subrace come from built's fixed increases, plus the points of the asi selections under them. The asi
- * selections give the points of the class levels and the feats. "Other" is what is left of built's total after the
- * base score and the rest, for example from a magic item: so the tokens always add up to the total less the base.
+ * The increases of each ability by the kind of their source, in the order of INCREASE_SOURCES, without the zeros. An
+ * increase counts up to its maximum, so the tokens add up to the total less the base. An item that sets a score to a
+ * minimum, such as an Amulet of Health, gives what is left to the total.
  */
-export function abilityIncreases(built: Built2014, selections: AvailableSelection[], base: Scores): Record<Ability, Increase[]> {
-  const race = byAbility(built["race-ability-increases"]);
-  const subrace = byAbility(built["subrace-ability-increases"]);
-  const total = byAbility(built.abilities);
-  const by = Object.fromEntries(ABILITIES.map((a) => [a, { Race: race[a], Subrace: subrace[a], Improvement: 0, Feat: 0, Other: 0 }])) as Record<
-    Ability,
-    Record<IncreaseSource, number>
-  >;
-  for (const s of selections) {
-    if (s.key !== "asi") continue;
-    const source = asiSource(s.actualPath);
-    for (const key of s.selected) {
-      const ability = unqualify(key) as Ability;
-      if (ability in by) by[ability][source]++;
+export function abilityIncreases({ abilities, baseAbilities, abilityIncreases: increases }: Built2014): Record<Ability, Increase[]> {
+  const ordered = increases.toSorted((a, b) => a.max - b.max);
+  const of = (ability: Ability): Increase[] => {
+    const by = new Map<IncreaseSource, number>();
+    let score = baseAbilities[ability];
+    const add = (source: IncreaseSource, amount: number) => {
+      by.set(source, (by.get(source) ?? 0) + amount);
+      score += amount;
+    };
+    for (const increase of ordered) {
+      if (increase.ability !== ability) continue;
+      const room = Math.max(0, increase.max - score);
+      add(sourceOf(increase), Math.min(increase.amount, room));
     }
-  }
-  // A feat with fixed increases (no asi selection) shows its points as "Other": the engine gives no source for them.
-  for (const a of ABILITIES) {
-    const known = INCREASE_SOURCES.reduce((sum, source) => sum + by[a][source], 0);
-    by[a].Other += total[a] - base[a] - known;
-  }
-  return Object.fromEntries(
-    ABILITIES.map((a) => [a, INCREASE_SOURCES.filter((source) => by[a][source] !== 0).map((source) => ({ label: source, amount: by[a][source] }))]),
-  ) as Record<Ability, Increase[]>;
+    add("Item", abilities[ability] - score);
+    return INCREASE_SOURCES.flatMap((label) => (by.get(label) ? [{ label, amount: by.get(label) ?? 0 }] : []));
+  };
+  return Object.fromEntries(ABILITIES.map((ability) => [ability, of(ability)])) as Record<Ability, Increase[]>;
 }
 
 /** The number of tokens that the token area of a box holds: two lines of one token (ORC-345). */
@@ -214,7 +141,7 @@ export function foldIncreases(increases: Increase[], room = INCREASE_ROOM): Incr
  */
 export function increaseSectionName({ name, sources, actualPath }: { name: string; sources: string[]; actualPath: readonly string[] }): string {
   if (sources.length === 0) return name;
-  if (asiSource(actualPath) === "Improvement") return sourcedHeading("Ability Score Improvement", sources, levelOfKey(actualPath[3]));
+  if (actualPath[0] === "class" && !actualPath.includes("feats")) return sourcedHeading("Ability Score Improvement", sources, levelOfKey(actualPath[3]));
   return sourcedHeading("Ability Score Increase", sources);
 }
 

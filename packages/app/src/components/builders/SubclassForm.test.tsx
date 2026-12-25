@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { itemAt } from "../../engine/content.ts";
 import { engine, loadEngine } from "../../engine/engine.ts";
+import { buildCharacter } from "../../engine/test-characters.ts";
 import { packCharacter, packSheetOf } from "../../resources/test-resource-pack.ts";
 import { useCharacter } from "../../state/character.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
@@ -208,9 +209,7 @@ test("a class and a subclass authored in the forms are a character's choices, an
 
   const e = engine();
   const content = useHomebrew.getState().content;
-  let character = e.setClass(e.emptyCharacter(), 0, "rune-knight", content);
-  character = e.addLevel(e.addLevel(character, "rune-knight", content), "rune-knight", content);
-  useCharacter.getState().load("homebrew-rune-knight", character);
+  useCharacter.getState().load("homebrew-rune-knight", buildCharacter([["rune-knight", 3]], [], undefined, content));
   render(<Builder />);
   fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Class/ }));
   const carvings = screen.getByRole("region", { name: /^Rune Carvings/ });

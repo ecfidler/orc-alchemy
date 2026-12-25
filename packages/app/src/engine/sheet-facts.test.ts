@@ -4,14 +4,16 @@
 import { beforeAll, expect, test } from "vitest";
 import { isMarkdown } from "../compendium/markdown-blocks.ts";
 import { singleClass } from "../resources/test-characters.ts";
-import { engine, loadEngine, type StrictEntity } from "./engine.ts";
+import { optionsOf, type PlayedEntity } from "./character-2014.ts";
+import { loadEngine } from "./engine.ts";
+import { engine2014 } from "./engine-2014.ts";
 import { sheetOf } from "./sheet.ts";
 import { allFeatures } from "./sheet-features.ts";
 import { featureText } from "./sheet-text.ts";
 
 beforeAll(() => loadEngine());
 
-const featureOf = (entity: StrictEntity, name: string) => allFeatures(sheetOf(entity).features).find((feature) => feature.name === name);
+const featureOf = (character: PlayedEntity, name: string) => allFeatures(sheetOf(character).features).find((feature) => feature.name === name);
 
 test("a feature has the facts of its level, and its text does not change with the level", () => {
   const [low, high] = [5, 11].map((level) => featureOf(singleClass("rogue", level, "thief"), "Sneak Attack")!);
@@ -31,8 +33,8 @@ test("an immunity of Nature's Ward names what it is against", () => {
 
 test("Find Familiar of Pact of the Chain is a ritual only", () => {
   const path = ["class", "warlock", "levels", "level-3", "pact-boon"];
-  const entity = engine().select(singleClass("warlock", 3, "the-fiend"), path, "pact-of-the-chain") as StrictEntity;
-  const spells = sheetOf(entity).spellcasting!.byLevel.flatMap((level) => level.spells);
+  const entity = engine2014().select(singleClass("warlock", 3, "the-fiend").entity, path, "pact-of-the-chain", optionsOf());
+  const spells = sheetOf({ entity }).spellcasting!.byLevel.flatMap((level) => level.spells);
   expect(spells.find(({ key }) => key === "find-familiar")?.castNote).toBe("ritual only");
 });
 

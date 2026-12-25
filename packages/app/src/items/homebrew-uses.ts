@@ -6,8 +6,7 @@
 // has its unit, its recharge and what comes back, and a cost that the player chooses is "chosen". The writer fills the
 // parts that the user left empty, and the reader takes the default unit away again, because "use" is no name of a unit.
 import { isMap, maps, tag } from "../engine/content.ts";
-import { escapeKey } from "../engine/play.ts";
-import { type ItemUses, readUses, writeUses } from "./facts.ts";
+import { compact, type ItemOption, type ItemUses, type Recover } from "./facts.ts";
 
 /** The keys, without the "~:". */
 export const HOMEBREW_USES = "orc-alchemy.items/uses";
@@ -24,6 +23,63 @@ const OWN_USES_KEYS = ["amount", "recharge", "recover"].map(tag);
 const USES_KEYS = [...OWN_USES_KEYS, tag("unit"), OPTIONS];
 const OPTION_KEYS = [NAME, COST, OWN_USES];
 const DEFAULT_UNIT = "use";
+
+// The uses as Transit has them. A reader leaves out each part that is not valid, and a writer each empty part. Each string
+// is escaped, because the reader of Transit takes a string that starts with "^" for a cache reference.
+
+const escapeKey = (text: string) => (/^[~^`]/.test(text) ? `~${text}` : text);
+const unescapeKey = (key: string) => (/^~[~^`]/.test(key) ? key.slice(1) : key);
+const readText = (value: unknown) => (typeof value === "string" && value !== "" ? unescapeKey(value) : undefined);
+const writeText = (text: string | undefined) => (text ? escapeKey(text) : undefined);
+const readAmount = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined);
+const readRecover = (value: unknown): Recover | undefined => readAmount(value) ?? readText(value);
+
+/** A map with the keyword keys of the parts, from the parts. */
+const tagged = (parts: Record<string, unknown>) => compact(Object.fromEntries(Object.entries(parts).map(([key, part]) => [tag(key), part])));
+
+function readOption(value: unknown): ItemOption | undefined {
+  if (!isMap(value)) return undefined;
+  const name = readText(value[tag("name")]);
+  if (name === undefined) return undefined;
+  const cost = value[tag("cost")] === "choice" ? "choice" : readAmount(value[tag("cost")]);
+  const own = value[tag("uses")];
+  const amount = isMap(own) ? readAmount(own[tag("amount")]) : undefined;
+  const uses =
+    isMap(own) && amount !== undefined ? compact({ amount, recharge: readText(own[tag("recharge")]), recover: readRecover(own[tag("recover")]) }) : undefined;
+  return compact({ name, cost, uses }) as ItemOption;
+}
+
+/** The uses from their stored map; undefined for a value with no valid part. */
+function readUses(value: unknown): ItemUses | undefined {
+  if (!isMap(value)) return undefined;
+  const options = Array.isArray(value[tag("options")]) ? (value[tag("options")] as unknown[]).flatMap((o) => readOption(o) ?? []) : [];
+  return compact({
+    unit: readText(value[tag("unit")]),
+    amount: readAmount(value[tag("amount")]),
+    recharge: readText(value[tag("recharge")]),
+    recover: readRecover(value[tag("recover")]),
+    options: options.length > 0 ? options : undefined,
+  });
+}
+
+const writeRecover = (recover: Recover | undefined) => (typeof recover === "string" ? writeText(recover) : recover);
+
+/** The stored map of the uses; undefined for none. */
+function writeUses(uses: ItemUses | undefined) {
+  if (uses === undefined) return undefined;
+  const options = (uses.options ?? []).flatMap((option) => {
+    if (!option.name) return [];
+    const own = option.uses && tagged({ amount: option.uses.amount, recharge: writeText(option.uses.recharge), recover: writeRecover(option.uses.recover) });
+    return [tagged({ name: escapeKey(option.name), cost: option.cost, uses: own })];
+  });
+  return tagged({
+    unit: writeText(uses.unit),
+    amount: uses.amount,
+    recharge: writeText(uses.recharge),
+    recover: writeRecover(uses.recover),
+    options: options.length > 0 ? options : undefined,
+  });
+}
 
 /** The options of the stored uses, each with its cost changed. */
 const withCosts = (uses: Rec, change: (cost: unknown) => unknown): Rec =>

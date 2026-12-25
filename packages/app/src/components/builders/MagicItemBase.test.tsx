@@ -5,6 +5,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { MI } from "../../compendium/test-magic-items.ts";
 import { engine, loadEngine } from "../../engine/engine.ts";
+import { buildCharacter } from "../../engine/test-characters.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { addRowNames, openAddList, openEquipment, searchAll } from "../test-builder-inventory.tsx";
 import { form, group, renderAt, resetHomebrew, save, stored, type, W } from "./test-magic-item.tsx";
@@ -41,7 +42,7 @@ test("a weapon stores its base weapons, and Any replaces the others", async () =
 
   // The engine expands it into one magic weapon for each base weapon.
   cleanup();
-  await openEquipment(engine().emptyCharacter());
+  await openEquipment(buildCharacter([]));
   await openAddList();
   searchAll("Flame Blade");
   expect(addRowNames()).toContain("Flame Blade, 2 base items, Homebrew");
@@ -145,7 +146,7 @@ test("a Custom base weapon stores the old details, and another base weapon remov
 
   // The engine offers the item under its own key, with no base weapon.
   cleanup();
-  await openEquipment(engine().emptyCharacter());
+  await openEquipment(buildCharacter([]));
   await openAddList();
   searchAll("Bone Club");
   expect(addRowNames()).toContain("Bone Club, Homebrew");

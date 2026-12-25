@@ -8,7 +8,6 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { allPackItems, packContents } from "../engine/content.ts";
 import { buildTemplate, engine, loadEngine } from "../engine/engine.ts";
-import { missingContent } from "../engine/reconcile.ts";
 import { flash, useFlash } from "../state/flash.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { listPacks, type PackRecord } from "../storage/packs.ts";
@@ -209,7 +208,11 @@ test("turning an item off leaves it out of the next evaluate; turning it on brin
   fireEvent.click(artificer);
   await waitFor(() => expect(artificer).not.toBeChecked());
   expect(classes()).toEqual([]);
-  expect(missingContent(r8, useHomebrew.getState().content).map((u) => u.key)).toContain("artificer");
+  expect(
+    engine()
+      .reconcileMissingContent(r8, useHomebrew.getState().homebrew)
+      .items.map((u) => u.key),
+  ).toContain("artificer");
 
   fireEvent.click(artificer);
   await waitFor(() => expect(artificer).toBeChecked());

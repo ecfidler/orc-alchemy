@@ -9,20 +9,20 @@
 import { Button, Dialog, LeftMark, PixelIcon } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
-import { blockMark, canAddClass, characterLevel, classLevel, classStepLines, levelRefusal, levelUpRefusal, raiseLevel } from "../engine/class-block.ts";
 import {
-  type ClassHitPoints,
-  type ClassHitPointsMethod,
-  classHitPoints,
-  rollLevels,
-  setHitPointsMethod,
-  typeHitPoints,
-  withAverageHitPoints,
-} from "../engine/classes.ts";
-import { addAClass, addFirstClass } from "../engine/new-character.ts";
-import { shownOptions } from "../engine/selection-control.ts";
+  addAClass,
+  blockMark,
+  canAddClass,
+  characterLevel,
+  classLevel,
+  classStepLines,
+  levelRefusal,
+  levelUpRefusal,
+  raiseLevel,
+} from "../engine/class-block.ts";
+import { type ClassHitPoints, type ClassHitPointsMethod, classHitPoints, rollLevels, setHitPointsMethod, typeHitPoints } from "../engine/classes.ts";
 import { LevelUpButton } from "../level-up/LevelUpButton.tsx";
-import { useBuilderCharacter, useBuilderContent, useBuilderEvaluation } from "../state/builder-character.tsx";
+import { useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useBuilderLevelUp, useBuilderStatus, useStepFrame } from "./builder-context.tsx";
 import { useChangeQuestion } from "./ChangeQuestion.tsx";
 import { ClassCards, ClassModal, ClassName, OtherClassCards, useClassName } from "./ClassCards.tsx";
@@ -45,7 +45,7 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
   const say = useBuilderStatus();
   const [change, question] = useChangeQuestion();
   const { entity, built } = useBuilderEvaluation();
-  const options = shownOptions(selection);
+  const { options } = selection;
   const optionOf = (key: string) => selection.options.find((o) => o.key === key)!;
   const free = options.filter((o) => !o.selected);
   const picked = useMemo(() => selection.selected.map((key) => selection.options.find((o) => o.key === key)!), [selection]);
@@ -74,13 +74,9 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
   // The level field of each block, by the class key: the focus goes there after a lower level that disables the minus button.
   const levelFields = useRef(new Map<string, HTMLInputElement>());
 
-  function chooseFirst(key: string) {
-    if (run((e, entity, opts) => addFirstClass(e, entity, key, opts))) setFocusClass(key);
-  }
-
-  /** Adds a second class at level 1, with the average hit points (the method of a new class is Average). */
+  /** Adds the first class, or one more class (addAClass). */
   function add(key: string) {
-    if (run((e, entity, opts) => withAverageHitPoints(e, addAClass(e, entity, key, opts), key, opts))) setFocusClass(key);
+    if (run((entity, options) => addAClass(entity, key, options))) setFocusClass(key);
   }
 
   async function replace(from: string, to: string) {
@@ -111,7 +107,7 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
     const refusal = levelRefusal(picked, key, level);
     if (refusal !== null) say(refusal, "error");
     else if (level < now) void lower(key, level);
-    else if (level > now) run((e, entity, opts) => raiseLevel(e, entity, key, now, level, method, opts));
+    else if (level > now) run((entity, options) => raiseLevel(entity, key, level, method, options));
   }
 
   if (selection.selected.length === 0)
@@ -126,7 +122,7 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
               icon="check"
               onClick={() => {
                 close();
-                chooseFirst(option.key);
+                add(option.key);
               }}
             >
               Choose <ClassName option={option} />
@@ -173,10 +169,10 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
                   method={method}
                   onMethod={(to, kept) => {
                     setChosen((all) => ({ ...all, [key]: to }));
-                    run((e, entity, opts) => setHitPointsMethod(e, entity, hp, to, opts, kept));
+                    run((entity) => setHitPointsMethod(entity, hp, to, kept));
                   }}
-                  onRoll={(levels) => run((e, entity, opts) => rollLevels(e, entity, hp, levels, Math.random, opts))}
-                  onType={(path, n) => run((e, entity, opts) => typeHitPoints(e, entity, path, n, opts))}
+                  onRoll={(levels) => run((entity) => rollLevels(entity, hp, levels))}
+                  onType={(path, n) => run((entity) => typeHitPoints(entity, path, n))}
                 />
               )
             }
@@ -197,8 +193,6 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
  */
 function AddClass({ options, disabled, onAdd }: { options: BuilderOption[]; disabled: boolean; onAdd: (key: string) => void }) {
   const [open, setOpen] = useState(false);
-  const entity = useBuilderCharacter((state) => state.entity);
-  const content = useBuilderContent();
   return (
     <>
       <Button
@@ -212,11 +206,9 @@ function AddClass({ options, disabled, onAdd }: { options: BuilderOption[]; disa
         Add a class
       </Button>
       <Dialog open={open} onOpenChange={setOpen} title="Add a class" footer={false}>
-        {open && entity !== null && (
+        {open && (
           <OtherClassCards
             options={options}
-            entity={entity}
-            content={content}
             verb="Add"
             onChoose={(key) => {
               setOpen(false);

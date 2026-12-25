@@ -7,7 +7,6 @@ import { FieldLabel, Select, TextArea, TextInput } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { DESCRIPTION_FIELDS, type DescriptionField, NAME_KEY, normalized, setDescription, storedValue } from "../engine/description.ts";
-import { shownOptions } from "../engine/selection-control.ts";
 import { useBuilderCharacter } from "../state/builder-character.tsx";
 import { usePick } from "./SelectionControl.tsx";
 import { StepGroup } from "./StepGroup.tsx";
@@ -26,10 +25,10 @@ const fieldOf = (key: string): DescriptionField => {
  * these. Each group stays open: no control closes it.
  */
 const GROUPS: { name: string; fields: DescriptionField[] }[] = [
-  { name: "Alignment and player", fields: ["player-name", "xps"].map(fieldOf) },
-  { name: "Appearance", fields: ["age", "sex", "height", "weight", "hair", "eyes", "skin", "image-url"].map(fieldOf) },
-  { name: "Personality", fields: ["personality-trait-1", "personality-trait-2", "ideals", "bonds", "flaws"].map(fieldOf) },
-  { name: "Backstory", fields: ["description", "faction-name", "faction-image-url"].map(fieldOf) },
+  { name: "Alignment and player", fields: ["playerName", "xps"].map(fieldOf) },
+  { name: "Appearance", fields: ["age", "sex", "height", "weight", "hair", "eyes", "skin", "imageUrl"].map(fieldOf) },
+  { name: "Personality", fields: ["personalityTrait1", "personalityTrait2", "ideals", "bonds", "flaws"].map(fieldOf) },
+  { name: "Backstory", fields: ["description", "factionName", "factionImageUrl"].map(fieldOf) },
 ];
 
 /** `alignment`: the alignment selection of the character, the first field of the step. */
@@ -47,7 +46,7 @@ export function Description({ alignment }: { alignment?: BuilderSelection }) {
               key={field.key}
               field={field}
               stored={storedValue(entity, field.key)}
-              onCommit={(text) => run((e, entity) => setDescription(e, entity, field.key, text))}
+              onCommit={(text) => run((entity) => setDescription(entity, field.key, text))}
             />
           ))}
         </Group>
@@ -84,7 +83,7 @@ function AlignmentField({ selection }: { selection: BuilderSelection }) {
       <FieldLabel label={selection.name}>
         <Select
           value={current}
-          options={shownOptions(selection).map((option): [string, string] => [option.key, option.name])}
+          options={selection.options.map((option): [string, string] => [option.key, option.name])}
           onValueChange={(key) => key !== current && replace(key)}
           placeholder="Choose"
           className="w-64 max-w-full"

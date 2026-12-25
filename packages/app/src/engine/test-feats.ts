@@ -1,16 +1,17 @@
 // The fixtures of the Customize tests (ORC-134): the character fighter-20,
 // who takes the SRD feat Grappler, and a pack feat with a skill choice.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import type { StrictEntity } from "./engine.ts";
+import type { Entity2014 } from "./engine-2014.ts";
+import { strictCharacter } from "./test-characters.ts";
 
-/** fighter-20 ("Ser Aldric"), as the fork's fixture stores him. He takes the SRD feat Grappler in the top-level :feats selection. */
-export const fighter20 = (): StrictEntity =>
-  JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/fighter-20.strict.json"), "utf8"));
+/** fighter-20 ("Ser Aldric") of the fork's fixtures. He takes the SRD feat Grappler at level 6 (FEATS_AT). */
+export const fighter20 = (): Entity2014 => strictCharacter("fighter-20").entity;
+
+/** The path of the feat selection of fighter-20 that has Grappler. */
+export const FEATS_AT = ["class", "fighter", "levels", "level-6", "asi-or-feat", "feat", "feats"];
 
 export const FEAT_PACK = "Feat Pack";
 
-/** A pack feat with one skill or tool of the character's choice: the selection ["feats", "skill-expert", "skill-tool-1"]. */
+/** A pack feat with one skill or tool of the character's choice: the selection skill-tool-1. */
 export const SKILL_EXPERT = {
   "~:key": "~:skill-expert",
   "~:name": "Skill Expert",
@@ -29,5 +30,5 @@ export const STAGE_FIGHTER = {
   "~:ability-increases": { "~#set": ["~:orcpub.dnd.e5.character/str", "~:orcpub.dnd.e5.character/cha"] },
 };
 
-/** The path of Skill Expert's skill choice. */
-export const SKILL = ["feats", "skill-expert", "skill-tool-1"];
+/** The path of Skill Expert's skill choice, in the place of Grappler. */
+export const SKILL = [...FEATS_AT, "skill-expert", "skill-tool-1"];

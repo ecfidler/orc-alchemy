@@ -66,7 +66,9 @@ export {
   initialPlayState,
   MAX_DEATH_SAVES,
   MAX_EXHAUSTION,
+  NEW_PLAY,
   type PlayState,
   type SlotsSpent,
+  type StoredPlay,
 } from "./state.ts";
 export { type HigherAmount, type HigherLevels, type HigherLevelsText, higherLevels, type Upcast, upcast } from "./upcast.ts";

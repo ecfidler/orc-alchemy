@@ -191,6 +191,39 @@ export function removeOption<E extends ChoiceTree>(entity: E, selectionPath: Pat
   return updated ? { ...entity, selections: updated } : entity;
 }
 
+function restoreInSelections(now: readonly StrictSelection[], earlier: readonly StrictSelection[], path: Path, optionKey: string): StrictSelection[] | null {
+  const [key, parentKey, ...rest] = path;
+  const place = earlier.findIndex((s) => s.key === key);
+  if (place < 0) return null;
+  const had = chosenOptions(earlier[place]);
+  if (path.length === 1) {
+    const at = had.findIndex((o) => o.key === optionKey);
+    if (at < 0) return null;
+    const current = now.find((s) => s.key === key);
+    const others = current ? chosenOptions(current).filter((o) => o.key !== optionKey) : [];
+    const restored: StrictSelection = earlier[place].options ? { key, options: others.toSpliced(at, 0, had[at]) } : { key, option: had[at] };
+    return now.filter((s) => s.key !== key).toSpliced(place, 0, restored);
+  }
+  const index = now.findIndex((s) => s.key === key);
+  const parent = had.find((o) => o.key === parentKey);
+  if (index < 0 || !parent) return null;
+  const next = updateChildOption(now[index], parentKey, (opt) => {
+    const selections = restoreInSelections(opt.selections ?? [], parent.selections ?? [], rest, optionKey);
+    return selections && { ...opt, selections };
+  });
+  return next ? now.with(index, next) : null;
+}
+
+/**
+ * Puts the option `optionKey` of `selectionPath` back as `earlier` has it: with its value and its choices, at its place
+ * in the selection, and the selection at its place. The other options stay. Returns `entity` unchanged when `earlier`
+ * does not have the option.
+ */
+export function restoreOption<E extends ChoiceTree>(entity: E, earlier: ChoiceTree, selectionPath: Path, optionKey: string): E {
+  const restored = restoreInSelections(entity.selections, earlier.selections, selectionPath, optionKey);
+  return restored ? { ...entity, selections: restored } : entity;
+}
+
 /** Returns true when `path` begins with `prefix`. */
 export function startsWithPath(path: Path, prefix: Path): boolean {
   return prefix.length <= path.length && prefix.every((key, i) => path[i] === key);

@@ -3,25 +3,14 @@
 // Expertise sections after the skill sections, the heading name of each section, and the "Already has" line of each
 // group, with what the character has from fixed sources.
 
-import type { TemplateSelection } from "@pubdoor/dmv";
 import { type BuilderSelection, levelOfKey, sourcedHeading, treeNodes } from "./builder.ts";
-import type { Built2014, Content, StrictEntity } from "./engine.ts";
-import { withoutOption } from "./reconcile.ts";
-import {
-  type AvailabilityInput,
-  givers,
-  languageSources,
-  type ProficiencyKind,
-  proficiencyIds,
-  proficiencyKind,
-  proficiencySources,
-  type TopSource,
-} from "./selection-control.ts";
-import { keyToName, SKILLS } from "./sheet-text.ts";
+import { type Built2014, type Content2014, engine2014 } from "./engine-2014.ts";
+import { type ProficiencyKind, type ProficiencySources, proficiencyIds, proficiencyKind, type TopSource } from "./selection-control.ts";
+import { keyToName } from "./sheet-text.ts";
 
 /**
  * The groups of the step, in their order. "Other proficiencies" holds a selection that gives no skill, language or
- * tool, such as the armor and the weapons of the engine's "Custom" race.
+ * tool.
  */
 export const GROUP_NAMES = ["Skills", "Languages", "Tools", "Other proficiencies"] as const;
 export type GroupName = (typeof GROUP_NAMES)[number];
@@ -47,10 +36,7 @@ export const isExpertise = (selection: BuilderSelection) => selection.tags.inclu
 export function groupOf(selection: BuilderSelection): GroupName {
   if (isExpertise(selection)) return "Skills";
   const kind = proficiencyKind(selection);
-  if (kind !== null) return KIND_GROUP[kind];
-  // The custom background's "Tool / Language Proficiencies" opens a tool or a language selection.
-  if (selection.key.startsWith("tool")) return "Tools";
-  return "Other proficiencies";
+  return kind === null ? "Other proficiencies" : KIND_GROUP[kind];
 }
 
 /**
@@ -68,8 +54,7 @@ const headingLevel = (selection: BuilderSelection) => (selection.actualPath.leng
 /**
  * The heading name of a section of the step: what it gives and its sources, "Skills: Fighter", "Languages: Acolyte,
  * Half-Elf", "Expertise: Rogue". An expertise selection of a class level has the level too, as the Ability scores step
- * does: "Expertise: Rogue 6". A selection that gives no single kind, such as "Tool / Language Proficiencies", keeps
- * its own name before the sources. Without a source, the name alone.
+ * does: "Expertise: Rogue 6". A selection that gives no single kind keeps its own name before the sources. Without a source, the name alone.
  */
 export function proficiencySectionName(selection: BuilderSelection): string {
   const group = groupOf(selection);
@@ -90,29 +75,11 @@ export function proficiencySectionNames(selections: BuilderSelection[]): Map<Bui
   );
 }
 
-// The names of the last template shape, by "{kind}:{key}".
-let namesMemo: { shape: TemplateSelection[]; names: Map<string, string> } | null = null;
+const RECORD_TYPES = { skill: "skills", tool: "tools", language: "languages" } as const satisfies Record<ProficiencyKind, string>;
 
-/**
- * The name of each skill, tool and language of the template, by "{kind}:{key}": the names of the options of its
- * selections, with homebrew content. The engine builds the proficiencies of a character as keys only.
- */
-export function proficiencyNames(shape: TemplateSelection[]): Map<string, string> {
-  if (namesMemo?.shape === shape) return namesMemo.names;
-  const names = new Map<string, string>();
-  const walk = (list: TemplateSelection[]) => {
-    for (const s of list) {
-      const kind = proficiencyKind({ key: s.key, tags: s.tags ?? [] });
-      for (const o of s.options) {
-        if (kind !== null && !names.has(`${kind}:${o.key}`)) names.set(`${kind}:${o.key}`, o.name);
-        walk(o.selections ?? []);
-      }
-    }
-  };
-  walk(shape);
-  namesMemo = { shape, names };
-  return names;
-}
+/** The name of a skill, a tool or a language: from its record, or else the key as a name. */
+export const proficiencyName = (kind: ProficiencyKind, key: string, content: Content2014): string =>
+  engine2014().findRecord2014(content, RECORD_TYPES[kind], key)?.name ?? keyToName(key);
 
 /** A skill, a tool or a language that the character has from a fixed source, not from a pick. */
 export interface FixedProficiency {
@@ -122,66 +89,16 @@ export interface FixedProficiency {
   sources: string[];
 }
 
-/** The character without its picks: the entity, what it builds to, and what it then has, by "{kind}:{key}". */
-interface WithoutPicks {
-  entity: StrictEntity;
-  built: Built2014;
-  ids: Set<string>;
-}
-
-// The character without its picks of the last entity, content and picks (withoutPicks).
-let withoutPicksMemo: { entity: StrictEntity; content: Content; picks: AvailabilityInput["picks"]; result: WithoutPicks | null } | null = null;
-
-/**
- * The character with no pick of a skill, a tool or a language: each path that input.picks holds is removed. The engine
- * names no source of a picked skill ("nil"), as it names none for some fixed ones, such as the Perception of an elf:
- * so only this build tells a fixed source of a picked item. Null when nothing is picked, or when the engine fails.
- */
-function withoutPicks({ engine, entity, content, picks }: AvailabilityInput): WithoutPicks | null {
-  const last = withoutPicksMemo;
-  if (last !== null && last.entity === entity && last.content === content && last.picks === picks) return last.result;
-  const paths = [...picks.values()].flatMap((pick) => pick.paths);
-  let result: WithoutPicks | null = null;
-  if (paths.length > 0) {
-    try {
-      const stripped = paths.reduce((from, path) => withoutOption(from, path), entity);
-      const { built } = engine.evaluate(stripped, content);
-      result = { entity: stripped, built, ids: proficiencyIds(built) };
-    } catch {
-      result = null;
-    }
-  }
-  withoutPicksMemo = { entity, content, picks, result };
-  return result;
-}
-
 /**
  * Each skill, tool and language that the character has from a fixed source, with its sources (spec, "The
- * Proficiencies step": "Already has"). An item that a selection picked shows only when the character also has it
- * without its picks (withoutPicks), such as the Perception of a rogue who picked it and then became an elf; its
- * sources are then the givers in the character without its picks. The sources of a skill and a tool are the names in
- * the built proficiencies; for a language, and in the place of a "nil", they are the top-level options that give it.
+ * Proficiencies step": "Already has"). One that a selection picked is in the list only when a fixed source gives it too.
  */
-export function fixedProficiencies(input: AvailabilityInput): FixedProficiency[] {
-  const stripped = withoutPicks(input);
-  // Without the picks: the givers of that character, as the "nil" of a picked skill is not the pick's.
-  const strippedGivers = stripped === null ? null : givers({ ...input, entity: stripped.entity, built: stripped.built });
-  return [...proficiencyIds(input.built)].flatMap((id): FixedProficiency[] => {
+export function fixedProficiencies(built: Built2014, { fixed, picks }: ProficiencySources): FixedProficiency[] {
+  return [...proficiencyIds(built)].flatMap((id): FixedProficiency[] => {
+    if (picks.has(id) && !fixed.has(id)) return [];
     const [kind, key] = id.split(/:(.*)/s) as [ProficiencyKind, string];
-    if (!input.picks.has(id)) {
-      const sources = kind === "language" ? languageSources(input, key) : (proficiencySources(input, kind, key) ?? []);
-      return [{ kind, key, sources }];
-    }
-    if (stripped === null || !stripped.ids.has(id)) return [];
-    return [{ kind, key, sources: strippedGivers?.get(id) ?? [] }];
+    return [{ kind, key, sources: fixed.get(id) ?? [] }];
   });
-}
-
-const SKILL_NAMES = new Map(SKILLS.map(([key, name]) => [key, name]));
-
-/** The name of a fixed proficiency: from the template, or the skill name, or the key as a name. */
-function nameOf({ kind, key }: FixedProficiency, names: Map<string, string>): string {
-  return names.get(`${kind}:${key}`) ?? (kind === "skill" ? SKILL_NAMES.get(key) : undefined) ?? keyToName(key);
 }
 
 /** What proficiencyGroups reads besides the selections of the step. */
@@ -192,8 +109,8 @@ export interface GroupsInput {
   tops: TopSource[];
   /** The class keys, the first class first, for the order of the sections of two classes. */
   classes: string[];
-  /** The name of each skill, tool and language (proficiencyNames). */
-  names: Map<string, string>;
+  /** The content of the character, for the names of what it has. */
+  content: Content2014;
 }
 
 /**
@@ -203,7 +120,7 @@ export interface GroupsInput {
  * merged selection, such as the Languages of the race and the background, is one section, in the place of its first
  * source. The "Already has" tokens are in the order of the names.
  */
-export function proficiencyGroups(selections: BuilderSelection[], { fixed, tops, classes, names }: GroupsInput): ProficiencyGroup[] {
+export function proficiencyGroups(selections: BuilderSelection[], { fixed, tops, classes, content }: GroupsInput): ProficiencyGroup[] {
   const rankOfName = new Map(tops.map(({ path, name }) => [name, SOURCE_ORDER.indexOf(path[0])]));
   const rank = (selection: BuilderSelection) => {
     // A feat sits under the path of what gave it, such as a class level (class/fighter/levels/level-4/asi-or-feat/feat/feats): it is a feat.
@@ -216,7 +133,7 @@ export function proficiencyGroups(selections: BuilderSelection[], { fixed, tops,
   };
   const classIndex = ({ actualPath }: BuilderSelection) => (actualPath[0] === "class" ? Math.max(classes.indexOf(actualPath[1]), 0) : 0);
   const level = (selection: BuilderSelection) => Number(classLevel(selection) ?? 0);
-  // A stable sort: two sections with the same keys keep the order of the template.
+  // A stable sort: two sections with the same keys keep the order of the step.
   const sorted = [...selections].sort(
     (a, b) => Number(isExpertise(a)) - Number(isExpertise(b)) || rank(a) - rank(b) || classIndex(a) - classIndex(b) || level(a) - level(b),
   );
@@ -226,7 +143,7 @@ export function proficiencyGroups(selections: BuilderSelection[], { fixed, tops,
     const alreadyHas = fixed
       .filter((item) => KIND_GROUP[item.kind] === name)
       .map((item) => {
-        const itemName = nameOf(item, names);
+        const itemName = proficiencyName(item.kind, item.key, content);
         return item.sources.length > 0 ? `${itemName} (${item.sources.join(", ")})` : itemName;
       })
       .sort((a, b) => a.localeCompare(b));

@@ -477,7 +477,12 @@ ORC-139 implements Custom Origin and lookup of editable built-in records nativel
 - Each value that can change is a **slot**: one optional selection with the tag `custom-origin` and the key `custom-origin-<kind>-<value>`, for example `custom-origin-ability-dex`, under the race or the subrace that gives the value. A second increase of one record on the same ability adds `-2` to the key. The options have the key of the new value, and a tool in the slot of a weapon has the key `tool:<key>`. There is no switch for the overlay: a race with no pick in its slots is the plain race. A pick takes the place of the race's value, and `Built2014.originSwaps` lists it. Removing the pick puts the value back. When another slot had moved to that value, that slot goes back too.
 - A pick from a list that does not offer every value of its kind has a slot under the pick. Thus the tool of a Dwarf can become any tool, as in the dialog that the app has today. A pick in a pool that sources share has no slot, because it can belong to another source.
 - In a slot, an ability that another increase of the race or subrace holds, a penalty included, is not available. A language or proficiency that the character has from any source is not available either. In the same way, a value that a slot holds is not available in a pool of abilities, languages, skills or tools. An option that a race lists by itself stays available, and a pick of it puts the slot back.
-- `editableRecord(type, key, options, as?)` in the facade returns any race, subrace, background, or feat in the exact editable record schema of `characterCustom`, as a deep copy. Under the same key, the copy takes the place of the original and every pick stays. With a new key and name in `as`, a race copy names its original in `copyOf`, so that it offers the same subraces with their choices. A copy of a copy names the first race, because the copy between them can leave the character. It does not offer the subraces that only that copy has. This removes `srdRaceCopy`, `custom-subrace.ts`, `custom-background.ts`, `race-gives.ts`, and template reads in the app.
+- `editableRecord(type, key, options, as?)` in the facade returns any race, subrace, background, or feat in the exact editable record schema of `characterCustom`, as a deep copy. Under the same key, the copy takes the place of the original and every pick stays. With a new key and name in `as`, a race copy names its original in `copyOf`, so that it offers the same subraces with their choices. A copy of a copy names the first race, because the copy between them can leave the character. It does not offer the subraces that only that copy has.
+- `storedRecordOf(type, record, content)` in `@orc-alchemy/engine/2014/orcbrew` gives a race, a background or a feat as an item of a stored pack, for the forms of the app. It is the reverse of the converter for the fields that these forms hold. A field that a form cannot hold is not in the item.
+- A stored copy names its original in the key `:orc-alchemy.content/copy-of` (`COPY_OF`). The converter gives such a copy the part of its original that the stored form cannot hold: the other choices, the advantages on saving throws, the breath weapon and the uses of the spells. The values that a form holds come from the copy alone, so a value that the player removes is not there. A race copy gets `copyOf` from the same key, thus it offers the subraces of its original.
+- `pickCopy(entity, path, copyKey, before, after)` moves the pick of an option to its copy. The picks under it stay, also the swaps of Custom Origin. A pick that the copy does not offer goes, and so does a pick of a shared pool that has no place left. The result lists the picks that went. For a background whose copy has other items or coins, the starting equipment becomes that of the copy.
+- `clearChoice(entity, path, optionKey, options)` removes a pick from a selection that needs a choice, such as a subrace. The selection is then open.
+- After each change, the engine first removes the picks that repeat a fixed value, and then the picks over the maximum of a shared pool. Thus a pick that repeats a value does not cost the character another pick.
 
 Scenarios:
 
@@ -490,6 +495,11 @@ Scenarios:
 * **Given** a Half-Elf with Elvish moved to Draconic, **when** `evaluate()` builds the Languages choice, **then** Draconic is not available in it.
 * **Given** a Dwarf with smith's tools, **when** the player opens the slot of that pick, **then** every other tool that the character does not have is available.
 * **Given** a copy of the Dwarf with a new key in `characterCustom`, **when** the character selects it, **then** Hill Dwarf is an option of its Subrace selection.
+* **Given** a stored copy of the Dragonborn with `:orc-alchemy.content/copy-of :dragonborn`, **when** the converter reads it, **then** the race has the Draconic Ancestry choice with the Breath Weapon of each option.
+* **Given** a stored copy of the Elf without the skill Perception, **when** the converter reads it, **then** the race does not give Perception.
+* **Given** a stored race copy with no `:orc-alchemy.content/copy-of`, **when** the converter reads it, **then** the race has only what the item holds.
+* **Given** a Hill Dwarf with a moved increase, **when** `pickCopy` moves the pick to a copy with no edits, **then** the subrace and the swap stay, and `removed` is empty.
+* **Given** a Human with the picks Common, Elvish and Draconic, two of them from the background, **when** the player selects Half-Orc, **then** only the pick of Common goes.
 
 # Play-state rules
 
@@ -699,7 +709,7 @@ Scenarios:
 ORC-241 implements the complete `.orcbrew` pipeline in `packages/engine/src/orcbrew/`:
 
 - **Cleaner**: The cleaner normalizes `drift-01` through `drift-10` and strips a UTF-8 BOM. It also applies patch D5 (`drift-11` `:choose 1` default on skill choices, `drift-12` bare ability keys in the five positions).
-- **Converter**: The converter supports the bounded `.orcbrew` vocabulary: 22 `:props` keys, 12 `level-modifier` types, 6 selection keys, and all 13 content types. It converts scaled feature uses, `orc-alchemy.content/*` resources and costs (ORC-476), `:disabled?`, `nameToKw`, and `KEYED_BY_NAME` records (`backgrounds`, `subraces`, `subclasses`, `invocations`, `boons`) for ORC-402. A stored pack can name the records of a content pack, as well as those of the SRD and of the other stored packs. The key of a record comes from these rules, which keep saved characters valid:
+- **Converter**: The converter supports the bounded `.orcbrew` vocabulary: 22 `:props` keys, 12 `level-modifier` types, 6 selection keys, and all 13 content types. It converts scaled feature uses, `orc-alchemy.content/*` resources and costs (ORC-476), the `:orc-alchemy.content/copy-of` key of a copy ([Custom Origin and editable built-in records](#custom-origin-and-editable-built-in-records)), `:disabled?`, `nameToKw`, and `KEYED_BY_NAME` records (`backgrounds`, `subraces`, `subclasses`, `invocations`, `boons`) for ORC-402. A stored pack can name the records of a content pack, as well as those of the SRD and of the other stored packs. The key of a record comes from these rules, which keep saved characters valid:
   - A class has its key in the pack, even when its own `:key` is different.
   - A race, a feat, a spell, or a language has its own `:key`. Without one, it has the key of its name.
   - The spell choices of a spellcasting subclass are stored below the class of that subclass, such as `class/monk/<subclass>-spells-known`. The old engine puts them below the class whose spell list they use, unless the class is a fighter or a rogue.
@@ -763,11 +773,11 @@ The cutover of the 2014 parts of the app has three parts (ORC-543):
 | Part | What moves to `@orc-alchemy/engine` | State |
 |---|---|---|
 | 1 | The character sheet and its play state | Done |
-| 2 | The builder, Customize, the Inventory, the Equipment box, and the stored form of a character | Open |
+| 2 | The builder, Customize, Custom Origin, the Inventory, the Equipment box, Level up, and the stored form of a character | Done |
 | 3 | The Compendium, the homebrew forms, and the homebrew store | Open |
 
-- Until the last part is done, `loadEngine` loads `@pubdoor/dmv` and `@orc-alchemy/engine` together. Each 2014 character then has both.
-- A stored character keeps its old form, a strict entity in Transit-JSON, until part 2. `packages/app/src/engine/character-2014.ts` is the one seam: it reads the entity with `importCharacter`, and writes a changed play state back to the stored keys.
+- A 2014 character runs on `@orc-alchemy/engine` alone. `packages/app/src/engine/engine-2014.ts` gives the app the functions and the types of the engine, and `character-2014.ts` builds a character from its stored form ([The stored form of a character](#the-stored-form-of-a-character)).
+- Until part 3 is done, the Compendium and the homebrew forms use `@pubdoor/dmv`, so `loadEngine` loads the two engines together.
 
 Scenarios:
 
@@ -782,13 +792,49 @@ Each part of the cutover ([Edition dispatch and code splitting](#edition-dispatc
 | Part | Area | Files and workarounds |
 |---|---|---|
 | 1, done | Duplicated play-state and sheet logic | `engine/condition-texts.ts`, `engine/spell-attacks.ts`, `engine/higher-levels.ts`, and the duplicated rules in `conditions.ts`, `rest.ts`, `hit-points.ts`, `hit-dice.ts`, `cast.ts`, `spells.ts`, `spell-prepare.ts`. The modules that stay hold the texts of the app. |
-| 2 | Caches and probes | `keptEvaluate` and `buildTemplate` LRU caches (`engine/engine.ts`); trial probes in `engine/class-detail.ts`, `engine/origin-detail.ts`, `engine/removed-picks.ts`, `engine/selection-control.ts`, `engine/proficiencies.ts`, `engine/reconcile.ts`. |
-| 2 | Entity and custom hacks | `engine/new-character.ts`, `engine/race-gives.ts`, `engine/strict.ts`, `engine/custom.ts` (`CUSTOM_PACK`), `engine/custom-race.ts`, `engine/custom-subrace.ts`, `engine/custom-background.ts`. |
-| 2 | Item names of the Inventory | `engine/sheet-content.ts`. |
+| 2, done | Probes and trial characters | The trial builds in `engine/class-detail.ts`, `engine/origin-detail.ts`, `engine/removed-picks.ts`, `engine/selection-control.ts`, `engine/proficiencies.ts` and `engine/level-up-replacement.ts`. The cache of `evaluate` in `engine/engine.ts`. |
+| 2, done | Entity and custom hacks | `engine/new-character.ts`, `engine/reconcile.ts`, `engine/strict.ts`, `engine/race-gives.ts`, `engine/custom-race.ts`, `engine/custom-subrace.ts`, `engine/custom-background.ts`, and the merge of the custom content into the homebrew in `engine/custom.ts`. The label `CUSTOM_PACK` stays: it is the source that the forms show for a copy. |
+| 2, done | Item names of the Inventory | `engine/sheet-content.ts`. |
+| 3 | Trial characters of the Compendium | `compendium/class-steps.ts` and the `buildTemplate` cache in `engine/engine.ts`. The level table of a pack class still comes from a trial character of `@pubdoor/dmv` at each level, and the homebrew store builds a template to test a pack. |
 | 3 | Homebrew workarounds | ~90 ms double-parse and trial `buildTemplate()` quarantine loops in `state/homebrew.ts`; `engine/unknown-weapons.ts`, `engine/conflicts.ts`. |
 | 3 | Data and previews of the homebrew forms | `resources/srd-resources.json`, `engine/uses-preview.ts`, and the option paths in `engine/feature-path.ts`. The sheet uses its ids for the features of a source and the pick groups. |
 | 3 | Duplicated SRD prose and tables | `compendium/srd/*.json` (18 files, ~253 KB), `compendium/srd-text.ts`, `engine/srd-lists.ts`, `engine/spell-records.ts`, `engine/feat-text.ts`, `state/class-tables.ts`, `state/spell-records.ts`. |
 | 3 | Hardcoded builder form lists | Hardcoded SRD reference arrays in `components/builders/{fields,BackgroundForm,ClassForm,SubclassForm,SpellForm,MagicItemBase,MonsterForm,MagicItemForm}.tsx`. |
+
+## The stored form of a character
+
+The app stores a 2014 character as plain JSON, in the IndexedDB database `alchemy-5e`. A record in the store `characters` is a `dmv-character` of version 3:
+
+```ts
+{
+  format: "dmv-character", version: 3, rules: "2014",
+  id, name, updatedAt,
+  legacyId,           // the id in the old app, or null
+  entity: Entity2014, // { selections, values }
+  play: StoredPlay,   // PlayState, with currentHp: number | null
+  custom?: object,    // the character's own options, a plugin map in its stored .orcbrew form
+}
+```
+
+- **The choices** are in `entity.selections`, and the values that a build reads are in `entity.values`, as [Play-state schema](#play-state-schema) says. There are no Transit tags.
+- **The play state** is in `play`, apart from the entity. `currentHp: null` means full hit points, so they follow a maximum that rises. At a maximum that exhaustion halves, and when a class is missing, the number is stored.
+- **The view of the sheet** is in `entity.values.other`, which no rule reads: the closed entries under `orc-alchemy.sheet/closed` and the organization of the tabs under `orc-alchemy.sheet/organization` ([Features and traits § The record](features-and-traits.md#the-record)). A change of them saves the record, but it is not a change of the character for the note of a new level.
+- **The custom content** keeps the form of a pack, because the Customize dialog edits it with the forms of a pack. The engine gets it as `characterCustom`, and never as one of the packs.
+- **A draft** in the store `drafts` has the same `entity`, `play` and `custom`, with `id` and `updatedAt`.
+- **An older record** has version 1 or 2: a strict entity in Transit-JSON that has the play state in its values. The app converts it with `importCharacter` when it reads it, with the loaded packs. An older draft converts in the same way. To open the character writes nothing. The list, an export and a replacement of missing content read an older record in the same way.
+- **The first save** of a converted character writes version 3. In the same transaction, the older record goes to the store `old-characters`, so nothing is lost if the conversion had an error. That store keeps the first record that it gets for an id. When the user deletes the character, it goes too.
+- **A character that does not convert** does not open, and its record stays as it is. Its export is the stored record.
+- **The database version** is 5, which adds the store `old-characters`. A new version of the database only adds stores.
+- **A file** has the same form as the record. The import takes versions 1, 2 and 3 ([Legacy DMV character and magic-item import/export](#legacy-dmv-character-and-magic-item-importexport)). An older app refuses version 3.
+
+Scenarios:
+
+* **Given** a record of version 2 with 12 current hit points and Action Surge spent, **when** its sheet opens, **then** the sheet shows 12 hit points and the spent use, and the record is still version 2.
+* **Given** that sheet, **when** the user makes a sheet change, **then** the record is version 3, `old-characters` has the record of version 2, and the sheet shows the same values after a reload.
+* **Given** a record of version 1 and an older draft with changes, **when** the character opens, **then** it has the changes of the draft.
+* **Given** a character with `currentHp: null`, **when** a level raises the maximum, **then** `currentHp` is still `null` and the sheet shows full hit points.
+* **Given** an older record that does not convert, **when** its sheet opens, **then** the app says that it cannot open the character, and the record does not change.
+* **When** the user deletes a character with a record in `old-characters`, **then** that record goes too.
 
 ## Retirement of `@pubdoor/dmv`
 

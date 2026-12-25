@@ -22,7 +22,7 @@ export interface ClassPageProps {
 const PICKED = "[data-pressed]";
 
 export function ClassPage({ opening, classKey, pending, onPick }: ClassPageProps) {
-  const { before, content } = opening;
+  const { before } = opening;
   const splitClass = useSplitClassName();
   const own = useMemo(() => characterClasses(before.steps), [before]);
   const others = useMemo(() => shownOptions(classSelection(before.steps)!).filter(({ selected }) => !selected), [before]);
@@ -90,15 +90,7 @@ export function ClassPage({ opening, classKey, pending, onPick }: ClassPageProps
           <h3 ref={heading} id={headingId} tabIndex={-1} className="font-sans text-[15px] font-bold outline-none">
             Or start a new class
           </h3>
-          <OtherClassCards
-            options={others}
-            pending={pending}
-            entity={before.entity}
-            content={content}
-            verb="Choose"
-            focusAfterAction={picked}
-            onChoose={(key) => onPick(key, picked)}
-          />
+          <OtherClassCards options={others} pending={pending} verb="Choose" focusAfterAction={picked} onChoose={(key) => onPick(key, picked)} />
         </section>
       ) : (
         others.length > 0 && (

@@ -1,0 +1,178 @@
+import { describe, expect, test } from "vitest";
+import type { Pack2014 } from "../format/srd51-schema.ts";
+import { getBuiltIn2014 } from "../rules2014/built-in.ts";
+import { evaluate2014, getRecord2014, type MutationOptions2014 } from "../rules2014/evaluate.ts";
+import { emptyCharacter2014, optionsAt, pickCopy2014, select2014 } from "../rules2014/index.ts";
+import { COPY_OF } from "./convert/context.ts";
+import { convertHomebrew } from "./convert/index.ts";
+import type { StoredMap, StoredPlugin } from "./stored.ts";
+import { type StoredRecordTypes, storedRecordOf } from "./stored-record.ts";
+
+type Type = keyof StoredRecordTypes;
+const srd = getBuiltIn2014().packs[0];
+const plugin = (type: Type, key: string, item: StoredMap): StoredPlugin => ({
+  [`~:orcpub.dnd.e5/${type}`]: { [`~:${key}`]: { ...item, "~:key": `~:${key}` } },
+});
+const orcbrew = (name: string, items: StoredPlugin) => ({ format: "orcbrew" as const, name, plugin: items });
+
+/** The record that the converter makes from the stored form of an SRD record. */
+function roundTrip<T extends Type>(type: T, key: string): { before: StoredRecordTypes[T]; after: StoredRecordTypes[T] } {
+  const before = (srd[type] as StoredRecordTypes[T][]).find((record) => record.key === key) as StoredRecordTypes[T];
+  const { packs, issues } = convertHomebrew([orcbrew("Pack", plugin(type, key, storedRecordOf(type, before)))]);
+  expect(issues).toEqual([]);
+  const [after] = (packs[0] as Pack2014)[type] as StoredRecordTypes[T][];
+  return { before, after };
+}
+
+const pick = (record: object, fields: string[]) =>
+  Object.fromEntries(fields.flatMap((key) => (key in record ? [[key, (record as Record<string, unknown>)[key]]] : [])));
+const featureOf = ({ name, text, section, uses }: { name: string; text: string; section?: string; uses?: { amount: unknown; recharge: string } }) => ({
+  name,
+  text,
+  section,
+  ...(uses ? { amount: typeof uses.amount === "number" ? { kind: "number", value: uses.amount } : uses.amount, recharge: uses.recharge } : {}),
+});
+
+describe("storedRecordOf", () => {
+  test.each(srd.races.map(({ key }) => key))("the race %s converts back to the same values", (key) => {
+    const { before, after } = roundTrip("races", key);
+    const fields = ["name", "size", "speed", "darkvision", "abilityIncreases", "languages", "weaponProficiencies", "skillProficiencies", "resistances"];
+    expect(pick(after, fields)).toEqual(pick(before, fields));
+    expect(after.description).not.toBe("");
+    expect(after.features?.map(featureOf) ?? []).toEqual(before.features?.map(featureOf) ?? []);
+    const spells = (record: typeof before) => record.innateSpells?.map(({ spell, ability, minLevel, castLevel }) => ({ spell, ability, minLevel, castLevel }));
+    expect(spells(after)).toEqual(spells(before));
+    const choices = (record: typeof before) =>
+      (record.choices ?? [])
+        .filter(({ selectionKey }) => ["languages", "skill-proficiency"].includes(selectionKey))
+        .map(({ selectionKey, min, max }) => ({ selectionKey, min, max }))
+        .sort((a, b) => a.selectionKey.localeCompare(b.selectionKey));
+    expect(choices(after)).toEqual(choices(before));
+  });
+
+  test.each(srd.backgrounds.map(({ key }) => key))("the background %s converts back to the same values", (key) => {
+    const { before, after } = roundTrip("backgrounds", key);
+    const fields = ["name", "skillProficiencies", "toolProficiencies", "fixedStartingEquipment", "coins", "choices"];
+    expect(pick(after, fields)).toEqual(pick(before, fields));
+    expect(after.features?.map(({ name }) => name)).toEqual([before.feature?.name]);
+    expect(after.startingEquipmentChoices?.map(({ selectionKey }) => selectionKey)).toEqual(
+      before.startingEquipmentChoices?.map(({ selectionKey }) => selectionKey),
+    );
+    expect(after.startingEquipmentChoices?.[0].options?.map((option) => option.key)).toEqual(["none", "amulet", "emblem", "reliquary"]);
+  });
+
+  test.each(srd.feats.map(({ key }) => key))("the feat %s converts back to the same values", (key) => {
+    const { before, after } = roundTrip("feats", key);
+    expect(after.prerequisites).toEqual(before.prerequisites);
+    expect(after.features?.map(featureOf)).toEqual(before.features?.map(featureOf));
+  });
+});
+
+/** The content with a stored copy of an SRD record, changed by `edit`. */
+function withCopy(
+  type: Type,
+  key: string,
+  copyKey: string,
+  edit: (item: StoredMap) => StoredMap = (item) => item,
+  packs: StoredPlugin[] = [],
+): MutationOptions2014 {
+  const record = (srd[type] as StoredRecordTypes[Type][]).find((other) => other.key === key) as StoredRecordTypes[Type];
+  const item = edit({ ...storedRecordOf(type, record as never), [COPY_OF]: `~:${key}`, "~:name": copyKey });
+  return { rules: "2014", packs: packs.map((pack, i) => orcbrew(`Pack ${i}`, pack)), characterCustom: orcbrew("Custom", plugin(type, copyKey, item)) };
+}
+
+describe("a stored copy", () => {
+  test("a race copy takes from its original what the form cannot hold", () => {
+    expect(getRecord2014("races", "dwarf-copy", withCopy("races", "dwarf", "dwarf-copy"))).toMatchObject({
+      copyOf: "dwarf",
+      saveAdvantages: [{ against: "poison", source: "Dwarven Resilience" }],
+      choices: [{ selectionKey: "tool-proficiency" }],
+    });
+    expect(getRecord2014("races", "elf-copy", withCopy("races", "elf", "elf-copy"))?.immunities).toEqual(["magical-sleep"]);
+    const halfElf = getRecord2014("races", "copy", withCopy("races", "half-elf", "copy"));
+    expect(halfElf?.choices?.map(({ selectionKey }) => selectionKey).sort()).toEqual(["asi", "languages", "skill-proficiency"]);
+    const tiefling = getRecord2014("races", "copy", withCopy("races", "tiefling", "copy"));
+    expect(tiefling?.innateSpells).toMatchObject([{}, { castNote: "Cast as a 2nd-level spell", uses: { amount: 1 } }, { uses: { amount: 1 } }]);
+  });
+
+  test("a value that the player removes from the form is not in the copy", () => {
+    const edit = ({ "~:darkvision": _, "~:props": _props, "~:profs": _profs, ...rest }: StoredMap): StoredMap => rest as StoredMap;
+    const dwarf = getRecord2014("races", "copy", withCopy("races", "dwarf", "copy", edit));
+    expect(dwarf).not.toHaveProperty("darkvision");
+    expect(dwarf).not.toHaveProperty("resistances");
+    expect(dwarf).not.toHaveProperty("weaponProficiencies");
+    const halfElf = getRecord2014("races", "copy", withCopy("races", "half-elf", "copy", edit));
+    expect(halfElf?.choices?.map(({ selectionKey }) => selectionKey)).toEqual(["asi"]);
+  });
+
+  test("a copy of a copy names the first original, and a copy with no original stays as it is", () => {
+    const first = { ...storedRecordOf("races", srd.races.find(({ key }) => key === "dwarf") as never), [COPY_OF]: "~:dwarf" };
+    const pack = plugin("races", "stone-dwarf", first);
+    const options = withCopy("races", "elf", "copy", (item) => ({ ...item, [COPY_OF]: "~:stone-dwarf" }), [pack]);
+    expect(getRecord2014("races", "copy", options)).toMatchObject({ copyOf: "dwarf", choices: [{ selectionKey: "tool-proficiency" }] });
+    const lost = getRecord2014(
+      "races",
+      "copy",
+      withCopy("races", "elf", "copy", (item) => ({ ...item, [COPY_OF]: "~:gone" })),
+    );
+    expect(lost).not.toHaveProperty("saveAdvantages");
+    expect(lost?.features).toHaveLength(3);
+  });
+
+  test("a copy of a pack race offers the subraces of the race, and takes no SRD values", () => {
+    const pack = {
+      ...plugin("races", "elf", { "~:name": "Elf", "~:speed": 40 }),
+      "~:orcpub.dnd.e5/subraces": { "~:moon-elf": { "~:name": "Moon Elf", "~:race": "~:elf" } },
+    };
+    const options = withCopy("races", "elf", "copy", () => ({ "~:name": "Copy", "~:speed": 40, [COPY_OF]: "~:elf" }), [pack]);
+    expect(getRecord2014("races", "copy", options)).not.toHaveProperty("saveAdvantages");
+    const { selections } = evaluate2014(select2014(emptyCharacter2014(), ["race"], "copy", options), options);
+    expect(selections.find(({ key }) => key === "subrace")?.options.map(({ key }) => key)).toContain("moon-elf");
+  });
+});
+
+describe("pickCopy2014", () => {
+  const choose = (picks: [path: string[], key: string][], options?: MutationOptions2014) =>
+    picks.reduce((entity, [path, key]) => select2014(entity, path, key, options), emptyCharacter2014());
+  const plain: MutationOptions2014 = { rules: "2014" };
+
+  test("the picks under the original stay, also a swap of Custom Origin, and the sheet is the same", () => {
+    const entity = choose([
+      [["race"], "dwarf"],
+      [["race", "dwarf", "tool-proficiency"], "smiths-tools"],
+      [["race", "dwarf", "subrace"], "hill-dwarf"],
+      [["race", "dwarf", "custom-origin-ability-con"], "str"],
+    ]);
+    const options = withCopy("races", "dwarf", "copy");
+    const { entity: next, removed } = pickCopy2014(entity, ["race", "dwarf"], "copy", plain, options);
+    expect(removed).toEqual([]);
+    const [before, after] = [evaluate2014(entity).built, evaluate2014(next, options).built];
+    expect(after).toMatchObject({ race: "copy", subrace: "hill-dwarf", toolProficiencies: ["smiths-tools"] });
+    expect(after.abilities).toEqual(before.abilities);
+    expect(after.saveAdvantages).toEqual(before.saveAdvantages);
+  });
+
+  test("a pick that the copy does not offer goes, also one in a shared pool", () => {
+    const entity = choose([
+      [["race"], "half-elf"],
+      [["race", "half-elf", "skill-proficiency"], "stealth"],
+      [["race", "half-elf", "asi"], "str"],
+      [["languages"], "draconic"],
+    ]);
+    const options = withCopy("races", "half-elf", "copy", ({ "~:profs": _, ...item }) => item as StoredMap);
+    const { entity: next, removed } = pickCopy2014(entity, ["race", "half-elf"], "copy", plain, options);
+    expect(removed.map((path) => path.join("/")).sort()).toEqual(["languages/draconic", "race/half-elf/skill-proficiency/stealth"]);
+    expect(optionsAt(next, ["race", "copy", "asi"]).map(({ key }) => key)).toEqual(["str"]);
+  });
+
+  test("the starting equipment of a background changes only with the items or the coins of its copy", () => {
+    const entity = choose([[["background"], "acolyte"]]);
+    const edited = { ...entity, selections: entity.selections.map((list) => (list.key === "equipment" ? { ...list, options: list.options?.slice(1) } : list)) };
+    const same = pickCopy2014(edited, ["background", "acolyte"], "copy", plain, withCopy("backgrounds", "acolyte", "copy"));
+    expect(optionsAt(same.entity, ["equipment"])).toEqual(optionsAt(edited, ["equipment"]));
+    const rich = withCopy("backgrounds", "acolyte", "copy", (item) => ({ ...item, "~:treasure": { "~:gp": 50 } }));
+    const { entity: next } = pickCopy2014(edited, ["background", "acolyte"], "copy", plain, rich);
+    expect(optionsAt(next, ["treasure"])[0]).toMatchObject({ key: "gp", value: { quantity: 50, starting: "background" } });
+    expect(optionsAt(next, ["equipment"])).toHaveLength(4);
+  });
+});

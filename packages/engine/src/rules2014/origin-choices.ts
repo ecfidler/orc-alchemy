@@ -48,7 +48,7 @@ import {
   weaponPoolOptions2014,
 } from "./pool-helpers.ts";
 import { type PendingFeature2014, stepAt2014 } from "./resources.ts";
-import { buildCantripDamageBonusModifiers2014, buildInnateSpellModifiers2014 } from "./spell-helpers.ts";
+import { buildCantripDamageBonusModifiers2014, buildInnateSpellModifiers2014, unknownSpellPrereq2014 } from "./spell-helpers.ts";
 
 const DEFAULT_BREATH_TIERS_2014 = [
   { from: 1, value: 2 },
@@ -300,6 +300,7 @@ function buildOriginPoolOptions(
         spellLevel: record.level,
         help: record.description,
         grant: grantFor2014(ctx.content, record.key, "spells", choice.name),
+        prereqs: [unknownSpellPrereq2014(record)],
         modifiers: buildInnateSpellModifiers2014(ctx.sourceKey, choice.name, [
           {
             spell: record.key,

@@ -1,167 +1,67 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+// Tests of the play state in the record: it goes through the exports, the changes of the entity and the read of an older
+// record. The rules of the play state and the read of each old key are in the tests of @orc-alchemy/engine.
 import { beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "./engine.ts";
+import { characterOf, type PlayedEntity, playToStore } from "./character-2014.ts";
+import { loadEngine } from "./engine.ts";
+import { engine2014, type StoredPlay } from "./engine-2014.ts";
 import { characterFile, exportBundle, readCharacterFile } from "./import.ts";
-import {
-  acPick,
-  setAcPick,
-  setConcentration,
-  setConditions,
-  setCurrentHitPoints,
-  setDeathSaves,
-  setExhaustion,
-  setHitDiceSpent,
-  setInspiration,
-  setTempHitPoints,
-} from "./play.ts";
+import { acPick, setAcPick } from "./play.ts";
+import { usesChange } from "./play-change.ts";
 import { sheetOf } from "./sheet.ts";
-import { setSpentCounts } from "./spent.ts";
-import { playOf, withOldSpent } from "./test-play.ts";
+import { allFeatures } from "./sheet-features.ts";
+import { fromStrict, type OldEntity, strictCharacter, strictEntity, withOldValues } from "./test-characters.ts";
+import { afterActions, playOf, withPlay } from "./test-play.ts";
 
 beforeAll(() => loadEngine());
 
-const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
-const readJson = (file: string) => JSON.parse(readFileSync(join(charactersDir, file), "utf8"));
-const VALUES = "~:orcpub.entity.strict/values";
-const valuesOf = (entity: StrictEntity) => (JSON.parse(JSON.stringify(entity))[VALUES] ?? {}) as Record<string, unknown>;
-const storedAt = (entity: StrictEntity, key: string) => valuesOf(entity)[`~:${key}`];
-/** The entity with these raw values set, as a record from another source could have them. */
-const withRaw = (entity: StrictEntity, raw: Record<string, unknown>) => {
-  const copy = JSON.parse(JSON.stringify(entity));
-  copy[VALUES] = Object.assign(copy[VALUES] ?? {}, Object.fromEntries(Object.entries(raw).map(([key, value]) => [`~:${key}`, value])));
-  return copy;
+const warlock = () => strictCharacter("warlock-10-drow");
+
+const USED: StoredPlay = {
+  currentHp: 31,
+  tempHp: 8,
+  deathSaves: { successes: 2, failures: 1 },
+  hitDiceSpent: { d8: 3 },
+  spent: { "class/warlock/invocation/mire-the-mind": 1 },
+  slotsSpent: { regular: {}, pact: 1 },
+  concentration: "hex",
+  conditions: ["poisoned", "prone"],
+  exhaustion: 2,
+  inspiration: true,
 };
 
-const LONG_REST = "orcpub.dnd.e5.units/long-rest";
+test("the play state and the AC pick go through a change of level, an export and an import", () => {
+  const { entity } = warlock();
+  const picked: PlayedEntity = { entity: setAcPick(entity, { armor: "leather", shield: null }), play: USED };
+  const { built, options } = characterOf(picked);
+  expect(playToStore(characterOf(picked).play, characterOf(picked))).toEqual(USED);
+  // The play state changes nothing in the build.
+  expect(built).toEqual(characterOf({ entity }).built);
 
-/** The play state and the old AC pick, to compare after each step. */
-const playState = (entity: StrictEntity) => ({ ...playOf(entity), acPick: acPick(entity) });
+  const higher = engine2014().setClassLevel(picked.entity, "warlock", 11, options);
+  const lower = engine2014().setClassLevel(higher, "warlock", 10, options);
+  expect(characterOf({ ...picked, entity: higher }).built.classLevels.warlock).toBe(11);
+  for (const next of [higher, lower]) {
+    expect(acPick(next)).toEqual({ armor: "leather", shield: null });
+    expect(playOf({ entity: next, play: USED })).toEqual(USED);
+  }
 
-test("setValue takes the key with its full namespace and without ~:", () => {
-  const e = engine();
-  const warlock = readJson("warlock-10-drow.strict.json");
-  expect(valuesOf(e.setValue(warlock, "orc-alchemy.play/temp-hit-points", 5))["~:orc-alchemy.play/temp-hit-points"]).toBe(5);
-  // With ~: the engine makes a second tag: the key is lost to the readers.
-  expect(Object.keys(valuesOf(e.setValue(warlock, "~:orc-alchemy.play/temp-hit-points", 5)))).toContain("~:~:orc-alchemy.play/temp-hit-points");
+  for (const file of [characterFile(picked), exportBundle([picked], "test")]) {
+    expect(readCharacterFile(JSON.stringify(file)).characters[0]).toMatchObject(picked);
+  }
 });
 
-test("each key goes through setValue, evaluate, addLevel, removeLevel, export and import", () => {
-  const e = engine();
-  const warlock: StrictEntity = readJson("warlock-10-drow.strict.json");
-  const builtBefore = JSON.stringify(e.evaluate(warlock).built);
-  let entity: StrictEntity = warlock;
-  entity = setCurrentHitPoints(e, entity, 31);
-  entity = setTempHitPoints(e, entity, 8);
-  entity = setDeathSaves(e, entity, { successes: 2, failures: 1 });
-  entity = setHitDiceSpent(e, entity, new Map([[8, 3]]));
-  entity = setSpentCounts(e, entity, new Map([["class/warlock/invocation/mire-the-mind", 1]])) as StrictEntity;
-  entity = setConcentration(e, entity, "hex");
-  entity = setConditions(e, entity, ["poisoned", "prone"]);
-  entity = setExhaustion(e, entity, 2);
-  entity = setInspiration(e, entity, true);
-  entity = setAcPick(e, entity, { armor: "leather", shield: null });
-
-  const expected = {
-    ...playState(warlock),
-    currentHp: 31,
-    tempHp: 8,
-    deathSaves: { successes: 2, failures: 1 },
-    hitDiceSpent: { d8: 3 },
-    spent: { "class/warlock/invocation/mire-the-mind": 1 },
-    concentration: "hex",
-    conditions: ["poisoned", "prone"],
-    exhaustion: 2,
-    inspiration: true,
-    acPick: { armor: "leather", shield: null },
-  };
-  expect(playState(entity)).toEqual(expected);
-  const record = valuesOf(entity);
-  // The stored form is the table of the spec.
-  expect(storedAt(entity, "orc-alchemy.play/death-saves")).toEqual({ "~:successes": 2, "~:failures": 1 });
-  expect(storedAt(entity, "orc-alchemy.play/hit-dice-spent")).toEqual({ "~i8": 3 });
-  expect(storedAt(entity, "orc-alchemy.play/conditions")).toEqual({ "~#set": ["~:poisoned", "~:prone"] });
-  expect(storedAt(entity, "orc-alchemy.play/ac-pick")).toEqual({ "~:armor": "~:leather", "~:shield": null });
-  expect(storedAt(entity, "orc-alchemy.play/concentration")).toBe("~:hex");
-
-  // evaluate: built changes only by the current hit points.
-  const built = e.evaluate(entity).built;
-  expect(built["current-hit-points"]).toBe(31);
-  expect(JSON.stringify({ ...built, "current-hit-points": null })).toBe(JSON.stringify({ ...JSON.parse(builtBefore), "current-hit-points": null }));
-
-  // addLevel and removeLevel keep the values.
-  entity = e.addLevel(entity, "warlock");
-  expect(playState(entity)).toEqual(expected);
-  entity = e.removeLevel(entity, "warlock");
-  expect(playState(entity)).toEqual(expected);
-  expect(valuesOf(entity)).toEqual(record);
-
-  // Export and import, as one file and as a bundle.
-  const one = readCharacterFile(JSON.stringify(characterFile({ entity }))).characters[0].entity;
-  expect(valuesOf(one)).toEqual(record);
-  expect(playState(one)).toEqual(expected);
-  const bundle = readCharacterFile(JSON.stringify(exportBundle([{ entity }], "test"))).characters[0].entity;
-  expect(valuesOf(bundle)).toEqual(record);
-  expect(playState(bundle)).toEqual(expected);
+test("setAcPick with null takes the pick away", () => {
+  const { entity } = warlock();
+  expect(acPick(entity)).toBeNull();
+  const picked = setAcPick(entity, { armor: null, shield: null });
+  expect(acPick(picked)).toEqual({ armor: null, shield: null });
+  expect(setAcPick(picked, null).values).toEqual(entity.values);
 });
 
-test("each writer writes the empty state as no key", () => {
-  const e = engine();
-  const warlock: StrictEntity = readJson("warlock-10-drow.strict.json");
-  let entity: StrictEntity = warlock;
-  entity = setCurrentHitPoints(e, entity, 12);
-  entity = setTempHitPoints(e, entity, 4);
-  entity = setDeathSaves(e, entity, { successes: 1, failures: 0 });
-  entity = setHitDiceSpent(e, entity, new Map([[8, 1]]));
-  entity = setSpentCounts(e, entity, new Map([["class/barbarian/rage", 1]])) as StrictEntity;
-  entity = setConcentration(e, entity, "bless");
-  entity = setConditions(e, entity, ["prone"]);
-  entity = setExhaustion(e, entity, 1);
-  entity = setInspiration(e, entity, true);
-  entity = setAcPick(e, entity, { armor: null, shield: null });
-
-  entity = setCurrentHitPoints(e, entity, null);
-  entity = setTempHitPoints(e, entity, 0);
-  entity = setDeathSaves(e, entity, { successes: 0, failures: 0 });
-  entity = setHitDiceSpent(e, entity, new Map([[8, 0]]));
-  entity = setSpentCounts(e, entity, new Map()) as StrictEntity;
-  entity = setConcentration(e, entity, null);
-  entity = setConditions(e, entity, []);
-  entity = setExhaustion(e, entity, 0);
-  entity = setInspiration(e, entity, false);
-  entity = setAcPick(e, entity, null);
-  expect(valuesOf(entity)).toEqual(valuesOf(warlock));
-});
-
-test("the writers keep the counts in their limits", () => {
-  const e = engine();
-  const warlock: StrictEntity = readJson("warlock-10-drow.strict.json");
-  expect(storedAt(setCurrentHitPoints(e, warlock, -4), "orcpub.dnd.e5.character/current-hit-points")).toBe(0);
-  expect(storedAt(setTempHitPoints(e, warlock, -3), "orc-alchemy.play/temp-hit-points")).toBeUndefined();
-  expect(storedAt(setTempHitPoints(e, warlock, 4.7), "orc-alchemy.play/temp-hit-points")).toBe(4);
-  expect(storedAt(setDeathSaves(e, warlock, { successes: 5, failures: -1 }), "orc-alchemy.play/death-saves")).toEqual({ "~:successes": 3, "~:failures": 0 });
-  expect(storedAt(setExhaustion(e, warlock, 9), "orc-alchemy.play/exhaustion")).toBe(6);
-  expect(
-    storedAt(
-      setHitDiceSpent(
-        e,
-        warlock,
-        new Map([
-          [6, 1],
-          [10, 2],
-          [8, -1],
-        ]),
-      ),
-      "orc-alchemy.play/hit-dice-spent",
-    ),
-  ).toEqual({ "~i10": 2, "~i6": 1 });
-});
-
-test("a value that is not valid reads as the empty state, and a count above its limit reads as the limit", () => {
-  const warlock: StrictEntity = readJson("warlock-10-drow.strict.json");
-  const empty = playState(warlock);
-  expect(empty).toMatchObject({ tempHp: 0, hitDiceSpent: {}, spent: {}, concentration: null, conditions: [], exhaustion: 0, inspiration: false, acPick: null });
-  const junk = withRaw(warlock, {
+test("a value of an older record that is not valid reads as the empty state, and a count above its limit as the limit", () => {
+  const empty = { ...engine2014().NEW_PLAY };
+  const old = (values: Record<string, unknown>) => fromStrict(withOldValues(strictEntity("warlock-10-drow"), values));
+  const junk = old({
     "orcpub.dnd.e5.character/current-hit-points": "12",
     "orc-alchemy.play/temp-hit-points": 2.5,
     "orc-alchemy.play/death-saves": [2, 1],
@@ -173,9 +73,10 @@ test("a value that is not valid reads as the empty state, and a count above its 
     "orc-alchemy.play/inspiration": "true",
     "orc-alchemy.play/ac-pick": { "~:armor": 3 },
   });
-  expect(playState(junk)).toEqual(empty);
+  expect(junk.play).toEqual(empty);
+  expect(acPick(junk.entity)).toBeNull();
 
-  const partly = withRaw(warlock, {
+  const partly = old({
     "orcpub.dnd.e5.character/current-hit-points": 500,
     "orc-alchemy.play/death-saves": { "~:successes": 7, "~:failures": "x" },
     "orc-alchemy.play/hit-dice-spent": { "~i8": 4, "~i6": 0, "8": 2, "~i10": "2" },
@@ -183,55 +84,64 @@ test("a value that is not valid reads as the empty state, and a count above its 
     "orc-alchemy.play/exhaustion": 8,
     "orc-alchemy.play/ac-pick": { "~:armor": "~:leather" },
   });
-  expect(playState(partly)).toEqual({
-    ...empty,
-    // The hit points stay as stored; the sheet shows no more than the maximum.
-    currentHp: 500,
-    deathSaves: { successes: 3, failures: 0 },
-    hitDiceSpent: { d8: 4 },
-    conditions: ["prone"],
-    exhaustion: 6,
-    acPick: { armor: "leather", shield: null },
-  });
+  expect(playOf(partly)).toMatchObject({ deathSaves: { successes: 3, failures: 0 }, hitDiceSpent: { d8: 4 }, conditions: ["prone"], exhaustion: 6 });
+  expect(acPick(partly.entity)).toEqual({ armor: "leather", shield: null });
   expect(sheetOf(partly).currentHitPoints).toBeNull();
 });
 
-// ORC-316: feature uses. The fixture is a cleric 6 / paladin 3 / rogue 1 / wizard 1: two Channel Divinity features
-// (2 uses and 1 use, both "rest"), Lay on Hands (a pool of 15), Divine Sense (3), Sneak Attack (each turn) and
-// Arcane Recovery (day).
-const MULTICLASS = join(import.meta.dirname, "../../e2e/cleric-6-paladin-3-rogue-1-wizard-1.strict.json");
-const REST = "orcpub.dnd.e5.units/rest";
-const FEATURES_USED = "orcpub.dnd.e5.character/features-used";
-const multiclass = (): StrictEntity => JSON.parse(readFileSync(MULTICLASS, "utf8"));
-test("an import makes the counts by id from the old record once: only with the old key and no counts of the app", () => {
-  const e = engine();
+/**
+ * Cleric 6 / paladin 3 / rogue 1 / wizard 1: one shared count of Channel Divinity (2 uses); Divine Sense (3), Lay on
+ * Hands (15), Arcane Recovery (1), and Sneak Attack each turn.
+ */
+const MULTICLASS = "cleric-6-paladin-3-rogue-1-wizard-1";
+const SHARED = "shared/channel-divinity";
+const SENSE = "class/paladin/divine-sense";
+const HANDS = "class/paladin/lay-on-hands";
+const NONE = { [SHARED]: 0, [SENSE]: 0, [HANDS]: 0, "class/wizard/arcane-recovery": 0 };
+const multiclass = (values: Record<string, unknown>): OldEntity => withOldValues(strictEntity(MULTICLASS), values);
+
+/** The spent count of each count of the sheet, by id. A use for each turn has no count. */
+function shown(character: PlayedEntity) {
+  const sheet = sheetOf(character);
+  return {
+    ...Object.fromEntries(allFeatures(sheet.features).flatMap(({ id, uses }) => (uses && uses.units !== "turn" ? [[id, uses.spent]] : []))),
+    ...sheet.resources?.spent,
+  };
+}
+
+test("an import makes the counts from the uses of Dungeon Master's Vault, only when the record has no counts of the app", () => {
   const old = {
-    [FEATURES_USED]: {
+    "orcpub.dnd.e5.character/features-used": {
       // Fewer than 5 uses: one string for each spent circle, and a circle past the amount does not count.
-      [`~:${REST}`]: { "~#set": ["Channel Divinity-0", "Channel Divinity-7"] },
+      "~:orcpub.dnd.e5.units/rest": { "~#set": ["Channel Divinity-0", "Channel Divinity-7"] },
       // 5 or more: the string holds the uses left.
-      [`~:${LONG_REST}`]: { "~#set": ["Lay on Hands-12", "Divine Sense-0", "Divine Sense-2"] },
+      "~:orcpub.dnd.e5.units/long-rest": { "~#set": ["Lay on Hands-12", "Divine Sense-0", "Divine Sense-2"] },
       "~:orcpub.dnd.e5.units/turn": { "~#set": ["Sneak Attack-0"] },
     },
   };
-  /** The entity as an import gives it, without the step that reads the old record. */
-  const importedAs = (input: StrictEntity) => e.importCharacter(JSON.parse(JSON.stringify(input))).entity;
-  const read = (input: StrictEntity) => readCharacterFile(JSON.stringify(input)).characters[0].entity;
-  // The counts are written, the turn gets none, and the old key stays as it was.
-  const expected = new Map([
-    ["shared/channel-divinity", 1],
-    ["class/paladin/divine-sense", 2],
-    ["class/paladin/lay-on-hands", 3],
-  ]);
-  expect(read(withRaw(multiclass(), old))).toEqual(setSpentCounts(e, importedAs(withRaw(multiclass(), old)), expected));
-  // A record that has the uses-spent key keeps its counts.
-  const kept = withOldSpent(withRaw(multiclass(), old), LONG_REST, "Divine Sense", 3);
-  expect(read(kept)).toEqual(importedAs(kept));
-  // With no old key, or no string of a feature that the character has, nothing is written.
-  expect(read(multiclass())).toEqual(importedAs(multiclass()));
-  const none = withRaw(multiclass(), { [FEATURES_USED]: { [`~:${REST}`]: { "~#set": ["Other-0"] } } });
-  expect(read(none)).toEqual(importedAs(none));
-  // A record that has the spent counts by id (spent.ts) keeps its counts, also with the old key.
-  const byId = setSpentCounts(e, withRaw(multiclass(), old), new Map([["class/paladin/divine-sense", 1]]));
-  expect(read(byId)).toEqual(importedAs(byId));
+  const spentOf = (entity: OldEntity) => readCharacterFile(JSON.stringify(entity)).characters[0].play.spent;
+  expect(spentOf(multiclass(old))).toEqual({ [SHARED]: 1, [SENSE]: 2, [HANDS]: 3 });
+  expect(spentOf(multiclass({ ...old, "orc-alchemy.play/spent": { [SENSE]: 1 } }))).toEqual({ [SENSE]: 1 });
+  expect(spentOf(multiclass({}))).toEqual({});
+});
+
+test("a record with the ids of the old engine shows its counts, and a click keeps the id that no feature has", () => {
+  const old = fromStrict(multiclass({ "orc-alchemy.play/spent": { "class/paladin/Divine Sense": 2, "class/barbarian/Rage": 1 } }));
+  expect(shown(old)).toEqual({ ...NONE, [SENSE]: 2 });
+  const spent = afterActions(old, [usesChange(HANDS, 5)]);
+  expect(shown(spent)).toEqual({ ...NONE, [SENSE]: 2, [HANDS]: 5 });
+  expect(Object.keys(spent.play.spent).sort()).toEqual(["class/barbarian/Rage", SENSE, HANDS].sort());
+  expect(shown(afterActions(spent, [usesChange(SENSE, 0)]))).toEqual({ ...NONE, [HANDS]: 5 });
+});
+
+test("a cleric and paladin has one count of Channel Divinity: two old counts read as the larger one", () => {
+  const old = fromStrict(multiclass({ "orc-alchemy.play/spent": { "class/cleric/Channel Divinity": 2, "class/paladin/Channel Divinity": 1 } }));
+  expect(shown(old)[SHARED]).toBe(2);
+  expect(afterActions(old, [usesChange(SHARED, 1)]).play.spent).toEqual({ [SHARED]: 1 });
+});
+
+test("a count above the amount shows as the amount, and the record keeps it", () => {
+  const above = withPlay(strictCharacter(MULTICLASS), { spent: { [SENSE]: 7 } });
+  expect(shown(above)[SENSE]).toBe(3);
+  expect(afterActions(above, [usesChange(HANDS, 1)]).play.spent).toEqual({ [SENSE]: 7, [HANDS]: 1 });
 });

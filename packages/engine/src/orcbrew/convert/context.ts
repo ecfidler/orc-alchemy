@@ -4,9 +4,11 @@
 // "`.orcbrew` pipeline, conflict settlement, and static validation").
 
 import { nameToKey } from "../../core/template.ts";
+import type { AnyRecord2014, RecordType2014 } from "../../format/srd51-schema.ts";
 import { getBuiltIn2014 } from "../../rules2014/built-in.ts";
 import type { Ability2014 } from "../../rules2014/constants.ts";
-import { type Content2014, recordsOf2014 } from "../../rules2014/content.ts";
+import { type Content2014, findRecord2014, recordsOf2014 } from "../../rules2014/content.ts";
+import { unqualify } from "../content.ts";
 import { readProgression, readSpellAbility, subclassPlace } from "./classes.ts";
 import { asInt, asKey, asText, keysAt, mapsAt, type PackItem } from "./item.ts";
 
@@ -38,6 +40,32 @@ export interface ConvertContext {
   spells: ReadonlyMap<string, KnownSpell>;
   selections: ReadonlyMap<string, SelectionChoices2014>;
   classes: ReadonlyMap<string, KnownClass>;
+  /** The original of an item that is a copy (`COPY_OF`), or undefined for another item. */
+  originalOf(item: PackItem): Original | undefined;
+}
+
+/** The key of a copy that names its original: `{:orc-alchemy.content/copy-of :elf}`. */
+export const COPY_OF = "~:orc-alchemy.content/copy-of";
+
+/** What a copy comes from: the key, and the record of a content pack. A stored item has none, because the copy has each of its fields. */
+export interface Original {
+  key: string;
+  record?: AnyRecord2014;
+}
+
+/** The first original of a copy: the original of a copy is its original too. */
+function findOriginal(items: readonly PackItem[], content: Content2014, copy: PackItem): Original | undefined {
+  const seen = new Set<string>([copy.key]);
+  let key = asKey(copy.data[COPY_OF]);
+  while (key !== undefined && !seen.has(key)) {
+    seen.add(key);
+    const named = key;
+    const item = items.findLast((other) => other.type === copy.type && other.key === named);
+    const next = asKey(item?.data[COPY_OF]);
+    if (next === undefined) return { key, record: item ? undefined : findRecord2014(content, unqualify(copy.type) as RecordType2014, key) };
+    key = next;
+  }
+  return undefined;
 }
 
 const SPELLS = "orcpub.dnd.e5/spells";
@@ -96,5 +124,11 @@ function classesOf(items: readonly PackItem[], content: Content2014): Map<string
  */
 export function contextOf(items: readonly PackItem[], content: Content2014): ConvertContext {
   const selections = items.filter(({ type }) => type === SELECTIONS).map((item) => [item.key, selectionChoices(item)] as const);
-  return { srd: getBuiltIn2014(), spells: spellsOf(items, content), selections: new Map(selections), classes: classesOf(items, content) };
+  return {
+    srd: getBuiltIn2014(),
+    spells: spellsOf(items, content),
+    selections: new Map(selections),
+    classes: classesOf(items, content),
+    originalOf: (item) => findOriginal(items, content, item),
+  };
 }

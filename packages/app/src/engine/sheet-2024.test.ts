@@ -1,15 +1,15 @@
 // The 2024 adapter (ORC-238) on the golden Fighter of the engine. The
 // numbers come from the golden character, whose file has their arithmetic.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { type Built2024, evaluate, select } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { describe, expect, test } from "vitest";
 import { editionOf, loadSheet } from "./edition.ts";
+import { loadEngine } from "./engine.ts";
 import type { Sheet } from "./sheet.ts";
 import { toSheet2024 } from "./sheet-2024.ts";
 import { recoveryTag } from "./sheet-features.ts";
+import { strictCharacter } from "./test-characters.ts";
 
 const fighter = GOLDEN_CHARACTERS.find((character) => character.name.startsWith("Fighter"))!;
 const sheetAt = (level: number): Sheet => {
@@ -123,14 +123,14 @@ describe("the edition of a character", () => {
   });
 
   test("picks the 2024 engine for a 2024 character", async () => {
-    const sheet = await loadSheet({ rules: "2024" }, fighter.checks[0].entity);
+    const sheet = await loadSheet({ rules: "2024" }, { entity: fighter.checks[0].entity });
     expect(sheet.classes.map((c) => c.name)).toEqual(["Fighter"]);
     expect(sheet.maxHitPoints).toBe(13);
   });
 
   test("picks the 2014 engine without a tag", async () => {
-    const entity = JSON.parse(readFileSync(join(import.meta.dirname, "ranger-20-evasion.strict.json"), "utf8"));
-    const sheet = await loadSheet({}, entity);
+    await loadEngine();
+    const sheet = await loadSheet({}, strictCharacter("ranger-20-evasion"));
     expect(sheet.classes.map((c) => [c.name, c.level])).toEqual([["Ranger", 20]]);
     expect(sheet.features.traits.map((f) => f.id)).toContain("class/ranger/favored-enemy");
   });

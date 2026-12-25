@@ -1,15 +1,7 @@
 // The coins of a character (ORC-564, docs/design/inventory.md "Coins" and "The coin popup"): what a typed text means, and
 // the write of a new count, as pure functions. The app never changes one coin into a different coin.
-//
-// The counts are in the engine list "treasure", as in the old app, and the present writers of the quantity write them
-// (item-changes.ts): a stored coin in its stored quantity, a coin of a starting equipment pick in its picked facts.
-import type { Built2014, Engine, StrictEntity } from "../engine/engine.ts";
-import { storedItemValue, storeNewItem } from "../engine/equipment.ts";
-import type { Coins } from "../engine/weight-rules.ts";
-import { changeItemFacts, itemFacts } from "./facts.ts";
-import { itemIdentity } from "./identity.ts";
-import { builtQuantity, coinsOf } from "./inventory.ts";
-import { setItemQuantity } from "./item-changes.ts";
+import type { CharacterBuild } from "../engine/character-2014.ts";
+import { type Coins, type Entity2014, engine2014 } from "../engine/engine-2014.ts";
 
 /** One of the five coins, by its key in the treasure list, which is its abbreviation. */
 export type Coin = keyof Coins;
@@ -45,22 +37,15 @@ export function newCoinCount(coin: Coin, count: number, text: string): { count: 
   return Number.isSafeInteger(next) ? { count: next } : { refusal: NOT_A_COUNT };
 }
 
-/** Writes the count of a coin, also of a coin that the character does not have yet. `built` is the build of `entity`. */
-function setCoin(e: Engine, entity: StrictEntity, built: Built2014, coin: Coin, count: number): StrictEntity {
-  const there = storedItemValue(entity, "treasure", coin) !== undefined || builtQuantity(built, "treasure", coin) !== undefined;
-  const id = itemIdentity("treasure", coin);
-  const next = setItemQuantity(e, there ? entity : storeNewItem(e, entity, "treasure", coin), id, count);
-  // A coin of a pick that the user removed as a row, before the coins had their popup, comes back with its count.
-  return itemFacts(next, id).picked?.removed ? changeItemFacts(e, next, id, { picked: { quantity: count } }) : next;
-}
-
 /**
  * Applies the typed text to the count that the character has: the changed entity, or the reason why nothing changes.
- * The entity is the same object when the count does not change. `built` is the build of `entity`.
+ * The entity is the same object when the count does not change.
  */
-export function changeCoin(e: Engine, entity: StrictEntity, built: Built2014, coin: Coin, text: string): { entity: StrictEntity } | { refusal: string } {
-  const count = coinsOf(entity, built)[coin];
+export function changeCoin({ entity, built }: CharacterBuild, coin: Coin, text: string): { entity: Entity2014 } | { refusal: string } {
+  const count = built.coins[coin];
   const next = newCoinCount(coin, count, text);
   if ("refusal" in next) return next;
-  return { entity: next.count === count ? entity : setCoin(e, entity, built, coin, next.count) };
+  if (next.count === count) return { entity };
+  const { addCoins, subtractCoins } = engine2014();
+  return { entity: next.count > count ? addCoins(entity, { [coin]: next.count - count }) : subtractCoins(entity, { [coin]: count - next.count }) };
 }

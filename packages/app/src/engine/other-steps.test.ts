@@ -2,22 +2,24 @@
 // lines of the other-steps list, and the left mark of the step.
 import { beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, builderSteps } from "./builder.ts";
-import { buildTemplate, engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
+import { evaluationOf } from "./character-2014.ts";
+import { type Homebrew, loadEngine } from "./engine.ts";
+import type { Entity2014 } from "./engine-2014.ts";
 import { lineKind, otherStepLines, stepMark } from "./other-steps.ts";
 import { ARTISAN, SAGE_PACKS } from "./test-backgrounds.ts";
+import { buildCharacter, withPicks } from "./test-characters.ts";
 
 beforeAll(() => loadEngine());
 
 /** The steps of the entity, and its top-level background selection. */
-function build(entity: StrictEntity, homebrew?: Homebrew) {
-  const e = engine();
-  const steps = builderSteps(e.evaluate(entity, { homebrew }).selections, buildTemplate(homebrew).shape);
+function build(entity: Entity2014, homebrew?: Homebrew) {
+  const steps = builderSteps(evaluationOf(entity, { homebrew }).selections);
   const background = steps.find((s) => s.name === "Background")!.selections.find((s) => s.key === "background")!;
   return { steps, background };
 }
 
-const fighter = () => engine().setClass(engine().emptyCharacter(), 0, "fighter") as StrictEntity;
-const select = (entity: StrictEntity, path: string[], key: string, homebrew?: Homebrew) => engine().select(entity, path, key, { homebrew }) as StrictEntity;
+const fighter = () => buildCharacter([["fighter", 1]]).entity;
+const select = (entity: Entity2014, path: string[], key: string, homebrew?: Homebrew) => withPicks({ entity }, [[path, key]], { homebrew }).entity;
 
 test("Acolyte gives two languages on Proficiencies and its two equipment choices on Equipment; its step has no pick left", () => {
   const { steps, background } = build(select(fighter(), ["background"], "acolyte"));
@@ -66,8 +68,7 @@ test("the kind of a line comes from the tags of its selection, else its name", (
   expect(lineKind(node("x", "Draconic Ancestry", []))).toBe("Draconic Ancestry");
 });
 
-test("a line kind of a proficiency is the group of the Proficiencies step: the custom background's tool selection is Tools", () => {
+test("a line kind of a proficiency is the group of the Proficiencies step", () => {
   const node = (key: string, name: string, tags: string[]) => ({ key, name, tags }) as BuilderSelection;
-  expect(lineKind(node("tool-language-proficiencies", "Tool / Language Proficiencies", []))).toBe("Tools");
   expect(lineKind(node("bonus", "Bonus", ["expertise"]))).toBe("Expertise");
 });

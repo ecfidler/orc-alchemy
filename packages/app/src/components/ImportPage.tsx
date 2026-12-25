@@ -5,7 +5,7 @@ import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { magicItemKey } from "../engine/content.ts";
 import { loadEngine } from "../engine/engine.ts";
 import { isBundleText, readBundleHomebrew, readBundleMagicItems, readCharacterFile } from "../engine/import.ts";
-import type { UnresolvedKey } from "../engine/reconcile.ts";
+import type { UnresolvedChoice } from "../engine/unresolved.ts";
 import { addCharacter, checkStoredCharacter, remapStoredCharacter } from "../state/character.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { packOn } from "../state/item-on.ts";
@@ -158,7 +158,7 @@ type Step = "bundle" | "character";
 type ErrorPlace = Step | "checked";
 
 interface Imported {
-  characters: { id: string; name: string | null; unresolved: UnresolvedKey[] }[];
+  characters: { id: string; name: string | null; unresolved: UnresolvedChoice[] }[];
   failures: string[];
   /** How many homebrew packs the bundle had. */
   packs: number;
@@ -207,7 +207,7 @@ function CharacterImport() {
       const file = readCharacterFile(text, useHomebrew.getState().content);
       const characters = await Promise.all(
         file.characters.map(async (c) => ({
-          id: await addCharacter(c.entity, c.rules, c.legacyId, c.custom),
+          id: await addCharacter(c, c.legacyId),
           name: c.name,
           unresolved: c.unresolved,
         })),
@@ -229,7 +229,7 @@ function CharacterImport() {
   }
 
   /** Puts a character's new unresolved keys in the list. */
-  const setUnresolved = (id: string, unresolved: UnresolvedKey[]) =>
+  const setUnresolved = (id: string, unresolved: UnresolvedChoice[]) =>
     setImported((current) => current && { ...current, characters: current.characters.map((c) => (c.id === id ? { ...c, unresolved } : c)) });
 
   async function checkAgain() {

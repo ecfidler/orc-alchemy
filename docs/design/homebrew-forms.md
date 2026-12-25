@@ -1578,8 +1578,8 @@ section says so.
 * Under the cards of the selection, each selected option has one line: its
   name, then a small link button.
 * The button is **Customize** for a pack item or an SRD option. It is
-  **Edit custom** for a copy. For a Custom Origin copy, it is **Edit
-  custom origin** (see [Custom Origin](#custom-origin)).
+  **Edit custom** for a copy. For a race with a swap of Custom Origin, it
+  is **Edit custom origin** (see [Custom Origin](#custom-origin)).
 * The [Character builder spec](character-builder.md#after-the-pick)
   (ORC-334) moves the button of a background and a race. It is in the
   header of the block of the Background step and the Race step, and
@@ -1625,137 +1625,51 @@ section says so.
 
 ## The first values
 
-* Customize on a pack item opens a copy of the pack item. Each modifier
-  that holds a value shows.
-* Customize on an SRD option opens with only its name and its description.
-  The form shows only the common modifiers. The engine cannot give an SRD
-  option as a pack item, so the other values are not copied.
-* The description of an SRD feat is the text of the character's feature
-  with the feat's name: its description, or else its summary. For
-  Grappler this is only the summary, "Restrain a creature you are
-  grappling". If the character has no such feature, the description is
-  empty.
-* An SRD background is different. Its feature has another name (Acolyte
-  has "Shelter the Faithful"), so the character has no feature with the
-  background's name. But the engine's content list,
-  `@pubdoor/dmv/content/backgrounds.json`, has each SRD background with
-  the fields of a pack background. Customize on an SRD background opens
-  that record: the description (`:help`), skills, languages, tools,
-  equipment, gold and features. The summary of a feature becomes its
-  description, because the form edits the description.
-* The content list does not have each equipment choice of the SRD
-  background. For example, it has no holy symbol choice for Acolyte. The
-  engine's template has the choice, with a name such as "Starting
-  Equipment: Holy Symbol" and its items. The copy gets each such choice
-  from the template, with the name after "Starting Equipment: ". The
-  engine keys the choice by its name, so the character's pick under it
-  stays. Thus a copy of Acolyte with no edits keeps the Amulet on the
-  sheet.
-* The form shows each equipment choice of an SRD background as a token
-  with an X (see [Background](#background)). For Acolyte, they are
-  "Choice: Prayer Book/Wheel" and "Choice: Holy Symbol". The form does not
-  edit their items. A choice stays in the copy as it is until the user
-  removes it.
-* An SRD race is also in the engine's content list,
-  `@pubdoor/dmv/content/races.json`, in a shape near that of a pack race.
-  Customize on an SRD race opens that record in the race form: the
-  description (`:help`), size, speed, darkvision, languages, weapon
-  proficiencies and features. The summary of
-  a feature becomes its description, as for a background.
-* The list does not have all of an SRD race. The engine builds a new
-  character of level 20 with the race, and the same character with no
-  race. The new character has the engine's default class. The record
-  gets what only the character with the race has (ORC-138, ORC-244,
-  ORC-247):
-  * The ability score increases. The record does not use those of the
-    list.
-  * The tool proficiencies, when the character has a pick that gives one.
-  * The skill proficiencies. These are Perception for the Elf and
-    Intimidation for the Half-Orc.
-  * The damage resistances. These are poison for the Dwarf and fire for
-    the Tiefling.
-  * The spells, each with the character level that unlocks it. The
-    Tiefling has Thaumaturgy at level 1, Hellish Rebuke at level 3 and
-    Darkness at level 5. The unlock level is the first level at which the
-    character knows the spell.
-  * The features that the list does not have. These are Hellish Resistance
-    and Infernal Legacy for the Tiefling. The text of a feature is its text
-    at level 20, so Infernal Legacy names each of the three spells.
-
-  Thus a copy of a Tiefling with no edits keeps the sheet.
-* A pack race can hold a language choice and a skill choice. The record
-  gets each such choice of the SRD race from the engine's template, with
-  the number to choose and the options (ORC-247). These are the extra
-  language of the Human, and the language and the two skills of the
-  Half-Elf. The engine gives the choice of the copy the key of the SRD
-  choice, so the character's picks stay.
-* A pack race cannot hold the other choices of an SRD race. For these,
-  Customize gives the copy what the character's picks give, as fixed
-  values (ORC-247). The probe character gets the race as the character
-  has it, with these picks, and the record gets what the probe has:
-  * The tool of the Dwarf is a tool proficiency.
-  * The two ability picks of the Half-Elf are +1 each.
-  * The variant of the Human. The Standard Human gives +1 in each
-    ability. The Variant Human gives its two +1 picks and its skill.
-  * The ancestry of the Dragonborn gives its damage resistance and the
-    Breath Weapon.
-* A pack race has no attacks. Thus the Breath Weapon is a feature of the
-  copy: an action with one use for each short rest. Its text has the
-  area, the saving throw, the damage type and the damage by level, in our
-  own words. The sheet shows it with the actions, not with the attacks.
-* A choice of this kind with no pick gives the copy no value. For
-  example, the copy of a Dragonborn without an ancestry has no Breath
-  Weapon.
-* The Human with no variant pick is the exception: its copy gets +1 in
-  each of the six abilities, as the Standard Human. The copy has no
-  variant choice, so without this rule the Human gets no increase.
-* The feat of a Variant Human is a pick of the character's feat list, not
-  of the race. Save does not remove it. The copy does not give the place
-  for it, so the builder then shows one feat too many.
-* The copy of an SRD race does not have the saving throw advantages and
-  the immunity to magical sleep. The race form has no field for them.
-  They stay as the text of a feature, for example Dwarven Resilience and
-  Fey Ancestry.
-* A copy of a race has no Subrace choice. The copy gets the values of the
-  character's subrace as its own values (ORC-248):
-  * An SRD subrace is a pick under the race, so the probe character gets
-    it with the race, and with the picks under it. The record gets what
-    the probe has. The Hill Dwarf gives +1 Wisdom and one hit point for
-    each level. The High Elf gives +1 Intelligence, its four weapons and
-    the cantrip that the character picked. The Rock Gnome gives +1
-    Constitution, the tinker's tools and its two features. The Lightfoot
-    Halfling gives +1 Charisma and Naturally Stealthy.
-  * The probe for the weapons is a level 1 Wizard. The default class has
-    each martial weapon, so its character does not show the weapons of a
-    race.
-  * The language of the High Elf is a pick of the character's language
-    list. The copy gets a language choice for it, as for the Human, so
-    the pick stays.
-  * A pack subrace has a record. The copy gets its values with those of
-    the race, for a pack race and for an SRD race. The size, the speed
-    and the darkvision are those of the subrace when it has them. The
-    ability score increases and the hit points for each level are sums.
-    The proficiencies, the resistances, the spells and the features are
-    those of the two together. A flying or swimming speed is that of the
-    subrace. The skill choice of the race and that of the subrace become
-    one choice. The engine offers no other choice of a pack subrace, so
-    the copy gets no other.
-  * The sum of the hit points for each level can be more than 2, the
-    highest value of the Hit Points toggle. The record keeps the sum.
-  * A skill pick under a pack subrace becomes a skill proficiency of the
-    copy, and the skill choice of the copy has that many fewer skills to
-    choose.
-  * A no-edit copy of a Hill Dwarf, a High Elf, a Rock Gnome or a
-    Lightfoot Halfling keeps the sheet. The sheet does not show the name
-    of the subrace, and it shows the copy as the source of a spell.
-  * The subrace of a Human gives no value. The copy holds the pick, and
-    the name of the subrace goes from the sheet.
-  * Custom Origin gets the subrace and the values of the picks in the
-    same way (ORC-249). See [Custom Origin](#custom-origin).
-* If the content list does not load, an alert under the lines says so,
-  and the dialog does not open.
+* Customize opens the form on a copy of the option. The dialog opens at
+  once, because the engine holds each record.
+* The copy of a pack item is the item. Each modifier that holds a value
+  shows.
+* The copy of an SRD option is the engine's record of it, in the form
+  that a pack stores (`storedRecordOf`). The form shows the description,
+  which is the SRD text, and each value that the form of the type can
+  hold:
+  * A feat: its ability score increases, its proficiencies and its other
+    modifiers.
+  * A background: its skills, languages, tools, equipment, equipment
+    choices, gold and features. For Acolyte, the feature is "Shelter of
+    the Faithful".
+  * A race: its ability score increases, size, speed, darkvision,
+    languages, proficiencies, damage resistances, spells and features,
+    and its language choice and skill choice.
+* The copy names its original in the key
+  `:orc-alchemy.content/copy-of`, for example `:dwarf`. A copy of a copy
+  names the first original.
+* The form cannot hold each part of an SRD option. The engine gives the
+  copy the other parts from the original that it names: the tool choice
+  of the Dwarf, the ability picks of the Half-Elf, the variant of the
+  Human, the ancestry and the Breath Weapon of the Dragonborn, the saving
+  throw advantages, the immunity to magical sleep, and the uses of the
+  spells of the Tiefling. The form does not show these parts. A value
+  that the user removes from the form is not in the copy.
+* A race copy offers the subraces of its original. Thus the subrace of
+  the character and each pick under the race stay, and the values of the
+  subrace are not in the form.
+* Thus a copy with no edits keeps the sheet, except for the name.
+* A copy that has no `:orc-alchemy.content/copy-of`, from a character
+  file of an earlier version of the app, holds its values itself. It has
+  no subraces and no choice that the form cannot hold.
+* The form shows each equipment choice of a background as a token with an
+  X (see [Background](#background)). For Acolyte, they are "Choice: Prayer
+  Book/Wheel" and "Choice: Holy Symbol". The form does not edit their
+  items. A choice stays in the copy as it is until the user removes it.
 * The name is "{name} (Custom)". The user can change it.
 * Edit custom opens the copy as it is stored.
+
+Scenarios:
+
+* **Given** a Hill Dwarf with Smith's Tools, **when** the user saves a copy with no edits, **then** the character is still a Hill Dwarf with Smith's Tools, and the sheet changes only the name of the race.
+* **Given** a red Dragonborn, **when** the user saves a copy with no edits, **then** the character keeps its ancestry, its Breath Weapon and its resistance to fire damage.
+* **Given** a copy of the Elf, **when** the user removes the language Elvish from the form and saves, **then** the character does not get Elvish from the race.
 
 ## The name and the key
 
@@ -1792,43 +1706,33 @@ them together:
    tool of a background.
 3. For an edit with a new key, remove the old copy, and move the pick
    again.
-4. Remove each pick under the copy that does not resolve. An example is
-   a choice that the user removed from the form. Otherwise the sheet
-   tells the user to load content for it. This step also removes a pick
-   that does not resolve only because its pack is turned off now.
+4. Remove each pick under the copy that the copy does not offer. An
+   example is a choice that the user removed from the form.
    The engine keeps some picks in a selection at the top of the
    character, such as the languages. When the copy drops such a choice,
    this step also removes the picks that cannot stay in the selection,
    by the rule of
    [A change that removes picks](character-builder.md#a-change-that-removes-picks)
-   (ORC-356).
-5. For a background, compare the items and the gold of the copy with
-   those that the dialog opened with. The equipment choices do not count,
-   because the engine does not give them as starting equipment. If the
-   items or the gold changed, replace the character's background starting
-   equipment with that of the copy. A new pick of a background does the
-   same. If they did not change, the inventory stays as it is.
+   (ORC-356). A pick in such a selection that the character has from a
+   fixed value too goes also, for example the pick of Common for a Human.
+5. For a background, compare the items, the equipment choices and the gold
+   of the copy with those of the background before the save. If they
+   changed, replace the character's background starting equipment with
+   that of the copy. If they did not change, the inventory stays as it
+   is.
 
 After Save, the line shows Edit custom, and its button has the focus.
 
 ## The picks that Save removes
 
-Step 4 removes each pick under the copy that does not resolve. Before
-Save, the dialog tells the user which picks these are.
+Step 4 removes the picks that cannot stay. Before Save, the dialog tells
+the user which picks these are.
 
 * The app does a test save of the form's record as it is now, with the
   same steps as Save. The picks that the test save removes show on a line
   above the form, in `--warning` text: "Save removes these picks of the
   character: Tool Proficiency: Artisans Tools (Smith's Tools)."
-* The text gives no reason, because there are two: the copy does not offer
-  the choice, or the pack of the pick is turned off now.
-* The line does not name a pick whose value the copy has. For example,
-  Save removes the tool pick of a Dwarf, and the copy gives that tool, so
-  the character loses nothing. The subrace pick is such a pick too. A
-  pick under such a pick shows if the copy does not have its value.
-* The app finds these picks one time, when the dialog opens. If the user
-  then deletes such a value from the form, the line does not name the
-  pick. The user sees the change in the form.
+* The text gives no reason. The form shows what the copy offers.
 * Each pick shows as the name of its choice and, in parentheses, the name
   of its option. A pick under a removed pick does not show.
 * The line follows the form. When the dialog opens, the line is correct at
@@ -1843,16 +1747,8 @@ Save, the dialog tells the user which picks these are.
   removes the artisan's tool choice of a background copy, the line names
   the character's pick of that choice, such as Smith's Tools.
 * If the test save removes no pick, the line does not show.
-* A race copy has no Subrace choice, so Save removes the subrace pick.
-  An SRD race has its subraces in the engine. A pack subrace names its
-  race by the race's key, and the copy has a new key. Customize gives
-  the copy the values of the subrace, so the line does not name the pick
-  (ORC-248). The line names the pick in two cases. The first is the
-  engine's Custom subrace, because the copy does not get the values of
-  its picks, such as a speed. The second is a Custom Origin copy whose
-  base record does not have the character's subrace: the base race is
-  another race, or the user chose another subrace or no subrace
-  (ORC-249).
+* A race copy offers the subraces of its original, so the line does not
+  name the subrace.
 * The line is the same for each type. A feat or a background copy shows
   it when the copy does not offer a choice that the character picked.
 * The line follows the form after a short delay. If Save comes before
@@ -1862,25 +1758,24 @@ Save, the dialog tells the user which picks these are.
 ## A value that the character has from another pick
 
 The Customize dialog of a race shows a sign when the form adds a language
-or a proficiency that the character has from another pick (ORC-246). A
-second source of the value makes the builder ask the user to remove a
-selection.
+or a proficiency that the character has from another pick (ORC-246). The
+character has such a value one time, so the form gives nothing more with
+it.
 
 * The sign is a line above the form, in `--warning` text: "The character
-  has these from another pick also: Elvish, Insight. The builder can ask
-  you to remove a selection." With one value, it starts "The character
-  has this".
+  has these from another pick also: Elvish, Insight. They count only
+  once." With one value, it says "The character has this from another pick
+  also: Elvish. It counts only once."
 * The line names a language, and a skill, a tool or a weapon proficiency
-  of the form's record. The app finds the values of the character as
-  [Custom Origin](#custom-origin) finds them: it builds the character
-  without its race.
+  of the form's record. The engine names the source of each value of the
+  character, and a value counts when a source other than the race gives
+  it: the class, the background, a feat or a pick.
 * The engine builds the weapons of a class as "simple" and "martial".
   Thus "All martial weapons" gets a line for a Fighter, and one weapon of
   such a group gets no line.
 * While the content lists load, the line does not show.
 * The line names only a value that the form adds. A value that the race
-  had when the dialog opened gets no line, because the builder shows that
-  conflict before Customize.
+  had when the dialog opened gets no line.
 * The line follows the form at each change. It stops no save.
 * The form keeps its lists. It is also the homebrew form of My Content,
   which has no character. Custom Origin leaves these values out of its
@@ -1889,9 +1784,11 @@ selection.
 
 ## Custom Origin
 
-Added in ORC-138. A guided dialog makes a race copy with the optional rule
-"Customizing Your Origin" of *Tasha's Cauldron of Everything*. The dialog
-uses our own words, because the book is not SRD content.
+Added in ORC-138. A guided dialog changes the race of the character with
+the optional rule "Customizing Your Origin" of *Tasha's Cauldron of
+Everything*. The dialog uses our own words, because the book is not SRD
+content. The rules of the swaps are in the
+[2014 engine spec](2014-engine.md#custom-origin-and-editable-built-in-records).
 
 ### The entry
 
@@ -1899,18 +1796,26 @@ uses our own words, because the book is not SRD content.
   plus icon (ORC-348). Its detail panel says what a custom origin is,
   and has the button **Start a custom origin**. See the
   [Character builder spec](character-builder.md#custom-origin).
-* The button opens the dialog. It selects nothing until Save.
-* After Save, the block of the Race step shows the copy, "{Base race}
-  (Custom Origin)", and a button **Edit custom origin** in its header.
-  The button opens the guided dialog again, with the earlier picks.
-* A Custom Origin copy has only the guided dialog. The block does not
-  offer the race form for it. To edit the copy as a race form, the user
-  makes a Customize copy of a race instead.
+* The button opens the dialog. It changes nothing until Save.
+* A race with one or more swaps shows as "{Race} (Custom Origin)" in the
+  block of the Race step, in the header of the sheet and in the summary.
+  The race itself keeps its name and its key. With a subrace, the header
+  and the summary show "{Subrace} (Custom Origin)", for example "Hill
+  Dwarf (Custom Origin)".
+* The block of such a race has the button **Edit custom origin** in its
+  header. The button opens the guided dialog again, with the swaps.
+* A race with a swap has only the guided dialog. The block does not offer
+  the race form for it. When the user puts back each value, the block has
+  the button Customize again.
+* An earlier version of the app stored a custom origin as a copy of the
+  race in the character's custom content. Such a race stays a copy. It
+  has the button **Edit custom**, which opens the race form.
 
 ### The dialog
 
 The dialog is one page that scrolls, in the ui `Dialog`, with the title
-"Custom Origin". From the top:
+"Custom Origin". It changes a draft of the character, and Save stores the
+draft. From the top:
 
 1. A note in `--ink-muted` text. It names the optional rule and its book,
    and tells the user to ask the DM first. It tells what the dialog
@@ -1918,29 +1823,25 @@ The dialog is one page that scrolls, in the ui `Dialog`, with the title
 2. The line of the picks that Save removes, as in
    [The picks that Save removes](#the-picks-that-save-removes). For a
    Human with a subrace who takes another base race, it names the
-   subrace and the variant.
-3. **Base race:** a select of the races of the race list that the content
-   lists have: the nine SRD races and the races of enabled packs. A copy
-   is not offered. A new base race resets the picks. Under the select, a
-   muted line names the choices of the race that the copy does not keep,
-   for example "Tool Proficiency" for the Dwarf. The line does not name a
-   choice whose pick the base record holds as a value. The choices under
-   the subrace of the base record are choices of the race too: a High
-   Elf without a cantrip pick gives "High Elf Cantrips Known".
+   subrace and the variant. When the base race is the race of the
+   character, the picks under the race stay.
+3. **Base race:** a select of the races of the Race list. A copy that
+   Customize made is not offered. A new base race has no swap. When the
+   user chooses the race of the character again, its picks and its swaps
+   come back.
    **Subrace** (ORC-249): a race with one subrace gets that subrace with
    no question. A race with more than one subrace, such as the Human,
    shows a second select under Base race, with "No subrace" first. A new
-   subrace resets the picks. The engine's Custom subrace is not offered.
-4. **Ability bonuses:** one line for each positive bonus of the base
-   race's record: the amount, a select of the abilities, then "{Race}
-   gives {Ability}", or "moved from {Ability}" and a **Put back** link.
-   The bonuses keep the race's amounts. The bonus of the subrace is a
-   slot too: a Hill Dwarf offers +2 and +1. An ability that another bonus
-   holds is
-   not offered, so two bonuses never go on one ability. An ability that
-   the record holds outside its bonuses, such as a negative bonus, is not
-   offered either. When the race gives a bonus to
-   each ability (the Human), a line says that there is nothing to move.
+   subrace keeps the swaps of the race itself. The swaps of the old
+   subrace go.
+4. **Ability bonuses:** one line for each ability score increase of the
+   race and of its subrace: the amount, a select of the abilities, then
+   "{Race} gives {Ability}", or "moved from {Ability}" and a **Put back**
+   link. The bonuses keep the race's amounts. A Hill Dwarf offers +2 and
+   +1. An ability that another bonus holds is not offered, so two bonuses
+   never go on one ability. An ability with a negative bonus of the race
+   is not offered either. When the race gives a bonus to each ability
+   (the Human), a line says that there is nothing to move.
 5. **Languages:** one token for each language of the race.
 6. **Proficiencies:** one token for each skill, tool and weapon
    proficiency of the race, then a help line: a skill becomes another
@@ -1950,80 +1851,43 @@ The dialog is one page that scrolls, in the ui `Dialog`, with the title
 
 A click on a token opens the list of its slot over the dialog, for one
 pick. The list closes on a pick, and the focus goes back to the token.
-An option that another slot holds is not offered, and nor is a value
-that the record holds outside its slots. A language or a proficiency
-that the character has without its race is not offered either (ORC-245):
-a second source of the value makes the builder ask the user to remove a
-selection. The app builds the character without its race to find these
-values, so a value from the class, the background, a feat or the
-Languages selection counts. The engine builds the weapons of a class as
-"simple" and "martial", so one weapon of such a group is still offered.
-A muted line under the sections says that the lists leave these values
-out. The race's own value stays in its list, and
-shows "{Race} gives this". A list of more than 20 options has a search
-field. A changed token is marked, and its X, "Put back {value}", puts the
-race's value back.
+A language or a proficiency that the character has from any source is not
+offered (ORC-245): the race, the class, the background, a feat or a pick.
+The engine builds the weapons of a class as "simple" and "martial", so
+one weapon of such a group is still offered. A muted line under the
+sections says that the lists leave these values out. The race's own value
+stays in its list, and shows "{Race} gives this". A list of more than 20
+options has a search field. A changed token is marked, and its X, "Put
+back {value}", puts the race's value back. When another slot moved to
+that value, that slot goes back too.
 
 A choice that the race leaves to the user, such as the extra language of
-the Human or the skills of the Half-Elf, is not a slot. The copy of an
-SRD race keeps a language choice and a skill choice. It does not keep
-another choice, such as the tool of the Dwarf. The line under Base race
-names each choice that the copy does not keep.
-
-The base record has the values of the subrace, as a Customize copy has
-them (ORC-249). When the base race is the character's race, the subrace
-is the character's subrace, and the base record also has the values of
-the character's picks under the race: the tool of the Dwarf, the ability
-picks of the Half-Elf, the variant of the Human, the ancestry of the
-Dragonborn and the cantrip of the High Elf. Each such value that is a
-bonus, a language or a proficiency is a slot. Save does not name these
-picks. When the base race is another race, the base record is that of a
-new character with only the race and its subrace.
+the Human or the skills of the Half-Elf, is not a slot in the dialog,
+unless the character has a pick with a slot under it: the tool of the
+Dwarf becomes a slot after its pick. The character keeps each choice of
+the race, and makes it in the builder.
 
 The footer has **Cancel** and **Save**. Save is disabled until a base race
 is set and one value differs from the race's. While nothing differs, a
-muted line says so. Cancel, Esc and a click outside ask first when the
-dialog has changes.
+muted line says so. Save is also on when the character had swaps and the
+user puts each value back, so that the race is the plain race again.
+Cancel, Esc and a click outside ask first when the dialog has changes.
 
 ### What a save writes
 
-* The copy is the base race's record with the picks in place of the
-  race's values: the ability score increases, the languages, the skill
-  and tool proficiencies in `:props` and `:profs`, and the weapons. A
-  weapon that becomes a tool goes into the tools. The record of an SRD
-  race comes from [The first values](#the-first-values); the record of a
-  pack race is its pack item.
-* The name is "{Base race} (Custom Origin)". The key follows
-  [The name and the key](#the-name-and-the-key): "Half-Orc (Custom
-  Origin)" gives `half-orc-custom-origin`.
-* The copy has one more key, `:custom-origin`, with the key of the base
-  race as a keyword, for example `:half-orc`. The validator, the engine
-  and the character file keep it.
-* The copy also holds the base record, at `:custom-origin-base`, and the
-  picks whose values the base record has, at `:custom-origin-picks`
-  (ORC-249). A pick is its path below the race, for example
-  `[[:subrace :hill-dwarf] [:tool-proficiency :smiths-tools]]`. After the
-  save, the character has the copy as its race, and no longer has these
-  picks. Thus Edit reads the base record and the picks from the copy:
-  the subrace of the Subrace select and the line of the choices that the
-  copy does not keep stay the same.
-* Save uses the steps of [Save](#save). The copy takes the place of the
-  character's race. When the race is a copy, the copy goes, so a
-  character has one copy. Without a race, Save first selects the base
-  race. Thus a new base race in Edit gives a new name and key, and
-  replaces the old copy.
-* Edit does not store the picks of the dialog apart. It compares the
-  copy with the base record that the copy holds. A copy from before
-  ORC-249 holds no base record and no picks: Edit then uses the record
-  of the base race with no subrace. A value of the race that the copy
-  has, with the same bonus, stays on its slot. Each other slot takes the
-  next value of the copy that no slot took and that it can take. That
-  value can be one that another slot of the race gives. For example, a
-  Half-Orc copy with +2 Constitution and +1 Strength shows both bonuses
-  as moved. Thus the picks never go out of step with the copy.
-* If the base race is not in the race list now, for example because its
-  pack is turned off, Edit opens with no base race and a line that says
-  so.
+* Save stores the race and its swaps as picks of the character. Each swap
+  is a pick in a selection of the race, for example `dex` at
+  `race/half-orc/custom-origin-ability-str`. Save writes nothing to the
+  character's custom content.
+* After Save, the list closes, and the button Edit custom origin of the
+  block has the focus.
+
+Scenarios:
+
+* **Given** a Hill Dwarf with Smith's Tools, **when** the user moves +1 Wisdom to Charisma and saves, **then** the block shows "Dwarf (Custom Origin)", and the character keeps the subrace and the tool.
+* **Given** a Half-Orc with +2 Strength moved to Dexterity, **when** the user puts the bonus back and saves, **then** the block shows "Half-Orc" with the button Customize.
+* **Given** a Human (Illuskan), **when** the user chooses the base race Half-Orc, **then** the line names the subrace and the variant, and Save stays disabled until one value differs.
+* **Given** a character file with a race copy that has `:custom-origin`, **when** the user opens the Race step, **then** the block has the button Edit custom, and it opens the race form.
 
 # Build order
 

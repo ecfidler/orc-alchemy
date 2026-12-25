@@ -7,12 +7,15 @@ import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import type { PlayedEntity } from "../engine/character-2014.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
+import type { Entity2014 } from "../engine/engine-2014.ts";
 import { organization, setOrganization } from "../engine/organization.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { toSheet2024 } from "../engine/sheet-2024.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
+import { withPicks } from "../engine/test-characters.ts";
 import { withSpent } from "../engine/test-play.ts";
 import { clericPaladin, monk20 } from "../resources/test-characters.ts";
 import { packCharacter, packSheetOf } from "../resources/test-resource-pack.ts";
@@ -26,19 +29,22 @@ beforeAll(() => loadEngine());
 afterEach(() => localStorage.clear());
 
 /** A cleric 6 / paladin 4 with a race and a background, so that the tabs Race and Background show. */
-const clericPaladinElf = () => {
-  const e = engine();
-  return e.select(e.select(clericPaladin(), ["race"], "elf"), ["background"], "acolyte") as StrictEntity;
-};
+const clericPaladinElf = () =>
+  withPicks(clericPaladin(), [
+    [["race"], "elf"],
+    [["background"], "acolyte"],
+  ]);
 
 /** The record of the last PlaySheet, for a test that reads the closed ids. */
-let record: StrictEntity | null = null;
+let record: Entity2014 | null = null;
 
 /** The sheet page in small: the spent counts, the closed ids and the organization of the character change with the controls. */
-function PlaySheet({ start, characterId }: { start: StrictEntity; characterId?: string }) {
-  const [entity, setEntity] = useState(start);
+function PlaySheet({ start, characterId }: { start: PlayedEntity; characterId?: string }) {
+  const [character, setCharacter] = useState(start);
+  const { entity } = character;
   record = entity;
-  const write = (id: string, spent: number) => setEntity((now) => withSpent(now, id, spent));
+  const setEntity = (change: (entity: Entity2014) => Entity2014) => setCharacter((now) => ({ ...now, entity: change(now.entity) }));
+  const write = (id: string, spent: number) => setCharacter((now) => withSpent(now, [id, spent]));
   const play: SheetPlay = {
     ...playMocks(),
     onUses: write,
@@ -46,11 +52,11 @@ function PlaySheet({ start, characterId }: { start: StrictEntity; characterId?: 
       if (!("slot" in cost) && cost.spent !== null) write(cost.id, cost.spent);
     },
     closed: closedIds(entity),
-    onClosed: (ids) => setEntity((now) => setClosedIds(engine(), now, ids)),
+    onClosed: (ids) => setEntity((now) => setClosedIds(now, ids)),
     organization: organization(entity),
-    onOrganization: (next) => setEntity((now) => setOrganization(engine(), now, next)),
+    onOrganization: (next) => setEntity((now) => setOrganization(now, next)),
   };
-  return <CharacterSheet sheet={sheetOf(entity)} play={play} characterId={characterId} />;
+  return <CharacterSheet sheet={sheetOf(character)} play={play} characterId={characterId} />;
 }
 
 const box = () => within(screen.getByRole("group", { name: "Features & traits" }));
@@ -149,7 +155,7 @@ const chevrons = () =>
   panel()
     .queryAllByRole("button", { name: /, (open|closed)$/ })
     .map((button) => button.getAttribute("aria-label") ?? "");
-const closedNow = () => closedIds(record as StrictEntity);
+const closedNow = () => closedIds(record as Entity2014);
 
 test("an entry closed in one tab is closed in each tab, and a closed group shows only its heading", () => {
   render(<PlaySheet start={monk20()} />);
@@ -233,7 +239,7 @@ test("Organize starts the mode: a status line, one short row for each item, and 
   expect(document.activeElement).toBe(box().getByRole("button", { name: "Organize" }));
   expect(box().queryByRole("status")).toBeNull();
   expect(panel().getByRole("button", { name: "Ki, closed" })).toBeTruthy();
-  expect(organization(record as StrictEntity)).toEqual({});
+  expect(organization(record as Entity2014)).toEqual({});
 });
 
 test("an arrow moves a row and saves the full order of the tab at once; the status line says it; play shows the order", () => {
@@ -244,13 +250,13 @@ test("an arrow moves a row and saves the full order of the tab at once; the stat
   click(panel().getByRole("button", { name: `Move ${second} up` }));
   expect(rowNames(list())).toEqual([second, names[0], ...names.slice(2)]);
   expect(statusLine()).toBe(`${second} moved up: place 1 of ${names.length}.`);
-  expect(organization(record as StrictEntity).orders?.["class/monk"]).toHaveLength(names.length);
+  expect(organization(record as Entity2014).orders?.["class/monk"]).toHaveLength(names.length);
   // An option moves in its group.
   const options = rowNames(panel().getByRole("list", { name: "Ki" }));
   click(panel().getByRole("button", { name: `Move ${options[0]} down` }));
   expect(rowNames(panel().getByRole("list", { name: "Ki" }))).toEqual([options[1], options[0], ...options.slice(2)]);
   expect(statusLine()).toBe(`${options[0]} moved down: place 2 of ${options.length}.`);
-  expect(organization(record as StrictEntity).optionOrders?.["resource/monk/ki"]?.slice(0, 2)).toEqual(
+  expect(organization(record as Entity2014).optionOrders?.["resource/monk/ki"]?.slice(0, 2)).toEqual(
     [options[1], options[0]].map((name) => `class/monk/${name.toLowerCase().replaceAll(" ", "-")}`),
   );
 

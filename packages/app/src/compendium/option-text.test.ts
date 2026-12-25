@@ -1,10 +1,10 @@
 // The texts of the options of a class (ORC-604, docs/design/level-up.md "The text of an option"), from the SRD files and
 // from the records of a pack.
 import { beforeAll, expect, test } from "vitest";
-import { type BuilderOption, treeNodes } from "../engine/builder.ts";
+import { type BuilderOption, builderSteps, treeNodes } from "../engine/builder.ts";
+import { evaluationOf } from "../engine/character-2014.ts";
 import { type Homebrew, loadEngine } from "../engine/engine.ts";
-import { shownOptions } from "../engine/selection-control.ts";
-import { character, type Picks, stateOf } from "../engine/test-level-up.ts";
+import { buildCharacter } from "../engine/test-characters.ts";
 import { RUNE_PACKS } from "../engine/test-subclasses.ts";
 import { classOptionText, loadClassText, type OptionText, packDescription, subclassText, type TextSources } from "./option-text.ts";
 import { blocksText } from "./srd-text.ts";
@@ -23,15 +23,16 @@ const textAt = (from: TextSources, path: string, option: { key: string; name: st
 
 const words = (text: OptionText | undefined) => (text === undefined ? undefined : text.from === "pack" ? text.text : blocksText(text.blocks));
 
-const HUNTER = { "class/ranger/levels/level-3/ranger-archetype": ["hunter"] };
+type Picks = [path: string[], key: string][];
+const HUNTER: Picks = [[["class", "ranger", "levels", "level-3", "ranger-archetype"], "hunter"]];
 
 /** The choices whose options each have a text: the class, its new level, the key of the choice, and the picks that open it. */
 const WITH_TEXT: [classKey: string, level: number, key: string, picks: Picks][] = [
-  ["fighter", 1, "fighting-style", {}],
-  ["paladin", 2, "fighting-style", {}],
-  ["ranger", 2, "fighting-style", {}],
-  ["sorcerer", 3, "metamagic", {}],
-  ["warlock", 3, "pact-boon", {}],
+  ["fighter", 1, "fighting-style", []],
+  ["paladin", 2, "fighting-style", []],
+  ["ranger", 2, "fighting-style", []],
+  ["sorcerer", 3, "metamagic", []],
+  ["warlock", 3, "pact-boon", []],
   ["ranger", 3, "hunters-prey", HUNTER],
   ["ranger", 7, "defensive-tactics", HUNTER],
   ["ranger", 11, "multiattack", HUNTER],
@@ -39,10 +40,10 @@ const WITH_TEXT: [classKey: string, level: number, key: string, picks: Picks][] 
 ];
 
 test.each(WITH_TEXT)("%s %i: each option of %s has its own SRD text", async (classKey, level, key, picks) => {
-  const { steps } = stateOf(character(classKey, level, picks));
+  const steps = builderSteps(evaluationOf(buildCharacter([[classKey, level]], picks).entity).selections);
   const selection = steps.flatMap((step) => treeNodes(step.selections, { picked: true })).find((node) => node.key === key)!;
   const srd = await loadClassText(classKey);
-  const texts = shownOptions(selection).map((option) => words(classOptionText({ homebrew: undefined, custom: undefined, srd }, selection, option)));
+  const texts = selection.options.map((option) => words(classOptionText({ homebrew: undefined, custom: undefined, srd }, selection, option)));
   expect(texts.length).toBeGreaterThan(1);
   for (const text of texts) expect(text).toMatch(/^[A-Z].{40,}/s);
   expect(new Set(texts).size).toBe(texts.length);

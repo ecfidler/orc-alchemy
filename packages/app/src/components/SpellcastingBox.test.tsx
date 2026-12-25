@@ -1,13 +1,14 @@
 // The tests of the Spellcasting section of the character sheet. Each test renders the whole sheet.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { engine, loadEngine } from "../engine/engine.ts";
 import { type KnownSpell, type Sheet, sheetOf } from "../engine/sheet.ts";
 import { ordinal } from "../engine/sheet-text.ts";
+import { buildCharacter, strictCharacter } from "../engine/test-characters.ts";
+import { withPlay } from "../engine/test-play.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { sourceMarks } from "./SpellcastingBox.tsx";
-import { expectedOf, renderAtWidth, sheet, sheetTestHooks, strictOf } from "./test-sheet.ts";
+import { expectedOf, renderAtWidth, sheet, sheetTestHooks } from "./test-sheet.ts";
 
 sheetTestHooks();
 
@@ -22,7 +23,7 @@ const spellNames = (level: string) =>
 
 test("one source that prepares: one row of boxes, slots once for each level, and only prepared spells", () => {
   const built = expectedOf("wizard-5");
-  render(<CharacterSheet sheet={sheetOf(strictOf("wizard-5"))} />);
+  render(<CharacterSheet sheet={sheetOf(strictCharacter("wizard-5"))} />);
   const section = screen.getByRole("group", { name: "Spellcasting" });
   expect(within(section).getByLabelText("Spell save DC").textContent).toBe("15");
   expect(within(section).getByLabelText("Spell attack").textContent).toBe("+7");
@@ -47,12 +48,7 @@ test("one source that prepares: one row of boxes, slots once for each level, and
 });
 
 test("the Slots cells show the spent slots; with onSpendSlots they change, and without it they do not (ORC-282)", () => {
-  const entity = strictOf("wizard-5");
-  entity["~:orcpub.entity.strict/values"]["~:orcpub.dnd.e5.spells/slots-used"] = {
-    "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0, 1] },
-    "~:orcpub.dnd.e5.spells/slots-3": { "~#set": [0] },
-  };
-  const wizard = sheetOf(entity);
+  const wizard = sheetOf(withPlay(strictCharacter("wizard-5"), { slotsSpent: { regular: { 1: 2, 3: 1 }, pact: 0 } }));
   expect(wizard.spellcasting!.slots).toEqual([
     { level: 1, count: 4, spent: 2 },
     { level: 2, count: 3, spent: 0 },
@@ -132,14 +128,8 @@ test("an always-prepared spell shows with the prepared spells, with no tag", () 
   expect(spellNames("1st")).toEqual(["Bless", "Sanctuary"]);
 });
 
-/** warlock-10-drow with these stored spent slot positions of its 5th level. */
-const warlockWithSpent = (...positions: number[]) => {
-  const entity = strictOf("warlock-10-drow");
-  entity["~:orcpub.entity.strict/values"] ??= {};
-  if (positions.length > 0)
-    entity["~:orcpub.entity.strict/values"]["~:orcpub.dnd.e5.spells/slots-used"] = { "~:orcpub.dnd.e5.spells/slots-5": { "~#set": positions } };
-  return sheetOf(entity);
-};
+/** warlock-10-drow with this many of its pact slots spent. */
+const warlockWithSpent = (pact = 0) => sheetOf(withPlay(strictCharacter("warlock-10-drow"), { slotsSpent: { regular: {}, pact } }));
 
 test("warlock-10-drow: two diamonds in the 5th-level row, with no circles and no Pact row (ORC-283)", () => {
   const warlock = warlockWithSpent(1);
@@ -219,7 +209,7 @@ test("under 720px the diamonds are under the level name, and the row is named by
 });
 
 test("a character with no warlock level has no diamonds", () => {
-  const wizard = sheetOf(strictOf("wizard-5"));
+  const wizard = sheetOf(strictCharacter("wizard-5"));
   expect(wizard.spellcasting!.pact).toBeNull();
   render(<CharacterSheet sheet={wizard} onSpendSlots={() => {}} />);
   expect(screen.queryByRole("slider", { name: /^Pact/ })).toBeNull();
@@ -227,7 +217,7 @@ test("a character with no warlock level has no diamonds", () => {
 });
 
 test("a High Elf wizard: the High Elf cantrip is one line, and the wizard's spells have no tags (ORC-176)", () => {
-  render(<CharacterSheet sheet={sheetOf(strictOf("wizard-1"))} />);
+  render(<CharacterSheet sheet={sheetOf(strictCharacter("wizard-1"))} />);
   const section = screen.getByRole("group", { name: "Spellcasting" });
   expect(
     within(section)
@@ -468,7 +458,7 @@ test("a cast note is in parentheses after the name and its mark, in the table an
 });
 
 test("warlock-10-drow shows the cast notes, and record names", () => {
-  render(<CharacterSheet sheet={sheetOf(strictOf("warlock-10-drow"))} />);
+  render(<CharacterSheet sheet={sheetOf(strictCharacter("warlock-10-drow"))} />);
   expect(spellNames("1st")).toEqual(
     expect.arrayContaining(["Detect Poison and Disease (ritual only)", "Illusory Script (ritual only)", "Speak with Animals (at will)"]),
   );
@@ -477,14 +467,15 @@ test("warlock-10-drow shows the cast notes, and record names", () => {
 });
 
 test("a Life cleric's domain spells show with no note", async () => {
-  await loadEngine();
-  const e = engine();
-  const entity = e.select(e.setClass(e.emptyCharacter(), 0, "cleric"), ["class", "cleric", "levels", "level-1", "divine-domain"], "life-domain");
-  const built = e.evaluate(entity).built;
-  // built has the qualifier "Domain" on each domain spell.
-  const domain = built["spells-known"][1]!.__entries.filter(([, spell]) => spell.qualifier === "Domain").map(([[, key]]) => key);
-  expect(domain.sort()).toEqual(["bless", "cure-wounds"]);
-  render(<CharacterSheet sheet={sheetOf(entity)} />);
+  const cleric = buildCharacter([["cleric", 1]], [[["class", "cleric", "levels", "level-1", "divine-domain"], "life-domain"]]);
+  const sheet = sheetOf(cleric);
+  // The class gives each domain spell always prepared, and its row has no note that says so.
+  const domain = sheet.spellcasting!.byLevel.flatMap(({ spells }) => spells).filter((spell) => spell.prepareKind === "always");
+  expect(domain.map(({ key, castNote }) => [key, castNote]).sort()).toEqual([
+    ["bless", null],
+    ["cure-wounds", null],
+  ]);
+  render(<CharacterSheet sheet={sheet} />);
   expect(spellNames("1st")).toEqual(["Bless", "Cure Wounds"]);
 });
 
@@ -492,7 +483,7 @@ test("until the SRD spells load, the section shows its levels and slots and no s
   // A new page load: the spell chunk is not loaded yet.
   vi.resetModules();
   const { CharacterSheet: FreshSheet } = await import("./CharacterSheet.tsx");
-  render(<FreshSheet sheet={sheetOf(strictOf("wizard-1"))} />);
+  render(<FreshSheet sheet={sheetOf(strictCharacter("wizard-1"))} />);
   const section = screen.getByRole("group", { name: "Spellcasting" });
   expect(
     within(section)
@@ -510,7 +501,7 @@ test("until the SRD spells load, the section shows its levels and slots and no s
 // The ways into the Spells panel (ORC-285).
 test("with onOpenSpells, an All spells button ends the section rule, and each spell name, cantrips and a cantrip line included, opens the panel at it", () => {
   const open = vi.fn();
-  render(<CharacterSheet sheet={sheetOf(strictOf("wizard-1"))} onOpenSpells={open} />);
+  render(<CharacterSheet sheet={sheetOf(strictCharacter("wizard-1"))} onOpenSpells={open} />);
   const section = screen.getByRole("group", { name: "Spellcasting" });
   const all = within(section).getByRole("button", { name: "All spells" });
   // The button is in the label row, after the label, and is not a part of the section's name.
@@ -529,7 +520,7 @@ test("with onOpenSpells, an All spells button ends the section rule, and each sp
 });
 
 test("without onOpenSpells, as in the builder preview, there is no All spells button and the names are plain text", () => {
-  render(<CharacterSheet sheet={sheetOf(strictOf("wizard-1"))} preview />);
+  render(<CharacterSheet sheet={sheetOf(strictCharacter("wizard-1"))} preview />);
   const section = screen.getByRole("group", { name: "Spellcasting" });
   expect(within(section).queryAllByRole("button")).toEqual([]);
   expect(spellNames("1st")).toEqual(["Alarm", "Burning Hands", "Charm Person", "Color Spray"]);

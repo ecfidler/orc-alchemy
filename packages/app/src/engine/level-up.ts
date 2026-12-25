@@ -3,9 +3,7 @@
 // the new level.
 //
 // A pick has no level stamp in the record, so the new choices come from a comparison of the builder steps before and
-// after the level (spec, "Only the choices of the new level"). The caller evaluates each state one time and gives it as
-// a LevelUpState (levelUpState). Of the other functions, only startLevelUp evaluates here, for the die of a new class. Each write of hit points evaluates in the
-// engine too, the draft that it gets: a draft that the caller evaluated before costs nothing, because the engine keeps it.
+// after the level (spec, "Only the choices of the new level"). The caller builds each state one time (levelUpState).
 
 import {
   type BuilderOption,
@@ -17,10 +15,10 @@ import {
   remainingByStep,
   remainingOf,
   type StepName,
-  templateShape,
   treeNodes,
 } from "./builder.ts";
-import { characterClasses, raiseLevel } from "./class-block.ts";
+import { type CharacterBuild, evaluationOf, type PlayedEntity } from "./character-2014.ts";
+import { addAClass, characterClasses, raiseLevel } from "./class-block.ts";
 import { IMPROVEMENT_KEY } from "./class-choices.ts";
 import {
   averageHitPoints,
@@ -31,58 +29,58 @@ import {
   isHitPoints,
   rollHitPoints,
   typeHitPoints,
-  withAverageHitPoints,
   writeHitPoints,
 } from "./classes.ts";
-import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
+import type { Content } from "./engine.ts";
+import type { Entity2014 } from "./engine-2014.ts";
 import { validRoll } from "./hit-dice.ts";
-import { addAClass } from "./new-character.ts";
 import { stepMark } from "./other-steps.ts";
 import { byPath, pathKey } from "./picks-over-max.ts";
+import { classNameOf } from "./sheet-records.ts";
 
-/** A character and what one evaluate gives for it: the saved character before the level, or the draft. */
-export interface LevelUpState {
-  entity: StrictEntity;
-  built: Built2014;
+/** A character and what the engine makes of it: the saved character before the level, or the draft. */
+export interface LevelUpState extends PlayedEntity {
+  /** What the character builds against (characterContent). */
+  content: Content;
+  build: CharacterBuild;
   /** The builderSteps of the character. */
   steps: BuilderStep[];
 }
 
-/** The state of a character: one evaluate. */
-export function levelUpState(e: Engine, entity: StrictEntity, content: Content): LevelUpState {
-  const { built, selections } = e.evaluate(entity, content);
-  return { entity, built, steps: builderSteps(selections, templateShape(content)) };
+/** The state of a character. */
+export function levelUpState({ entity, play }: PlayedEntity, content: Content): LevelUpState {
+  const build = evaluationOf(entity, content);
+  return { entity, play, content, build, steps: builderSteps(build.selections) };
 }
 
 // The start of the draft.
 
 /** The hit points of the class of a state; undefined when the character does not have the class. */
-function classSection({ entity, built, steps }: LevelUpState, classKey: string): ClassHitPoints | undefined {
-  // When the pack of the first class is not loaded, the engine counts the next class as the first one, and gives its
-  // level 1 the maximum.
-  return classHitPoints(entity, built, characterClasses(steps)).find((section) => section.classKey === classKey);
-}
+const classSection = ({ entity, build, steps }: LevelUpState, classKey: string): ClassHitPoints | undefined =>
+  classHitPoints(entity, build.built, characterClasses(steps)).find((section) => section.classKey === classKey);
 
 const hitPointsPath = (classKey: string, level: number) => ["class", classKey, "levels", `level-${level}`, "hit-points"];
 
 /**
- * The draft at its start: one more level of the class, or the new class at level 1. The new level has the average when
- * each earlier level of the class has it, or when no earlier level can have another number (a new class, or level 2 of
- * the first class). Else it has no hit points (spec, "Hit points"). An older level with no hit points stays as it is,
- * so raiseLevel does not get the method Average here: it fills each empty level. The caller checks the level with
+ * The entity of the draft at its start: one more level of the class, or the new class at level 1. The new level has the
+ * average when each earlier level of the class has it, or when no earlier level can have another number (a new class, or
+ * level 2 of the first class). Else it has no hit points (spec, "Hit points"). An older level with no hit points stays as
+ * it is, so raiseLevel does not get the method Average here: it fills each empty level. The caller checks the level with
  * levelRefusal first.
  */
-export function startLevelUp(e: Engine, before: LevelUpState, classKey: string, content?: Content): StrictEntity {
+export function startLevelUp(before: LevelUpState, classKey: string): Entity2014 {
+  const { entity, build } = before;
   const section = classSection(before, classKey);
-  // The new level is the only one of a new class, so no older level gets the average.
-  if (section === undefined) return withAverageHitPoints(e, addAClass(e, before.entity, classKey, content), classKey, content);
-  const from = before.built.levels[classKey]["class-level"];
-  const draft = raiseLevel(e, before.entity, classKey, from, from + 1, "by-level", content);
-  if (section.method === "by-level") return draft;
-  return writeHitPoints(e, draft, hitPointsPath(classKey, from + 1), "average", averageHitPoints(section.die), content);
+  if (section === undefined) return addAClass(entity, classKey, build.options);
+  const level = build.built.classLevels[classKey] + 1;
+  const draft = raiseLevel(entity, classKey, level, "by-level", build.options);
+  return section.method === "by-level" ? draft : writeHitPoints(draft, hitPointsPath(classKey, level), "average", averageHitPoints(section.die));
 }
 
 // The choices of the new level.
+
+/** The key of each selection of feats. */
+const FEATS_KEY = "feats";
 
 /** A page of the popup. */
 export type LevelUpPageId = "class" | "hit-points" | "class-choices" | "improvement" | "proficiencies" | "spells" | "summary";
@@ -138,9 +136,10 @@ const isLevelChoice = (node: BuilderSelection) =>
  * points, a feat, and the points of a feat are on ASI or Feat.
  */
 function pageOf({ actualPath }: BuilderSelection, step: StepName): LevelUpPageId {
-  if (step === "Feats" || actualPath.includes(IMPROVEMENT_KEY) || (step === "Ability scores" && actualPath[0] === "feats")) return "improvement";
+  // A feat can give a skill or a spell, and its path has the improvement in it.
   if (step === "Proficiencies") return "proficiencies";
   if (step === "Spells") return "spells";
+  if (step === "Feats" || actualPath.includes(IMPROVEMENT_KEY) || (step === "Ability scores" && actualPath.includes(FEATS_KEY))) return "improvement";
   return "class-choices";
 }
 
@@ -160,8 +159,7 @@ function newRange(was: BuilderSelection, now: BuilderSelection, kept: number): {
   const minRise = Math.max(0, (now.min ?? 0) - (was.min ?? 0));
   if (now.max === null) {
     // A spellbook has no maximum before and after: the level gives the rise of the minimum and no more. A maximum that
-    // goes away, such as the feats of a Custom subclass, gives free picks. Known limit: the free picks of a second
-    // Custom subclass do not show, because its lists had no maximum before.
+    // goes away gives free picks.
     return { min: minRise, max: was.max === null ? minRise : null };
   }
   const rise = was.max === null ? minRise : now.max - was.max;
@@ -197,7 +195,7 @@ function withReplacement(was: BuilderSelection, { old, next }: Replacement): Bui
 /**
  * The choices that the draft `after` has and the character `before` did not have, in the order of the builder steps. A
  * choice that an earlier level left open does not count. A choice with picks and no room is in the list with a negative
- * `remaining`, as in the builder: for example the feat that stays after its improvement changes. `replacements` are those
+ * `remaining`, as in the builder. `replacements` are those
  * of the draft: the old side of each is a locked option of the choices of spells, also before the new side is picked.
  */
 export function levelUpChoices(before: BuilderStep[], after: BuilderStep[], replacements: Replacement[]): LevelUpChoice[] {
@@ -271,10 +269,12 @@ export const pageSelections = (choices: LevelUpChoice[], page: LevelUpPageId) =>
 export function pageTree(choices: LevelUpChoice[], steps: BuilderStep[], page: LevelUpPageId): BuilderSelection[] {
   const selections = pageSelections(choices, page);
   const nodes = byPath(steps);
-  // The builder moves the ability point of a feat to another step, so there only the path tells its feat.
+  // The builder moves the points of an improvement and of a feat to another step, so there only the path tells their pick.
+  // The feats have their own heading, and are not under the pick of the improvement.
   const opens = (parent: BuilderSelection, key: string, { actualPath }: BuilderSelection) => {
     const path = pathKey(actualPath);
-    if (path.startsWith(pathKey([...parent.actualPath, key, ""]))) return true;
+    const isUnder = path.startsWith(pathKey([...parent.actualPath, key, ""]));
+    if (isUnder && !actualPath.slice(parent.actualPath.length).includes(FEATS_KEY)) return true;
     const option = nodes.get(pathKey(parent.actualPath))?.options.find((o) => o.key === key);
     return option?.selections.some((opened) => pathKey(opened.actualPath) === path) ?? false;
   };
@@ -310,13 +310,13 @@ export function levelUpClass(
   after: LevelUpState,
   classKey: string,
 ): { classKey: string; className: string; subclassKey: string | undefined; level: number; isNew: boolean } {
-  const levels = after.built.levels[classKey];
+  const { classLevels, subclasses } = after.build.built;
   return {
     classKey,
-    className: levels["class-name"],
-    subclassKey: levels.subclass ?? undefined,
-    level: levels["class-level"],
-    isNew: before.built.levels[classKey] === undefined,
+    className: classNameOf(after.build, classKey),
+    subclassKey: subclasses[classKey],
+    level: classLevels[classKey],
+    isNew: before.build.built.classLevels[classKey] === undefined,
   };
 }
 
@@ -344,7 +344,7 @@ export interface LevelUpHitPoints {
 export function levelUpHitPoints(before: LevelUpState, after: LevelUpState, classKey: string): LevelUpHitPoints {
   const section = classSection(after, classKey);
   if (section === undefined) throw new Error(`The draft has no class ${classKey}.`);
-  const level = after.built.levels[classKey]["class-level"];
+  const level = after.build.built.classLevels[classKey];
   const { value = null, stored = null } = section.levels.find((l) => l.level === level) ?? {};
   return {
     path: hitPointsPath(classKey, level),
@@ -353,8 +353,8 @@ export function levelUpHitPoints(before: LevelUpState, after: LevelUpState, clas
     stored,
     bonus: section.constitution + section.otherPerLevel,
     otherBonuses: section.otherPerLevel !== 0,
-    from: before.built["max-hit-points"] ?? 0,
-    to: after.built["max-hit-points"] ?? 0,
+    from: before.build.built.maxHitPoints,
+    to: after.build.built.maxHitPoints,
   };
 }
 
@@ -362,18 +362,18 @@ export function levelUpHitPoints(before: LevelUpState, after: LevelUpState, clas
  * The draft with the method of the toggle for the new level: Average, or By level for "Roll or type", which starts at
  * the average as a typed number. A number that was rolled or typed stays when "Roll or type" is picked again.
  */
-export function setLevelUpMethod(e: Engine, draft: StrictEntity, hp: LevelUpHitPoints, method: ClassHitPointsMethod, content?: Content): StrictEntity {
-  if (method === "average") return writeHitPoints(e, draft, hp.path, "average", averageHitPoints(hp.die), content);
+export function setLevelUpMethod(draft: Entity2014, hp: LevelUpHitPoints, method: ClassHitPointsMethod): Entity2014 {
+  if (method === "average") return writeHitPoints(draft, hp.path, "average", averageHitPoints(hp.die));
   if (hp.stored === "roll" || hp.stored === "manual-entry") return draft;
-  return typeHitPoints(e, draft, hp.path, averageHitPoints(hp.die), content);
+  return typeHitPoints(draft, hp.path, averageHitPoints(hp.die));
 }
 
 /** The draft with a roll of the die for the new level. `random` is as in rollLevels. */
-export const rollLevelUp = (e: Engine, draft: StrictEntity, hp: LevelUpHitPoints, random: () => number = Math.random, content?: Content) =>
-  writeHitPoints(e, draft, hp.path, "roll", rollHitPoints(hp.die, random), content);
+export const rollLevelUp = (draft: Entity2014, hp: LevelUpHitPoints, random: () => number = Math.random) =>
+  writeHitPoints(draft, hp.path, "roll", rollHitPoints(hp.die, random));
 
 /** The draft with a typed number for the new level. A number that is not from 1 to the die changes nothing. */
-export function typeLevelUp(e: Engine, draft: StrictEntity, hp: LevelUpHitPoints, value: number, content?: Content): StrictEntity {
+export function typeLevelUp(draft: Entity2014, hp: LevelUpHitPoints, value: number): Entity2014 {
   const roll = validRoll(value, hp.die);
-  return roll === null ? draft : typeHitPoints(e, draft, hp.path, roll, content);
+  return roll === null ? draft : typeHitPoints(draft, hp.path, roll);
 }

@@ -5,9 +5,9 @@
 // popup and the weight line the weight popup (ORC-564).
 import { AddChip, Button, FramedBox, Label, UseCount } from "@orc-alchemy/ui";
 import { useId } from "react";
+import type { Coins } from "../engine/engine-2014.ts";
 import type { Sheet, SheetItem } from "../engine/sheet.ts";
 import { COIN_GP } from "../engine/srd51-items.ts";
-import type { Coins } from "../engine/weight-rules.ts";
 import type { Inventory, InventoryItem } from "../items/inventory.ts";
 import { spentOf, unitOf } from "../items/item-uses.ts";
 import { weightLineText } from "../items/weight.ts";
@@ -45,10 +45,8 @@ const inventoryLines = (inventory: Inventory): BoxLine[] =>
 /**
  * The lines from the items of the sheet, when there is no Inventory: the equipped items first, then the others, each
  * part in the order of the lists. An armor or a shield is equipped when the row that the Armor Class box shows has it.
- * `loading`: the Inventory comes later and has no equipped gear, thus gear with the flag is not equipped here too, and
- * the lines keep their places when it comes.
  */
-function sheetLines(equipment: Sheet["equipment"], armorClassOptions: Sheet["armorClassOptions"], loading: boolean): BoxLine[] {
+function sheetLines(equipment: Sheet["equipment"], armorClassOptions: Sheet["armorClassOptions"]): BoxLine[] {
   const shown = armorClassOptions.find((option) => option.shown);
   const inAc = new Set([shown?.armor?.key, shown?.shield?.key].filter((key) => key !== undefined));
   const from = (list: string, items: SheetItem[], equipped: (item: SheetItem) => boolean) =>
@@ -57,7 +55,7 @@ function sheetLines(equipment: Sheet["equipment"], armorClassOptions: Sheet["arm
     ...from("weapons", equipment.weapons, (item) => item.equipped),
     ...from("armor", equipment.armor, (item) => inAc.has(item.key)),
     ...from("magic-items", equipment.magicItems, (item) => item.equipped),
-    ...from("gear", equipment.other, (item) => item.equipped && !loading),
+    ...from("gear", equipment.other, (item) => item.equipped),
     ...from(
       "treasure",
       equipment.treasure.filter((item) => !Object.hasOwn(COIN_GP, item.key)),
@@ -97,8 +95,7 @@ export function SheetEquipment({
   armorClassOptions: Sheet["armorClassOptions"];
   columns: 1 | 2;
   /**
-   * The Inventory of the character. With it and `onOpenInventory`, the box has the doors of the popup. Null while its data
-   * loads: the box shows its lines with no control, and keeps the space of the footer. Undefined for a sheet with none.
+   * The Inventory of the character. With it and `onOpenInventory`, the box has the doors of the popup. A 2024 sheet has none.
    */
   inventory?: Inventory | null;
   /** Opens the Inventory popup with the item of the identity in the panel, or with the list when it is undefined. */
@@ -107,7 +104,7 @@ export function SheetEquipment({
   onOpenAdd?: () => void;
   controls?: BoxControls;
 }) {
-  const lines = inventory ? inventoryLines(inventory) : sheetLines(equipment, armorClassOptions, inventory === null);
+  const lines = inventory ? inventoryLines(inventory) : sheetLines(equipment, armorClassOptions);
   const gold = inventory ? inventory.gold : goldOf(equipment.treasure);
   const doors: Doors | undefined =
     inventory && onOpenInventory
@@ -127,7 +124,6 @@ export function SheetEquipment({
         <EquipmentList gold={gold} coins={inventory?.coins} lines={lines} columns={columns} doors={doors} controls={controls} />
       </div>
       {inventory && <Footer inventory={inventory} onAdd={doors?.add} />}
-      {inventory === null && <FooterSpace canAdd={onOpenAdd !== undefined} />}
     </FramedBox>
   );
 }
@@ -266,16 +262,6 @@ export function Line({ line, lastEquipped, doors, controls }: { line: BoxLine; l
 }
 
 const FOOTER = "mt-1.5 grid gap-1.5 font-sans text-[13px]";
-
-/** The space of the footer while the Inventory loads, so that the parts below the box do not move when it comes (ORC-570). */
-function FooterSpace({ canAdd }: { canAdd: boolean }) {
-  return (
-    <div aria-hidden="true" className={`invisible ${FOOTER}`}>
-      {canAdd && <AddChip label={ADD_ITEM} className="w-full text-left max-[719px]:min-h-10" />}
-      <div className="flex items-center max-[719px]:min-h-10">{WEIGHT}</div>
-    </div>
-  );
-}
 
 /**
  * The link "Inventory", at the end of the label row, where Features & traits has its links. It has a place of its own,

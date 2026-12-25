@@ -1,12 +1,12 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { leftMarkText } from "@orc-alchemy/ui";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";
+import { loadEngine } from "../engine/engine.ts";
 import { type Sheet, sheetOf } from "../engine/sheet.ts";
 import { loadSpellContent, setPrepared } from "../engine/spells.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { SpellsPanel } from "./SpellsPanel.tsx";
@@ -56,9 +56,10 @@ afterEach(() => {
   noLookup.on = false;
 });
 
-const e2eFile = (name: string): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, `../../e2e/${name}.strict.json`), "utf8"));
-const prepareAll = (entity: StrictEntity, className: string, keys: string[]) =>
-  keys.reduce((current, key) => setPrepared(engine(), current, className, key, true), entity);
+const prepareAll = (character: SavedCharacter, className: string, keys: string[]): SavedCharacter => ({
+  ...character,
+  entity: keys.reduce((entity, key) => setPrepared(evaluationOf(entity), className, key, true), character.entity),
+});
 
 /** The prepare counts in `root`: [state, text]. */
 const counts = (root: ParentNode) =>
@@ -77,9 +78,9 @@ const boxes = (root: HTMLElement) =>
     .map((box) => [box.getAttribute("aria-label"), box.getAttribute("aria-checked"), box.getAttribute("aria-disabled") === "true"])
     .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
 
-/** Opens the entity in the builder, on the Spells step. */
-async function openBuilder(id: string, entity: StrictEntity) {
-  useCharacter.getState().load(id, entity);
+/** Opens the character in the builder, on the Spells step. */
+async function openBuilder(id: string, character: SavedCharacter) {
+  useCharacter.getState().load(id, character);
   render(<Builder />);
   fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Spells/ }));
   return screen.findByRole("region", { name: /^Prepared spells: / });
@@ -89,9 +90,9 @@ async function openBuilder(id: string, entity: StrictEntity) {
 const nameLines = (section: HTMLElement) =>
   [...section.querySelectorAll("p")].map((p) => p.textContent ?? "").filter((text) => /^(Always p|P)repared: /.test(text));
 
-/** The open panel of the entity on the sheet, in prepare mode. */
-async function openPanel(entity: StrictEntity) {
-  const sheet = sheetOf(entity);
+/** The open panel of the character on the sheet, in prepare mode. */
+async function openPanel(character: SavedCharacter) {
+  const sheet = sheetOf(character);
   const panel = (
     <SpellsPanel
       open
@@ -112,20 +113,20 @@ async function openPanel(entity: StrictEntity) {
 
 test("while the spell records load, the section shows its count and no names, so no name comes from a key", async () => {
   noLookup.on = true;
-  const section = await openBuilder("prepared-no-lookup", e2eFile("life-cleric-9"));
+  const section = await openBuilder("prepared-no-lookup", strictCharacter("life-cleric-9"));
   expect(mark(section)).toEqual(["left", "Choose 4"]);
   expect(counts(section)).toEqual([]);
   expect(nameLines(section)).toEqual([]);
   // With the records, the names show, with the names of the records.
   noLookup.on = false;
   cleanup();
-  const loaded = await openBuilder("prepared-lookup", e2eFile("life-cleric-9"));
+  const loaded = await openBuilder("prepared-lookup", strictCharacter("life-cleric-9"));
   expect(nameLines(loaded)).toHaveLength(2);
   expect(nameLines(loaded)[1]).toMatch(/^Always prepared: .*Bless/);
 });
 
 test("the spells to prepare are picks left in the rail and on the last step, with the number of the heading mark (ORC-504)", async () => {
-  const section = await openBuilder("prepared-rail", e2eFile("life-cleric-9"));
+  const section = await openBuilder("prepared-rail", strictCharacter("life-cleric-9"));
   expect(mark(section)).toEqual(["left", "Choose 4"]);
   const rail = within(screen.getByRole("navigation", { name: "Steps" }));
   expect(rail.getByRole("button", { name: /^Spells/ })).toHaveAccessibleName("Spells, choose 4");
@@ -135,7 +136,7 @@ test("the spells to prepare are picks left in the rail and on the last step, wit
 });
 
 test("the section has no boxes: the count, the prepared names and the always-prepared names", async () => {
-  const section = await openBuilder("prepared-names", prepareAll(e2eFile("life-cleric-9"), "Cleric", ["command"]));
+  const section = await openBuilder("prepared-names", prepareAll(strictCharacter("life-cleric-9"), "Cleric", ["command"]));
   expect(within(section).queryAllByRole("checkbox")).toEqual([]);
   expect(mark(section)).toEqual(["left", "Choose 3"]);
   const [prepared, always] = nameLines(section);
@@ -144,7 +145,7 @@ test("the section has no boxes: the count, the prepared names and the always-pre
 });
 
 test("'Prepare spells' opens the Spells panel in prepare mode, a box changes the section, and 'Close' closes it", async () => {
-  await openBuilder("prepared-panel", e2eFile("life-cleric-9"));
+  await openBuilder("prepared-panel", strictCharacter("life-cleric-9"));
   const dialog = await openPreparer();
   // The builder's panel has no Spell slots block, no builder link and no Cast control.
   expect(dialog.querySelector("[data-slots-block]")).toBeNull();
@@ -166,7 +167,7 @@ test("'Prepare spells' opens the Spells panel in prepare mode, a box changes the
 
 test("a class that prepares with no known limit gets a prepare section with no limit: '8 prepared', and each box is on", async () => {
   noLimit.on = true;
-  const section = await openBuilder("prepared-no-limit", e2eFile("life-cleric-9"));
+  const section = await openBuilder("prepared-no-limit", strictCharacter("life-cleric-9"));
   expect(section.getAttribute("aria-label")).toBe("Prepared spells: Cleric");
   expect(counts(section)).toEqual([["no-limit", "8 prepared"]]);
   // No limit: nothing disables a box that can change, and a ninth spell counts.
@@ -183,14 +184,14 @@ for (const [state, extra] of [
   ["over", ["command", "bane", "sanctuary", "guiding-bolt", "detect-magic"]],
 ] as const) {
   test(`the builder and the sheet give the same count and the same boxes for the same character (${state} the limit)`, async () => {
-    const entity = prepareAll(e2eFile("life-cleric-9"), "Cleric", [...extra]);
-    const section = await openBuilder(`prepared-same-${state}`, entity);
+    const character = prepareAll(strictCharacter("life-cleric-9"), "Cleric", [...extra]);
+    const section = await openBuilder(`prepared-same-${state}`, character);
     // The boxes of the rows only: the builder's panel opens on the first spell with a box, so its spell view has the
     // prepare line too, and the sheet's opens on the first spell, a cantrip (ORC-487).
     const rowBoxes = (root: HTMLElement) => boxes(root).filter(([name]) => name !== "Prepared");
     const builder = { mark: mark(section), boxes: rowBoxes(await openPreparer()) };
     cleanup();
-    const dialog = await openPanel(entity);
+    const dialog = await openPanel(character);
     // The builder's mark says what the sheet's count says: "Choose 4" for "8 of 12 prepared" (ORC-488).
     const [[sheetState, text]] = counts(dialog) as [string, string][];
     const [prepared, limit] = text.match(/\d+/g)!.map(Number);

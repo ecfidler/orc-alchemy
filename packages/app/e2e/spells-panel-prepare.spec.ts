@@ -15,12 +15,12 @@ const box = (page: Page, name: string) => listPane(page).getByRole("checkbox", {
 const stateRow = (page: Page, name: string, state: string) =>
   panel(page).getByRole("button", { name: new RegExp(`^${name}, ${state}( (Ritual|Concentration))*$`) });
 /**
- * The prepared spells of a class in the stored character, as JSON text. A test waits for its change here before a
+ * The prepared spells of a class in the stored character. A test waits for its change here before a
  * reload, because a reload drops a save that has not ended.
  */
-const storedPrepared = async (page: Page, className: string) => {
-  const classes = (await storedValues(page))["~:orcpub.dnd.e5.character/prepared-spells-by-class"] as Record<string, unknown>[];
-  return JSON.stringify(classes.find((entry) => entry["~:orcpub.dnd.e5.character/class-name"] === className));
+const storedPrepared = async (page: Page, classKey: string) => {
+  const byClass = (await storedValues(page)).preparedSpells as Record<string, string[]>;
+  return byClass[classKey] ?? [];
 };
 /** The counts of the bar. */
 const barCounts = (page: Page) => panel(page).locator("[data-prepare-count]:not([data-pane=spell] *)");
@@ -53,7 +53,7 @@ test("a cleric prepares a spell and stops preparing it, and the sheet shows the 
   await expect(panel(page).locator("[aria-live=polite]")).toHaveText("Cleric: 9 of 12 prepared");
   await page.keyboard.press("Escape");
   await expect(sheetSpells(page).getByRole("button", { name: "Command" })).toBeVisible();
-  await expect.poll(() => storedPrepared(page, "Cleric")).toContain("~:command");
+  await expect.poll(() => storedPrepared(page, "cleric")).toContain("command");
   await page.reload();
   await expect(sheetSpells(page).getByRole("button", { name: "Command" })).toBeVisible();
 
@@ -67,7 +67,7 @@ test("a cleric prepares a spell and stops preparing it, and the sheet shows the 
   await expect(box(page, "Command")).not.toBeChecked();
   await page.keyboard.press("Escape");
   await expect(sheetSpells(page).getByRole("button", { name: "Command" })).toHaveCount(0);
-  await expect.poll(() => storedPrepared(page, "Cleric")).not.toContain("~:command");
+  await expect.poll(() => storedPrepared(page, "cleric")).not.toContain("command");
   await page.reload();
   await expect(sheetSpells(page).getByRole("button", { name: "Healing Word" })).toBeVisible();
   await expect(sheetSpells(page).getByRole("button", { name: "Command" })).toHaveCount(0);
@@ -259,8 +259,8 @@ test("a cleric / druid: a spell of the two lists is two rows, and each row prepa
   await expect(box(page, "Healing Word, Cleric")).not.toBeChecked();
   await expect(box(page, "Healing Word, Druid")).toBeChecked();
   await page.keyboard.press("Escape");
-  await expect.poll(() => storedPrepared(page, "Druid")).toContain("~:healing-word");
-  await expect.poll(() => storedPrepared(page, "Cleric")).not.toContain("~:healing-word");
+  await expect.poll(() => storedPrepared(page, "druid")).toContain("healing-word");
+  await expect.poll(() => storedPrepared(page, "cleric")).not.toContain("healing-word");
   await page.reload();
   await page.getByRole("button", { name: "All spells" }).click();
   await expect(panel(page).getByRole("button", { name: "Healing Word, Druid", exact: true })).toBeVisible();

@@ -2,29 +2,21 @@
 // popup"), from their two doors: the Equipment box of the sheet and the header of the Inventory popup.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { engine, type StrictEntity } from "../engine/engine.ts";
-import type { SheetPlay } from "../engine/sheet-play.ts";
+import { evaluationOf } from "../engine/character-2014.ts";
 import { changeCoin } from "../items/coins.ts";
 import { setItemSize, setVariantEncumbrance } from "../items/facts.ts";
 import { COIN_HINT } from "./CoinPopup.tsx";
-import { current, fighter, inventoryFor, inventoryTestHooks, type Page, showPage, withItem } from "./test-inventory.tsx";
+import { changed, current, fighter, inventoryFor, inventoryTestHooks, showPage, withItem } from "./test-inventory.tsx";
 
 inventoryTestHooks();
 
-/** The play of the sheet page: a typed text of a coin applies, or its refusal shows. */
-const playOf = ({ state, built, set, refuse }: Page): Partial<SheetPlay> => ({
-  onCoin: (coin, text) => {
-    const result = changeCoin(engine(), state.entity, built, coin, text);
-    if ("refusal" in result) refuse(result.refusal);
-    else set(result.entity);
-  },
-});
-
-const withGold = (count: number): StrictEntity => {
-  const entity = fighter();
-  return (changeCoin(engine(), entity, engine().evaluate(entity).built, "gp", String(count)) as { entity: StrictEntity }).entity;
-};
-const gp = () => inventoryFor(current).coins.gp;
+const withGold = (count: number) =>
+  changed(fighter(), (entity) => {
+    const change = changeCoin(evaluationOf(entity), "gp", String(count));
+    if ("refusal" in change) throw new Error(change.refusal);
+    return change.entity;
+  });
+const gp = () => inventoryFor(current()).coins.gp;
 const toast = () => document.querySelector("[data-toast-status]")?.textContent;
 
 /** The box or the header that holds the doors: of the sheet, or of the Inventory popup, which this opens. */
@@ -46,7 +38,7 @@ function openFrom(door: HTMLElement, name: RegExp, title: string) {
 
 for (const [name, door] of Object.entries(DOORS)) {
   test(`${name}: the coin popup has one field for each coin; 230 gp and "+15" give 245, and "-500" is refused`, async () => {
-    showPage(withGold(230), playOf);
+    showPage(withGold(230));
     const { button, popup } = openFrom(door(), /^Gold, 230$/, "Coins");
     expect(popup.getAllByRole("textbox").map((field) => field.getAttribute("aria-label"))).toEqual(["Copper", "Silver", "Electrum", "Gold", "Platinum"]);
     expect(popup.getByText(COIN_HINT)).toBeTruthy();
@@ -84,10 +76,9 @@ for (const [name, door] of Object.entries(DOORS)) {
 
   test(`${name}: the weight popup shows the parts, the capacity with its reason, the mark and the steps`, async () => {
     // Strength 20. The size and the switch are in the record.
-    const e = engine();
-    const entity = setVariantEncumbrance(e, setItemSize(e, withGold(230), "tiny"), true);
+    const entity = changed(withGold(230), (now) => setVariantEncumbrance(setItemSize(now, "tiny"), true));
     const { weight } = inventoryFor(entity);
-    showPage(entity, playOf);
+    showPage(entity);
     const { button, popup } = openFrom(door(), /^Weight, /, "Weight");
     expect(button).toHaveAccessibleName(`Weight, ${weight.total} / 150 lb., ${weight.mark}`);
     expect(popup.getAllByRole("term").map((term) => [term.textContent, term.nextElementSibling?.textContent])).toEqual([
@@ -111,14 +102,14 @@ for (const [name, door] of Object.entries(DOORS)) {
 }
 
 test("with Variant encumbrance off, the weight popup has no steps, and under the capacity it has no mark", () => {
-  showPage(withItem(fighter(), "equipment", "dice-set"), playOf);
+  showPage(withItem(fighter(), "equipment", "dice-set"));
   const { popup } = openFrom(DOORS["the Equipment box"](), /^Weight, .* \/ 300 lb\.$/, "Weight");
   expect(popup.queryByRole("list")).toBeNull();
   expect(popup.getByText("Total").nextElementSibling?.textContent).toMatch(/^[\d.]+ lb\.$/);
 });
 
 test("a read-only sheet: the Gold box is not a button in the two doors, and the weight popup opens", () => {
-  showPage(fighter(), null);
+  showPage(fighter(), { readOnly: true });
   const box = DOORS["the Equipment box"]();
   expect(within(box).queryByRole("button", { name: /^Gold/ })).toBeNull();
   expect(within(box).getByRole("group", { name: "Gold" }).textContent).toBe("15");

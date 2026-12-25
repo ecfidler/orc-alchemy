@@ -137,6 +137,8 @@ export interface InventoryItem2014 {
   source?: string;
   /** From the starting equipment: stored with the mark of its owner, or given by a pick on each build. */
   starting?: StartingOwner2014 | "pick";
+  /** The build gives the item, or a part of its quantity: a starting equipment pick or a stored pack. Its `picked` facts apply. */
+  given?: true;
   /** Content layer that supplied this item (for 4-level item-uses precedence). */
   layer?: "built-in" | "pack" | "characterCustom";
 }

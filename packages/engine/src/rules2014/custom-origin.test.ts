@@ -18,6 +18,7 @@ import { CURRENT_VERSION, FORMAT } from "../format/schema.ts";
 import { type Pack2014, type RaceRecord2014, RECORD_TYPES_2014 } from "../format/srd51-schema.ts";
 import type { AbilityScores2014, Entity2014 } from "./built.ts";
 import { pruneCharacterCustom2014 } from "./content.ts";
+import { clearChoice2014 } from "./lifecycle.ts";
 import { setAbilityScores } from "./template.ts";
 
 type Options2014 = Extract<EvaluateOptions, { rules: "2014" }>;
@@ -422,6 +423,23 @@ describe("the rest of the character", () => {
     expect(swapsOf(elf)).toEqual([]);
     expect(evaluate(elf).problems).toEqual([]);
     expect(evaluate(elf).built.abilities).toMatchObject({ str: 10, dex: 12, con: 10 });
+  });
+
+  it("drops the pick that the new race gives already, and then no pick that has a place", () => {
+    // The standard Human gives Common and one pick, and the Acolyte two. The Half-Orc gives Common and Orc, and no pick.
+    const human = hero(["race/human", "background/acolyte", "languages/elvish", "languages/orc", "languages/draconic"]);
+    const { built } = evaluate(select(human, ["race"], "half-orc", OPTS));
+    expect([...built.languages].sort()).toEqual(["common", "draconic", "elvish", "orc"]);
+  });
+
+  it("clears a subrace, which needs a choice, with its language, and keeps the swap of the race", () => {
+    const entity = hero(["race/elf", "race/elf/custom-origin-ability-dex/str", "race/elf/subrace/high-elf", "languages/orc"]);
+    expect(() => deselect(entity, ["race", "elf", "subrace"], "high-elf", OPTS)).toThrow('"Subrace" needs a choice');
+    const cleared = clearChoice2014(entity, ["race", "elf", "subrace"], "high-elf", OPTS);
+    const { built } = evaluate(cleared);
+    expect(built.subrace).toBeNull();
+    expect(built.languages).not.toContain("orc");
+    expect(swapsOf(cleared)).toEqual(["dex>str"]);
   });
 
   it("works on a copy in the character's custom layer, which the prune keeps", () => {

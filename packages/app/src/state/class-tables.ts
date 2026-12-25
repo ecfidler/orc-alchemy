@@ -8,7 +8,7 @@
 // no commit (VITE_BUILD_COMMIT), such as the dev server, stores nothing, because
 // a change to the code that makes the table would not replace the stored parts.
 // When localStorage cannot be read or written, the entry has its wait again.
-import type { ClassEntryParts } from "../engine/class-detail.ts";
+import type { ClassEntryParts } from "../compendium/class-steps.ts";
 
 /** The localStorage key of the stored parts. */
 export const CLASS_TABLES_KEY = "alchemy-class-tables";

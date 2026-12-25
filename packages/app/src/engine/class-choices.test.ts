@@ -3,30 +3,24 @@
 // or Feat", and the subclass detail of the dialog.
 import { beforeAll, expect, test } from "vitest";
 import { type BuilderOption, type BuilderStep, builderSteps } from "./builder.ts";
+import { evaluationOf, optionsOf } from "./character-2014.ts";
 import { asksBeforeClassPick, choiceLevels, IMPROVEMENT_OPTION, improvementLine, opensAtStart, pointsText, rowPicks } from "./class-choices.ts";
-import { subclassChoice, subclassDescription, subclassFeatureSteps } from "./class-detail.ts";
+import { subclassDescription, subclassFeatures } from "./class-detail.ts";
 import { hitPointSelections } from "./classes.ts";
-import { buildTemplate, engine, loadEngine, type StrictEntity } from "./engine.ts";
-import { addFirstClass, newCharacter } from "./new-character.ts";
+import { loadEngine } from "./engine.ts";
+import { type Entity2014, engine2014 } from "./engine-2014.ts";
 import { controlKind } from "./selection-control.ts";
-import { allSteps } from "./test-classes.ts";
+import { buildCharacter } from "./test-characters.ts";
 
 beforeAll(() => loadEngine());
 
-const content = { homebrew: undefined };
-
 /** A new character with the class at the level, and these picks. */
-function character(classKey: string, level: number, picks: [path: string[], key: string][] = []): StrictEntity {
-  const e = engine();
-  let entity = addFirstClass(e, newCharacter(e), classKey, content);
-  for (let n = 1; n < level; n++) entity = e.addLevel(entity, classKey, content) as StrictEntity;
-  return picks.reduce((next, [path, key]) => e.select(next, path, key, content) as StrictEntity, entity);
-}
+const character = (classKey: string, level: number, picks: [path: string[], key: string][] = []): Entity2014 =>
+  buildCharacter([[classKey, level]], picks).entity;
 
 /** The steps of the entity, and its picked class option. */
-function build(entity: StrictEntity): { steps: BuilderStep[]; option: BuilderOption } {
-  const e = engine();
-  const steps = builderSteps(e.evaluate(entity, content).selections, buildTemplate(undefined).shape);
+function build(entity: Entity2014): { steps: BuilderStep[]; option: BuilderOption } {
+  const steps = builderSteps(evaluationOf(entity).selections);
   const option = steps
     .find((s) => s.name === "Class")!
     .selections.find((s) => s.key === "class")!
@@ -111,8 +105,7 @@ test("the line of the improvement: before the pick none, then the points on Abil
   expect(improvementLine(row(option), steps)).toEqual({ step: "Ability scores", text: "Place 2 points on the Ability scores step", picks: [], remaining: 2 });
   // The points placed on the Ability scores step show on the line.
   const asi = [...FIGHTER_4, IMPROVEMENT_OPTION, "asi"];
-  entity = engine().increaseAbility(entity, asi, "orcpub.dnd.e5.character/dex", content) as StrictEntity;
-  entity = engine().increaseAbility(entity, asi, "orcpub.dnd.e5.character/str", content) as StrictEntity;
+  for (const ability of ["dex", "str"]) entity = engine2014().select(entity, asi, ability, optionsOf());
   ({ steps, option } = build(entity));
   expect(improvementLine(row(option), steps)).toEqual({
     step: "Ability scores",
@@ -126,7 +119,7 @@ test("the line of the improvement: before the pick none, then the points on Abil
   ({ steps, option } = build(character("fighter", 4, [[FIGHTER_4, "feat"]])));
   expect(improvementLine(row(option), steps)).toEqual({ step: "Feats", text: "Pick the feat on the Feats step", picks: [], remaining: 1 });
 
-  // Two feat rows share the one selection of the feats, with two picks in all: each line says "the feats".
+  // Two feat rows have a feat selection each.
   const FIGHTER_6 = ["class", "fighter", "levels", "level-6", "asi-or-feat"];
   ({ steps, option } = build(
     character("fighter", 6, [
@@ -134,22 +127,20 @@ test("the line of the improvement: before the pick none, then the points on Abil
       [FIGHTER_6, "feat"],
     ]),
   ));
-  expect(improvementLine(row(option), steps)).toEqual({ step: "Feats", text: "Pick the feats on the Feats step", picks: [], remaining: 2 });
+  expect(improvementLine(row(option), steps)).toEqual({ step: "Feats", text: "Pick the feat on the Feats step", picks: [], remaining: 1 });
 });
 
 test("the points as text, in the order of the abilities", () => {
-  expect(pointsText(["orcpub.dnd.e5.character/wis", "orcpub.dnd.e5.character/str", "orcpub.dnd.e5.character/wis"])).toEqual(["+1 Strength", "+2 Wisdom"]);
+  expect(pointsText(["wis", "str", "wis"])).toEqual(["+1 Strength", "+2 Wisdom"]);
   expect(pointsText([])).toEqual([]);
 });
 
-test("the subclass detail: its choice and level, its features by level, and its description", () => {
-  expect(subclassChoice("fighter", content)).toEqual({ key: "martial-archetype", level: 3 });
-  expect(subclassChoice("cleric", content)).toEqual({ key: "divine-domain", level: 1 });
-  const rows = allSteps(subclassFeatureSteps({ engine: engine(), content }, "ranger", "hunter")).map(({ level, names }) => `${level}: ${names.join(", ")}`);
+test("the subclass detail: its features by level, and its description", () => {
+  const rows = subclassFeatures("ranger", "hunter", optionsOf()).map(({ level, names }) => `${level}: ${names.join(", ")}`);
   expect(rows).toEqual(["3: Hunter's Prey", "7: Defensive Tactics", "11: Multiattack", "15: Superior Hunter's Defense"]);
   // The features that the class gives are not in the table of the subclass.
-  const fiend = allSteps(subclassFeatureSteps({ engine: engine(), content }, "warlock", "the-fiend"));
-  expect(fiend[0]).toEqual({ level: 1, names: ["Dark One's Blessing"] });
+  const fiend = subclassFeatures("warlock", "the-fiend", optionsOf());
+  expect(fiend[0]).toEqual({ level: 1, names: ["Expanded Spell List", "Dark One's Blessing"] });
   expect(subclassDescription("champion")).toBe("Raw physical power, made deadly by training.");
   expect(subclassDescription("champion", " A pack text. ")).toBe("A pack text.");
   expect(subclassDescription("no-such-subclass")).toBe("");

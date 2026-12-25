@@ -6,12 +6,11 @@
 // The "Add spells" popup of the Spells step of the builder (ORC-357,
 // docs/design/character-builder.md "The Spells and Equipment steps") shows the
 // options of one spell selection in the same list: optionSpellGroups.
-import type { BuilderSelection } from "./builder.ts";
+import type { BuilderOption, BuilderSelection } from "./builder.ts";
 import type { Ability, KnownSpell, Sheet, Spellcasting } from "./sheet.ts";
 import { ordinal } from "./sheet-text.ts";
 import { type SpellLookup, spellName } from "./spell-records.ts";
 import { slotEntries } from "./spell-slots.ts";
-import { splitLevelPrefix } from "./spells.ts";
 
 /** A known spell as the sheet and the panel show it: `name` is the name to show, and `level` is its spell level. */
 export interface ListedSpell extends KnownSpell {
@@ -93,35 +92,22 @@ export interface OptionSpell extends ListSpell {
 }
 
 /**
- * True when the options of a builder selection are spells (ORC-357): each
- * option has a spell record. Such a selection on the Spells step has the
- * "Add spells" popup. Another selection there, for example Eldritch
- * Invocations, has the control of its kind (SelectionControl). A selection
- * with no options is not a spell selection.
+ * True when the options of a builder selection are spells (ORC-357): each option has a spell level. Such a selection on
+ * the Spells step has the "Add spells" popup. Another selection there, for example Eldritch Invocations, has the control
+ * of its kind (SelectionControl). A selection with no options is not a spell selection.
  */
-export const isSpellSelection = (selection: Pick<BuilderSelection, "options">, lookup: SpellLookup) =>
-  selection.options.length > 0 && selection.options.every((option) => lookup(option.key) !== undefined);
+export const isSpellSelection = (selection: { options: readonly Pick<BuilderOption, "spellLevel">[] }) =>
+  selection.options.length > 0 && selection.options.every((option) => option.spellLevel !== undefined);
 
 /**
- * The options of a spell selection of the builder (ORC-357), in one group for
- * each level, cantrips first, A to Z by name in a group. The source of each
- * spell is the selection name, so `spellId` tells the rows apart. The level
- * comes from the "N - " prefix of the option name, which the engine gives a
- * spell of a class list, or else from the record of the spell (`lookup`), or
- * else it is 0. The name is the name of the record, or else the option name
- * without its prefix. A level with no option has no group.
+ * The options of a spell selection of the builder (ORC-357), in one group for each level, cantrips first, A to Z by name
+ * in a group. The source of each spell is the selection name, so `spellId` tells the rows apart. A level with no option
+ * has no group.
  */
-export function optionSpellGroups(selection: Pick<BuilderSelection, "name" | "options">, lookup: SpellLookup | null): SpellGroup<OptionSpell>[] {
+export function optionSpellGroups({ name: source, options }: Pick<BuilderSelection, "name" | "options">): SpellGroup<OptionSpell>[] {
   const byLevel = new Map<number, OptionSpell[]>();
-  for (const option of selection.options) {
-    const record = lookup?.(option.key)?.record;
-    const prefix = splitLevelPrefix(option.name);
-    const level = prefix.level ?? record?.level ?? 0;
-    const spell = { key: option.key, source: selection.name, name: record?.name ?? prefix.name, castNote: null, level, selected: option.selected };
-    const spells = byLevel.get(level);
-    if (spells) spells.push(spell);
-    else byLevel.set(level, [spell]);
-  }
+  for (const { key, name, spellLevel: level = 0, selected } of options)
+    byLevel.set(level, [...(byLevel.get(level) ?? []), { key, source, name, castNote: null, level, selected }]);
   return [...byLevel].sort(([a], [b]) => a - b).map(([level, spells]) => ({ level, spells: spells.sort((a, b) => a.name.localeCompare(b.name)) }));
 }
 

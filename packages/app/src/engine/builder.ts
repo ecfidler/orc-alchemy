@@ -1,21 +1,20 @@
-// The builder's selection pane (ORC-55): evaluate's flat selections joined
-// to their template options, nested under the option that opens them, and
-// grouped into the ten steps of the step rail (ORC-339,
-// docs/design/character-builder.md).
+// The builder's selection pane (ORC-55): the selections that the engine offers, nested under the option that opens
+// them, and grouped into the ten steps of the step rail (ORC-339, docs/design/character-builder.md).
 
-import type { AvailableSelection, TemplateOption, TemplateSelection } from "@pubdoor/dmv";
 import { useMemo } from "react";
-import { buildTemplate, type Content } from "./engine.ts";
+import type { AvailableOption, AvailableSelection, PrereqFailure } from "./engine-2014.ts";
 import type { Spellcasting } from "./sheet.ts";
 
 export interface BuilderOption {
   key: string;
   name: string;
   selected: boolean;
-  /** How many prerequisites the template gives the option (TemplateOption prereqs); 0 for none. */
-  prereqs: number;
-  /** Set when the option only teaches the spell of its key: its one prerequisite is that the character does not know the spell yet. */
-  teachesSpell?: true;
+  /** The prerequisites that the character does not meet; empty when it can take the option. */
+  unmet: PrereqFailure[];
+  /** Set when the option has a prerequisite, met or not. */
+  conditional?: true;
+  /** The level of a spell, 0 for a cantrip; undefined for another option. */
+  spellLevel?: number;
   /** The selections this option opens, when it is selected. */
   selections: BuilderSelection[];
 }
@@ -23,19 +22,21 @@ export interface BuilderOption {
 export interface BuilderSelection {
   key: string;
   name: string;
+  /** What the selection gives, such as "skill", "spell" or "hit-points". */
+  kind: string;
   /** Where select and deselect write. */
   actualPath: string[];
-  min: number | null;
+  min: number;
   max: number | null;
   /** Picks still to make; negative for too many. */
   remaining: number;
   selected: string[];
   multiselect: boolean;
+  /** Set when an option can be picked more than one time, such as an ability of an Ability Score Improvement. */
+  repeats?: true;
   /** Levels: picked in order, one at a time. */
   sequential: boolean;
-  /** Takes a number with its pick, such as hit points. */
-  requireValue: boolean;
-  /** The template's tags, such as starting-equipment; a merged selection has its first position's. */
+  /** The tags of the engine, such as starting-equipment; a merged selection has those of each position. */
   tags: string[];
   /**
    * The names of the class, subclass, background, race, subrace or feat
@@ -133,12 +134,11 @@ const FIELD_STEPS: StepName[] = ["Name", "Equipment", "Description"];
 // in the tree, as the old builder moves a class's starting equipment
 // (ORC-59) and a class's or a subrace's spells (ORC-60). It stays under its
 // option when that option's selection shows on the same step, such as the
-// choice a starting equipment option opens. The first tag that matches wins:
-// Alignment is tagged background and description.
+// choice a starting equipment option opens. The first tag that matches wins.
 const MOVED_TO_STEP: [tag: string, step: StepName][] = [
-  ["description", "Description"],
   ["starting-equipment", "Equipment"],
   ["spells", "Spells"],
+  ["spell", "Spells"],
   // Skills (skill-profs), expertise, languages (language-profs), tools (tool-profs), and the armor and weapons of a custom race.
   ["profs", "Proficiencies"],
   ["feats", "Feats"],
@@ -148,13 +148,18 @@ const MOVED_TO_STEP: [tag: string, step: StepName][] = [
   ["ability-scores", "Ability scores"],
 ];
 
-// A top-level selection with no tag above shows on the step of its tag here.
-const TOP_LEVEL_STEP: [tag: string, step: StepName][] = [
-  ["class", "Class"],
-  ["background", "Background"],
-  ["race", "Race"],
-  ["equipment", "Equipment"],
-];
+// The step of a top-level selection with no tag above, by its key. The inventory lists have none: the Inventory part of
+// the Equipment step shows the items of the character, and not the picks of a list.
+const TOP_LEVEL_STEP: Record<string, StepName> = {
+  class: "Class",
+  background: "Background",
+  race: "Race",
+  "ability-scores": "Ability scores",
+  alignment: "Description",
+};
+
+// The engine lets a character have none of these, and the builder counts each one as a pick to make.
+const NEEDED_KEYS = ["class", "background", "race"];
 
 /** The step that a selection with these tags moves to, if any: else it shows under the option that opens it. */
 export function movedStep(tags: string[]): StepName | undefined {
@@ -169,108 +174,181 @@ export function movedStep(tags: string[]): StepName | undefined {
 // the top level.
 const TOP_LEVEL_SOURCE_TAGS = ["class", "background", "race"];
 const SOURCE_TAGS = ["subclass", "subrace", "feats"];
-const isSource = (selection: BuilderSelection) =>
+export const isSource = (selection: BuilderSelection) =>
   selection.tags.some((tag) => SOURCE_TAGS.includes(tag) || (selection.actualPath.length === 1 && TOP_LEVEL_SOURCE_TAGS.includes(tag)));
 // The order of the sources of a merged selection: by the step of its
 // position's top-level selection, as the Proficiencies step orders its
 // sections (class, background, race, feat).
 const SOURCE_ORDER = ["class", "background", "race", "feats"];
 
+/** The tag of the slots of Custom Origin (CUSTOM_ORIGIN_TAG_2014 of the engine): only the dialog of Custom Origin shows them. */
+const CUSTOM_ORIGIN_TAG = "custom-origin";
+
+const pathId = (path: string[]) => path.join("/");
+
 /** Remaining picks as the engine counts them: up to min, or down to max. */
-export function remainingOf(min: number | null, max: number | null, count: number) {
-  if (count < (min ?? 0)) return (min ?? 0) - count;
+export function remainingOf(min: number, max: number | null, count: number) {
+  if (count < min) return min - count;
   if (max !== null && count > max) return max - count;
   return 0;
 }
 
-/** A node for the first position of a selection. */
-function newNode(s: AvailableSelection, tags: string[], options: BuilderOption[]): BuilderSelection {
+/** The name of the option that gives no item of a starting equipment choice: the builder shows it as the last option (ORC-488). */
+const NO_ITEM = /^(<none>|None)$/;
+
+/** The options in the order of the page: levels in the order of the engine, and else by order, by spell level and by name. */
+function sortedOptions({ options, sequential, tags }: AvailableSelection): AvailableOption[] {
+  if (sequential) return options;
+  const isStarting = tags.includes("starting-equipment");
+  const rankOf = ({ name, order }: AvailableOption) => (isStarting && NO_ITEM.test(name) ? Number.POSITIVE_INFINITY : (order ?? Number.NEGATIVE_INFINITY));
+  const compare = (a: number, b: number) => (a === b ? 0 : a - b);
+  return [...options].sort((a, b) => compare(rankOf(a), rankOf(b)) || (a.spellLevel ?? 0) - (b.spellLevel ?? 0) || a.name.localeCompare(b.name));
+}
+
+/** The name of a selection: its heading names the source of the feats and of the skills of a second class, thus their name does not. */
+const nameOf = ({ key, name, tags }: AvailableSelection) =>
+  key === "feats" && tags.includes("feats")
+    ? "Feats"
+    : key === "ability-scores"
+      ? "Base Ability Scores"
+      : key === "multiclass-skill-proficiency"
+        ? "Skill Proficiency"
+        : name;
+
+/** The names that the builder gives to the options of the engine: "None" gives no item, and two are methods for the ability scores. */
+const OPTION_NAMES: Record<string, string> = { "<none>": "None", "Standard Array": "Standard Scores", "4d6 Drop Lowest": "Standard Roll" };
+
+/** The order of the selections of a step or an option, by key. The others come after them, and then the order is by name. */
+const KEY_ORDER: [keys: RegExp, order: number][] = [
+  [/^(class|race|ability-scores)$|^(multiclass-)?skill-proficiency$|-cantrips-known$/, 0],
+  [/^(feats|expertise)$|-spells-known$|^starting-equipment-/, 1],
+  [/^(skill-expertise|two-skills|one-skill-thieves-tools)$/, 2],
+  [/^favored-enemy-\d+$/, 3],
+  [/^favored-enemy-/, 4],
+  [/^favored-terrain/, 5],
+];
+const orderOf = ({ key, order, tags }: AvailableSelection) =>
+  order ?? (tags.includes("subclass") ? 2 : KEY_ORDER.find(([keys]) => keys.test(key))?.[1]) ?? 1000;
+
+/** The node of a selection, with no selection under its options yet. */
+function newNode(s: AvailableSelection): BuilderSelection {
+  const isTop = s.actualPath.length === 1;
+  const min = isTop && NEEDED_KEYS.includes(s.key) ? Math.max(1, s.min) : s.min;
+  // The feats that no source gives: the character can lose them and not add one.
+  const max = isTop && s.key === "feats" ? s.selected.length : s.max;
   return {
     key: s.key,
-    name: s.name,
+    name: nameOf(s),
+    kind: s.kind,
     actualPath: s.actualPath,
-    min: s.min,
-    max: s.max,
-    remaining: s.remaining,
+    min,
+    max,
+    remaining: remainingOf(min, max, s.selected.length),
     selected: s.selected,
     multiselect: s.multiselect === true,
+    ...(s.allowDuplicates && { repeats: true as const }),
     sequential: s.sequential === true,
-    requireValue: s.requireValue === true,
-    tags,
+    tags: s.tags,
     sources: [],
-    options,
+    options: sortedOptions(s)
+      .filter(({ key, hidden }) => !hidden || s.selected.includes(key))
+      .map(
+        ({ key, name, spellLevel, conditional, unmetPrereqs }): BuilderOption => ({
+          key,
+          name: OPTION_NAMES[name] ?? name,
+          selected: s.selected.includes(key),
+          unmet: unmetPrereqs,
+          ...(conditional && { conditional }),
+          ...(spellLevel !== undefined && { spellLevel }),
+          selections: [],
+        }),
+      ),
     moved: [],
   };
 }
 
-/** Adds a position of a ref selection to its merged node: the sums of min and max, and the union of the options. */
-function mergePosition(node: BuilderSelection, s: AvailableSelection, options: BuilderOption[]) {
-  node.min = node.min === null && s.min === null ? null : (node.min ?? 0) + (s.min ?? 0);
-  node.max = node.max === null || s.max === null ? null : node.max + s.max;
-  node.remaining = remainingOf(node.min, node.max, node.selected.length);
-  for (const o of options) if (!node.options.some((n) => n.key === o.key)) node.options.push(o);
+/** A place where a selection opens: the option, and the selection that has it. Both are undefined at the top level. */
+interface Position {
+  parent: BuilderSelection | undefined;
+  optionKey: string | undefined;
+  /** The place of its top-level selection in SOURCE_ORDER. */
+  rank: number;
 }
 
-/**
- * The sources of a position, with the rank of its top-level selection: the option above it if its selection is a
- * source, or else the sources of the parent. None at the top level.
- */
-function positionSources(
-  s: AvailableSelection,
-  parent: BuilderSelection | undefined,
-  sources: Map<BuilderSelection, { name: string; rank: number }[]>,
-): { name: string; rank: number }[] {
-  const rank = SOURCE_ORDER.indexOf(s.path[0]);
-  if (parent === undefined) return [];
-  if (isSource(parent)) return [{ name: parent.options.find((o) => o.key === s.path.at(-2))?.name ?? s.path.at(-2)!, rank }];
-  return sources.get(parent)!.map(({ name }) => ({ name, rank }));
+/** False for a selection that no step shows: an inventory list, a slot of the Custom Origin dialog, and feats at the root with no pick. */
+function isShown({ key, tags, actualPath, selected }: AvailableSelection): boolean {
+  if (tags.includes(CUSTOM_ORIGIN_TAG)) return false;
+  if (actualPath.length > 1) return true;
+  return key === "feats" ? selected.length > 0 : TOP_LEVEL_STEP[key] !== undefined || movedStep(tags) !== undefined;
 }
 
-/**
- * True for an option of a spell list, such as Alarm in the list of a wizard. The engine gives each of them one
- * prerequisite, "You already know this spell", and one modifier. An invocation that gives a spell has a trait too, and
- * the options of Spell Mastery and Signature Spells, which need a known spell, have other modifiers.
- */
-const teachesSpell = (tags: string[], { prereqs, modifiers }: TemplateOption) =>
-  tags.includes("spells") && prereqs === 1 && modifiers?.length === 1 && modifiers[0].key === "spells-known";
-
-/** The template of a position: from the shape at the top level, or else from the templates of its parent's option. */
-function templateOf(
-  s: AvailableSelection,
-  parent: BuilderSelection | undefined,
-  shape: TemplateSelection[],
-  templates: Map<BuilderSelection, TemplateSelection[]>,
-): TemplateSelection | undefined {
-  const siblings =
-    s.path.length === 1 ? shape : parent && templates.get(parent)!.flatMap((t) => t.options.find((o) => o.key === s.path.at(-2))?.selections ?? []);
-  return siblings?.find((t) => t.key === s.key);
-}
-
-/**
- * Puts a position's node under the parent's option keyed optionKey, or on the step of its tags. homes gets the step
- * that shows the node, the first time.
- */
-function place(
-  node: BuilderSelection,
-  optionKey: string | undefined,
-  parent: BuilderSelection | undefined,
-  tags: string[],
-  steps: BuilderStep[],
-  homes: Map<BuilderSelection, StepName>,
-) {
-  const parentHome = parent && homes.get(parent);
-  const target = movedStep(tags) ?? (parent ? undefined : TOP_LEVEL_STEP.find(([tag]) => tags.includes(tag))?.[1]);
-  if (parent && (target === undefined || target === parentHome)) {
-    parent.options.find((o) => o.key === optionKey)?.selections.push(node);
-    if (parentHome && !homes.has(node)) homes.set(node, parentHome);
-  } else if (target) {
-    // A merged ref selection, such as Wizard Spells Known, moves from each
-    // of its positions, but shows on its step once.
-    const step = steps.find((x) => x.name === target)!;
-    if (!step.selections.includes(node)) step.selections.push(node);
-    if (parent && !parent.moved.includes(node)) parent.moved.push(node);
-    if (!homes.has(node)) homes.set(node, target);
+/** Puts the selections of the steps, and those under each option, in their order, and marks the empty steps. */
+function sortSteps(steps: BuilderStep[], byOrder: Map<BuilderSelection, number>): void {
+  const sortSelections = (list: BuilderSelection[]) => list.sort((a, b) => byOrder.get(a)! - byOrder.get(b)! || a.name.localeCompare(b.name));
+  for (const node of byOrder.keys()) for (const option of node.options) sortSelections(option.selections);
+  for (const step of steps) {
+    sortSelections(step.selections);
+    step.empty = !FIELD_STEPS.includes(step.name) && step.selections.every((node) => node.max === 0 && node.selected.length === 0);
   }
+}
+
+/** The places of a selection: the option that opens it, for each of its sources. An inventory item, for its attunement, has no node. */
+function positionsOf({ sources }: AvailableSelection, nodes: Map<string, BuilderSelection>): Position[] {
+  return sources.flatMap(({ path }): Position[] => {
+    // A choice of a feat is a source after those of the class, the background and the race, wherever the feat is from.
+    const rank = SOURCE_ORDER.indexOf(path.length > 1 && path.slice(0, -1).includes("feats") ? "feats" : path[0]);
+    if (path.length === 1) return [{ parent: undefined, optionKey: undefined, rank }];
+    const parent = nodes.get(pathId(path.slice(0, -2)));
+    return parent === undefined ? [] : [{ parent, optionKey: path.at(-2), rank }];
+  });
+}
+
+/**
+ * Builds the ten steps from the selections of the engine. A selection that
+ * more than one option opens, such as the languages of a race and a
+ * background, is one selection with each of them in its sources. A
+ * selection shows under the option that opens it, or on the step of
+ * MOVED_TO_STEP. The selections that no step shows are left out (isShown).
+ */
+export function builderSteps(selections: AvailableSelection[]): BuilderStep[] {
+  const steps: BuilderStep[] = STEP_NAMES.map((name) => ({ name, selections: [], empty: false }));
+  const nodes = new Map<string, BuilderSelection>();
+  const places = new Map<BuilderSelection, Position[]>();
+  const shown = selections.filter(isShown);
+  for (const s of shown) nodes.set(pathId(s.actualPath), newNode(s));
+  for (const s of shown) places.set(nodes.get(pathId(s.actualPath))!, positionsOf(s, nodes));
+
+  /** The step that shows the selection, itself or under an option: the one of its first position for a merged one. */
+  const homeOf = (node: BuilderSelection): StepName | undefined => {
+    const [first] = places.get(node)!;
+    if (first === undefined) return undefined;
+    return movedStep(node.tags) ?? (first.parent === undefined ? TOP_LEVEL_STEP[node.key] : homeOf(first.parent));
+  };
+  /** The names of the sources of a position, with its rank: the option above it, or else the sources of the selection above. */
+  const sourcesOf = ({ parent, optionKey, rank }: Position): { name: string; rank: number }[] => {
+    if (parent === undefined) return [];
+    if (isSource(parent)) return [{ name: parent.options.find((o) => o.key === optionKey)?.name ?? optionKey!, rank }];
+    return places.get(parent)!.flatMap((place) => sourcesOf(place).map(({ name }) => ({ name, rank })));
+  };
+
+  for (const [node, list] of places) {
+    node.sources = orderedSources(list.flatMap(sourcesOf));
+    const home = homeOf(node);
+    if (home === undefined) continue;
+    const moves = movedStep(node.tags);
+    for (const { parent, optionKey } of list) {
+      if (parent && (moves === undefined || moves === homeOf(parent))) parent.options.find((o) => o.key === optionKey)?.selections.push(node);
+      else {
+        const { selections: onStep } = steps.find((step) => step.name === home)!;
+        if (!onStep.includes(node)) onStep.push(node);
+        if (parent && !parent.moved.includes(node)) parent.moved.push(node);
+      }
+    }
+  }
+
+  const byOrder = new Map(shown.map((s) => [nodes.get(pathId(s.actualPath))!, orderOf(s)]));
+  sortSteps(steps, byOrder);
+  return steps;
 }
 
 /** The names of the sources of a node's positions, once each, in the order class, background, race, feat, other. */
@@ -278,98 +356,6 @@ function orderedSources(list: { name: string; rank: number }[]): string[] {
   const ranked = list.map((source, i) => ({ ...source, i, rank: source.rank === -1 ? SOURCE_ORDER.length : source.rank }));
   ranked.sort((a, b) => a.rank - b.rank || a.i - b.i);
   return [...new Set(ranked.map(({ name }) => name))];
-}
-
-/**
- * Builds the ten steps from evaluate's selections and the template shape. A
- * ref selection can appear at several tree positions, such as languages from
- * race and background. It is then one selection at each of them, as the old
- * entity/combine-selections makes it. Its min and max are the sums, and its
- * options are the union. A selection shows under the option that opens it,
- * or on the step of MOVED_TO_STEP. Top-level selections whose tags match no
- * step are left out, and so are selections the template does not have.
- * Of two selections that are not ref selections at one path, only the
- * first shows.
- */
-export function builderSteps(selections: AvailableSelection[], shape: TemplateSelection[]): BuilderStep[] {
-  const byPath = new Map<string, BuilderSelection>();
-  const byRef = new Map<string, BuilderSelection>();
-  // A merged ref selection has the template of each of its positions.
-  const templates = new Map<BuilderSelection, TemplateSelection[]>();
-  // The template order of each option and selection, to sort by.
-  const orders = new Map<BuilderOption | BuilderSelection, number | undefined>();
-  // The step that shows each selection, itself or under an option; its first position's for a merged one.
-  const homes = new Map<BuilderSelection, StepName>();
-  // The sources of each selection's positions, with the rank of their top-level selection.
-  const sources = new Map<BuilderSelection, { name: string; rank: number }[]>();
-  const steps: BuilderStep[] = STEP_NAMES.map((name) => ({ name, selections: [], empty: false }));
-
-  for (const s of selections) {
-    // The parent is the selection at the path without the last option and
-    // selection keys. Under a ref selection, that path is its actualPath.
-    // evaluate lists a parent before its children.
-    const parentKey = JSON.stringify(s.path.slice(0, -2));
-    const parent = byPath.get(parentKey) ?? byRef.get(parentKey);
-    const template = templateOf(s, parent, shape, templates);
-    // Not in the template, or under a selection that is not: nowhere to show it.
-    if (template === undefined) continue;
-    const tags = template.tags ?? [];
-    const options = template.options.map((o) => {
-      // The engine names the empty option of a starting equipment selection "<none>": the builder shows "None", as the
-      // last option (ORC-488).
-      const none = o.name === "<none>";
-      const option: BuilderOption = { key: o.key, name: none ? "None" : o.name, selected: s.selected.includes(o.key), prereqs: o.prereqs ?? 0, selections: [] };
-      if (teachesSpell(tags, o)) option.teachesSpell = true;
-      orders.set(option, none ? Number.POSITIVE_INFINITY : o.order);
-      return option;
-    });
-    const shared = s.ref && byRef.get(JSON.stringify(s.actualPath));
-    // Two selections that are not ref selections at one path, such as the
-    // two Druidic Focus selections of a Druid before ORC-436: show the first
-    // only. Each section of a step has its path as its React key. A second
-    // section with the same key stays on the page when the step changes.
-    if (!s.ref && byPath.has(JSON.stringify(s.path))) continue;
-    let node: BuilderSelection;
-    if (shared) {
-      node = shared;
-      mergePosition(node, s, options);
-      templates.get(node)!.push(template);
-    } else {
-      node = newNode(s, tags, options);
-      orders.set(node, template.order);
-      if (s.ref) byRef.set(JSON.stringify(s.actualPath), node);
-      templates.set(node, [template]);
-      sources.set(node, []);
-    }
-    byPath.set(JSON.stringify(s.path), node);
-
-    sources.get(node)!.push(...positionSources(s, parent, sources));
-
-    place(node, s.path.at(-2), parent, tags, steps, homes);
-  }
-
-  for (const [node, list] of sources) node.sources = orderedSources(list);
-
-  // Sort once the tree is whole, because a merge adds options to a node.
-  // Sort as the old builder: options by order, no order first, then by
-  // name. Selections by order, 1000 without one, then by name.
-  const byOrder = (missing: number) => (a: BuilderOption | BuilderSelection, b: BuilderOption | BuilderSelection) =>
-    (orders.get(a) ?? missing) - (orders.get(b) ?? missing) || a.name.localeCompare(b.name);
-  const sorted = new Set<BuilderSelection>();
-  const sortSelections = (list: BuilderSelection[]) => {
-    list.sort(byOrder(1000));
-    for (const node of list) {
-      if (sorted.has(node)) continue;
-      sorted.add(node);
-      node.options.sort(byOrder(-Infinity));
-      for (const o of node.options) sortSelections(o.selections);
-    }
-  };
-  for (const step of steps) {
-    sortSelections(step.selections);
-    step.empty = !FIELD_STEPS.includes(step.name) && step.selections.every((node) => node.max === 0 && node.selected.length === 0);
-  }
-  return steps;
 }
 
 /**
@@ -471,28 +457,11 @@ export function withSpellsToPrepare(steps: BuilderStep[], sheet: PrepareSheet | 
   return prepares ? steps.map((step) => (step.name === "Spells" && step.empty ? { ...step, empty: false } : step)) : steps;
 }
 
-// The template shape of the last content object, so a render does not take the JSON text of the content again.
-// buildTemplate keeps the templates of the last few contents by their text.
-let shapeMemo: { homebrew: Content["homebrew"]; magicItems: Content["magicItems"]; shape: TemplateSelection[] } | null = null;
-
-/** The template shape for the content, as builderSteps takes it. It is built again only when the content changes. */
-export function templateShape({ homebrew, magicItems }: Content): TemplateSelection[] {
-  if (shapeMemo === null || shapeMemo.homebrew !== homebrew || shapeMemo.magicItems !== magicItems)
-    shapeMemo = { homebrew, magicItems, shape: buildTemplate(homebrew, { magicItems }).shape };
-  return shapeMemo.shape;
-}
-
 /**
- * The builder steps for a character's selections; the template is built once per content. `sheet` is the
- * character's sheet, for the Spells step of a class that prepares spells (withSpellsToPrepare).
+ * The builder steps for a character's selections. `sheet` is the character's sheet, for the Spells step of a class that
+ * prepares spells (withSpellsToPrepare).
  */
-export function useBuilderSteps(
-  selections: AvailableSelection[] | null,
-  content: Content = { homebrew: undefined },
-  sheet: PrepareSheet | null = null,
-): BuilderStep[] {
-  const { homebrew, magicItems } = content;
-  const shape = useMemo(() => templateShape({ homebrew, magicItems }), [homebrew, magicItems]);
-  const steps = useMemo(() => (selections === null ? [] : builderSteps(selections, shape)), [selections, shape]);
+export function useBuilderSteps(selections: AvailableSelection[] | null, sheet: PrepareSheet | null = null): BuilderStep[] {
+  const steps = useMemo(() => (selections === null ? [] : builderSteps(selections)), [selections]);
   return useMemo(() => withSpellsToPrepare(steps, sheet), [steps, sheet]);
 }

@@ -4,10 +4,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { pickIn, picksIn, section } from "../components/test-pick.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
+import { optionsOf } from "../engine/character-2014.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
+import { sheetOf } from "../engine/sheet.ts";
+import { buildCharacter } from "../engine/test-characters.ts";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
-import { getCharacter, getDraft, saveDraft, useStorage } from "../storage/characters.ts";
+import { type CharacterRecord, getCharacter, getDraft, saveDraft, useStorage } from "../storage/characters.ts";
 import { routes } from "./routes.tsx";
 
 beforeAll(() => loadEngine());
@@ -17,9 +21,12 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   await flushAutosave();
-  useCharacter.setState({ id: null, entity: null, dirty: false });
+  useCharacter.setState({ id: null, entity: null, play: null, dirty: false });
   useStorage.setState({ inMemory: false, failed: false, outdated: false });
 });
+
+/** The race of the stored character. */
+const savedRace = async (id: string) => sheetOf((await getCharacter(id)) as CharacterRecord).race;
 
 function renderAt(path: string) {
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
@@ -184,7 +191,7 @@ test("a builder pick keeps its draft, so the status stays Saved; Done saves the 
 
   fireEvent.click(screen.getByRole("link", { name: "Done" }));
   await screen.findByRole("link", { name: "Edit" });
-  await waitFor(async () => expect(engine().evaluate((await getCharacter(id))!.entity).built.race).toBe("Halfling"));
+  await waitFor(async () => expect(await savedRace(id)).toBe("Halfling"));
   expect(await getDraft(id)).toBeUndefined();
   expect(useCharacter.getState().dirty).toBe(false);
 });
@@ -194,7 +201,7 @@ test("a sheet change leaves the status at Saved with no Save button, and a faile
   fireEvent.click(screen.getByRole("button", { name: "New character" }));
   await screen.findByRole("region", { name: "Summary" });
 
-  act(() => useCharacter.getState().sheetChange((entity) => engine().setValue(entity, "character-name", "Pike")));
+  act(() => useCharacter.getState().sheetChange(({ entity }) => ({ entity: engine2014().setValue(entity, "name", "Pike") })));
   expect(useCharacter.getState().dirty).toBe(true);
   expect(screen.getByRole("status", { name: "Save status" }).textContent).toBe("Saved");
   expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
@@ -214,7 +221,7 @@ test("Try again on the note of a failed save at the top of the app saves again, 
   renderAt("/");
   fireEvent.click(screen.getByRole("button", { name: "New character" }));
   await screen.findByRole("region", { name: "Summary" });
-  act(() => useCharacter.getState().sheetChange((entity) => engine().setValue(entity, "character-name", "Pike")));
+  act(() => useCharacter.getState().sheetChange(({ entity }) => ({ entity: engine2014().setValue(entity, "name", "Pike") })));
   vi.spyOn(IDBObjectStore.prototype, "get").mockImplementationOnce(() => {
     throw new DOMException("Read failed", "UnknownError");
   });
@@ -242,7 +249,7 @@ test("Export them now on the note of a browser that does not save starts Export 
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
     downloads.push(this.download);
   });
-  await addCharacter(engine().emptyCharacter(), "2014", null);
+  await addCharacter({ entity: engine2014().emptyCharacter() });
   useStorage.setState({ inMemory: true });
   renderAt("/");
 
@@ -274,8 +281,8 @@ test("leaving the character after a failed save asks first", async () => {
 });
 
 test("Edit on a sheet opens the first step with a mark, or Class when no step has one", async () => {
-  // The engine's barbarian has its class, and no background.
-  const id = await addCharacter(engine().emptyCharacter(), "2014", null);
+  // A barbarian with no background.
+  const id = await addCharacter(buildCharacter([["barbarian", 1]]));
   renderAt(`/sheet/${id}`);
   fireEvent.click(await screen.findByRole("link", { name: "Edit" }));
   expect((await screen.findByRole("heading", { level: 2 })).textContent).toBe("Background");
@@ -283,26 +290,26 @@ test("Edit on a sheet opens the first step with a mark, or Class when no step ha
   expect(document.activeElement).not.toBe(screen.queryByRole("textbox", { name: "Character name" }));
   cleanup();
   // A complete character.
-  const done = await addCharacter(engine().autofill(engine().emptyCharacter(), { seed: 7 }), "2014", null);
+  const done = await addCharacter({ entity: engine2014().autofill(engine2014().emptyCharacter(), { seed: 7, ...optionsOf() }) });
   renderAt(`/sheet/${done}`);
   fireEvent.click(await screen.findByRole("link", { name: "Edit" }));
   expect((await screen.findByRole("heading", { level: 2 })).textContent).toBe("Class");
 });
 
 test("opening a character with a draft saves the draft at once, with no note (ORC-488)", async () => {
-  const id = await addCharacter(engine().emptyCharacter(), "2014", null);
-  await saveDraft({ id, entity: engine().select(engine().emptyCharacter(), ["race"], "gnome"), updatedAt: "2026-10-08T00:00:00.000Z" });
+  const id = await addCharacter({ entity: engine2014().emptyCharacter() });
+  await saveDraft({ id, ...buildCharacter([], [[["race"], "gnome"]]), updatedAt: "2026-10-08T00:00:00.000Z" });
   renderAt(`/sheet/${id}`);
   expect((await screen.findByLabelText("Race")).textContent).toBe("Gnome");
-  await waitFor(async () => expect(engine().evaluate((await getCharacter(id))!.entity).built.race).toBe("Gnome"));
+  await waitFor(async () => expect(await savedRace(id)).toBe("Gnome"));
   expect(await getDraft(id)).toBeUndefined();
   expect(screen.getByRole("status", { name: "Save status" }).textContent).toBe("Saved");
   expect(screen.queryByText(/were recovered/)).toBeNull();
 });
 
 test("a draft that does not save on open shows the note, Unsaved changes and Save (ORC-488)", async () => {
-  const id = await addCharacter(engine().emptyCharacter(), "2014", null);
-  await saveDraft({ id, entity: engine().select(engine().emptyCharacter(), ["race"], "gnome"), updatedAt: "2026-10-08T00:00:00.000Z" });
+  const id = await addCharacter({ entity: engine2014().emptyCharacter() });
+  await saveDraft({ id, ...buildCharacter([], [[["race"], "gnome"]]), updatedAt: "2026-10-08T00:00:00.000Z" });
   const get = IDBObjectStore.prototype.get;
   let reads = 0;
   // The two reads of the open succeed; the read of the save fails.

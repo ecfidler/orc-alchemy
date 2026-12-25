@@ -2,7 +2,8 @@
 // background with skills, tools, a language choice, equipment and a
 // feature, and fighter-20 with it in place of the SRD background Acolyte.
 
-import { engine, type StrictEntity } from "./engine.ts";
+import type { Entity2014 } from "./engine-2014.ts";
+import { withPicks } from "./test-characters.ts";
 import { toEdn } from "./test-edn.ts";
 import { fighter20 } from "./test-feats.ts";
 
@@ -42,12 +43,15 @@ export const SAGE_PACKS = { [BACKGROUND_PACK]: { [TAGGED_BACKGROUNDS]: { "~:sage
 export const ARTISAN = ["background", "sage", "tool-proficiency-artisans-tools"];
 
 /** fighter-20 with the pack background Sage in place of Acolyte, and Smith's Tools for its artisan's tool. */
-export function withSage(): StrictEntity {
-  const e = engine();
-  const options = { homebrew: SAGE_PACKS };
-  const entity = e.select(fighter20(), ["background"], "sage", options);
-  return e.select(entity, ARTISAN, "smiths-tools", options);
-}
+export const withSage = (): Entity2014 =>
+  withPicks(
+    { entity: fighter20() },
+    [
+      [["background"], "sage"],
+      [ARTISAN, "smiths-tools"],
+    ],
+    { homebrew: SAGE_PACKS },
+  ).entity;
 
 /** The pack of VALE_BACKGROUNDS: invented backgrounds, as in the prototype of the list with a detail panel (ORC-338). */
 export const VALE_PACK = "Vale of Ash";

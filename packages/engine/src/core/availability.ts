@@ -16,6 +16,8 @@ export interface AvailableOption {
   spellLevel?: number;
   available: boolean;
   hidden: boolean;
+  /** Set when the option has a prerequisite, met or not. */
+  conditional?: true;
   unmetPrereqs: PrereqFailure[];
 }
 
@@ -73,6 +75,7 @@ function describeOption<S>(option: Option<S>, targetBuilt: S, useStillValid: boo
     ...(option.spellLevel !== undefined ? { spellLevel: option.spellLevel } : {}),
     available: unmetPrereqs.length === 0,
     hidden: failing.some((p) => p.hideIfFail === true),
+    ...(option.prereqs.length > 0 ? { conditional: true as const } : {}),
     unmetPrereqs,
   };
 }

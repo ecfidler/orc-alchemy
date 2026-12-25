@@ -3,11 +3,13 @@
 // usePendingMutation (ORC-369) makes it after the next paint, so the button that started it shows that it is busy first.
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { type Content, type Engine, engine, type StrictEntity } from "../engine/engine.ts";
+import { optionsOf } from "../engine/character-2014.ts";
+import type { Entity2014, EvaluateOptions2014 } from "../engine/engine-2014.ts";
 import { useBuilderCharacterStore, useBuilderContent } from "../state/builder-character.tsx";
 import { useBuilderStatus } from "./builder-context.tsx";
 
-type Mutation = (e: Engine, entity: StrictEntity, options: Content) => StrictEntity;
+/** A change of a character, such as `(entity, options) => engine2014().addClass(entity, "fighter", options)`. */
+export type Mutation = (entity: Entity2014, options: EvaluateOptions2014) => Entity2014;
 
 /**
  * The function that makes an engine mutation with the loaded content. When the engine refuses it, its message shows
@@ -20,7 +22,7 @@ export function useMutation(): (mutate: Mutation) => boolean {
   const say = useBuilderStatus();
   return function run(mutate: Mutation) {
     try {
-      character.getState().update((entity) => mutate(engine(), entity, content));
+      character.getState().update((entity) => mutate(entity, optionsOf(content)));
       return true;
     } catch (error) {
       say(error instanceof Error ? error.message : String(error), "error");

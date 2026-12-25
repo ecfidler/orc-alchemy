@@ -5,7 +5,8 @@
 // (import.ts), because users cannot make 2024 characters yet.
 
 import type { Entity2024 } from "@orc-alchemy/engine";
-import { type Content, loadEngine, type StrictEntity } from "./engine.ts";
+import type { PlayedEntity } from "./character-2014.ts";
+import { type Content, loadEngine } from "./engine.ts";
 import { type Sheet, sheetOf } from "./sheet.ts";
 
 export type Edition = "2014" | "2024";
@@ -26,13 +27,13 @@ export function editionOf(envelope: RulesTag): Edition {
  * Loads the engine of the character's edition and builds its Sheet. `content`
  * is the 2014 homebrew; homebrew for 2024 characters arrives with ORC-235.
  */
-export async function loadSheet(envelope: RulesTag, entity: StrictEntity | Entity2024, content?: Content): Promise<Sheet> {
+export async function loadSheet(envelope: RulesTag, character: PlayedEntity | { entity: Entity2024 }, content?: Content): Promise<Sheet> {
   if (editionOf(envelope) === "2014") {
     await loadEngine();
-    return sheetOf(entity as StrictEntity, content);
+    return sheetOf(character as PlayedEntity, content);
   }
   const [{ evaluate, loadMonsters, needsMonsters }, { toSheet2024 }] = await Promise.all([import("@orc-alchemy/engine"), import("./sheet-2024.ts")]);
-  const entity2024 = entity as Entity2024;
+  const entity2024 = character.entity as Entity2024;
   if (needsMonsters(entity2024)) await loadMonsters();
   return toSheet2024(evaluate(entity2024, { rules: "2024" }).built);
 }

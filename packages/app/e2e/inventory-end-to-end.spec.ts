@@ -5,11 +5,9 @@
 
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { openWithValues, statusLine, storedValues, toast } from "./play-helpers.ts";
+import { openWithValues, statusLine, toast } from "./play-helpers.ts";
 
 const FIGHTER = join(import.meta.dirname, "../../../fixtures/characters/fighter-1.strict.json");
-const FACTS = "~:orc-alchemy.items/facts";
-const SPENT = "~:orc-alchemy.play/spent";
 const WAND = "Wand of Magic Missiles";
 const WAND_COUNT = "item/other-magic-items/wand-of-magic-missiles";
 const NOTES = "Blessed at the shrine of Lathander.";
@@ -22,9 +20,26 @@ const group = (page: Page, name: string) =>
     .getByRole("group")
     .filter({ has: page.getByRole("heading", { name, exact: true }) });
 const wandCount = (page: Page, left: number) => page.locator("[data-equipment-line]").getByRole("button", { name: `${WAND}, ${left} of 7 charges left` });
-/** The stored value as text: the facts, whose map keys are the identities of the items. */
-const storedFacts = async (page: Page) => JSON.stringify((await storedValues(page))[FACTS] ?? null);
-const storedSpent = async (page: Page) => (await storedValues(page))[SPENT] ?? {};
+/** The first stored character, read from IndexedDB. */
+const storedRecord = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<{ entity?: { values?: { itemFacts?: object } }; play?: { spent?: object } }>((resolve, reject) => {
+        const open = indexedDB.open("alchemy-5e");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const all = open.result.transaction("characters").objectStore("characters").getAll();
+          all.onerror = () => reject(all.error);
+          all.onsuccess = () => {
+            open.result.close();
+            resolve(all.result[0] ?? {});
+          };
+        };
+      }),
+  );
+/** The facts of the items as text. */
+const storedFacts = async (page: Page) => JSON.stringify((await storedRecord(page)).entity?.values?.itemFacts ?? null);
+const storedSpent = async (page: Page) => (await storedRecord(page)).play?.spent ?? {};
 
 async function openItem(page: Page, name: string) {
   await page

@@ -3,11 +3,11 @@
 // tab row and the footer in view, the stuck heading of a resource, and the builder preview, which saves nothing.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { openWithValues, storedValues } from "./play-helpers.ts";
+import { openWithValues, storedRecord, storedValues } from "./play-helpers.ts";
 
 const file = (name: string) => join(import.meta.dirname, `${name}.strict.json`);
 const MONK = file("monk-20");
-const CLOSED = "~:orc-alchemy.sheet/closed";
+const CLOSED = "orc-alchemy.sheet/closed";
 
 const features = (page: Page) => page.getByRole("group", { name: "Features & traits" });
 const tabRow = (page: Page) => features(page).getByRole("tablist", { name: "Features & traits" });
@@ -19,7 +19,7 @@ const states = (page: Page) =>
   panel(page)
     .getByRole("button", { name: /, (open|closed)$/ })
     .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")?.replace(/^.*, /, "")));
-const closedIds = async (page: Page) => (await storedValues(page))[CLOSED];
+const closedIds = async (page: Page) => ((await storedValues(page)).other as Record<string, unknown> | undefined)?.[CLOSED];
 const rect = (page: Page, selector: string) =>
   features(page)
     .locator(selector)
@@ -126,7 +126,7 @@ test("the Ki resource of the Monk tab sticks at the top of the list while its op
 
 test("the builder preview saves no closed entry and has no footer", async ({ page }) => {
   await openWithValues(page, MONK);
-  const record = await storedValues(page);
+  const record = await storedRecord(page);
   await page.getByRole("link", { name: "Edit" }).click();
   await page.getByRole("button", { name: "Open the full sheet" }).click();
   const dialog = page.getByRole("dialog", { name: "Sheet" });
@@ -135,5 +135,5 @@ test("the builder preview saves no closed entry and has no footer", async ({ pag
   await expect(box.getByRole("button", { name: "Flurry of Blows, closed", exact: true })).toBeVisible();
   await expect(box.getByRole("button", { name: "Close all" })).toHaveCount(0);
   await page.waitForTimeout(800);
-  expect(await storedValues(page)).toEqual(record);
+  expect(await storedRecord(page)).toEqual(record);
 });

@@ -2,9 +2,11 @@
 import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import type { AcPick } from "../engine/play.ts";
 import { sheetOf } from "../engine/sheet.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
-import { playMocks, sheet, sheetTestHooks, strictOf, withAcPick } from "./test-sheet.ts";
+import { playMocks, sheet, sheetTestHooks, withAcPick } from "./test-sheet.ts";
 
 sheetTestHooks();
 
@@ -48,7 +50,7 @@ test("a character with no race shows no speed: a dash, with the muted caption No
  * A sheet with the rows of fighter-20 and no worn pair stored, with the stored AC pick `pick` of a saved character
  * (ORC-325): with none, the best pair shows; with one, its pair is the worn pair (ORC-557).
  */
-const pickedSheet = (pick: unknown = undefined) => sheetOf(withAcPick(strictOf("fighter-20"), pick));
+const pickedSheet = (pick?: AcPick) => sheetOf(withAcPick(strictCharacter("fighter-20"), pick));
 /** The rows of the table "AC by armor" as [dot, armor, tag, AC, bold], from the text that shows. */
 const acTable = () =>
   within(screen.getByRole("table", { name: "Armor class options" }))
@@ -92,7 +94,7 @@ test("with play, the Armor Class box is a button that opens the menu Show AC for
 });
 
 test("given a stored AC pick and no worn armor, its pair is the worn pair: the box shows its AC, its row has the E and the tag worn, and the menu checks it (ORC-557)", async () => {
-  render(<CharacterSheet sheet={pickedSheet({ "~:armor": "~:chain-mail", "~:shield": null })} play={playMocks()} />);
+  render(<CharacterSheet sheet={pickedSheet({ armor: "chain-mail", shield: null })} play={playMocks()} />);
   const box = screen.getByRole("button", { name: "Armor class, 16" });
   expect(box.textContent).toBe("16Armor Class");
   expect(acTable()).toEqual([
@@ -109,7 +111,7 @@ test("given a stored AC pick and no worn armor, its pair is the worn pair: the b
 });
 
 test("a stored pair that is not in the table is ignored: the best AC shows, no row is worn, and its row is checked (ORC-325)", async () => {
-  render(<CharacterSheet sheet={pickedSheet({ "~:armor": "~:leather", "~:shield": null })} play={playMocks()} />);
+  render(<CharacterSheet sheet={pickedSheet({ armor: "leather", shield: null })} play={playMocks()} />);
   const box = screen.getByRole("button", { name: "Armor class, 20" });
   expect(acTable().filter(([dot, , tag]) => dot === "✓" || tag === "worn")).toEqual([["✓", "Plate + Shield", "", "20", true]]);
   fireEvent.click(box);
@@ -117,7 +119,7 @@ test("a stored pair that is not in the table is ignored: the best AC shows, no r
 });
 
 test("without play, the Armor Class box is not a button; the table shows the same marks (ORC-325)", () => {
-  render(<CharacterSheet sheet={pickedSheet({ "~:armor": "~:plate", "~:shield": null })} />);
+  render(<CharacterSheet sheet={pickedSheet({ armor: "plate", shield: null })} />);
   expect(screen.queryByRole("button", { name: /^Armor class/ })).toBeNull();
   expect(screen.getByLabelText("Armor Class").textContent).toBe("18");
   expect(acTable().filter(([dot, , tag]) => dot === "✓" || tag === "worn")).toEqual([["✓", "Plate", "worn", "18", true]]);

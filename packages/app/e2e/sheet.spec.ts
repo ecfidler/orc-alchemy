@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { storedPlay } from "./play-helpers.ts";
 
 const charactersDir = join(import.meta.dirname, "../../../fixtures/characters");
 const readFixture = (file: string) => JSON.parse(readFileSync(join(charactersDir, file), "utf8"));
@@ -36,34 +37,42 @@ async function importGolden(page: Page, name: string) {
   await page.getByRole("button", { name: readFixture(`${name}.expected.json`)["character-name"], exact: true }).click();
 }
 
-test("importing fighter-1 opens its sheet, and at 1440px its two columns end near the same height (ORC-498)", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/import");
-  await page.getByLabel("Import character file").setInputFiles(join(charactersDir, "fighter-1.strict.json"));
+/**
+ * The column bottoms of fighter-1 are nearest with the Equipment list in one column and the two movable parts under the
+ * right column, and those of fighter-3-wizard-2 with the list in two columns and no part moved.
+ */
+for (const { file, name, armorClass, hitPoints, columns, side } of [
+  { file: "fighter-1", name: "Brannor Ironfist", armorClass: 19, hitPoints: 12, columns: 1, side: "right" },
+  { file: "fighter-3-wizard-2", name: "Corvin Half-Elven", armorClass: 19, hitPoints: 40, columns: 2, side: "left" },
+]) {
+  test(`importing ${file} opens its sheet, and at 1440px its two columns end near the same height (ORC-498)`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/import");
+    await page.getByLabel("Import character file").setInputFiles(join(charactersDir, `${file}.strict.json`));
 
-  await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Brannor Ironfist" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Armor class, 19", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Hit points, 12 of 12" })).toHaveText("12 / 12");
+    await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Armor class, ${armorClass}`, exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Hit points, ${hitPoints} of ${hitPoints}` })).toHaveText(`${hitPoints} / ${hitPoints}`);
 
-  // The Equipment list is in two columns, but it keeps the left column taller, so Other proficiencies and AC by armor
-  // go under the right column. The column bottoms are then nearer than the height of the tallest movable part.
-  await expect(page.locator("[data-equipment-list]")).toHaveAttribute("data-equipment-list", "2");
-  const equipment = page.getByRole("group", { name: "Equipment", exact: true });
-  // The lines render again when the items of the Inventory load, and a line that is gone has its left edge at 0.
-  await expect(equipment.getByRole("button", { name: "Inventory", exact: true })).toBeVisible();
-  const lineLefts = await equipment.locator("li").evaluateAll((lines) => new Set(lines.map((line) => Math.round(line.getBoundingClientRect().left))).size);
-  expect(lineLefts).toBe(2);
-  const column = (name: string) =>
-    page.getByRole("group", { name, exact: true }).evaluate((group) => group.closest("[data-sheet-column]")?.getAttribute("data-sheet-column"));
-  expect(await column("AC by armor")).toBe("right");
-  expect(await column("Other proficiencies & languages")).toBe("right");
-  const bottoms = await page.evaluate(() => [...document.querySelectorAll("[data-sheet-column]")].map((element) => element.getBoundingClientRect().bottom));
-  const movable = await Promise.all(
-    ["Other proficiencies & languages", "AC by armor"].map(async (name) => (await page.getByRole("group", { name, exact: true }).boundingBox())!.height),
-  );
-  expect(Math.abs(bottoms[0]! - bottoms[1]!)).toBeLessThan(Math.max(...movable));
-});
+    await expect(page.locator("[data-equipment-list]")).toHaveAttribute("data-equipment-list", `${columns}`);
+    const equipment = page.getByRole("group", { name: "Equipment", exact: true });
+    // The lines render again when the items of the Inventory load, and a line that is gone has its left edge at 0.
+    await expect(equipment.getByRole("button", { name: "Inventory", exact: true })).toBeVisible();
+    const lineLefts = await equipment.locator("li").evaluateAll((lines) => new Set(lines.map((line) => Math.round(line.getBoundingClientRect().left))).size);
+    expect(lineLefts).toBe(columns);
+    const column = (name: string) =>
+      page.getByRole("group", { name, exact: true }).evaluate((group) => group.closest("[data-sheet-column]")?.getAttribute("data-sheet-column"));
+    expect(await column("AC by armor")).toBe(side);
+    expect(await column("Other proficiencies & languages")).toBe(side);
+    // The column bottoms are nearer than the height of the tallest movable part.
+    const bottoms = await page.evaluate(() => [...document.querySelectorAll("[data-sheet-column]")].map((element) => element.getBoundingClientRect().bottom));
+    const movable = await Promise.all(
+      ["Other proficiencies & languages", "AC by armor"].map(async (name) => (await page.getByRole("group", { name, exact: true }).boundingBox())!.height),
+    );
+    expect(Math.abs(bottoms[0]! - bottoms[1]!)).toBeLessThan(Math.max(...movable));
+  });
+}
 
 test("an imported character survives reload", async ({ page }) => {
   await page.goto("/import");
@@ -236,25 +245,6 @@ test("scaled-uses shows its typed pack features in the Actions, Bonus Actions an
   await expect(page.getByRole("group", { name: "Undertow" })).toHaveCount(0);
 });
 
-/** The spent slots of the one stored character, read from IndexedDB. */
-const storedSlotsUsed = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<unknown>((resolve, reject) => {
-        const open = indexedDB.open("alchemy-5e");
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const all = open.result.transaction("characters").objectStore("characters").getAll();
-          all.onerror = () => reject(all.error);
-          all.onsuccess = () => {
-            open.result.close();
-            const entity = all.result[0]?.entity;
-            resolve(entity?.["~:orcpub.entity.strict/values"]?.["~:orcpub.dnd.e5.spells/slots-used"] ?? null);
-          };
-        };
-      }),
-  );
-
 test("wizard-5: a click spends a slot and gives it back, the tap area is 28px, and the spent slots stay after a reload (ORC-282)", async ({ page }) => {
   await page.goto("/import");
   await page.getByLabel("Import character file").setInputFiles(join(charactersDir, "wizard-5.strict.json"));
@@ -286,7 +276,7 @@ test("wizard-5: a click spends a slot and gives it back, the tap area is 28px, a
   await expect(page.getByRole("status", { name: "Save status" })).toHaveText("Saved");
 
   // The sheet change saves at once; the reload then opens the stored record.
-  await expect.poll(() => storedSlotsUsed(page)).toEqual({ "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0, 1] } });
+  await expect.poll(() => storedPlay(page)).toMatchObject({ slotsSpent: { regular: { 1: 2 }, pact: 0 } });
   await page.reload();
   await expect(page.getByRole("slider", { name: "1st-level slots" })).toHaveAttribute("aria-valuetext", "2 of 4 spent");
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -326,7 +316,7 @@ test("warlock-10-drow: the 5th-level row has two diamonds with 28px tap areas, a
   await diamonds.nth(1).click();
   await expect(pact).toHaveAttribute("aria-valuetext", "1 of 2 spent");
   await expect(pact).toBeFocused();
-  await expect.poll(() => storedSlotsUsed(page)).toEqual({ "~:orcpub.dnd.e5.spells/slots-5": { "~#set": [0] } });
+  await expect.poll(() => storedPlay(page)).toMatchObject({ slotsSpent: { regular: {}, pact: 1 } });
   await page.reload();
   await expect(page.getByRole("slider", { name: "Pact slots, 5th level" })).toHaveAttribute("aria-valuetext", "1 of 2 spent");
 });

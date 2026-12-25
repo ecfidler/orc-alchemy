@@ -9,3 +9,9 @@ export function moveRefs2014(value: unknown, from: readonly string[], to: readon
     } else moveRefs2014(child, from, to);
   }
 }
+
+/** The path of a record's option in the template, where an own `ref` of the record starts. `raceKey` is the race of a subrace. */
+export function optionPath2014(type: "races" | "subraces" | "backgrounds" | "feats", key: string, raceKey = ""): string[] {
+  if (type === "subraces") return ["race", raceKey, "subrace", key];
+  return [{ races: "race", backgrounds: "background", feats: "feats" }[type], key];
+}

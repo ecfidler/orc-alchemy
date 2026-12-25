@@ -13,10 +13,11 @@ import { layoutOf, openWithValues, statusLine, storedValues, layout as vitalsLay
 /** fighter-20: plate and a shield worn (AC 20), and six rows in the table "AC by armor". */
 const FIGHTER = join(import.meta.dirname, "../../../fixtures/characters/fighter-20.strict.json");
 
+// The keys of an older record, which the import converts.
 const AC_PICK = "~:orc-alchemy.play/ac-pick";
 const WORN_ARMOR = "~:orcpub.dnd.e5.character/worn-armor";
 const WIELDED_SHIELD = "~:orcpub.dnd.e5.character/wielded-shield";
-/** The values of a saved character with no worn pair; JSON leaves out an undefined value. */
+/** The values of an older record with no worn pair; JSON leaves out an undefined value. */
 const NO_WORN_PAIR = { [WORN_ARMOR]: undefined, [WIELDED_SHIELD]: undefined };
 
 const acBox = (page: Page, ac: number) => page.getByRole("button", { name: `Armor class, ${ac}`, exact: true });
@@ -82,7 +83,7 @@ test("a pick equips its pair: the record gets worn-armor and wielded-shield, and
   await openSheet(page);
   expect(await tableRows(page)).toEqual(WORN);
   const before = await storedValues(page);
-  expect(before[AC_PICK]).toBeUndefined();
+  expect(before.acPick).toBeUndefined();
 
   await pick(page, 20, "Chain mail", 16);
   await expect(acBox(page, 16)).toHaveText("16Armor Class");
@@ -91,7 +92,7 @@ test("a pick equips its pair: the record gets worn-armor and wielded-shield, and
     .poll(() => tableRows(page))
     .toEqual(["Chain mail + Shield 18", "✓ Chain mail worn 16 bold", "Plate + Shield 20", "Plate 18", "Unarmored + Shield 15", "Unarmored 13"]);
   // The whole record: only the worn pair changes, and no AC pick is written.
-  await expect.poll(() => storedValues(page)).toEqual({ ...before, [WORN_ARMOR]: "~:chain-mail", [WIELDED_SHIELD]: "~:none" });
+  await expect.poll(() => storedValues(page)).toEqual({ ...before, wornArmor: "chain-mail", wieldedShield: null });
 
   await page.reload();
   await expect(acBox(page, 16)).toBeVisible();
@@ -101,12 +102,12 @@ test("a pick equips its pair: the record gets worn-armor and wielded-shield, and
   // No armor takes the place of another one, thus no toast.
   await entry(page, "Unarmored + Shield", 15).click();
   await expect(acBox(page, 15)).toBeVisible();
-  await expect.poll(() => storedValues(page)).toEqual({ ...before, [WORN_ARMOR]: "~:none", [WIELDED_SHIELD]: "~:shield" });
+  await expect.poll(() => storedValues(page)).toEqual({ ...before, wornArmor: null, wieldedShield: "shield" });
   await expect(statusLine(page)).toHaveText("");
 
   await pick(page, 15, "Plate + Shield", 20);
   await expect(acBox(page, 20)).toBeVisible();
-  await expect.poll(() => storedValues(page)).toEqual({ ...before, [WORN_ARMOR]: "~:plate", [WIELDED_SHIELD]: "~:shield" });
+  await expect.poll(() => storedValues(page)).toEqual({ ...before, wornArmor: "plate", wieldedShield: "shield" });
   expect(await tableRows(page)).toEqual(WORN);
 });
 
@@ -146,12 +147,12 @@ test("a stored AC pick with no worn pair reads as the worn pair, and goes at the
   await expect(entry(page, "Plate", 18)).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
   const before = await storedValues(page);
-  expect(before[AC_PICK]).toEqual({ "~:armor": "~:plate", "~:shield": null });
+  expect(before.acPick).toEqual({ armor: "plate", shield: null });
 
   await pick(page, 18, "Plate + Shield", 20);
   await expect(acBox(page, 20)).toBeVisible();
-  const { [AC_PICK]: _, ...rest } = before;
-  await expect.poll(() => storedValues(page)).toEqual({ ...rest, [WORN_ARMOR]: "~:plate", [WIELDED_SHIELD]: "~:shield" });
+  const { acPick: _, ...rest } = before;
+  await expect.poll(() => storedValues(page)).toEqual({ ...rest, wornArmor: "plate", wieldedShield: "shield" });
   expect(await tableRows(page)).toEqual(WORN);
 });
 
@@ -193,9 +194,9 @@ test("the worn pair of a pick stays in an export and shows after an import", asy
   await page.getByRole("button", { name: "Export", exact: true }).click();
   const text = readFileSync(await (await downloading).path(), "utf8");
   const file = JSON.stringify(JSON.parse(text));
-  expect(file).toContain(`"${WORN_ARMOR}":"~:plate"`);
-  expect(file).toContain(`"${WIELDED_SHIELD}":"~:none"`);
-  expect(file).not.toContain(AC_PICK);
+  expect(file).toContain('"wornArmor":"plate"');
+  expect(file).toContain('"wieldedShield":null');
+  expect(file).not.toContain("acPick");
   await page.goto("/import");
   await page.getByLabel("Import character file").setInputFiles(await (await downloading).path());
   await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
@@ -222,7 +223,7 @@ test("the keyboard: Enter opens the menu, the arrow keys move, Enter picks, and 
   await page.keyboard.press("Enter");
   await expect(menu(page)).toHaveCount(0);
   await expect(acBox(page, 18)).toBeFocused();
-  await expect.poll(async () => (await storedValues(page))[WIELDED_SHIELD]).toBe("~:none");
+  await expect.poll(async () => (await storedValues(page)).wieldedShield).toBeNull();
   // The keyboard focus shows the inset ring of the box, as on the Hit dice box, in place of the focus outline.
   await page.mouse.move(0, 0);
   expect(

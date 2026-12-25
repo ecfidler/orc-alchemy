@@ -5,7 +5,7 @@
 // part of the left column.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { layoutOf, openWithValues, storedValues } from "./play-helpers.ts";
+import { layoutOf, openWithValues, storedPlay } from "./play-helpers.ts";
 
 /** wizard-5: 5 d6, 32 hit points; Arcane Recovery (Dawn), so the Rest menu has Dawn. */
 const WIZARD = join(import.meta.dirname, "../../../fixtures/characters/wizard-5.strict.json");
@@ -48,19 +48,19 @@ test("a click on the Inspiration box sets inspiration and shows the mark; a seco
   await expect(inspiration(page)).toHaveAttribute("aria-pressed", "false");
   await expect(inspiration(page)).toHaveText("Inspiration");
   await expect(inspiration(page).locator("svg")).toHaveCount(0);
-  const before = await storedValues(page);
-  expect(before[INSPIRATION]).toBeUndefined();
+  const before = await storedPlay(page);
+  expect(before.inspiration).toBe(false);
   await inspiration(page).click();
   await expect(inspiration(page)).toHaveAttribute("aria-pressed", "true");
   await expect(inspiration(page)).toHaveText("Inspiration");
   await expect(inspiration(page).locator('svg[data-icon="check"]')).toBeVisible();
   // The whole record: the click adds only inspiration.
-  await expect.poll(() => storedValues(page)).toEqual({ ...before, [INSPIRATION]: true });
+  await expect.poll(() => storedPlay(page)).toEqual({ ...before, inspiration: true });
   await page.reload();
   await expect(inspiration(page)).toHaveAttribute("aria-pressed", "true");
   await inspiration(page).click();
   await expect(inspiration(page)).toHaveAttribute("aria-pressed", "false");
-  await expect.poll(() => storedValues(page)).toEqual(before);
+  await expect.poll(() => storedPlay(page)).toEqual(before);
   await page.reload();
   await expect(inspiration(page)).toHaveAttribute("aria-pressed", "false");
   // Space on the focused box sets it too.
@@ -86,7 +86,7 @@ test("no rest changes inspiration: Short rest, Dawn and Long rest", async ({ pag
     await dialog.getByRole("button", { name: "Finish" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(inspiration(page), `after ${rest}`).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(async () => (await storedValues(page))[INSPIRATION], `after ${rest}`).toBe(true);
+    await expect.poll(async () => (await storedPlay(page)).inspiration, `after ${rest}`).toBe(true);
   }
 });
 
@@ -175,7 +175,7 @@ for (const theme of ["light", "dark"] as const) {
 test("a click keeps the highlight; a second click on the same ability removes it; a click on another ability moves it; nothing saves it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openSheet(page);
-  const before = await storedValues(page);
+  const before = await storedPlay(page);
   await ability(page, "Wisdom").click();
   await expect(ability(page, "Wisdom")).toHaveAttribute("aria-pressed", "true");
   await page.mouse.move(0, 0);
@@ -205,7 +205,7 @@ test("a click keeps the highlight; a second click on the same ability removes it
   await away(page);
   await expect.poll(() => highlighted(page)).toEqual(["Deception", "Intimidation", "Performance", "Persuasion"]);
   // The highlight is not play state: the record does not change, and a reload shows none.
-  expect(await storedValues(page)).toEqual(before);
+  expect(await storedPlay(page)).toEqual(before);
   await page.reload();
   await expect(inspiration(page)).toBeVisible();
   await expect(ability(page, "Charisma")).toHaveAttribute("aria-pressed", "false");

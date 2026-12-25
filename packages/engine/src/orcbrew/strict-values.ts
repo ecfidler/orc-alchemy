@@ -107,11 +107,13 @@ function readSize(value: StoredValue): Size2014 | undefined {
   return size !== undefined && Object.hasOwn(CARRY_SIZE_FACTORS, size) ? (size as Size2014) : undefined;
 }
 
-/** The AC pick of the app. One of its two slots can be missing, which is none. */
+/** The AC pick of the app. One of its two slots can be missing, which is none. A slot that is not a key makes the pick not valid. */
 function readAcPick(value: StoredValue): WornPair2014 | undefined {
   if (!isStoredMap(value)) return undefined;
-  const { armor, shield } = partsOf(value);
-  return armor === undefined && shield === undefined ? undefined : { armor: readKey(armor) ?? null, shield: readKey(shield) ?? null };
+  const parts = partsOf(value);
+  if (parts.armor === undefined && parts.shield === undefined) return undefined;
+  const [armor, shield] = [readHand(parts.armor ?? null), readHand(parts.shield ?? null)];
+  return armor === undefined || shield === undefined ? undefined : { armor, shield };
 }
 
 // The prepared spells.

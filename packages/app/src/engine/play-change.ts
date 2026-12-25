@@ -1,13 +1,14 @@
 // A change of the play state from the sheet (docs/design/sheet-interactivity.md, "The record"): the shape that each
-// action gives, how it goes to the stored entity, and the actions that have no text of their own. The rules are the ones
+// action gives, how it goes to the stored play state, and the actions that have no text of their own. The rules are the ones
 // of the play state in @orc-alchemy/engine. The actions with a text are in the files of their controls: conditions.ts,
 // hit-points.ts, hit-dice.ts, rest.ts and cast.ts.
 import type { CastUndo } from "./cast.ts";
-import { type Character2014, characterOf, playedCountId, withPlay } from "./character-2014.ts";
+import { type Character2014, characterOf, type PlayedEntity, playToStore } from "./character-2014.ts";
 import type { ConcentrationNote } from "./conditions.ts";
-import type { Content, Engine, StrictEntity } from "./engine.ts";
-import { type DeathSaves, engine2014, type PlayState } from "./engine-2014.ts";
-import { clearSpentSlots, type SlotGroup } from "./spells.ts";
+import type { Content } from "./engine.ts";
+import { type DeathSaves, engine2014, type PlayState, type StoredPlay } from "./engine-2014.ts";
+import { sameJson } from "./same-json.ts";
+import type { SlotGroup } from "./spells.ts";
 
 /** What an action gives: the next play state, the text of the status toast, the concentration note, and the undo of a cast. */
 export interface PlayChange {
@@ -25,17 +26,17 @@ export interface PlayChange {
 /** An action of the sheet: what it makes of the play state of a character. */
 export type PlayAction = (play: PlayState, character: Character2014) => PlayChange;
 
-/** The stored entity after an action on its play state, with the text of the action. An entity that does not change stays the same object. */
-export function applyPlay(
-  e: Engine,
-  entity: StrictEntity,
-  content: Content | undefined,
-  action: PlayAction,
-): { entity: StrictEntity } & Omit<PlayChange, "play" | "clearsSlots" | "setsHitPoints"> {
-  const character = characterOf(entity, content);
+/** What an action gives the status toast: its text, the concentration note after Damage, and the undo of a cast (ORC-502). */
+export type Said = Pick<PlayChange, "status" | "note" | "undo">;
+
+/** The stored play state after an action, with the text of the action. A play state that does not change stays the same object. */
+export function applyPlay(played: PlayedEntity, content: Content | undefined, action: PlayAction): { play: StoredPlay } & Said {
+  const { play: stored } = played;
+  const character = characterOf(played, content);
   const { play, clearsSlots, setsHitPoints, ...said } = action(character.play, character);
-  const start = clearsSlots ? (clearSpentSlots(e, entity) as StrictEntity) : entity;
-  return { entity: withPlay(e, start, play, character, setsHitPoints), ...said };
+  const start = clearsSlots ? { ...character, storedPlay: { ...stored, slotsSpent: { regular: {}, pact: 0 } } } : character;
+  const next = playToStore(play, start, setsHitPoints);
+  return { play: sameJson(next, stored) ? stored : next, ...said };
 }
 
 /** Sets the two counts of the death saves (ORC-315). */
@@ -48,13 +49,13 @@ export const inspirationChange =
   (inspiration: boolean): PlayAction =>
   (play) => ({ play: { ...play, inspiration }, status: "" });
 
-/** Sets the spent uses of a feature, a resource, an item or a spell by the id of its count in the record (ORC-316, ORC-467, ORC-469). */
+/** Sets the spent uses of a feature, a resource, an item or a spell by the id of its count (ORC-316, ORC-467, ORC-469). */
 export const usesChange =
   (id: string, spent: number): PlayAction =>
   (play, character) => {
     const count = engine2014()
       .playCounts(character)
-      .find((c) => c.id === playedCountId(character, id));
+      .find((count) => count.id === id);
     return { play: count ? engine2014().setSpent(play, count, spent) : play, status: "" };
   };
 

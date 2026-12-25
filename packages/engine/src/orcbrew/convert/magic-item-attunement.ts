@@ -5,7 +5,7 @@
 import type { MagicItemPrerequisite2014, MagicItemRecord2014 } from "../../format/srd51-schema.ts";
 import { type Content2014, findRecord2014 } from "../../rules2014/content.ts";
 import { given, type StoredItem } from "./item.ts";
-import { keysIn } from "./magic-item-fields.ts";
+import { itemField, keysIn } from "./magic-item-fields.ts";
 
 /** An alignment, or a part of one, as the old form stores it. */
 const ALIGNMENT = /^(non-)?(good|evil|lawful|chaotic)$|^(lawful|chaotic)-(good|neutral|evil)$|^neutral(-good|-evil)?$/;
@@ -32,11 +32,12 @@ function prerequisiteOf(kind: Kind, keys: string[], label: string): MagicItemPre
 }
 
 /**
- * The attunement of an item. An item with no list, or with an empty one, needs none, and "any" is each creature. A
+ * The attunement of an item. An item with no list, or with an empty one, needs none, and "any" is each creature, as `true` is. A
  * creature needs only one of the keys, and a record needs each of its prerequisites. Thus keys of more than one kind
  * give a prerequisite with a text alone, which the engine does not check.
  */
 export function attunementOf(item: StoredItem, srd: Content2014): Pick<MagicItemRecord2014, "attunement" | "attunementRequirement" | "prerequisites"> {
+  if (item.data[itemField("attunement")] === true) return { attunement: true };
   const stored = keysIn(item, "attunement");
   if (stored.length === 0 || stored.includes("any")) return { attunement: stored.length > 0 };
   const kinds = new Set(stored.map((key) => kindOf(srd, key)));
