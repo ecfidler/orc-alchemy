@@ -1,24 +1,18 @@
 import "fake-indexeddb/auto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
-import { buildTemplate, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { srdList } from "../engine/srd-lists.ts";
-import { strictEntity } from "../engine/test-characters.ts";
+import { optionsOf } from "../engine/character-2014.ts";
+import { engine2014, type Homebrew, loadEngine2014, type StoredMap } from "../engine/engine-2014.ts";
 import type { ItemWord } from "../items/compendium-items.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { CARD_TYPES, type CompendiumItem, isPack, LIST_TYPES, loadSrd, makeIndex, type Source, type SrdContent, TYPES, type TypeWord } from "./index.ts";
-import { loadSrdText, MARKED_LINK } from "./srd-text.ts";
 
 let srd: SrdContent;
 beforeAll(async () => {
-  [srd] = await Promise.all([loadSrd(), loadEngine()]);
+  // The homebrew store checks a pack with the engine of loadEngine2014.
+  [srd] = await Promise.all([loadSrd(), loadEngine2014()]);
 });
 
-const character = (name: string): StrictEntity =>
-  JSON.parse(readFileSync(join(import.meta.dirname, `../../../../fixtures/characters/${name}.strict.json`), "utf8"));
-
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 /** A pack item as a stored pack has it, in Transit-JSON. */
 const packItem = (key: string, name: string, more: Rec = {}): Rec => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "x", ...more });
 /** A plugin with the items of each type. */
@@ -95,7 +89,8 @@ test("with no homebrew, each type has the SRD items of the spec and no homebrew 
     darkvision: "60 ft.",
   });
   const fireball = srd.spells.find((spell) => spell.key === "fireball");
-  expect(index.item("spells", "SRD", "fireball")).toEqual({ type: "spells", source: "SRD", key: "fireball", name: "Fireball", spell: fireball });
+  expect(index.item("spells", "SRD", "fireball")).toEqual({ type: "spells", source: "SRD", ...fireball });
+  expect(fireball).toMatchObject({ key: "fireball", name: "Fireball", spell: { level: 3, school: "evocation", classes: ["sorcerer", "wizard"] } });
   expect(index.itemFor("subraces", "hill-dwarf")?.race).toBe("dwarf");
   expect(index.item("spells", { pack: "Reef" }, "fireball")).toBeUndefined();
 });
@@ -226,346 +221,106 @@ test("two packs with one key give two items, and a character gets the item of th
 });
 
 /**
- * How to find which item of a type with a key the engine gives a character. Each pack item names its pack with "@"
- * in a place that the engine shows, so a build without "@" has the SRD item.
+ * The key and the name of an SRD item of each type, and of an item that the SRD does not have, with the fields that the
+ * engine needs for a pack item of the type.
  */
-interface Probe {
-  /** The key and the name of an SRD item, and of an item that the SRD does not have. */
-  srd: [key: string, name: string];
-  fresh: [key: string, name: string];
-  /** The pack item with the name, from the pack. */
-  item: (key: string, name: string, pack: string) => Rec;
-  /** The text of the build of a character with the option of the key that names the item. */
-  read: (key: string, homebrew: Record<string, object>) => unknown;
-}
-
-const marked = (name: string, pack: string) => `${name} @${pack}`;
-const trait = (pack: string, more: Rec = {}) => ({ "~:traits": [{ "~:name": marked("Mark", pack), "~:description": "x", ...more }] });
-/** A pack item that the engine keys by its name: its stored key is not the key of its name. */
-const byName = (key: string, name: string, more: Rec) => packItem(`${key}-stored`, name, more);
-const traitNames = (built: { traits: { name: string; description?: string }[] }) => built.traits.map((t) => `${t.name} ${t.description ?? ""}`);
-
-const PROBES: Record<Exclude<TypeWord, ItemWord>, Probe> = {
-  classes: {
-    srd: ["wizard", "Wizard"],
-    fresh: ["tidecaller", "Tidecaller"],
-    item: (key, name, pack) => packItem(key, marked(name, pack), { "~:hit-die": 8 }),
-    read: (key, homebrew) => {
-      const e = engine();
-      const entity = key === "wizard" ? strictEntity("wizard-1") : e.setClass(strictEntity("wizard-1"), 0, key, { homebrew });
-      return e.evaluate(entity, { homebrew }).built.levels[key]?.["class-name"];
-    },
-  },
-  subclasses: {
-    srd: ["school-of-evocation", "School of Evocation"],
-    fresh: ["school-of-tides", "School of Tides"],
-    item: (key, name, pack) => byName(key, name, { "~:class": "~:wizard", "~:level-modifiers": [], ...trait(pack, { "~:level": 2 }) }),
-    read: (key, homebrew) => {
-      const e = engine();
-      const entity = e.select(e.addLevel(strictEntity("wizard-1"), "wizard", { homebrew }), ["class", "wizard", "levels", "level-2", "arcane-tradition"], key, {
-        homebrew,
-      });
-      return traitNames(e.evaluate(entity, { homebrew }).built);
-    },
-  },
+const PROBES: Record<Exclude<TypeWord, ItemWord>, { srd: [key: string, name: string]; fresh: [key: string, name: string]; more?: Rec }> = {
+  classes: { srd: ["wizard", "Wizard"], fresh: ["tidecaller", "Tidecaller"], more: { "~:hit-die": 8 } },
+  subclasses: { srd: ["school-of-evocation", "School of Evocation"], fresh: ["school-of-tides", "School of Tides"], more: { "~:class": "~:wizard" } },
   spells: {
     srd: ["fireball", "Fireball"],
     fresh: ["zap", "Zap"],
-    item: (key, name, pack) => packItem(key, marked(name, pack), { "~:level": 3, "~:school": "evocation", "~:spell-lists": { "~:wizard": true } }),
-    read: (key, homebrew) => {
-      const levels = buildTemplate(homebrew)
-        .shape.find((s) => s.key === "class")!
-        .options.find((o) => o.key === "wizard")!
-        .selections!.find((s) => s.key === "levels")!.options;
-      const spells = levels.find((o) => o.key === "level-5")!.selections!.find((s) => s.key === "wizard-spells-known")!.options;
-      return spells.filter((o) => o.key === key).map((o) => o.name);
-    },
+    more: { "~:level": 3, "~:school": "evocation", "~:spell-lists": { "~:wizard": true } },
   },
-  races: {
-    srd: ["elf", "Elf"],
-    fresh: ["sylvar", "Sylvar"],
-    item: (key, name, pack) => packItem(key, marked(name, pack), { "~:speed": 30, "~:size": "~:medium" }),
-    read: (key, homebrew) => engine().evaluate(engine().select(strictEntity("fighter-20"), ["race"], key, { homebrew }), { homebrew }).built.race,
-  },
-  subraces: {
-    srd: ["high-elf", "High Elf"],
-    fresh: ["sea-elf", "Sea Elf"],
-    item: (key, name, pack) => byName(key, name, { "~:race": "~:elf", ...trait(pack) }),
-    read: (key, homebrew) => {
-      const e = engine();
-      const entity = key === "high-elf" ? strictEntity("wizard-1") : e.select(strictEntity("wizard-1"), ["race", "elf", "subrace"], key, { homebrew });
-      return traitNames(e.evaluate(entity, { homebrew }).built);
-    },
-  },
-  backgrounds: {
-    srd: ["acolyte", "Acolyte"],
-    fresh: ["sage", "Sage"],
-    item: (key, name, pack) => byName(key, name, trait(pack)),
-    read: (key, homebrew) => {
-      const e = engine();
-      const entity = key === "acolyte" ? strictEntity("wizard-1") : e.select(strictEntity("wizard-1"), ["background"], key, { homebrew });
-      return traitNames(e.evaluate(entity, { homebrew }).built);
-    },
-  },
-  feats: {
-    srd: ["grappler", "Grappler"],
-    fresh: ["tide-touched", "Tide-Touched"],
-    item: (key, name, pack) => packItem(key, marked(name, pack), { "~:description": "x", "~:ability-increases": { "~#set": [] } }),
-    read: (key, homebrew) => {
-      const e = engine();
-      const entity =
-        key === "grappler"
-          ? strictEntity("fighter-20")
-          : e.select(e.deselect(strictEntity("fighter-20"), ["feats"], "grappler", { homebrew }), ["feats"], key, { homebrew });
-      return traitNames(e.evaluate(entity, { homebrew }).built);
-    },
-  },
-  invocations: {
-    srd: ["agonizing-blast", "Agonizing Blast"],
-    fresh: ["tide-sight", "Tide Sight"],
-    item: (key, name, pack) => byName(key, name, { "~:description": marked("Mark", pack) }),
-    read: (key, homebrew) => {
-      const e = engine();
-      const path = ["class", "warlock", "eldritch-invocations"];
-      const warlock = character("warlock-10-drow");
-      const entity = key === "agonizing-blast" ? warlock : e.select(e.deselect(warlock, path, "beast-speech", { homebrew }), path, key, { homebrew });
-      return traitNames(e.evaluate(entity, { homebrew }).built);
-    },
-  },
-  boons: {
-    srd: ["pact-of-the-tome", "Pact of the Tome"],
-    fresh: ["pact-of-the-tide", "Pact of the Tide"],
-    item: (key, name, pack) => byName(key, name, { "~:description": marked("Mark", pack) }),
-    read: (key, homebrew) => {
-      const e = engine();
-      const warlock = character("warlock-10-drow");
-      const entity = key === "pact-of-the-tome" ? warlock : e.select(warlock, ["class", "warlock", "levels", "level-3", "pact-boon"], key, { homebrew });
-      return traitNames(e.evaluate(entity, { homebrew }).built);
-    },
-  },
+  races: { srd: ["elf", "Elf"], fresh: ["sylvar", "Sylvar"], more: { "~:speed": 30, "~:size": "~:medium" } },
+  subraces: { srd: ["high-elf", "High Elf"], fresh: ["sea-elf", "Sea Elf"], more: { "~:race": "~:elf" } },
+  backgrounds: { srd: ["acolyte", "Acolyte"], fresh: ["sage", "Sage"] },
+  feats: { srd: ["grappler", "Grappler"], fresh: ["tide-touched", "Tide-Touched"] },
+  invocations: { srd: ["agonizing-blast", "Agonizing Blast"], fresh: ["tide-sight", "Tide Sight"] },
+  boons: { srd: ["pact-of-the-tome", "Pact of the Tome"], fresh: ["pact-of-the-tide", "Pact of the Tide"] },
 };
+/** The types that the engine keys by the name: the stored key of a pack item is not its key. */
+const BY_NAME: readonly TypeWord[] = ["subclasses", "subraces", "backgrounds", "invocations", "boons"];
 
 // No pack holds an item of an item type. The homebrew magic items are in item-types.test.ts.
 test.each(Object.keys(PROBES) as (keyof typeof PROBES)[])("the item that a character gets agrees with the engine for %s", (type) => {
-  const probe = PROBES[type];
+  const { srd: srdItem, fresh, more } = PROBES[type];
+  const { contentFor2014, layerOf } = engine2014();
   const results: string[] = [];
   for (const packs of [
     ["Reef", "Tome"],
     ["Tome", "Reef"],
   ]) {
     // Each pack has an item with the SRD key and one with a key that only the packs have.
-    const homebrew = Object.fromEntries(packs.map((pack) => [pack, plugin({ [type]: [probe.srd, probe.fresh].map(([k, n]) => probe.item(k, n, pack)) })]));
+    const items = [srdItem, fresh].map(([key, name]) => packItem(BY_NAME.includes(type) ? `${key}-stored` : key, name, more));
+    const homebrew = Object.fromEntries(packs.map((pack) => [pack, plugin({ [type]: items })]));
     const index = makeIndex(srd, homebrew);
-    for (const [key] of [probe.srd, probe.fresh]) {
-      const fromEngine = /@(\w+)/.exec(JSON.stringify(probe.read(key, homebrew)))?.[1] ?? "SRD";
+    const content = contentFor2014(optionsOf({ homebrew: homebrew as Homebrew }));
+    // The packs of the engine are in the order of the homebrew, after the SRD.
+    const packIds = content.packs.slice(-packs.length).map(({ pack }) => pack.id);
+    for (const [key] of [srdItem, fresh]) {
+      const { layer, packId } = layerOf(content, key, type);
+      const fromEngine = layer === "pack" ? packs[packIds.indexOf(packId!)] : "SRD";
       expect(sourceText(index.itemFor(type, key)), `${type} ${key} with ${packs}`).toBe(fromEngine);
       results.push(fromEngine);
     }
   }
-  // The rule of the spec, "Two items with the same key": the SRD item first for feats, invocations and boons.
-  const srdFirst = ["feats", "invocations", "boons"].includes(type);
-  expect(results).toEqual([srdFirst ? "SRD" : "Tome", "Tome", srdFirst ? "SRD" : "Reef", "Reef"]);
+  // The rule of the spec, "Two items with the same key": the item of the last pack.
+  expect(results).toEqual(["Tome", "Tome", "Reef", "Reef"]);
 });
 
-describe("the SRD files agree with the engine", () => {
-  type Option = { key: string; name: string; selections?: { key: string; tags?: string[]; options: Option[] }[] };
-  const shape = () => buildTemplate().shape as unknown as { key: string; options: Option[] }[];
-  const top = (key: string) =>
-    shape()
-      .find((s) => s.key === key)!
-      .options.filter((o) => o.key !== "custom");
-  const inner = (option: Option, key: string) => option.selections?.find((s) => s.key === key)?.options ?? [];
-  const levels = (cls: string) => inner(top("class").find((c) => c.key === cls)!, "levels");
+describe("the list fields of the SRD items", () => {
   const index = () => makeIndex(srd, undefined);
-  const keyName = (items: readonly { key: string; name: string }[]) => items.map(({ key, name }) => [key, name]).sort();
-  const SHORT = (abilities: unknown) =>
-    Object.entries((abilities ?? {}) as Record<string, number>)
-      .map(([k, v]) => `${k.charAt(k.indexOf("/") + 1).toUpperCase()}${k.slice(k.indexOf("/") + 2)} +${v}`)
-      .join(", ");
 
-  test("the classes, the races and the backgrounds, with the engine lists and the template", async () => {
-    const [classes, races, backgrounds] = await Promise.all([srdList("classes"), srdList("races"), srdList("backgrounds")]);
-    for (const [type, list, selection] of [
-      ["classes", classes, "class"],
-      ["races", races, "race"],
-      ["backgrounds", backgrounds, "background"],
-    ] as const) {
-      expect(keyName(index().items(type)), type).toEqual(keyName(list));
-      expect(keyName(index().items(type)), type).toEqual(keyName(top(selection)));
-    }
-    // The engine has no ability increases for these two: the SRD text gives them.
-    const FROM_TEXT: Record<string, string> = { human: "All +1", "half-elf": "Cha +2, two others +1" };
-    for (const race of races) {
-      expect(index().item("races", "SRD", race.key)).toMatchObject({
-        abilityScores: FROM_TEXT[race.key] ?? SHORT(race.abilities),
-        size: `${String(race.size).charAt(0).toUpperCase()}${String(race.size).slice(1)}`,
-        speed: `${race.speed} ft.`,
-      });
-      // The engine list has the darkvision of a race in feet, or nothing (ORC-405).
-      expect(index().item("races", "SRD", race.key)?.darkvision, race.key).toBe(race.darkvision ? `${race.darkvision} ft.` : undefined);
-    }
-    const profs = backgrounds[0].profs as { skill: Record<string, boolean> };
-    expect(index().item("backgrounds", "SRD", "acolyte")?.skills?.toLowerCase().split(", ")).toEqual(Object.keys(profs.skill));
+  test("the races: the ability scores, the size, the speed and the darkvision", () => {
+    expect(
+      index()
+        .items("races")
+        .map((race) => [race.key, race.abilityScores, race.size, race.speed, race.darkvision]),
+    ).toEqual([
+      ["dragonborn", "Str +2, Cha +1", "Medium", "30 ft.", undefined],
+      ["dwarf", "Con +2", "Medium", "25 ft.", "60 ft."],
+      ["elf", "Dex +2", "Medium", "30 ft.", "60 ft."],
+      ["gnome", "Int +2", "Small", "25 ft.", "60 ft."],
+      ["half-elf", "Cha +2, two others +1", "Medium", "30 ft.", "60 ft."],
+      ["half-orc", "Str +2, Con +1", "Medium", "30 ft.", "60 ft."],
+      ["halfling", "Dex +2", "Small", "25 ft.", undefined],
+      ["human", "All +1", "Medium", "30 ft.", undefined],
+      ["tiefling", "Int +1, Cha +2", "Medium", "30 ft.", "60 ft."],
+    ]);
   });
 
-  test("the subraces, without the Human ethnic groups, with the template and the engine list", async () => {
-    const races = await srdList("races");
-    const fromTemplate = top("race")
-      .filter((r) => r.key !== "human")
-      .flatMap((r) =>
-        inner(r, "subrace")
-          .filter((o) => o.key !== "custom")
-          .map((o) => [o.key, o.name, r.key]),
-      );
+  test("the subraces, without the Human ethnic groups: the race and the ability scores", () => {
     expect(
       index()
         .items("subraces")
-        .map((s) => [s.key, s.name, s.race]),
-    ).toEqual(fromTemplate);
-    for (const subrace of index().items("subraces")) {
-      const record = (races.find((r) => r.key === subrace.race)!.subraces as { name: string; abilities: unknown }[]).find((s) => s.name === subrace.name);
-      expect(subrace.abilityScores).toBe(SHORT(record?.abilities));
-    }
-  });
-
-  test("the subclasses, the feats, the invocations and the boons, with the options of the template", () => {
-    const subclasses = top("class").flatMap((c) =>
-      levels(c.key).flatMap((level) =>
-        (level.selections ?? [])
-          .filter((s) => s.tags?.includes("subclass"))
-          .flatMap((s) => s.options.filter((o) => o.key !== "custom").map((o) => [o.key, o.name, c.key])),
-      ),
-    );
-    expect(
-      index()
-        .items("subclasses")
-        .map((s) => [s.key, s.name, s.class]),
-    ).toEqual(subclasses);
-    expect(keyName(index().items("feats"))).toEqual(keyName(top("feats")));
-    const warlock = (level: string, key: string) => inner(levels("warlock").find((o) => o.key === level)!, key);
-    expect(keyName(index().items("invocations"))).toEqual(keyName(warlock("level-2", "eldritch-invocations")));
-    expect(keyName(index().items("boons"))).toEqual(keyName(warlock("level-3", "pact-boon")));
-  });
-
-  test("spell-classes.json has each SRD spell, and the spells of the five classes that learn spells", () => {
-    expect(Object.keys(srd.spellClasses).sort()).toEqual(srd.spells.map((s) => s.key).sort());
-    // Each SRD spell is on the list of a class.
-    expect(Object.entries(srd.spellClasses).filter(([, classes]) => classes.length === 0)).toEqual([]);
-    for (const cls of ["bard", "ranger", "sorcerer", "warlock", "wizard"]) {
-      // The class's own spell selections and the warlock's Mystic Arcanum; not the bard's Magical Secrets, which offers all spells.
-      const own = new RegExp(`^(${cls}-(cantrips|spells)-known|mystic-arcanum-spell-level-\\d)$`);
-      const fromTemplate = new Set(
-        levels(cls).flatMap((level) => (level.selections ?? []).filter((s) => own.test(s.key)).flatMap((s) => s.options.map((o) => o.key))),
-      );
-      const fromFile = Object.keys(srd.spellClasses).filter((key) => srd.spellClasses[key].includes(cls));
-      expect([...fromTemplate].sort(), cls).toEqual(fromFile.sort());
-    }
-  });
-});
-
-describe("the SRD text files agree with the engine and the index", () => {
-  type Option = { key: string; name: string; selections?: { key: string; options: Option[] }[] };
-  const options = (key: string) =>
-    (buildTemplate().shape as unknown as { key: string; options: Option[] }[]).find((s) => s.key === key)!.options.filter((o) => o.key !== "custom");
-  const keyName = (items: readonly { key: string; name: string }[]) => items.map(({ key, name }) => [key, name]).sort();
-  /** The names of the traits of a build, with the SRD apostrophe in the engine's form. */
-  const traitNames = (entity: unknown) =>
-    (engine().evaluate(entity as StrictEntity).built as unknown as { traits: { name: string }[] }).traits.map((t) => t.name);
-  const plain = (name: string) => name.replace("’", "'");
-
-  /**
-   * The known differences of the traits. The engine has no trait for Age and Alignment, which have no rules, and it
-   * gives the other traits here as data (a proficiency, an attack, a resistance, a spell choice), not as a trait.
-   */
-  const NOT_ENGINE_TRAITS = new Set(["Age", "Alignment"]);
-  const AS_DATA: Record<string, string[]> = {
-    dwarf: ["Dwarven Combat Training", "Tool Proficiency"],
-    "hill-dwarf": ["Dwarven Toughness"],
-    elf: ["Keen Senses"],
-    "high-elf": ["Elf Weapon Training", "Cantrip", "Extra Language"],
-    dragonborn: ["Draconic Ancestry", "Breath Weapon", "Damage Resistance"],
-    "half-elf": ["Skill Versatility"],
-    "half-orc": ["Menacing"],
-  };
-  /** The engine names the feature of the Acolyte "Shelter the Faithful", and the SRD "Shelter of the Faithful". */
-  const ENGINE_NAMES: Record<string, string> = { "Shelter of the Faithful": "Shelter the Faithful" };
-  /** The names of the traits of an item that the engine has as traits, in the order of the names: the order of the SRD and the engine differ. */
-  const fileTraits = (key: string, traits: { name: string }[]) =>
-    traits
-      .map((t) => plain(t.name))
-      .filter((name) => !NOT_ENGINE_TRAITS.has(name) && !AS_DATA[key]?.includes(name))
-      .sort();
-
-  test("the races and the subraces, without the Human ethnic groups, with their traits", async () => {
-    const races = await loadSrdText("races");
-    const template = options("race");
-    expect(keyName(races)).toEqual(keyName(template));
-    const subraces = races.flatMap((race) => race.subraces);
-    expect(subraces.map((s) => [s.key, s.name, s.race]).sort()).toEqual(
-      template
-        .filter((r) => r.key !== "human")
-        .flatMap((r) => (r.selections?.find((s) => s.key === "subrace")?.options ?? []).filter((o) => o.key !== "custom").map((o) => [o.key, o.name, r.key]))
-        .sort(),
-    );
-    const e = engine();
-    for (const race of races) {
-      const withRace = e.select(e.emptyCharacter(), ["race"], race.key);
-      expect(fileTraits(race.key, race.traits), race.key).toEqual(traitNames(withRace).sort());
-      for (const subrace of race.subraces) {
-        const withSubrace = e.select(withRace, ["race", race.key, "subrace"], subrace.key);
-        const own = traitNames(withSubrace).filter((name) => !traitNames(withRace).includes(name));
-        expect(fileTraits(subrace.key, subrace.traits), subrace.key).toEqual(own.sort());
-      }
-    }
-  });
-
-  test("the backgrounds with their feature, and the feats with their prerequisite", async () => {
-    const [backgrounds, feats] = await Promise.all([loadSrdText("backgrounds"), loadSrdText("feats")]);
-    expect(keyName(backgrounds)).toEqual(keyName(options("background")));
-    const e = engine();
-    for (const background of backgrounds) {
-      const name = background.feature.name;
-      expect(traitNames(e.select(e.emptyCharacter(), ["background"], background.key))).toEqual([ENGINE_NAMES[name] ?? name]);
-    }
-    expect(keyName(feats)).toEqual(keyName(options("feats")));
-    for (const feat of feats) expect(feat.prerequisite).toBe(makeIndex(srd, undefined).item("feats", "SRD", feat.key)?.prerequisite);
-  });
-
-  test("the invocations, with the prerequisite of the list as the text of the file without its marks", async () => {
-    const invocations = await loadSrdText("invocations");
-    const index = makeIndex(srd, undefined);
-    // The index has the invocations of the template: see "the subclasses, the feats, the invocations and the boons".
-    expect(keyName(invocations)).toEqual(keyName(index.items("invocations")));
-    const unmarked = (text?: string) => text?.replace(MARKED_LINK, "$3").replace(/_(.+?)_/g, "$1");
-    for (const { key, prerequisite } of invocations) expect(unmarked(prerequisite), key).toBe(index.item("invocations", "SRD", key)?.prerequisite);
-    expect(index.item("invocations", "SRD", "lifedrinker")?.prerequisite).toBe("12th level, Pact of the Blade feature");
-    expect(index.item("invocations", "SRD", "devils-sight")?.prerequisite).toBeUndefined();
-  });
-
-  test("each marked link has a type word and a key that is in the index, and not the key of its own item", async () => {
-    const index = makeIndex(srd, undefined);
-    const [races, backgrounds, feats, invocations] = await Promise.all([
-      loadSrdText("races"),
-      loadSrdText("backgrounds"),
-      loadSrdText("feats"),
-      loadSrdText("invocations"),
+        .map((subrace) => [subrace.key, subrace.name, subrace.race, subrace.abilityScores]),
+    ).toEqual([
+      ["hill-dwarf", "Hill Dwarf", "dwarf", "Wis +1"],
+      ["high-elf", "High Elf", "elf", "Int +1"],
+      ["rock-gnome", "Rock Gnome", "gnome", "Con +1"],
+      ["lightfoot", "Lightfoot", "halfling", "Cha +1"],
     ]);
-    // Each item on its own, so that a subrace is not in the text of its race.
-    const items: { key: string }[] = [...races.flatMap((race) => [{ ...race, subraces: [] }, ...race.subraces]), ...backgrounds, ...feats, ...invocations];
-    const marks = items.flatMap((item) => [...JSON.stringify(item).matchAll(MARKED_LINK)].map(([, word, key]) => ({ word, key, own: item.key })));
-    expect(marks.length).toBeGreaterThan(0);
-    for (const { word, key, own } of marks) {
-      expect(
-        TYPES.map((t) => t.word),
-        `${word}:${key}`,
-      ).toContain(word);
-      expect(index.item(word as TypeWord, "SRD", key), `${word}:${key}`).toBeDefined();
-      expect(key, `${word}:${key}`).not.toBe(own);
-    }
+  });
+
+  test("the class of a subclass, the skills of a background, and the prerequisites as plain text", () => {
+    expect(index().item("subclasses", "SRD", "champion")?.class).toBe("fighter");
+    expect(index().item("backgrounds", "SRD", "acolyte")?.skills).toBe("Insight, Religion");
+    expect(index().item("feats", "SRD", "grappler")?.prerequisite).toBe("Strength 13 or higher");
+    expect(index().item("invocations", "SRD", "lifedrinker")?.prerequisite).toBe("12th level, Pact of the Blade feature");
+    expect(index().item("invocations", "SRD", "devils-sight")?.prerequisite).toBeUndefined();
+    const prerequisites = index()
+      .items("invocations")
+      .map((item) => item.prerequisite ?? "");
+    expect(prerequisites.filter((text) => /[[_]/.test(text))).toEqual([]);
+  });
+
+  test("each SRD spell is on the list of a class", () => {
+    expect(srd.spells.filter(({ spell }) => !spell?.classes?.length)).toEqual([]);
   });
 });
 
-test("the classes of a spell: the SRD file, the lists of a pack spell, and the lists of pack classes", () => {
+test("the classes of a spell: the SRD record, the lists of a pack spell, and the lists of pack classes", () => {
   const spellList = (keys: string[]) => ({ "~i1": { "~#set": keys.map((k) => `~:${k}`) } });
   const index = makeIndex(srd, {
     Reef: plugin({

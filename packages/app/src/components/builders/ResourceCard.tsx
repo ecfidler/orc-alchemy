@@ -4,15 +4,18 @@
 // die, a rest rule or a fact by level, each a block with an X, as "Add a modifier" adds a modifier. The preview is
 // at the end. The card writes the stored map of the resource (resource-form.ts); the options and their costs are
 // not on the card. The card says how many options the resource has, before the preview (ORC-478).
+
+import { tag } from "@orc-alchemy/engine/2014/stored";
 import { AddButton, FieldLabel, Fieldset, ListModal, SegmentedToggle, TextArea, TextInput, XButton } from "@orc-alchemy/ui";
 import { useId, useRef, useState } from "react";
-import { maps, tag } from "../../engine/content.ts";
+import { maps } from "../../engine/content.ts";
+import type { StoredMap, StoredValue } from "../../engine/engine-2014.ts";
 import type { LevelStep, Rest } from "../../resources/amount.ts";
 import { readResource } from "../../resources/pack-resources.ts";
 import { writeSteps } from "../../resources/pack-writer.ts";
 import { AmountFields, LabelAbove, LabelledSelect, LEVELS, LevelRows } from "./amount-fields.tsx";
 import { optionCountText } from "./cost-form.ts";
-import { Card, numbers, range, SelectField } from "./fields.tsx";
+import { Card, numbers, type Options, range, SelectField } from "./fields.tsx";
 import {
   firstRest,
   RESOURCE_RESTS,
@@ -26,13 +29,13 @@ import {
   withUnit,
   withUnitOne,
 } from "./resource-form.ts";
-import { type ExamplesAt, ResourcePreview } from "./resource-preview.tsx";
+import { type Examples, ResourcePreview } from "./resource-preview.tsx";
 import { useRowUndo } from "./row-undo.tsx";
 import type { AmountKind } from "./uses-amount.ts";
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 /** A part of the card that its X removes: the die (rec is its stored value), a rest rule after the first rest, or a fact by level. */
-type Part = { kind: "die"; rec: unknown } | { kind: "rule" | "fact"; rec: Rec };
+type Part = { kind: "die"; rec: StoredValue } | { kind: "rule" | "fact"; rec: Rec };
 
 /** The kinds of the amount of a resource: the Uses control without None. */
 const KINDS: [AmountKind, string][] = [
@@ -43,7 +46,7 @@ const KINDS: [AmountKind, string][] = [
 /** The die sizes of a die part. */
 const DICE = [4, 6, 8, 10, 12];
 /** "All", or a number of spent units that a rest rule gives back. */
-const GIVES: [unknown, string][] = [[tag("all"), "All"], ...numbers(range(1, 11))];
+const GIVES: Options = [[tag("all"), "All"], ...numbers(range(1, 11))];
 
 const PARTS = [
   { value: "die", label: "Die", example: "A die size, with a larger die from given levels." },
@@ -83,7 +86,7 @@ export function ResourceCard({
   onName: (name: string) => void;
   onDelete?: () => void;
   options: number;
-  examples?: ExamplesAt;
+  examples?: Examples;
   label?: string;
 }) {
   const name = label ?? `Resource ${n}`;
@@ -92,13 +95,13 @@ export function ResourceCard({
   const addPart = useRef<HTMLButtonElement>(null);
   const level = resourceLevel(resource);
   const { one, many } = unitNames(resource);
-  const set = (key: string, value: unknown) => onChange({ ...resource, [tag(key)]: value });
+  const set = (key: string, value: StoredValue) => onChange({ ...resource, [tag(key)]: value });
   const die = resource[tag("die")] === undefined ? undefined : stepsOf(resource[tag("die")]);
   const rules = restRules(resource);
   const facts = maps(resource[tag("facts")]);
-  const setRule = (i: number, key: string, value: unknown) => {
-    const rule = { ...rules[i], [tag(key)]: value };
-    if (value === undefined) delete rule[tag(key)];
+  const setRule = (i: number, key: string, value: StoredValue | undefined) => {
+    const { [tag(key)]: _, ...rest } = rules[i];
+    const rule = value === undefined ? rest : { ...rules[i], [tag(key)]: value };
     set(
       "rest",
       rules.map((r, j) => (j === i ? rule : r)),
@@ -118,9 +121,9 @@ export function ResourceCard({
     const nextDie = next.find((part) => part.kind === "die")?.rec;
     const nextRules = next.flatMap((part) => (part.kind === "rule" ? [part.rec] : []));
     const nextFacts = next.flatMap((part) => (part.kind === "fact" ? [part.rec] : []));
+    const { [tag("die")]: _, ...noDie } = resource;
     onChange({
-      ...resource,
-      ...(nextDie !== storedDie && { [tag("die")]: nextDie }),
+      ...(nextDie === undefined ? noDie : { ...resource, [tag("die")]: nextDie }),
       ...(nextRules.length !== rules.slice(1).length && { [tag("rest")]: [...rules.slice(0, 1), ...nextRules] }),
       ...(nextFacts.length !== facts.length && { [tag("facts")]: nextFacts }),
     });

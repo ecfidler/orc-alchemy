@@ -1,9 +1,10 @@
 // The feature list of the homebrew forms, and the type and uses controls of one feature, with the Cost control in
 // the class form and the subclass form (ORC-478).
+
+import { tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { FieldLabel, Fieldset, TextArea, TextInput, useConfirm } from "@orc-alchemy/ui";
 import { useRef } from "react";
 import { createPortal } from "react-dom";
-import { tag, untag } from "../../engine/content.ts";
 import { AMOUNT_FIELD, COST_KEY } from "../../resources/pack-keys.ts";
 import { movedText, useAnnounce } from "../status-line.ts";
 import { type CostContext, CostControl, FeaturePreview } from "./CostControl.tsx";
@@ -103,7 +104,7 @@ export function FeatureUses({
   cost?: CostContext;
   costSuggestion?: OptionSuggestion;
 }) {
-  const feature = (edit.get(...path) ?? {}) as ItemRecord;
+  const feature = edit.map(...path);
   // The app amount (ORC-477) goes with the frequency, in one change: suggested uses by level have a table.
   const setUses = (frequency: ItemRecord | undefined, amount?: ItemRecord) =>
     edit.setAll([
@@ -165,11 +166,9 @@ export function Traits({
   cost?: CostContext;
 }) {
   const [confirm, confirmDialog] = useConfirm();
-  const traits = (edit.get("traits") ?? []) as ItemRecord[];
+  const traits = edit.rows("traits");
   // The costs that the texts give, of a resource that the Cost control lists already (ORC-480).
-  const costSuggestions = cost
-    ? costLines(suggestItemResources(edit.get() as ItemRecord, formItemContext(cost.source.classKey, cost.resources)), cost.resources)
-    : undefined;
+  const costSuggestions = cost ? costLines(suggestItemResources(edit.map(), formItemContext(cost.source.classKey, cost.resources)), cost.resources) : undefined;
   // Where the focus goes after the next render (ORC-489): to the name of a new feature, or, after a delete, to the X of
   // the feature in its place, of the one before it, or to the add button. Without it, the focus stays on the add
   // button under the new card, or falls to the body.

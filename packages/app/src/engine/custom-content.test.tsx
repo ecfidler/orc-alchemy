@@ -8,11 +8,10 @@ import { useCharacter, useOpenCharacter } from "../state/character.ts";
 import { customHash, summaryFingerprint } from "../storage/characters.ts";
 import { evaluationOf } from "./character-2014.ts";
 import { CUSTOM_PACK, characterContent, hasCustomItems, pruneCustom } from "./custom.ts";
-import { type Content, loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Content, type Entity2014, engine2014, loadEngine2014, type StoredMap } from "./engine-2014.ts";
 import { buildCharacter } from "./test-characters.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(() => {
   cleanup();
   useCharacter.setState({ id: null, entity: null, play: null, custom: undefined, dirty: false });
@@ -23,7 +22,7 @@ const FEATS = "~:orcpub.dnd.e5/feats";
 const BACKGROUNDS = "~:orcpub.dnd.e5/backgrounds";
 const RACES = "~:orcpub.dnd.e5/races";
 const LANGUAGES = "~:orcpub.dnd.e5/languages";
-const feat = (key: string, name: string, more: object = {}) => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": CUSTOM_PACK, ...more });
+const feat = (key: string, name: string, more: StoredMap = {}) => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": CUSTOM_PACK, ...more });
 const CUSTOM = {
   [FEATS]: { "~:skill-expert-custom": feat("skill-expert-custom", "Skill Expert Custom", { "~:description": "You are an expert." }) },
   [BACKGROUNDS]: { "~:sage-custom": feat("sage-custom", "Sage Custom") },
@@ -98,7 +97,7 @@ test("a custom feat with scaled uses shows its bubble on the open character's sh
       "~:tireless-custom": feat("tireless-custom", "Tireless Custom", {
         "~:description": "You keep going.",
         "~:type": "~:b-action",
-        // One use for each character level, back on a short rest (engine 0.4.0 :frequency).
+        // One use for each character level, back on a short rest.
         "~:frequency": { "~:units": "~:orcpub.dnd.e5.units/short-rest", "~:amount": { "~:level": true } },
       }),
     },

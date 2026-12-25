@@ -1,16 +1,17 @@
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, builderSteps } from "../../engine/builder.ts";
 import { evaluationOf } from "../../engine/character-2014.ts";
-import { itemAt } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { loadEngine2014 } from "../../engine/engine-2014.ts";
 import { buildCharacter } from "../../engine/test-characters.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -78,7 +79,7 @@ test("the pact boon is stored as the old save stores it, Edit loads it back, and
     "~:option-pack": DEFAULT,
     "~:description": "Your patron gives you a lantern that never goes out.",
   });
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 
   const { homebrew } = useHomebrew.getState().content;
   const { entity } = buildCharacter([["warlock", 3]], [], undefined, { homebrew });

@@ -5,12 +5,12 @@ import "fake-indexeddb/auto";
 import { notBusy, pickFromPicker, removeToken } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { ALL_15, buildCharacter } from "../engine/test-characters.ts";
 import { openBuild, openStep, resetBuilder } from "./test-builder.tsx";
 import { pickIn, picksIn, section } from "./test-pick.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(resetBuilder);
 
 /** A character of the class at level 1 with these picks, open in the builder at the step. */

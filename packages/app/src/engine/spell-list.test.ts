@@ -1,7 +1,6 @@
 import { beforeAll, expect, test } from "vitest";
 import { evaluationOf } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
-import { engine2014 } from "./engine-2014.ts";
+import { engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { type KnownSpell, type Spellcasting, sheetOf } from "./sheet.ts";
 import {
   isSpellSelection,
@@ -14,11 +13,10 @@ import {
   spellId,
   spellSources,
 } from "./spell-list.ts";
-import { spellLookup } from "./spell-records.ts";
-import { loadSpellContent } from "./spells.ts";
+import { spellLookup } from "./spells.ts";
 import { strictCharacter } from "./test-characters.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** The prepared spells of the Life cleric 9 of the e2e tests: under the limit of 12. */
 const CLERIC_PREPARED = ["healing-word", "shield-of-faith", "aid", "prayer-of-healing", "dispel-magic", "spirit-guardians", "banishment", "flame-strike"];
@@ -32,7 +30,7 @@ test("the Life cleric 9 has these prepared spells", () => {
 
 /** The names of each group, by level. */
 const namesOf = (groups: ReturnType<typeof spellGroups>) => groups.map((group) => [group.level, group.spells.map((spell) => spell.name)]);
-const srd = () => loadSpellContent().then((content) => spellLookup(content, undefined));
+const srd = () => spellLookup(undefined);
 
 test("a Life cleric 9 shows its cantrips, its prepared spells and its domain spells, A to Z by the record name", async () => {
   const character = lifeCleric9();
@@ -85,7 +83,7 @@ test("a spell that two sources give is two entries; a source that does not prepa
     prepareCounts: [],
     knownModes: {},
   };
-  const [first] = spellGroups(spellcasting, null);
+  const [first] = spellGroups(spellcasting, () => undefined);
   expect(first!.spells.map(spellId)).toEqual(["Sorcerer/shield", "Wizard/shield"]);
   // The SRD record name wins over the name from the key, as on the sheet.
   const lookup = (key: string) => (key === "shield" ? { record: { key, name: "Shield!", level: 1, school: "abjuration" }, from: "SRD" as const } : undefined);

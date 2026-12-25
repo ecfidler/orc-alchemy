@@ -5,12 +5,13 @@
 // nothing. The route gives the text and the note in the play props. The text
 // of a cast has an Undo button (ORC-502). The note of a new level takes the
 // place of the concentration note (ORC-607).
+
 import { Toast } from "@orc-alchemy/ui";
 import type { RefObject } from "react";
 import { concentrationNoteText } from "../engine/conditions.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { LEVEL_UP_NOTE, levelUpToastNote } from "../level-up/level-up-note.ts";
-import { useMarkName } from "../state/spell-records.ts";
+import { useMarkName } from "../state/character.ts";
 
 export function StatusToast({
   play,

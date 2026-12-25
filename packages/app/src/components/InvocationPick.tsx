@@ -3,9 +3,7 @@
 // The page Spells of the Level up popup has it, and the builder can show it too (ORC-594).
 import { Button, Dialog, type ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
-import { useLoaded } from "../compendium/entry-parts.tsx";
-import { INVOCATION_TYPE, invocationText, loadInvocationTexts } from "../compendium/option-text.ts";
-import type { SrdInvocation } from "../compendium/srd-text.ts";
+import { INVOCATION_TYPE, invocationText } from "../compendium/option-text.ts";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { INVOCATIONS_KEY } from "../engine/class-choices.ts";
 import { useBuilderCharacter } from "../state/builder-character.tsx";
@@ -13,23 +11,19 @@ import { useHomebrew } from "../state/homebrew.ts";
 import { useSectionName } from "./builder-context.tsx";
 import { OptionDetailView, useOptionPack } from "./OptionDetail.tsx";
 import { OptionTextPick, TextView } from "./OptionTextPick.tsx";
-import { SelectionControl } from "./SelectionControl.tsx";
 import { SelectionSection } from "./SelectionSection.tsx";
 import { CountTitle } from "./selection-heading.tsx";
 
 /** True for the invocations of the warlock. */
 export const isInvocations = (selection: Pick<BuilderSelection, "key">) => selection.key === INVOCATIONS_KEY;
 
-/** The texts of the SRD invocations: undefined while they load, and `failed` when they cannot load. */
-export const useInvocationTexts = () => useLoaded("invocations", loadInvocationTexts);
-
 /** The parts of a list of invocations with their texts: `noun`, `packOf` and `detail` of an OptionTextList. */
-export function useInvocationList(srd: SrdInvocation[]) {
+export function useInvocationList() {
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const custom = useBuilderCharacter((state) => state.custom);
   const packOf = useOptionPack(INVOCATION_TYPE);
   const detail = (option: BuilderOption, place: ListPanelPlace) => {
-    const found = invocationText({ homebrew, custom }, srd, option.key);
+    const found = invocationText({ homebrew, custom }, option.key);
     return (
       <OptionDetailView name={option.name} pack={packOf(option.key)} detail={null} place={place}>
         {found?.prerequisite && (
@@ -87,23 +81,19 @@ interface InvocationPickProps {
   locked?: ReadonlyMap<string, string>;
 }
 
-/** The section of the invocations. When the text file cannot load, it has the control of the builder. */
+/** The section of the invocations: the names of the picks, and the button with its dialog. */
 export function InvocationPick({ selection, addText, locked }: InvocationPickProps) {
-  const { value: srd = [], failed } = useInvocationTexts();
-  // The control of the builder takes no locks, so a locked option is not in it.
-  const unlocked = () => ({ ...selection, options: selection.options.filter(({ key }) => !locked?.has(key)) });
   return (
     <SelectionSection selection={selection}>
-      {failed ? <SelectionControl selection={unlocked()} /> : <NamesAndList selection={selection} addText={addText} locked={locked} srd={srd} />}
+      <NamesAndList selection={selection} addText={addText} locked={locked} />
     </SelectionSection>
   );
 }
 
 /**
- * The names of the picks, with the space of one line before the first pick, and the button with its dialog. While
- * the texts load, the list in the dialog has the names.
+ * The names of the picks, with the space of one line before the first pick, and the button with its dialog.
  */
-function NamesAndList({ selection, addText, locked, srd }: InvocationPickProps & { srd: SrdInvocation[] }) {
+function NamesAndList({ selection, addText, locked }: InvocationPickProps) {
   const [open, setOpen] = useState(false);
   const add = useRef<HTMLButtonElement>(null);
   const name = useSectionName(selection);
@@ -123,12 +113,12 @@ function NamesAndList({ selection, addText, locked, srd }: InvocationPickProps &
         {addText}
       </Button>
       <InvocationDialog open={open} onOpenChange={setOpen} title={name} left={selection.remaining} finalFocus={add}>
-        <InvocationList selection={selection} locked={locked} srd={srd} />
+        <InvocationList selection={selection} locked={locked} />
       </InvocationDialog>
     </>
   );
 }
 
-function InvocationList({ srd, ...pick }: Pick<InvocationPickProps, "selection" | "locked"> & { srd: SrdInvocation[] }) {
-  return <OptionTextPick {...pick} {...useInvocationList(srd)} />;
+function InvocationList(pick: Pick<InvocationPickProps, "selection" | "locked">) {
+  return <OptionTextPick {...pick} {...useInvocationList()} />;
 }

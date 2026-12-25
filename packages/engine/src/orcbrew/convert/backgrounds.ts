@@ -29,7 +29,7 @@ const skillsOf = (item: PackItem) => skillChoices(item, "all").map((choice) => (
 /** A background. The old engine reads the keys of its proficiencies without a look at their values. */
 export function convertBackground(item: PackItem, { srd }: ConvertContext): BackgroundRecord2014 {
   for (const field of CUSTOM_FIELDS) {
-    if (Object.keys(mapAt(item, [field])).length > 0) report(item, [field], "has custom starting items, and the engine leaves them out");
+    if (Object.keys(mapAt(item, [field])).length > 0) report(item, [field], "has custom starting items, so they are left out");
   }
   return {
     key: item.key,

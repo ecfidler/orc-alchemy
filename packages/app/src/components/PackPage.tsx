@@ -2,14 +2,16 @@
 // name field (ORC-412), Delete, the link to its Review uses page, and its items in one table. A content type that the
 // pack does not hold is not on the page. The name of an item that the Compendium shows is a link to its entry (ORC-400).
 // The Type filter shows the items of one type, and the box in the On heading turns the shown items on or off (ORC-427).
+
+import { tag } from "@orc-alchemy/engine/2014/stored";
 import { Button, Checkbox, FieldLabel, Select, Table, TextInput } from "@orc-alchemy/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { itemPath } from "../compendium/EntryText.tsx";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { isPack, makeIndex, type SrdContent, TYPES } from "../compendium/index.ts";
-import { allPackItems, packContents, tag } from "../engine/content.ts";
-import type { ContentType } from "../engine/engine.ts";
+import { allPackItems, packContents } from "../engine/content.ts";
+import type { ContentType, Homebrew } from "../engine/engine-2014.ts";
 import { capitalized } from "../engine/sheet-text.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { itemOn, packOn } from "../state/item-on.ts";
@@ -36,13 +38,21 @@ import { usePhoneTaps } from "./phone-taps.ts";
 import { ReviewUsesLink } from "./ReviewUses.tsx";
 import { useDraft } from "./use-draft.ts";
 
-/** The SRD content with no items: the page links only pack items, so it loads no SRD file. */
+/** The SRD content with no items: the page links only pack items, so it does not load the engine. */
 const NO_SRD: SrdContent = {
-  index: { classes: [], subclasses: [], races: [], subraces: [], backgrounds: [], feats: [], invocations: [], boons: [] },
-  spellClasses: {},
+  classes: [],
+  subclasses: [],
   spells: [],
-  items: { weapons: [], armor: [], gear: [], "magic-items": [] },
-  bases: {},
+  races: [],
+  subraces: [],
+  backgrounds: [],
+  feats: [],
+  invocations: [],
+  boons: [],
+  weapons: [],
+  armor: [],
+  gear: [],
+  "magic-items": [],
 };
 
 /**
@@ -50,7 +60,7 @@ const NO_SRD: SrdContent = {
  * a line of its own. The index leaves out a pack that is off and an item that is off, so these have no address. A pact
  * boon has the address of the Pact Boon feature of the Warlock that a character gets (spec "My Content").
  */
-function entryLinks(homebrew: Record<string, object> | undefined, pack: string): Map<string, string> {
+function entryLinks(homebrew: Homebrew | undefined, pack: string): Map<string, string> {
   const index = makeIndex(NO_SRD, homebrew);
   const links = new Map<string, string>();
   for (const { word, contentType } of TYPES)

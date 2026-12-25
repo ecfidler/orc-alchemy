@@ -10,8 +10,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { evaluationOf } from "../engine/character-2014.ts";
 import { CUSTOM_PACK } from "../engine/custom.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { type Entity2014, engine2014, type Homebrew, loadEngine2014 } from "../engine/engine-2014.ts";
 import { withPicks } from "../engine/test-characters.ts";
 import { FEAT_PACK, FEATS_AT, fighter20, SKILL, SKILL_EXPERT } from "../engine/test-feats.ts";
 import { DEEP_SYLVAR, RACE_PACK, RACE_PACKS, SYLVAR, TAGGED_RACES, TAGGED_SUBRACES, withHillDwarf, withSylvar } from "../engine/test-races.ts";
@@ -21,7 +20,7 @@ import { Builder } from "./Builder.tsx";
 import { COPY_OF, COPY_OF_PACK, closed, contentNow, dialogNamed, evaluate, field, picksAt, save } from "./test-customize-dialog.ts";
 import { withSheetPanel } from "./test-sheet-panel.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   useCharacter.setState({ id: null, entity: null, custom: undefined, dirty: false });
@@ -147,7 +146,7 @@ test("Edit custom changes the copy, and the sheet shows the change; a new name r
 
   expect(selectedFeats()).toEqual(["skill-savant"]);
   expect(skills()).toContain("arcana");
-  expect(Object.keys((useCharacter.getState().custom as Record<string, object>)[FEATS])).toEqual(["~:skill-savant"]);
+  expect(Object.keys((useCharacter.getState().custom as Homebrew)[FEATS])).toEqual(["~:skill-savant"]);
   await withSheetPanel(async (sheet) => {
     await waitFor(() => expect(sheet).toHaveTextContent("You know every skill."));
     expect(sheet).toHaveTextContent("Skill Savant");

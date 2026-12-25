@@ -1,7 +1,10 @@
-// The ability and skill lists, and the names and number text that the sheet and the forms show.
+// The ability list, and the names and number text that the sheet and the forms show.
+
+import { setItems, tag, unqualify, untag } from "@orc-alchemy/engine/2014/stored";
 import { isMarkdown } from "../compendium/markdown-blocks.ts";
-import { unqualify, untag } from "./content.ts";
-import type { Ability, Named, WeaponAttack } from "./sheet.ts";
+import { srdCatalogs } from "./catalogs.ts";
+import { mapOf } from "./content.ts";
+import type { Ability, WeaponAttack } from "./sheet.ts";
 
 export const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
 
@@ -22,37 +25,35 @@ export function abilityOfKey(key: unknown): Ability | null {
   return (ABILITIES as string[]).includes(name) ? (name as Ability) : null;
 }
 
-/** The 18 skills, in name order. */
-export const SKILLS: [key: string, name: string, ability: Ability][] = [
-  ["acrobatics", "Acrobatics", "dex"],
-  ["animal-handling", "Animal Handling", "wis"],
-  ["arcana", "Arcana", "int"],
-  ["athletics", "Athletics", "str"],
-  ["deception", "Deception", "cha"],
-  ["history", "History", "int"],
-  ["insight", "Insight", "wis"],
-  ["intimidation", "Intimidation", "cha"],
-  ["investigation", "Investigation", "int"],
-  ["medicine", "Medicine", "wis"],
-  ["nature", "Nature", "int"],
-  ["perception", "Perception", "wis"],
-  ["performance", "Performance", "cha"],
-  ["persuasion", "Persuasion", "cha"],
-  ["religion", "Religion", "int"],
-  ["sleight-of-hand", "Sleight of Hand", "dex"],
-  ["stealth", "Stealth", "dex"],
-  ["survival", "Survival", "wis"],
-];
-
-/** The prerequisites of a homebrew feat, by the key that its :prereqs set stores, in the words of the feat form. */
-export const FEAT_PREREQS: Named[] = [
-  { key: "spellcasting", name: "The ability to cast at least one spell" },
-  ...ABILITIES.map((ability) => ({ key: `orcpub.dnd.e5.character/${ability}`, name: `${ABILITY_NAMES[ability]} 13 or higher` })),
-  ...["light", "medium", "heavy"].map((key) => ({ key, name: `Proficiency with ${key} armor` })),
-];
-
 /** The words of a race prerequisite of a homebrew feat (:path-prereqs {:race …}), from the name of the race: "Elf race". */
 export const racePrereq = (race: string) => `${race} race`;
+
+/**
+ * The prerequisite of a pack feat as text, in the words of the feat form: each of its :prereqs in the order of the form,
+ * then each race of :path-prereqs, by the name of the race that a character gets. Absent without any.
+ */
+export function featPrereqText(record: Record<string, unknown>, raceName: (key: string) => string): string | undefined {
+  const keys = setItems(record[tag("prereqs")]).map(untag);
+  const races = mapOf(mapOf(record[tag("path-prereqs")])[tag("race")]);
+  const { featPrerequisites } = srdCatalogs();
+  const words = [
+    ...featPrerequisites.filter((prereq) => keys.includes(prereq.key)).map((prereq) => prereq.name),
+    ...keys.filter((key) => !featPrerequisites.some((prereq) => prereq.key === key)),
+    ...Object.entries(races).flatMap(([key, on]) => (on === true ? [racePrereq(raceName(untag(key)))] : [])),
+  ];
+  return words.length === 0 ? undefined : words.join(", ");
+}
+
+/** The ability score increase of a pack feat: "+1 to Strength or Dexterity", and the saving throws when it gives them. */
+export function featIncreaseText(record: Record<string, unknown>): string | undefined {
+  const keys = setItems(record[tag("ability-increases")]).map(untag);
+  const names = keys.flatMap((key) => {
+    const ability = abilityOfKey(key);
+    return ability === null ? [] : [ABILITY_NAMES[ability]];
+  });
+  if (names.length === 0) return undefined;
+  return `+1 to ${names.join(" or ")}${keys.includes("saves?") ? ", and proficiency in saving throws with that ability" : ""}`;
+}
 
 /** The text with a capital first letter: "at will" → "At will". */
 export const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

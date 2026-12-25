@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { magicItemKey } from "../engine/content.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { isBundleText, readBundleHomebrew, readBundleMagicItems, readCharacterFile } from "../engine/import.ts";
 import type { UnresolvedChoice } from "../engine/unresolved.ts";
 import { addCharacter, checkStoredCharacter, remapStoredCharacter } from "../state/character.ts";
@@ -93,7 +93,7 @@ function HomebrewImport() {
     setError(null);
     try {
       const file = await textOf(chosen);
-      await loadEngine();
+      await loadEngine2014();
       await useHomebrew.getState().load(file.name, file.text, { strict });
     } catch (e) {
       setError(message(e));
@@ -160,7 +160,7 @@ type ErrorPlace = Step | "checked";
 interface Imported {
   characters: { id: string; name: string | null; unresolved: UnresolvedChoice[] }[];
   failures: string[];
-  /** How many homebrew packs the bundle had. */
+  /** How many homebrew packs of the bundle were loaded. */
   packs: number;
   /** The keys of the bundle's magic items that were stored. */
   magicItems: string[];
@@ -198,7 +198,7 @@ function CharacterImport() {
       if (step === "character" && isBundleText(text)) {
         throw new Error("This is a dmv-export.json file. Import it in step 2.");
       }
-      await loadEngine();
+      await loadEngine2014();
       await restorePacks(); // so each summary builds with the stored packs
       const bundle = readBundleHomebrew(text);
       if (bundle !== null) await useHomebrew.getState().loadBundle(bundle, name);
@@ -219,7 +219,7 @@ function CharacterImport() {
         setImported({
           characters,
           failures,
-          packs: bundle === null ? 0 : Object.keys(bundle.homebrew).length,
+          packs: (bundle && useHomebrew.getState().lastImport?.packs.length) ?? 0,
           magicItems: magic?.items.map(magicItemKey) ?? [],
         });
       }

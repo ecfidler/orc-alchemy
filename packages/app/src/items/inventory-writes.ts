@@ -1,8 +1,7 @@
 // The writes of the Inventory to the open character (ORC-557, ORC-558, ORC-559): each one applies a change of the items as
 // one sheet change, which saves at once. item-handlers.ts gives them to the page.
 import { evaluationOf } from "../engine/character-2014.ts";
-import type { Content } from "../engine/engine.ts";
-import { type Entity2014, engine2014, type RemovedItem2014 } from "../engine/engine-2014.ts";
+import { type Content, type Entity2014, engine2014, type RemovedItem2014 } from "../engine/engine-2014.ts";
 import type { AcPick } from "../engine/play.ts";
 import { useCharacter } from "../state/character.ts";
 import { changeWith, changeWithStatus } from "../state/sheet-change.ts";

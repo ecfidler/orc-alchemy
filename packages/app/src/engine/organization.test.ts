@@ -3,14 +3,13 @@
 // part goes, no part is no key, and an export and an import keep the record.
 import { beforeAll, expect, test } from "vitest";
 import { characterOf, currentId } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { characterFile, exportBundle, readCharacterFile } from "./import.ts";
 import { type Organization, organization, setOrganization } from "./organization.ts";
 import { sheetValue, withSheetValue } from "./sheet-value.ts";
 import { fromStrict, strictCharacter, strictEntity, withOldValues } from "./test-characters.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const KEY = "orc-alchemy.sheet/organization";
 /** The entity with this raw value of the key, as a record from another source could have it. */

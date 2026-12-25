@@ -3,6 +3,9 @@
 
 import type { OptionValue } from "./entity.ts";
 import type { Base, Modifier, OptionGrant, OptionModifier } from "./modifiers.ts";
+import { nameToKey } from "./name-key.ts";
+
+export { nameToKey };
 
 interface PrereqFailureSpec {
   code: string;
@@ -114,16 +117,6 @@ export interface Template<S> {
    */
   modifiers?: readonly Modifier<S>[];
   selections: readonly Selection<S>[];
-}
-
-/**
- * A key from a name (common/name-to-kw): lower case, without apostrophes,
- * and with one "-" for each run of characters that are not a letter, a
- * digit or "_". "Thieves' Tools" gives "thieves-tools". The app has the
- * same function for 2014 keys, nameToKw in packages/app/src/engine/content.ts.
- */
-export function nameToKey(name: string): string {
-  return name.toLowerCase().replace(/'/g, "").replace(/\W+/g, "-");
 }
 
 export interface OptionConfig<S> extends Partial<Omit<Option<S>, "name">> {

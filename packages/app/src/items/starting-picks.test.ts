@@ -5,8 +5,7 @@
 import { expect, test } from "vitest";
 import { changed, inventoryTestHooks, withFacts, withItem, withQuantity, withWorn } from "../components/test-inventory.tsx";
 import { evaluationOf, type PlayedEntity, type SavedCharacter } from "../engine/character-2014.ts";
-import type { Content } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { type Content, type Entity2014, engine2014 } from "../engine/engine-2014.ts";
 import { storedItems } from "../engine/equipment.ts";
 import { buildCharacter, withPicks } from "../engine/test-characters.ts";
 import { withSpent } from "../engine/test-play.ts";

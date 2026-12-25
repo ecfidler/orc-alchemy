@@ -1,5 +1,5 @@
 // The parts that the entries of more than one type use (docs/design/compendium.md "The entry frame" and "The text of
-// an entry"): a part with a heading, the text of a pack, a relation of the data, and the load of an SRD text file.
+// an entry"): a part with a heading, the text of a pack, and a relation of the data.
 
 import { ButtonLink, SectionRule } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
@@ -7,15 +7,12 @@ import { Link, useLocation } from "react-router";
 import { editPath, type FromEntry, magicItemEditPath } from "../components/HomebrewBuilder.tsx";
 import { useItemPartLevel } from "../components/item-headings.ts";
 import { Fact } from "../components/SpellView.tsx";
-import { isMap } from "../engine/content.ts";
+import { plainText } from "../engine/content.ts";
+import type { StoredMap } from "../engine/engine-2014.ts";
 import { descriptionParts } from "../engine/spell-text.ts";
 import { PACT_BOON_ID } from "./EntryText.tsx";
 import { type CompendiumIndex, type CompendiumItem, isPack, TYPES, type TypeWord } from "./index.ts";
 import { entryPath } from "./list.ts";
-
-export { useLoaded } from "./use-loaded.ts";
-
-export const LOAD_PROBLEM = <p>The text of this entry could not load. Reload the page to try again.</p>;
 
 /** A relation of the data: a link to the entry of the item that a character gets for the key, or the key as plain text. */
 export function Relation({ index, type, itemKey }: { index: CompendiumIndex; type: TypeWord; itemKey: string }) {
@@ -50,13 +47,13 @@ export function EditButton({ item }: { item: CompendiumItem }) {
   );
 }
 
-export type Rec = Record<string, unknown>;
+export type Rec = StoredMap;
 
-/** A string that is not empty, or undefined. */
-export const textOf = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value : undefined);
-
-/** The maps of a record field that is an array, such as `traits`. */
-export const mapsOf = (value: unknown): Rec[] => (Array.isArray(value) ? value.filter(isMap) : []);
+/** A stored text that is not empty, without its Transit escape, or undefined. */
+export const filledText = (value: unknown) => {
+  const text = plainText(value);
+  return text?.trim() ? text : undefined;
+};
 
 /**
  * The paragraphs of a pack text, as the reader of spell text makes them. A pack text has no marks and no links.

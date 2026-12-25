@@ -66,8 +66,10 @@ test("My Content disables an item, and a pack's export loads back in an empty br
   await empty
     .getByLabel("Load homebrew file")
     .setInputFiles({ name: "duplicate-external-b.orcbrew", mimeType: "application/edn", buffer: readFileSync(await (await download).path()) });
-  await expect(empty.getByRole("region", { name: "Import log" })).toContainText("No issues found");
-  // The file marks the item with the old app's off flag, so it stays off.
+  // The file marks the item with the old app's off flag, so it stays off. The log names the subclasses of the class that is off.
+  const log = empty.getByRole("region", { name: "Import log" });
+  await expect(log).toContainText("Import successful");
+  await expect(log).toContainText("Alchemist in duplicate-external-b: artificer");
   await empty.goto("/content/pack/duplicate-external-b");
   await expect(empty.getByRole("checkbox", { name: "Artificer (Alternate) (duplicate-external-b)" })).not.toBeChecked();
 });

@@ -1,10 +1,10 @@
 // Test helpers: a pack with the resource keys of the app (features-and-traits.md, "A resource in a pack" and "The new
 // amounts of a plain use"; ORC-476), in the Transit-JSON form of a stored pack, and the characters that use it. The
 // class Tinker has the resource Steam from level 2, a selection whose picks cost 1 steam point, and features with the
-// new amounts. The subclass Way of the Kettle of the monk spends ki points and has its own resource. Call loadEngine
+// new amounts. The subclass Way of the Kettle of the monk spends ki points and has its own resource. Call loadEngine2014
 // first.
 import type { UnbuiltCharacter } from "../engine/character-2014.ts";
-import type { Homebrew } from "../engine/engine.ts";
+import type { Homebrew, StoredMap, StoredValue } from "../engine/engine-2014.ts";
 import { type Sheet, sheetOf } from "../engine/sheet.ts";
 import { ALL_15, buildCharacter } from "../engine/test-characters.ts";
 import { AMOUNT_KEY, COST_KEY, PICK_COSTS_KEY, RESOURCES_KEY } from "./pack-keys.ts";
@@ -13,13 +13,13 @@ import { AMOUNT_KEY, COST_KEY, PICK_COSTS_KEY, RESOURCES_KEY } from "./pack-keys
 export const PACK = "Steamworks";
 
 const kw = (name: string) => `~:${name}`;
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 const item = (key: string, name: string, more: Rec = {}): Rec => ({ "~:key": kw(key), "~:name": name, "~:option-pack": PACK, ...more });
 const trait = (name: string, level: number, more: Rec = {}): Rec => ({ "~:name": name, "~:level": level, "~:description": `${name} text.`, ...more });
-const longRest = (amount: unknown) => ({ "~:units": "~:orcpub.dnd.e5.units/long-rest", "~:amount": amount });
+const longRest = (amount: StoredValue) => ({ "~:units": "~:orcpub.dnd.e5.units/long-rest", "~:amount": amount });
 
 /** The Steam resource of the Tinker: 2 × the proficiency bonus from level 2, a short rest, a die and a fact. */
-const STEAM = {
+const STEAM: StoredMap = {
   "~:key": "~:steam",
   "~:name": "Steam",
   "~:description": "You build up steam in your pack.",

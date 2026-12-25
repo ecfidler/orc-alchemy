@@ -78,7 +78,7 @@ export function readUses(item: PackItem, trait: StoredMap, path: StoredPath): Fe
   const frequency = trait["~:frequency"] ?? null;
   if (isNothing(frequency)) return undefined;
   if (!isStoredMap(frequency)) {
-    report(item, [...path, "~:frequency"], "has a value that is not a number of uses, and the engine leaves it out");
+    report(item, [...path, "~:frequency"], "has a value that is not a number of uses, so it is left out");
     return undefined;
   }
   const own = trait[AMOUNT_KEY] ?? null;

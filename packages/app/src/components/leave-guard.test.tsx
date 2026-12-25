@@ -6,11 +6,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { sameRecord } from "../engine/content.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { BUILDERS, HomebrewBuilder } from "./HomebrewBuilder.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const { saveItem } = useHomebrew.getState();
 afterEach(async () => {

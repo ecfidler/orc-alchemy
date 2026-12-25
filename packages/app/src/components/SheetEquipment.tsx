@@ -5,9 +5,8 @@
 // popup and the weight line the weight popup (ORC-564).
 import { AddChip, Button, FramedBox, Label, UseCount } from "@orc-alchemy/ui";
 import { useId } from "react";
-import type { Coins } from "../engine/engine-2014.ts";
+import { type Coins, engine2014 } from "../engine/engine-2014.ts";
 import type { Sheet, SheetItem } from "../engine/sheet.ts";
-import { COIN_GP } from "../engine/srd51-items.ts";
 import type { Inventory, InventoryItem } from "../items/inventory.ts";
 import { spentOf, unitOf } from "../items/item-uses.ts";
 import { weightLineText } from "../items/weight.ts";
@@ -25,8 +24,11 @@ export const ADD_ITEM = "Add item";
 /** The most circles of a count in a line of the box. A count of more uses shows its number in a pill (inventory.md "A line of the box"). */
 export const BOX_CIRCLES = 4;
 
+/** The gp of one coin of each type, by the key of the coin. */
+const coinGp = (): Readonly<Record<string, number>> => engine2014().COIN_GP;
+
 /** All coins as gold pieces, to two decimals. */
-const goldOf = (treasure: SheetItem[]) => Math.round(treasure.reduce((gp, item) => gp + (COIN_GP[item.key] ?? 0) * item.quantity, 0) * 100) / 100;
+const goldOf = (treasure: SheetItem[]) => Math.round(treasure.reduce((gp, { key, quantity }) => gp + (coinGp()[key] ?? 0) * quantity, 0) * 100) / 100;
 
 /** What a line of the box shows: an item of the Inventory, or with no Inventory (the 2024 sheet) an item of the sheet. */
 interface BoxLine {
@@ -58,7 +60,7 @@ function sheetLines(equipment: Sheet["equipment"], armorClassOptions: Sheet["arm
     ...from("gear", equipment.other, (item) => item.equipped),
     ...from(
       "treasure",
-      equipment.treasure.filter((item) => !Object.hasOwn(COIN_GP, item.key)),
+      equipment.treasure.filter((item) => !Object.hasOwn(coinGp(), item.key)),
       () => false,
     ),
   ];

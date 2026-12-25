@@ -8,10 +8,9 @@ import { type CastPick, type CastWay, engine2014, type PlayState } from "./engin
 import { type PlayAction, slotPickOf } from "./play-change.ts";
 import type { KnownSpell, Spellcasting, SpellUses } from "./sheet.ts";
 import { ordinal } from "./sheet-text.ts";
-import type { SpellRecord } from "./spell-records.ts";
 import { type ShownSlots, slotEntries } from "./spell-slots.ts";
 import { durationParts } from "./spell-text.ts";
-import type { SlotGroup } from "./spells.ts";
+import type { SlotGroup, SpellRecord } from "./spells.ts";
 
 /** The line of a spell with the concentration mark, in its spell view (ORC-487). */
 export const CONCENTRATING = "You are concentrating on this spell.";
@@ -87,15 +86,15 @@ const menuLabel = (slot: Pick<CastSlot, "group" | "level">) => (slot.group === "
 const slotName = (slot: CastSlot) => (slot.group === "pact" ? `Pact slot (${ordinal(slot.level)})` : `${ordinal(slot.level)}-level slot`);
 
 /** The amount that a slot level adds to a spell, with a sign: "+2d6", "+2 darts". "" with no calculated amount, or with none at the level. */
-export function amountText({ description }: Pick<SpellRecord, "description">, spellLevel: number, slotLevel: number): string {
-  const upcast = engine2014().upcast({ description, level: spellLevel }, slotLevel);
+export function amountText({ description, higherLevels }: Pick<SpellRecord, "description" | "higherLevels">, spellLevel: number, slotLevel: number): string {
+  const upcast = engine2014().upcast({ description, higherLevels, level: spellLevel }, slotLevel);
   if (upcast.kind === "dice") return upcast.added > 0 ? `+${upcast.added}d${upcast.die}` : "";
   return upcast.kind === "count" && upcast.added > 0 ? `+${upcast.added} ${upcast.unit}` : "";
 }
 
 /** The "At Higher Levels" text of a spell when the app does not calculate its amount; else null. */
-function higherText({ description }: Pick<SpellRecord, "description">): string | null {
-  const higher = engine2014().higherLevels({ description });
+function higherText({ description, higherLevels }: Pick<SpellRecord, "description" | "higherLevels">): string | null {
+  const higher = engine2014().higherLevels({ description, higherLevels });
   return higher.kind === "text" ? higher.text : null;
 }
 

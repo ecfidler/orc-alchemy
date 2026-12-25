@@ -3,16 +3,17 @@
 // item type that has features, as an importable single-plugin .orcbrew file.
 // The vitest tests and the e2e specs use it. It is not under fixtures/,
 // which is a copy of the fork.
+import type { StoredMap } from "../../engine/engine-2014.ts";
 import { toEdn } from "../../engine/test-edn.ts";
 import type { SelectionInfo } from "./cost-form.ts";
-import { nameToKw } from "./fields.tsx";
+import { nameToKey } from "./fields.tsx";
 import { RESOURCE_PACK, type ResourcePackItem, resourcePackRecord, SUGGESTION_PACK } from "./test-suggestion-pack.ts";
 
 /** The name of the pack when the file is imported as "Review Pack.orcbrew". */
 export const REVIEW_PACK = "Review Pack";
 export const REVIEW_PACK_FILE = `${REVIEW_PACK}.orcbrew`;
 
-type TransitMap = Record<string, unknown>;
+type TransitMap = StoredMap;
 
 const text = (name: string) => {
   const feature = SUGGESTION_PACK.find((f) => f.name === name);
@@ -133,7 +134,7 @@ export const RESOURCE_REVIEW_PACK = "Resource Pack";
  * that its type needs, so it imports with no fix.
  */
 export function resourceReviewPlugin(pack = RESOURCE_REVIEW_PACK): TransitMap {
-  const keyOf = (name: string) => nameToKw(name.replace(/\s*\(.*\)$/, ""));
+  const keyOf = (name: string) => nameToKey(name.replace(/\s*\(.*\)$/, ""));
   const item = (name: string, more: TransitMap) => ({ "~:key": `~:${keyOf(name)}`, "~:name": name.replace(/\s*\(.*\)$/, ""), "~:option-pack": pack, ...more });
   const [first, ...rest] = RESOURCE_PACK;
   const record = (i: ResourcePackItem) => {

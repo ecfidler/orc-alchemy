@@ -1,5 +1,6 @@
 // Whether a pack and an item of a pack are on, and the change that turns items on or off (ORC-427).
-import { disabledInFile, itemAt, withItem, withoutDisabledFlag } from "../engine/content.ts";
+import { disabledInFile, isStoredMap, itemAt, withItem } from "@orc-alchemy/engine/2014/stored";
+import { withoutDisabledFlag } from "../engine/content.ts";
 import type { PackRecord } from "../storage/packs.ts";
 
 /**
@@ -39,7 +40,7 @@ export function withItemsEnabled(
       continue;
     }
     const item = itemAt(plugin, contentType, key);
-    if (item !== undefined && disabledInFile(item)) plugin = withItem(plugin, contentType, key, withoutDisabledFlag(item));
+    if (isStoredMap(item) && disabledInFile(item)) plugin = withItem(plugin, contentType, key, withoutDisabledFlag(item));
   }
   if (disabledItems === record.disabledItems && plugin === record.plugin) return null;
   return plugin === record.plugin ? { disabledItems } : { disabledItems, plugin };

@@ -14,6 +14,9 @@ import {
   SRD51_MONSTERS_PACK,
   SRD51_PACK,
 } from "../format/srd51-schema.ts";
+import { KEYED_BY_NAME_TYPES_2014 } from "./keyed-by-name.ts";
+
+export { KEYED_BY_NAME_TYPES_2014 };
 
 /** Loaded 2014 packs and optional character-scoped custom layer. */
 export interface Content2014 {
@@ -30,9 +33,6 @@ export interface RecordEntry2014<T extends RecordType2014> {
 
 const BUILT_IN_PACK_IDS = new Set<string>([SRD51_PACK, SRD51_MONSTERS_PACK]);
 const RECORD_TYPE_SET = new Set<string>(RECORD_TYPES_2014);
-
-/** Record types whose chosen option key may match `nameToKey(record.name)`. */
-export const KEYED_BY_NAME_TYPES_2014: ReadonlySet<string> = new Set(["backgrounds", "subraces", "subclasses", "invocations", "boons"]);
 
 const CONTENT_PACK_METADATA_KEYS: ReadonlySet<string> = new Set(["format", "version", "rules", "pack", "exhaustionLevels", "deathSaveRules"]);
 
@@ -254,6 +254,7 @@ export interface Srd51Catalogs {
   languages: readonly Records2014["languages"][];
   tools: readonly Records2014["tools"][];
   weaponProperties: readonly Records2014["weaponProperties"][];
+  equipmentGroups: readonly Records2014["equipmentGroups"][];
   sizes: readonly Records2014["sizes"][];
   creatureTypes: readonly Records2014["creatureTypes"][];
   alignments: readonly Records2014["alignments"][];
@@ -300,6 +301,7 @@ export function srd51Catalogs(content: Content2014): Srd51Catalogs {
     languages: list("languages"),
     tools: list("tools"),
     weaponProperties: list("weaponProperties"),
+    equipmentGroups: list("equipmentGroups"),
     sizes: list("sizes"),
     creatureTypes: list("creatureTypes"),
     alignments: list("alignments"),

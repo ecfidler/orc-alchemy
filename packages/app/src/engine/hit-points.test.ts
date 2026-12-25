@@ -1,13 +1,12 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import type { PlayedEntity } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
-import type { PlayState } from "./engine-2014.ts";
+import { loadEngine2014, type PlayState } from "./engine-2014.ts";
 import { type HitPointAction, hitPointsChange } from "./hit-points.ts";
 import { sheetOf } from "./sheet.ts";
 import { strictCharacter } from "./test-characters.ts";
 import { act, applied, testCharacter, withPlay } from "./test-play.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** The status text of an action at 26 of 44 hit points. */
 const status = (action: HitPointAction, play: Partial<PlayState> = {}) => act(testCharacter({ currentHp: 26, ...play }), hitPointsChange(action)).status;

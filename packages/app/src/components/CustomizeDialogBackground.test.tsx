@@ -7,8 +7,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { evaluationOf } from "../engine/character-2014.ts";
 import { CUSTOM_PACK } from "../engine/custom.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014, type StoredMap } from "../engine/engine-2014.ts";
 import { ARTISAN, BACKGROUND_PACK, SAGE, TAGGED_BACKGROUNDS, withSage } from "../engine/test-backgrounds.ts";
 import { fromStrict, strictEntity, withItem, withPicks } from "../engine/test-characters.ts";
 import { fighter20 } from "../engine/test-feats.ts";
@@ -20,7 +19,7 @@ import { COPY_OF, COPY_OF_PACK, closed, dialogNamed, evaluate, field, picksAt, s
 import { withFacts, withQuantity } from "./test-inventory.tsx";
 import { withSheetPanel } from "./test-sheet-panel.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   useCharacter.setState({ id: null, entity: null, custom: undefined, dirty: false });
@@ -120,9 +119,7 @@ test("Edit custom that changes only the description keeps the stored entity as i
   fireEvent.click(save(dialog));
   await closed();
   expect(useCharacter.getState().entity).toEqual(entity);
-  expect((useCharacter.getState().custom as Record<string, Record<string, Record<string, unknown>>>)[TAGGED_BACKGROUNDS]["~:sage-custom-"]["~:help"]).toBe(
-    "Changed.",
-  );
+  expect((useCharacter.getState().custom as Record<string, Record<string, StoredMap>>)[TAGGED_BACKGROUNDS]["~:sage-custom-"]["~:help"]).toBe("Changed.");
 });
 
 test("Customize on the SRD background opens a form with its name and description", async () => {

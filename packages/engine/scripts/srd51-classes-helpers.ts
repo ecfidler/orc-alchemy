@@ -5,6 +5,7 @@ import type {
   ClassEffectSpec2014,
   ClassFeatureSpec2014,
   ClassOptionChoice2014,
+  ClassTableColumn2014,
   EquipmentGrant2014,
   EquipmentList2014,
   FeatureCost2014,
@@ -205,6 +206,7 @@ export function feat(
     cost?: FeatureCost2014;
     pickGroup?: string;
     effects?: ClassEffectSpec2014;
+    partOf?: string;
   },
 ): ClassFeatureSpec2014 {
   return {
@@ -217,6 +219,7 @@ export function feat(
     ...(extra?.cost ? { cost: extra.cost } : {}),
     ...(extra?.pickGroup ? { pickGroup: extra.pickGroup } : {}),
     ...(extra?.effects ? { effects: extra.effects } : {}),
+    ...(extra?.partOf ? { partOf: extra.partOf } : {}),
   };
 }
 
@@ -348,4 +351,10 @@ export function languageChoiceSpec(level: number, languageKeys: readonly string[
       effects: { languages: [key] },
     })),
   };
+}
+
+/** The columns of a level table with the spell slots, from 1st level to the spell level `count`. */
+export function spellSlotColumns(count: number): ClassTableColumn2014[] {
+  const headings = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
+  return headings.slice(0, count).map((heading) => ({ heading, group: "Spell slots per spell level" }));
 }

@@ -1,5 +1,5 @@
 // The entry text reader (ORC-392, docs/design/compendium.md "A block" and "A marked link"): it draws a list of blocks
-// of the SRD text files. It is the only code that draws the marks. A marked link opens the entry of the item that a
+// of the SRD texts. It is the only code that draws the marks. A marked link opens the entry of the item that a
 // character gets for its key. A mark with no such item shows its text as plain text.
 
 import { Table } from "@orc-alchemy/ui";
@@ -8,7 +8,7 @@ import { Link } from "react-router";
 import { useItemPartLevel } from "../components/item-headings.ts";
 import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS, TYPES, type TypeWord } from "./index.ts";
 import { entryPath } from "./list.ts";
-import { type Block, leadText, MARKED_LINK } from "./srd-text.ts";
+import { type Block, leadText, MARKED_LINK } from "./markdown-blocks.ts";
 
 /** The id of the Pact Boon feature on the entry of the Warlock. A mark of a pact boon opens the entry at it. */
 export const PACT_BOON_ID = "pact-boon";

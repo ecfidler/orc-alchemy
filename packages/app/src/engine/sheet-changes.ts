@@ -6,7 +6,7 @@ import { type NumberLine, numberChanges, pairs } from "./sheet-changes-numbers.t
 import { type Replaced, type SpellLine, spellChanges } from "./sheet-changes-spells.ts";
 import { allFeatures } from "./sheet-features.ts";
 import { ABILITY_NAMES } from "./sheet-text.ts";
-import type { SpellLookup } from "./spell-records.ts";
+import type { SpellLookup } from "./spells.ts";
 
 /** A fact of a feature with its value before and after the level. `old` is null for a fact that the level gives. */
 export interface FactChange {

@@ -3,15 +3,14 @@
 import { beforeAll, expect, test } from "vitest";
 import { closedIds, setClosedIds } from "./closed.ts";
 import { copyKey, newCopy, saveCopy, withCopiedIds } from "./custom.ts";
-import { loadEngine } from "./engine.ts";
-import { engine2014 } from "./engine-2014.ts";
+import { engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { organization, setOrganization } from "./organization.ts";
 import { sheetOf } from "./sheet.ts";
 import { withPicks } from "./test-characters.ts";
 import { FEAT_PACK, FEATS_AT, fighter20, SKILL_EXPERT } from "./test-feats.ts";
 import { RACE_PACKS, RACE_TYPE } from "./test-races.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const SRD = { homebrew: undefined };
 const BREATH = "race/dragonborn/breath-weapon";

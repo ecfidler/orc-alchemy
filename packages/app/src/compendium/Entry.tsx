@@ -1,41 +1,27 @@
 // The entry frame and the entries of the races, subraces, backgrounds and feats (ORC-395, docs/design/compendium.md
 // "The entry frame", "The text of an entry" and "The parts of each type"), of the eldritch invocations (ORC-398), and
 // of the item types, which show the item view of the Inventory (ORC-566, ORC-567).
-// The text of an SRD item comes from its SRD text file, which loads when the entry opens; the text of a pack item comes
-// from its record. The entries of the classes and the subclasses are in ClassEntry.tsx, and the parts of a spell in
+// The text of an SRD item comes from its record of the 2014 engine, which the index loaded; the text of a pack item comes
+// from its stored record. The entries of the classes and the subclasses are in ClassEntry.tsx, and the parts of a spell in
 // SpellEntry.tsx.
 
+import { isStoredMap, setItems, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { ButtonLink, Label, PixelIcon, Table } from "@orc-alchemy/ui";
 import type { MouseEvent, ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { EQUIPMENT_GROUPS } from "../components/builders/BackgroundForm.tsx";
-import { TOOLS } from "../components/builders/fields.tsx";
+import { equipmentGroups, toolItems } from "../components/builders/form-lists.ts";
 import { classIcon } from "../components/class-icons.ts";
 import { opensElsewhere } from "../components/link-click.ts";
 import { usePageTitle } from "../components/page-title.ts";
-import { isMap, setItems, tag, untag } from "../engine/content.ts";
-import { featIncreaseText } from "../engine/feat-text.ts";
+import { once } from "../engine/catalogs.ts";
+import { maps } from "../engine/content.ts";
+import { engine2014, type ProseTrait2014, type RaceRecord2014 } from "../engine/engine-2014.ts";
 import { TOOL_CHOICES } from "../engine/origin-detail.ts";
-import { capitalized } from "../engine/sheet-text.ts";
+import { capitalized, featIncreaseText } from "../engine/sheet-text.ts";
 import { ItemView } from "../items/ItemView.tsx";
-import { magicItemList } from "../items/item-lines.ts";
 import { ClassParts, SubclassParts } from "./ClassEntry.tsx";
 import { EntryText } from "./EntryText.tsx";
-import {
-  EditButton,
-  ENTRY_HEADING,
-  FactList,
-  type FactRow,
-  LOAD_PROBLEM,
-  mapsOf,
-  PAGE_TITLE,
-  Part,
-  plain,
-  type Rec,
-  Relation,
-  textOf,
-  useLoaded,
-} from "./entry-parts.tsx";
+import { EditButton, ENTRY_HEADING, FactList, type FactRow, filledText, PAGE_TITLE, Part, plain, type Rec, Relation } from "./entry-parts.tsx";
 import {
   type CompendiumIndex,
   type CompendiumItem,
@@ -49,8 +35,8 @@ import {
 } from "./index.ts";
 import { isItemType, PLAIN_LISTS } from "./item-types.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
+import { type Block, drawnName } from "./markdown-blocks.ts";
 import { SpellParts } from "./SpellEntry.tsx";
-import { type Block, loadSrdText, type SrdBackground, type SrdFeat, type SrdInvocation, type SrdRace, type SrdTextFiles, type SrdTrait } from "./srd-text.ts";
 
 /** The state that a link from a list gives to the entry: the address of the list, with its filters. */
 export interface FromList {
@@ -144,69 +130,27 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
   );
 }
 
-/** The items of an SRD text file once it loads, or undefined while it loads, after a load that fails, or with no file. */
-function useSrdFile<F extends keyof SrdTextFiles>(file: F | undefined): { items?: SrdTextFiles[F]; failed?: boolean } {
-  const { value: items, failed } = useLoaded(file, () => loadSrdText(file as F));
-  return { items, failed };
-}
-
-/** The parts of the type. The text of an SRD item waits for its file; nothing shows in its place until then. */
+/** The parts of the type. */
 function TypeParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
-  if (item.type === "races" || item.type === "subraces") return <RaceParts item={item} index={index} />;
-  if (item.type === "backgrounds") return <FileParts item={item} index={index} file="backgrounds" srdView={srdBackgroundView} />;
-  if (item.type === "feats") return <FileParts item={item} index={index} file="feats" srdView={srdFeatView} />;
-  if (item.type === "invocations") return <FileParts item={item} index={index} file="invocations" srdView={srdInvocationView} />;
   if (item.type === "classes") return <ClassParts item={item} index={index} />;
   if (item.type === "subclasses") return <SubclassParts item={item} index={index} />;
   if (item.type === "spells") return <SpellParts item={item} index={index} />;
   if (item.type === "magic-items") return <MagicItemParts item={item} index={index} />;
   if (isItemType(item.type)) return <ItemView item={{ list: PLAIN_LISTS[item.type], key: item.key }} index={index} />;
-  return null;
+  // The index holds a pact boon for the entry of the Warlock, and it has no entry of its own.
+  if (item.type === "boons") return null;
+  const view = item.source === "SRD" ? srdView(item, index) : packView(item, index);
+  return <Parts view={view} type={item.type} index={index} subraces={item.type === "races" && <Subraces race={item} index={index} />} />;
 }
 
 /**
  * The parts of a magic item (ORC-567): the item view of a homebrew item from its record, or of the name of an SRD item,
- * which one of its engine options gives.
+ * which one of its options gives.
  */
 function MagicItemParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
-  const record = item.record ?? item.engineRecord;
-  if (record === undefined) return null;
-  const list = magicItemList(record);
-  return <ItemView item={item.record ? { list, key: item.key, record } : { list, key: String(record.key), ofName: true }} index={index} />;
-}
-
-/**
- * The parts of a race or a subrace. An SRD item needs the races file for its text, and a race for the traits of its
- * SRD subraces. A pack subrace needs no file. When the file does not load, a pack race shows its parts all the same,
- * with no traits for the SRD subraces.
- */
-function RaceParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
-  const needsFile = item.source === "SRD" || item.type === "races";
-  const { items: races, failed } = useSrdFile(needsFile ? "races" : undefined);
-  if (failed && item.source === "SRD") return LOAD_PROBLEM;
-  if (needsFile && !failed && races === undefined) return null;
-  const view = item.source === "SRD" ? srdRaceView(item, races ?? [], index) : packView(item, index);
-  return <Parts view={view} type={item.type} index={index} subraces={item.type === "races" && <Subraces race={item} index={index} races={races ?? []} />} />;
-}
-
-/** The parts of a background, a feat or an eldritch invocation. Only an SRD item needs its file, and `srdView` reads it. */
-function FileParts<F extends "backgrounds" | "feats" | "invocations">({
-  item,
-  index,
-  file,
-  srdView,
-}: {
-  item: CompendiumItem;
-  index: CompendiumIndex;
-  file: F;
-  srdView: (item: CompendiumItem, items: SrdTextFiles[F], index: CompendiumIndex) => View;
-}) {
-  const srd = item.source === "SRD";
-  const { items, failed } = useSrdFile(srd ? file : undefined);
-  if (!srd) return <Parts view={packView(item, index)} type={item.type} index={index} />;
-  if (failed) return LOAD_PROBLEM;
-  if (items === undefined) return null;
-  return <Parts view={srdView(item, items, index)} type={item.type} index={index} />;
+  const { list, optionKeys = [], key, record } = item;
+  if (list === undefined) return null;
+  return <ItemView item={record ? { list, key, record } : { list, key: optionKeys[0] ?? key, ofName: true }} index={index} />;
 }
 
 /** What an entry shows, from an SRD item or from a pack record. A field that the source does not give is absent. */
@@ -237,83 +181,74 @@ const given = (rows: FactRow[]): FactRow[] => rows.filter(([, value]) => value !
 function srdText(index: CompendiumIndex) {
   const blocks = (value: readonly Block[]) => <EntryText blocks={value} index={index} />;
   const sentence = (value: string | undefined) => (value === undefined ? undefined : blocks([value]));
-  const traits = (list: SrdTrait[]) => list.map((trait) => ({ name: trait.name, text: blocks(trait.text) }));
+  const traits = (list: readonly ProseTrait2014[]) => list.map((trait) => ({ name: drawnName(trait.name), text: blocks(trait.text) }));
   return { blocks, sentence, traits };
 }
 
-/** The view of an SRD race or subrace. The file has only the facts of a subrace that differ from its race. */
-function srdRaceView(item: CompendiumItem, races: SrdRace[], index: CompendiumIndex): View {
-  const srd = races.find((race) => race.key === item.key) ?? races.flatMap((race) => race.subraces).find((subrace) => subrace.key === item.key);
-  if (srd === undefined) return NO_VIEW;
+/** The view of an SRD item, from its record. A subrace has only the facts that differ from its race. */
+function srdView(item: CompendiumItem, index: CompendiumIndex): View {
+  const { getRecord } = engine2014();
   const { blocks, sentence, traits } = srdText(index);
-  const srdFacts: Partial<SrdRace["facts"]> = srd.facts;
+  if (item.type === "races" || item.type === "subraces") {
+    const srd = item.type === "races" ? getRecord("races", item.key) : getRecord("subraces", item.key, undefined, item.race);
+    const facts: Partial<NonNullable<RaceRecord2014["facts"]>> = srd?.facts ?? {};
+    return {
+      ...NO_VIEW,
+      before: raceFact(item, index),
+      text: blocks(srd?.blocks ?? []),
+      facts: given([
+        ["Ability scores", sentence(facts.abilityScores)],
+        ["Size", sentence(facts.size)],
+        ["Speed", sentence(facts.speed)],
+        ["Darkvision", sentence(facts.darkvision)],
+        ["Languages", sentence(facts.languages)],
+      ]),
+      traits: traits(srd?.traits ?? []),
+    };
+  }
+  if (item.type === "backgrounds") {
+    const srd = getRecord("backgrounds", item.key);
+    return {
+      ...NO_VIEW,
+      text: blocks(srd?.blocks ?? []),
+      facts: given([
+        ["Skills", sentence(srd?.facts?.skills)],
+        ["Tools", sentence(srd?.facts?.tools)],
+        ["Languages", sentence(srd?.facts?.languages)],
+        ["Equipment", sentence(srd?.facts?.equipment)],
+      ]),
+      traits: traits(srd?.feature ? [srd.feature] : []),
+      characteristics: srd?.characteristics && blocks(srd.characteristics),
+    };
+  }
+  const srd = item.type === "feats" ? getRecord("feats", item.key) : getRecord("invocations", item.key);
   return {
-    before: raceFact(item, index),
-    text: blocks(srd.description),
-    facts: given([
-      ["Ability scores", sentence(srdFacts.abilityScores)],
-      ["Size", sentence(srdFacts.size)],
-      ["Speed", sentence(srdFacts.speed)],
-      ["Darkvision", sentence(srdFacts.darkvision)],
-      ["Languages", sentence(srdFacts.languages)],
-    ]),
-    traits: traits(srd.traits),
-    spells: [],
+    ...NO_VIEW,
+    before: given([["Prerequisite", sentence(srd?.prerequisiteText)]]),
+    text: blocks(srd?.blocks ?? []),
+    facts: item.type === "invocations" ? warlockFact(index) : [],
   };
-}
-
-function srdBackgroundView(item: CompendiumItem, backgrounds: SrdBackground[], index: CompendiumIndex): View {
-  const srd = backgrounds.find((background) => background.key === item.key);
-  if (srd === undefined) return NO_VIEW;
-  const { blocks, sentence, traits } = srdText(index);
-  return {
-    before: [],
-    text: blocks(srd.description),
-    facts: given([
-      ["Skills", sentence(srd.facts.skills)],
-      ["Tools", sentence(srd.facts.tools)],
-      ["Languages", sentence(srd.facts.languages)],
-      ["Equipment", sentence(srd.facts.equipment)],
-    ]),
-    traits: traits([srd.feature]),
-    characteristics: blocks(srd.characteristics),
-    spells: [],
-  };
-}
-
-function srdFeatView(item: CompendiumItem, feats: SrdFeat[], index: CompendiumIndex): View {
-  const srd = feats.find((feat) => feat.key === item.key);
-  if (srd === undefined) return NO_VIEW;
-  const { blocks, sentence } = srdText(index);
-  return { before: [["Prerequisite", sentence(srd.prerequisite)]], text: blocks(srd.description), facts: [], traits: [], spells: [] };
 }
 
 /** The link to the Warlock of an eldritch invocation: the class with the key `warlock` that a character gets. */
 const warlockFact = (index: CompendiumIndex): FactRow[] => [["Class", <Relation key="class" index={index} type="classes" itemKey={INVOCATIONS_CLASS.key} />]];
 
-function srdInvocationView(item: CompendiumItem, invocations: SrdInvocation[], index: CompendiumIndex): View {
-  const srd = invocations.find((invocation) => invocation.key === item.key);
-  if (srd === undefined) return NO_VIEW;
-  const { blocks, sentence } = srdText(index);
-  return { before: given([["Prerequisite", sentence(srd.prerequisite)]]), text: blocks(srd.description), facts: warlockFact(index), traits: [], spells: [] };
-}
-
 /** The names of the maps of an array, such as the names of the traits. A map with no name is left out. */
-const namesOf = (value: unknown) => mapsOf(value).flatMap((map) => textOf(map[tag("name")]) ?? []);
+const namesOf = (value: unknown) => maps(value).flatMap((map) => filledText(map[tag("name")]) ?? []);
 
 const joined = (list: string[]) => (list.length === 0 ? undefined : list.join(", "));
-const TOOL_NAMES = new Map(TOOLS.map(({ key, name }) => [key, name]));
-const EQUIPMENT_NAMES = new Map(EQUIPMENT_GROUPS.flatMap(([, items]) => items.map(({ key, name }): [string, string] => [key, name])));
+const toolNames = once(() => new Map(toolItems().map(({ key, name }) => [key, name])));
+const equipmentNames = once(() => new Map(equipmentGroups().flatMap(([, items]) => items.map(({ key, name }): [string, string] => [key, name]))));
 /** The name of a key with no list of names, such as "holy-symbol": "Holy symbol". */
 const keyName = (key: string) => capitalized(key.replaceAll("-", " "));
 
 /** The keys of a map whose values are true or a count, such as `{":thieves-tools" true}`. */
-const onKeys = (value: unknown) => (isMap(value) ? Object.entries(value).flatMap(([key, on]) => (on ? [untag(key)] : [])) : []);
+const onKeys = (value: unknown) => (isStoredMap(value) ? Object.entries(value).flatMap(([key, on]) => (on ? [untag(key)] : [])) : []);
 
 /** The tools of a pack background: each tool by name, then each choice, such as "1 artisan's tool of your choice". */
 function toolsText(profs: Rec): string | undefined {
-  const tools = onKeys(profs[tag("tool")]).map((key) => TOOL_NAMES.get(key) ?? keyName(key));
-  const options = isMap(profs[tag("tool-options")]) ? Object.entries(profs[tag("tool-options")] as Rec) : [];
+  const tools = onKeys(profs[tag("tool")]).map((key) => toolNames().get(key) ?? keyName(key));
+  const options = isStoredMap(profs[tag("tool-options")]) ? Object.entries(profs[tag("tool-options")] as Rec) : [];
   const choices = options.flatMap(([key, n]) => {
     if (typeof n !== "number" || n <= 0) return [];
     const [one, many] = TOOL_CHOICES[untag(key)] ?? [keyName(untag(key)), keyName(untag(key))];
@@ -324,12 +259,12 @@ function toolsText(profs: Rec): string | undefined {
 
 /** The equipment of a pack background: its items, its equipment choices by name, and its gold. */
 function equipmentText(record: Rec): string | undefined {
-  const items = Object.entries(isMap(record[tag("equipment")]) ? (record[tag("equipment")] as Rec) : {}).flatMap(([key, n]) => {
-    const name = EQUIPMENT_NAMES.get(untag(key)) ?? keyName(untag(key));
+  const items = Object.entries(isStoredMap(record[tag("equipment")]) ? (record[tag("equipment")] as Rec) : {}).flatMap(([key, n]) => {
+    const name = equipmentNames().get(untag(key)) ?? keyName(untag(key));
     return n ? [typeof n === "number" && n > 1 ? `${name} (${n})` : name] : [];
   });
   const treasure = record[tag("treasure")];
-  const gp = isMap(treasure) && typeof treasure[tag("gp")] === "number" ? [`${treasure[tag("gp")]} gp`] : [];
+  const gp = isStoredMap(treasure) && typeof treasure[tag("gp")] === "number" ? [`${treasure[tag("gp")]} gp`] : [];
   return joined([...items, ...namesOf(record[tag("equipment-choices")]), ...gp]);
 }
 
@@ -337,7 +272,7 @@ function equipmentText(record: Rec): string | undefined {
 function raceFacts(item: CompendiumItem, record: Rec, index: CompendiumIndex): FactRow[] {
   const darkvision = feetText(record[tag("darkvision")]);
   if (item.type === "races") {
-    const languages = joined(setItems(record[tag("languages")]).flatMap((language) => textOf(language) ?? []));
+    const languages = joined(setItems(record[tag("languages")]).flatMap((language) => filledText(language) ?? []));
     return given([
       ["Ability scores", item.abilityScores],
       ["Size", item.size],
@@ -361,15 +296,15 @@ function packView(item: CompendiumItem, index: CompendiumIndex): View {
   const record = item.record ?? {};
   const field = (name: string) => record[tag(name)];
   // The description and the help are two paragraphs.
-  const texts = [textOf(field("description")), textOf(field("help"))].flatMap((t) => t ?? []);
+  const texts = [filledText(field("description")), filledText(field("help"))].flatMap((t) => t ?? []);
   const view: View = {
     before: [],
     text: plain(texts.length === 0 ? undefined : texts.join("\n")),
     facts: [],
-    traits: mapsOf(field("traits")).map((trait) => ({ name: textOf(trait[tag("name")]) ?? "", text: plain(textOf(trait[tag("description")])) })),
-    spells: mapsOf(field("spells")).flatMap((spell) => {
+    traits: maps(field("traits")).map((trait) => ({ name: filledText(trait[tag("name")]) ?? "", text: plain(filledText(trait[tag("description")])) })),
+    spells: maps(field("spells")).flatMap((spell) => {
       const value = spell[tag("value")];
-      const key = isMap(value) ? textOf(value[tag("key")]) : undefined;
+      const key = isStoredMap(value) ? filledText(value[tag("key")]) : undefined;
       return key === undefined ? [] : [untag(key)];
     }),
   };
@@ -378,9 +313,9 @@ function packView(item: CompendiumItem, index: CompendiumIndex): View {
     view.facts = raceFacts(item, record, index);
   }
   if (item.type === "backgrounds") {
-    const profs = isMap(field("profs")) ? (field("profs") as Rec) : {};
+    const profs = isStoredMap(field("profs")) ? (field("profs") as Rec) : {};
     const languages = profs[tag("language-options")];
-    const choose = isMap(languages) ? languages[tag("choose")] : undefined;
+    const choose = isStoredMap(languages) ? languages[tag("choose")] : undefined;
     view.facts = given([
       ["Skills", item.skills],
       ["Tools", toolsText(profs)],
@@ -443,11 +378,12 @@ function Parts({ view, type, index, subraces }: { view: View; type: TypeWord; in
  * The part "Subraces" of a race entry (ORC-404): a row for each subrace whose race is the key of the race, SRD and
  * pack, with the names of its traits. No part when the race has no subrace.
  */
-function Subraces({ race, index, races }: { race: CompendiumItem; index: CompendiumIndex; races: SrdRace[] }) {
+function Subraces({ race, index }: { race: CompendiumItem; index: CompendiumIndex }) {
   const rows = index.items("subraces").filter((subrace) => subrace.race === race.key);
   if (rows.length === 0) return null;
-  const srdTraits = new Map(races.flatMap((srd) => srd.subraces).map((subrace) => [subrace.key, subrace.traits.map((trait) => trait.name)]));
-  const traitNames = (subrace: CompendiumItem) => (subrace.record === undefined ? (srdTraits.get(subrace.key) ?? []) : namesOf(subrace.record[tag("traits")]));
+  const srdTraits = ({ key, race }: CompendiumItem) => engine2014().getRecord("subraces", key, undefined, race)?.traits ?? [];
+  const traitNames = (subrace: CompendiumItem) =>
+    subrace.record === undefined ? srdTraits(subrace).map(({ name }) => drawnName(name)) : namesOf(subrace.record[tag("traits")]);
   return (
     <Part heading="Subraces">
       <Table

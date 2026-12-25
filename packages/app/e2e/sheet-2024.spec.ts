@@ -35,14 +35,17 @@ test("Preferences turns the 2024 rules preview on and links to it (ORC-308)", as
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
-test("a 2014 sheet loads no 2024 code", async ({ page }) => {
+test("a 2014 sheet loads no 2024 code and no SRD 5.2 content (ORC-543)", async ({ page }) => {
   // Each script the page loads, as text. A text of the 2024 pack marks the 2024 engine chunk.
   // The scripts are read when the network is idle. A body that is still loading when the test ends rejects its
   // text(), so the listener stops at that point.
   const scripts: Promise<string>[] = [];
+  const names: string[] = [];
   let reading = true;
   page.on("response", (response) => {
-    if (reading && response.url().endsWith(".js")) scripts.push(response.text());
+    if (!reading || !response.url().endsWith(".js")) return;
+    names.push(new URL(response.url()).pathname);
+    scripts.push(response.text());
   });
   await page.goto("/import");
   await page.getByLabel("Import character file").setInputFiles(join(import.meta.dirname, "../../../fixtures/characters/fighter-1.strict.json"));
@@ -50,7 +53,9 @@ test("a 2014 sheet loads no 2024 code", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   reading = false;
   const texts = await Promise.all(scripts);
-  expect(texts.length).toBeGreaterThan(0);
+  // The content of each edition is in its own files. The names tell them apart.
+  expect(names.filter((name) => name.includes("srd51"))).not.toEqual([]);
+  expect(names.filter((name) => name.includes("srd52"))).toEqual([]);
   expect(texts.filter((text) => text.includes("boon-of-irresistible-offense"))).toEqual([]);
 });
 

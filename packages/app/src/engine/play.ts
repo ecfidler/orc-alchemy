@@ -1,7 +1,6 @@
 // The limits of the play state that a control shows, and the AC pick of an old character. The play state itself is in the
 // record of the character (character-2014.ts), and its rules are in the engine.
-import type { Engine2014, Entity2014 } from "./engine-2014.ts";
-import { engine2014 } from "./engine-2014.ts";
+import { type Engine2014, type Entity2014, engine2014 } from "./engine-2014.ts";
 
 // The limits are the ones of the engine, and the type checks it. A 2024 sheet shows them with no 2014 engine loaded.
 /** The highest count of successes and of failures of the death saves. */

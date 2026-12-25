@@ -1,15 +1,16 @@
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { pickFromPicker } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { loadEngine2014 } from "../../engine/engine-2014.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { addList, addModifier, groups, pick, press, pressed, tokens, unpick } from "./test-picks.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -139,7 +140,7 @@ test("each field is stored as the old events store it, and Edit loads it back", 
       "~:tool-prof-or-expertise": { "~:navigators-tools": true },
     },
   });
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 
   cleanup();
   const edit = renderAt(`/content/edit/feat/${encodeURIComponent(DEFAULT)}/sea-legs`);

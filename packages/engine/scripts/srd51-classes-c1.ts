@@ -372,6 +372,7 @@ export const SORCERER_CLASS: ClassRecord2014 = {
       "Flexible Casting",
       "bonus-action",
       "As a bonus action on your turn, transform unexpended sorcery points into spell slots (1st: 2, 2nd: 3, 3rd: 5, 4th: 6, 5th: 7) or convert a spell slot into sorcery points equal to the slot's level.",
+      { partOf: "Font of Magic" },
     ),
     feat(20, "Sorcerous Restoration", "trait", "You regain 4 expended sorcery points whenever you finish a short rest."),
   ],

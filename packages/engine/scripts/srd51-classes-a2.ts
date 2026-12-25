@@ -115,6 +115,7 @@ export const CLERIC_CLASS: ClassRecord2014 = {
       "Channel Divinity: Turn Undead",
       "action",
       "As an action, present your holy symbol; each undead within 30 feet that can see or hear you must make a Wisdom saving throw or be turned for 1 minute.",
+      { partOf: "Channel Divinity" },
     ),
     feat(
       5,

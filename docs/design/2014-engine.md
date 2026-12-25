@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -648,17 +648,24 @@ Scenarios:
 - 319 spells with all 10 SRD 5.1 fixes from ORC-277. These set `heroes-feast` duration to `"Instantaneous"` and restore 9 rewritten spells to SRD 5.1 text. `tsunami` is omitted because it is not in SRD 5.1. Each spell includes explicit `concentration`, `ritual`, `higherLevels`, `classes`, and structured cantrip attack, save, and scale data.
 - Equipment, weapons, armor, gear, packs, and magic items with all ORC-527 uses, consumed flags, and error fixes plus all ORC-528 missing weights.
 - Lazy-loaded `srd51-monsters.json`.
-- Complete prose and tables: class and subclass descriptions, structured 1 to 20 class level tables, and Compendium prose blocks. `srd51.json` stores `[[type:key|text]]` cross-links directly in prose blocks. This replaces `packages/app/src/compendium/srd/*.json` (18 files, ~253 KB), `srd-text.ts`, `srd-lists.ts`, `class-detail.ts` trial probes, and `state/class-tables.ts`.
-- Complete SRD 5.1 reference catalogs replace hardcoded lists in `packages/app/src/components/builders/{fields,BackgroundForm,ClassForm,SubclassForm,SpellForm,MagicItemBase,MonsterForm,MagicItemForm}.tsx`:
+- Complete prose and tables: class and subclass descriptions, structured 1 to 20 class level tables, and Compendium prose blocks. `srd51.json` stores `[[type:key|text]]` cross-links directly in prose blocks, the class texts included. The Compendium shows these texts ([Compendium § The SRD text in the app](compendium.md#the-srd-text-in-the-app)).
+  - A column of a level table is a heading, or a heading with a `group`, the heading above some columns, such as "Spell slots per spell level".
+  - A class feature with `partOf` is an entry of the sheet that the class text does not list, such as Flurry of Blows, a part of Ki. `splitFeatures` has each feature of the class text that a character gets only as its parts, such as Empty Body.
+  - `classTextFeatures2014` gives the features of the text of a class or a subclass: without those with `partOf`, and with the `splitFeatures`, by level.
+  - `withoutLinks2014` gives a text without its links. The features of a built character and the help of its options have no links.
+- The SRD text of the equipment, the armor, and the weapons, in `text`. An item with no text of its own can have a `textGroup`, the key of the record in `equipmentGroups` whose text it shows, such as "Musical Instrument". `srdName` is the name in the SRD text when it is not the name of the record, such as "Arrows (20)".
+- Complete SRD 5.1 reference catalogs. The homebrew forms make their lists from them, in `packages/app/src/components/builders/form-lists.ts`:
   - Abilities (6), skills (18), damage types (13), and conditions (14 plus Exhaustion 1 to 6 and Death Saves prose).
   - Languages and tools (39: musical instruments, artisan's tools, gaming sets, misc tools, vehicles).
-  - Adventuring gear, clothes, holy symbols, weapons, armor, and weapon properties (10).
-  - Sizes (6), creature types (15), alignments, Challenge Ratings, magic-item types and rarities, and feat prerequisite metadata.
+  - Adventuring gear, clothes, holy symbols, weapons, armor, and weapon properties (11, `range` included).
+  - Sizes (6), creature types (15), alignments, Challenge Ratings, magic-item types and rarities, and feat prerequisite metadata. The weapon properties and the rarities of the magic item form stay lists of the app (`MagicItemBase.tsx`, `MagicItemForm.tsx`), because the form has the range as fields of its own and offers no "artifact".
 
 Scenarios:
 
 * **When** `srd51.json` loads, **then** it contains 319 SRD 5.1 spells, omits `tsunami`, sets `heroes-feast` duration to `"Instantaneous"`, and restores the 9 rewritten spells to SRD 5.1 text.
 * **When** `getRecord("classes", "fighter", { rules: "2014" })` runs, **then** the record returns the full level 1 to 20 table with no trial probe.
+* **When** `classTextFeatures2014` reads the Monk, **then** the features have Ki and Empty Body, and not Flurry of Blows or "Empty Body: Invisibility".
+* **Given** a class text with the link `[[gear:quiver|quiver]]`, **when** `withoutLinks2014` reads it, **then** the text has "quiver" in place of the link.
 * **When** a caller reads the SRD 5.1 reference catalogs, **then** the engine returns the 18 skills, 13 damage types, 14 conditions, and 39 tools.
 
 ## Contract C3 key preservation
@@ -707,27 +714,30 @@ ORC-125 implements a pure TypeScript EDN lexer, parser, and printer in `packages
 
 - The parser supports full DMV and OrcPub EDN syntax: maps, vectors, sets, lists, keywords, namespaced keywords, tagged literals, comments, strings, numbers, booleans, and `nil`. It also strips a UTF-8 BOM and accepts trailing commas.
 - The parser tracks exact 1-indexed `line` and `column` on every parse error. It sets `log.line` and `log.message` for unexpected EOF, unmatched `]`, `}`, or `)`, unknown tags, and odd map forms.
-- The pack parser rejects a damaged top-level pack that is not a map instead of an empty skip. This replaces `packages/app/src/engine/import.ts` lines 306 to 308.
+- The pack parser refuses a file whose top level is not a map. In a file with some packs, a pack that is not a map is skipped and listed, and the good packs load. A file in which no pack is a map is refused. A strict import refuses the file when one pack is damaged.
 
 Scenarios:
 
 * **Given** a valid `.orcbrew` file with BOM, comments, namespaced keywords, and trailing commas, **when** the EDN parser runs, **then** it returns the nested data with zero errors.
 * **Given** an EDN file with an unclosed map on line 14 column 7, **when** the parser runs, **then** it returns an error with `line: 14` and `column: 7`.
 * **Given** an EDN file with odd forms in a map on line 9, **when** the parser runs, **then** it fails with `line: 9` and an odd-map message.
-* **Given** a top-level EDN vector `[1 2 3]`, **when** the pack parser runs, **then** it rejects the file as a non-map pack rather than an empty list.
+* **Given** a top-level EDN vector `[1 2 3]`, **when** the pack parser runs, **then** it refuses the file with an error that says that the top level must be a map.
+* **Given** a file with a good pack and a pack that is not a map, **when** the pack parser runs, **then** the good pack loads, and `skipped` lists the other with "The pack is not a map".
+* **Given** a file in which no pack is a map, **when** the pack parser runs, **then** it refuses the file with "No pack in the file is a map".
 
 ## `.orcbrew` pipeline, conflict settlement, and static validation
 
 ORC-241 implements the complete `.orcbrew` pipeline in `packages/engine/src/orcbrew/`:
 
 - **Cleaner**: The cleaner normalizes `drift-01` through `drift-10` and strips a UTF-8 BOM. It also applies patch D5 (`drift-11` `:choose 1` default on skill choices, `drift-12` bare ability keys in the five positions).
-- **Converter**: The converter supports the bounded `.orcbrew` vocabulary: 22 `:props` keys, 12 `level-modifier` types, 6 selection keys, and all 13 content types. It converts scaled feature uses, `orc-alchemy.content/*` resources and costs (ORC-476), the `:orc-alchemy.content/copy-of` key of a copy ([Custom Origin and editable built-in records](#custom-origin-and-editable-built-in-records)), `:disabled?`, `nameToKw`, and `KEYED_BY_NAME` records (`backgrounds`, `subraces`, `subclasses`, `invocations`, `boons`) for ORC-402. A stored pack can name the records of a content pack, as well as those of the SRD and of the other stored packs. The key of a record comes from these rules, which keep saved characters valid:
+- **Converter**: The converter supports the bounded `.orcbrew` vocabulary: 22 `:props` keys, 12 `level-modifier` types, 6 selection keys, and all 13 content types. It converts scaled feature uses, `orc-alchemy.content/*` resources and costs (ORC-476), the `:orc-alchemy.content/copy-of` key of a copy ([Custom Origin and editable built-in records](#custom-origin-and-editable-built-in-records)), `:disabled?`, `nameToKey`, and `KEYED_BY_NAME` records (`backgrounds`, `subraces`, `subclasses`, `invocations`, `boons`) for ORC-402. A stored pack can name the records of a content pack, as well as those of the SRD and of the other stored packs. The key of a record comes from these rules, which keep saved characters valid:
   - A class has its key in the pack, even when its own `:key` is different.
   - A race, a feat, a spell, or a language has its own `:key`. Without one, it has the key of its name.
   - The spell choices of a spellcasting subclass are stored below the class of that subclass, such as `class/monk/<subclass>-spells-known`. The old engine puts them below the class whose spell list they use, unless the class is a fighter or a rogue.
-- **Single-pass parse and static validation**: The loader returns per-file pack IDs directly, which removes the ~90 ms double-parse in `packages/app/src/state/homebrew.ts`. It reports unknown or dangling weapon and reference keys as structured load issues rather than template crashes. This removes `unknown-weapons.ts` and trial `buildTemplate()` quarantine loops, and emits `backgroundKeyWarnings` statically.
-- **Conflict settlement**: The pipeline exports `internalCopies`, `settledBy`, and `applyResolutions` with batched rename inside `packages/engine`. This replaces `packages/app/src/engine/conflicts.ts`.
-- **Export and Transit isolation**: `validateForExport` and `exportOrcbrew` / `orcbrewToEdn` emit valid EDN. The helpers for the stored Transit-JSON form have one home, `packages/engine`. The subpath `@orc-alchemy/engine/2014/orcbrew` exports them for the app files that read the stored shape, which ORC-536 keeps. The main entry point does not export them, and everything else in `packages/app` uses engine content and plain TypeScript objects.
+- **Single-pass parse and static validation**: `parseOrcbrew` parses a file one time and gives the names of its packs. `checkHomebrew` reports each weapon, class, race, spell, or selection that an item names and that no content has. The engine loads the rest. `backgroundKeyWarnings` needs no build of a character.
+- **Conflict settlement**: The pipeline exports `internalCopies`, `settledBy`, and `applyResolutions` with batched rename.
+- **Previews of the forms**: `readStoredFeatures` gives the features, the resources, and the costs of one stored item. `evaluateStoredFeatures` gives their values for an example character. The homebrew forms make their previews with them, so a preview has the rules of the sheet and needs no build of a character ([Homebrew forms § Preview](homebrew-forms.md#preview)).
+- **Export and Transit isolation**: `validateForExport` and `exportOrcbrew` / `orcbrewToEdn` emit valid EDN. The helpers for the stored Transit-JSON form have one home, `packages/engine`. The subpath `@orc-alchemy/engine/2014/stored` exports them for the app files that read the stored shape, which ORC-536 keeps. It has no rules and no content in it, so the main chunk of the app can import it. The subpath `@orc-alchemy/engine/2014/orcbrew` has the pipeline. The main entry point does not export the helpers, and everything else in `packages/app` uses engine content and plain TypeScript objects.
 
 Scenarios:
 
@@ -741,6 +751,23 @@ Scenarios:
 * **Given** a content pack with a class and a stored pack with a subclass of that class, **when** both convert, **then** the subclass loads and the reference check reports no issue.
 * **Given** a class with `:spellcasting` but no `:level-factor`, **when** conversion runs, **then** the class has no spells and the converter reports an issue.
 * **Given** a converted pack, **when** `exportOrcbrew` exports it to EDN, **then** the output parses back with all records and `orc-alchemy.content/*` keys intact.
+
+## The homebrew store
+
+`packages/app/src/state/homebrew.ts` keeps the packs in their stored form, and `packages/app/src/storage/packs.ts` reads and writes the records.
+
+- **An import** parses each file one time, and the packs of the file merge into the stored packs. An import that waits for a choice on its key conflicts stores nothing until the user makes each choice.
+- **Missing content.** A pack that names content that is not loaded loads, and the store keeps it unchanged. The import log lists its items in the section "Missing content", with the keys that no content has. The list has only the packs of the file.
+- **A stored record** is set aside only when the app cannot read it: it does not have the form of a pack, or it is for other rules (`shapeProblem`). It stays in storage, no character uses it, and the app warns about it. A pack with the name of such a record cannot load.
+- **A value of the wrong kind**, such as a number in the place of the features, stays in the stored item until the user saves the item. The forms, the Compendium and the pages of My Content read it as no value, so each page opens.
+- **A save of a form** stores the item with no trial build. The validator of the form checks the item before the save.
+
+Scenarios:
+
+* **Given** a file with a pack whose feat Laser Training names the weapon `laser-rifle`, **when** the user loads it, **then** the pack loads, and the import log has the section "Missing content (1 item)" with the feat, its pack, and `laser-rifle`.
+* **Given** a bundle with a good pack and a pack that is not a map, **when** the user loads it, **then** the good pack loads, and the import log lists the other below "Skipped items (1)".
+* **Given** a stored pack with an item that names an unknown weapon, **when** the app starts, **then** the pack is in use, and its record does not change.
+* **Given** a stored record that does not have the form of a pack, **when** the app starts, **then** the record is set aside with the reason "The record is not a stored pack.", and the other packs are in use.
 
 ## Legacy DMV character and magic-item import/export
 
@@ -792,10 +819,11 @@ The cutover of the 2014 parts of the app has three parts (ORC-543):
 |---|---|---|
 | 1 | The character sheet and its play state | Done |
 | 2 | The builder, Customize, Custom Origin, the Inventory, the Equipment box, Level up, and the stored form of a character | Done |
-| 3 | The Compendium, the homebrew forms, and the homebrew store | Open |
+| 3 | The Compendium, the homebrew forms, and the homebrew store | Done |
 
-- A 2014 character runs on `@orc-alchemy/engine` alone. `packages/app/src/engine/engine-2014.ts` gives the app the functions and the types of the engine, and `character-2014.ts` builds a character from its stored form ([The stored form of a character](#the-stored-form-of-a-character)).
-- Until part 3 is done, the Compendium and the homebrew forms use `@pubdoor/dmv`, so `loadEngine` loads the two engines together.
+- A 2014 character runs on `@orc-alchemy/engine` alone. `packages/app/src/engine/engine-2014.ts` is the only module of the app that loads the 2014 engine. It gives the app the functions and the types of the engine, and `character-2014.ts` builds a character from its stored form ([The stored form of a character](#the-stored-form-of-a-character)).
+- The Compendium loads the engine with its index. The homebrew store loads it when the browser has a stored pack or a magic item.
+- The page of the 2024 preview also loads the 2014 engine, because the boxes of the sheet read the spells and the coins of that engine.
 
 Scenarios:
 
@@ -813,11 +841,11 @@ Each part of the cutover ([Edition dispatch and code splitting](#edition-dispatc
 | 2, done | Probes and trial characters | The trial builds in `engine/class-detail.ts`, `engine/origin-detail.ts`, `engine/removed-picks.ts`, `engine/selection-control.ts`, `engine/proficiencies.ts` and `engine/level-up-replacement.ts`. The cache of `evaluate` in `engine/engine.ts`. |
 | 2, done | Entity and custom hacks | `engine/new-character.ts`, `engine/reconcile.ts`, `engine/strict.ts`, `engine/race-gives.ts`, `engine/custom-race.ts`, `engine/custom-subrace.ts`, `engine/custom-background.ts`, and the merge of the custom content into the homebrew in `engine/custom.ts`. The label `CUSTOM_PACK` stays: it is the source that the forms show for a copy. |
 | 2, done | Item names of the Inventory | `engine/sheet-content.ts`. |
-| 3 | Trial characters of the Compendium | `engine/class-steps.ts` and the `buildTemplate` cache in `engine/engine.ts`. The level table of a pack class comes from a trial character of `@pubdoor/dmv` at each level, and the homebrew store builds a template to test a pack. |
-| 3 | Homebrew workarounds | ~90 ms double-parse and trial `buildTemplate()` quarantine loops in `state/homebrew.ts`; `engine/unknown-weapons.ts`, `engine/conflicts.ts`. |
-| 3 | Data and previews of the homebrew forms | `resources/srd-resources.json`, `engine/uses-preview.ts`, and the option paths in `engine/feature-path.ts`. The sheet uses its ids for the features of a source and the pick groups. |
-| 3 | Duplicated SRD prose and tables | `compendium/srd/*.json` (18 files, ~253 KB), `compendium/srd-text.ts`, `engine/srd-lists.ts`, `engine/spell-records.ts`, `engine/feat-text.ts`, `state/class-tables.ts`, `state/spell-records.ts`. |
-| 3 | Hardcoded builder form lists | Hardcoded SRD reference arrays in `components/builders/{fields,BackgroundForm,ClassForm,SubclassForm,SpellForm,MagicItemBase,MonsterForm,MagicItemForm}.tsx`. |
+| 3, done | Trial characters of the Compendium | `engine/class-steps.ts`, `engine/engine.ts`, `state/class-tables.ts`, `compendium/use-loaded.ts`, `compendium/use-made-in-parts.ts`. `engine/class-table.ts` makes the level table of a pack class from the class record. |
+| 3, done | Homebrew workarounds | The second parse of a file and the trial builds in `state/homebrew.ts`; `engine/unknown-weapons.ts`, `engine/conflicts.ts`, `engine/orcbrew-export.ts`. |
+| 3, done | Data and previews of the homebrew forms | `resources/srd-resources.json`, `resources/srd-resources.ts`, `engine/uses-preview.ts`, `engine/feature-path.ts`. |
+| 3, done | Duplicated SRD prose, tables and records | `compendium/srd/`, `compendium/srd-text.ts`, `engine/srd-lists.ts`, `engine/srd51-items.ts`, `engine/spell-records.ts`, `engine/feat-text.ts`, `state/spell-records.ts`, `items/item-data.ts`, `items/base-records.ts`. |
+| 3, done | Hardcoded builder form lists | The SRD reference arrays in `components/builders/{fields,BackgroundForm,ClassForm,SubclassForm,SpellForm,MagicItemBase,MonsterForm,MagicItemForm}.tsx`. |
 
 ## The stored form of a character
 

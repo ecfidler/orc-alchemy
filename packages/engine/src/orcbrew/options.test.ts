@@ -23,7 +23,8 @@ import type { Pack2014 } from "../format/srd51-schema.ts";
 import { templateFor2014 } from "../rules2014/options.ts";
 import * as template from "../rules2014/template.ts";
 import * as converter from "./convert/index.ts";
-import { type OrcbrewPack2014, pruneStoredCustom, type StoredMap, type StoredPlugin } from "./index.ts";
+import { type OrcbrewPack2014, pruneStoredCustom } from "./index.ts";
+import type { StoredMap, StoredPlugin } from "./stored-helpers.ts";
 
 const TYPE = "~:orcpub.dnd.e5/";
 const item = (key: string, name: string, more: StoredMap = {}): [string, StoredMap] => [`~:${key}`, { "~:key": `~:${key}`, "~:name": name, ...more }];

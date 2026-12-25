@@ -4,20 +4,22 @@
 // The functions here make a new resource and its key, fill the second unit name, move the first row of each table
 // with the level, read and write the amount for the amount fields, remove a resource with the costs that name it,
 // and give the one line of a resource of the class in a subclass form.
-import { isMap, maps, nameToKw, tag, untag } from "../../engine/content.ts";
+
+import { isStoredMap, nameToKey, tag, untag } from "@orc-alchemy/engine/2014/stored";
+import { maps } from "../../engine/content.ts";
+import type { StoredMap, StoredValue } from "../../engine/engine-2014.ts";
 import { DAWN } from "../../engine/sheet-features.ts";
 import { ABILITY_NAMES, abilityOfKey } from "../../engine/sheet-text.ts";
 import { type LevelStep, type ResourceAmount, type Rest, type RestRule, UNLIMITED } from "../../resources/amount.ts";
 import { RESOURCES_KEY } from "../../resources/pack-keys.ts";
-import { readAmount, readPackResources } from "../../resources/pack-resources.ts";
+import { type PackResourceRecord, readAmount, readPackResources } from "../../resources/pack-resources.ts";
 import { withResourceRefs, writeAmount } from "../../resources/pack-writer.ts";
 import { DEFAULT_RESOURCE_UNIT } from "../../resources/resources.ts";
-import type { ResourceRecord } from "../../resources/srd-resources.ts";
 import type { AmountActions, AmountView } from "./amount-fields.tsx";
 import type { ItemRecord } from "./fields.tsx";
 import { engineAmount, type TableValue } from "./uses-amount.ts";
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 
 /** The resources that the item stores. */
 export const storedResources = (record: ItemRecord): Rec[] => maps(record[RESOURCES_KEY]);
@@ -54,7 +56,7 @@ export function withUnitOne(resource: Rec, one: string): Rec {
 /** The two unit names of a stored resource, "" for a name that it does not have. */
 export function unitNames(resource: Rec): { one: string; many: string } {
   const stored = resource[tag("unit")];
-  const unit = isMap(stored) ? stored : {};
+  const unit = isStoredMap(stored) ? stored : {};
   return { one: String(unit[tag("one")] ?? ""), many: String(unit[tag("many")] ?? "") };
 }
 
@@ -66,7 +68,7 @@ export function withUnit(resource: Rec, one: string, many: string): Rec {
 
 /** The key of a resource from its name: the key of the name, with a number when another resource of the class has it. */
 export function resourceKey(name: string, taken: readonly string[]): string {
-  const base = nameToKw(name.trim()).replace(/^-+|-+$/g, "") || "resource";
+  const base = nameToKey(name.trim()).replace(/^-+|-+$/g, "") || "resource";
   if (!taken.includes(base)) return base;
   let n = 2;
   while (taken.includes(`${base}-${n}`)) n++;
@@ -80,7 +82,7 @@ export function resourceKey(name: string, taken: readonly string[]): string {
  */
 export const packResourceKeys = (homebrew: unknown, classKey: string, subclass: string | undefined): string[] =>
   readPackResources(homebrew)
-    .resources.filter((r) => r.class === classKey && r.subclass !== subclass)
+    .filter((r) => r.class === classKey && r.subclass !== subclass)
     .map((r) => r.key);
 
 /** A new resource: 1 use from the level, which a long rest gives back. */
@@ -95,7 +97,7 @@ export function newResource(key: string, level: number): Rec {
 }
 
 /** The steps from the level: the first step starts at the level, and a later step at the level or lower goes. */
-function stepsFrom(steps: unknown, level: number): unknown {
+function stepsFrom(steps: StoredValue, level: number): StoredValue {
   if (!Array.isArray(steps) || steps.length === 0) return steps;
   const [first, ...more] = steps as Rec[];
   return [{ ...first, [tag("from")]: level }, ...more.filter((step) => !(typeof step[tag("from")] === "number" && (step[tag("from")] as number) <= level))];
@@ -105,7 +107,7 @@ function stepsFrom(steps: unknown, level: number): unknown {
 export function withResourceLevel(resource: Rec, level: number): Rec {
   const next: Rec = { ...resource, [tag("level")]: level };
   const amount = resource[tag("amount")];
-  if (isMap(amount) && amount[tag("steps")] !== undefined) next[tag("amount")] = { ...amount, [tag("steps")]: stepsFrom(amount[tag("steps")], level) };
+  if (isStoredMap(amount) && amount[tag("steps")] !== undefined) next[tag("amount")] = { ...amount, [tag("steps")]: stepsFrom(amount[tag("steps")], level) };
   if (resource[tag("die")] !== undefined) next[tag("die")] = stepsFrom(resource[tag("die")], level);
   if (Array.isArray(resource[tag("facts")]))
     next[tag("facts")] = maps(resource[tag("facts")]).map((fact) => ({ ...fact, [tag("steps")]: stepsFrom(fact[tag("steps")], level) }));
@@ -219,17 +221,17 @@ const ruleText = (rule: RestRule, level: number) =>
  * The one line of a resource of the class in a subclass form, such as "Ki points equal to the monk level · Short
  * rest": the amount, the die, and the rest rules. className is the name of the class.
  */
-export const resourceSummary = (record: ResourceRecord, className: string): string => summaryParts(record, className, false).join(" · ");
+export const resourceSummary = (record: PackResourceRecord, className: string): string => summaryParts(record, className, false).join(" · ");
 
 /**
  * The parts of a resource in a sentence (ORC-480), such as "4 superiority dice (5 at level 7, 6 at level 15)", "d8",
  * "short rest": as resourceSummary, with the unit once in a table and each part in lower case, for "A resource: …"
  * and "Suggested: a resource, …".
  */
-export const resourceSentenceParts = (record: ResourceRecord, className: string): string[] =>
+export const resourceSentenceParts = (record: PackResourceRecord, className: string): string[] =>
   summaryParts(record, className, true).map((part) => `${part.charAt(0).toLowerCase()}${part.slice(1)}`);
 
-function summaryParts(record: ResourceRecord, className: string, unitOnce: boolean): string[] {
+function summaryParts(record: PackResourceRecord, className: string, unitOnce: boolean): string[] {
   const unit = record.unit ?? DEFAULT_RESOURCE_UNIT;
   const { amount } = record;
   const count = (n: number) => `${n} ${n === 1 ? unit.one : unit.many}`;

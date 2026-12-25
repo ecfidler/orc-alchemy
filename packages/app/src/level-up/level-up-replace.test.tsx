@@ -4,19 +4,14 @@ import "fake-indexeddb/auto";
 import { answerConfirmDialog, notBusy } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
-import { loadSpellContent } from "../engine/spells.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { toEdn } from "../engine/test-edn.ts";
 import { character } from "../engine/test-level-up.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { able, closeApp, openHitPoints, openPage, openPopup, openStep, openSummary, popup, popupClosed, press, railNames } from "./test-level-up-popup.tsx";
 
-beforeAll(async () => {
-  await loadEngine();
-  await loadSpellContent();
-});
+beforeAll(() => loadEngine2014());
 beforeEach(() => useHomebrew.setState(useHomebrew.getInitialState()));
 afterEach(closeApp);
 

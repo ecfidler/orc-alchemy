@@ -5,8 +5,7 @@ import "fake-indexeddb/auto";
 import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import type { Entity2014 } from "../engine/engine-2014.ts";
+import { type Entity2014, loadEngine2014, type StoredPlugin } from "../engine/engine-2014.ts";
 import { withPicks } from "../engine/test-characters.ts";
 import { fighter20 } from "../engine/test-feats.ts";
 import { TAGGED_RACES, withHillDwarf } from "../engine/test-races.ts";
@@ -16,14 +15,14 @@ import { closed, evaluate, save } from "./test-customize-dialog.ts";
 import { changeOf, picksIn, section, startCustomOrigin } from "./test-pick.ts";
 import { withSheetPanel } from "./test-sheet-panel.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(() => {
   cleanup();
   useCharacter.setState({ id: null, entity: null, custom: undefined, dirty: false });
 });
 
 /** fighter-20, a Human (Illuskan, Standard Human), on the builder's Race step. */
-function openRace(entity: Entity2014 = fighter20(), custom?: object) {
+function openRace(entity: Entity2014 = fighter20(), custom?: StoredPlugin) {
   act(() => useCharacter.getState().load("custom-origin", { entity, custom }));
   render(<Builder />);
   fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Race/ }));

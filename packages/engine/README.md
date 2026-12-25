@@ -46,7 +46,9 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
     the custom content of a character.
   - The main entry point exports the pipeline alone. The subpath
     `./2014/orcbrew` also exports the import and export of characters and
-    magic items, the two checks, and the helpers for the stored form.
+    magic items, and the two checks. The subpath `./2014/stored` exports the
+    types and the helpers for the stored form. It has no rules and no content,
+    so the app can import it in its first chunk.
 - `play/` is the play state of a character and its rules, for both editions
   (ORC-542). A transition takes the play state and gives the next one, and a
   query gives facts. Both take the character, `{ rules, built }`, when a rule
@@ -81,6 +83,9 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   - `content.ts` resolves records with 3-layer precedence
     (`characterCustom` > enabled packs > built-in SRD 5.1) and exposes
     `srd51Catalogs`.
+  - `class-text.ts` lists the features of a class as its text has them
+    (`classTextFeatures2014`), and removes the links of the Compendium from the
+    texts of a built character (`withoutLinks2014`).
   - `class-builder.ts`, `class-mechanics.ts`, `class-effects.ts`,
     `class-selections.ts`, and `resources.ts` compile 2014 classes, subclasses, declarative effects,
     choices, starting equipment, scaled feature uses, and shared resource

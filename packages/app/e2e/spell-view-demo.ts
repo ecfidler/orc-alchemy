@@ -9,8 +9,8 @@ import { createRoot } from "react-dom/client";
 import { CastControl } from "../src/components/CastControl.tsx";
 import { SpellView } from "../src/components/SpellView.tsx";
 import { castChoices } from "../src/engine/cast.ts";
-import type { SpellRecordResult } from "../src/engine/spell-records.ts";
-import { loadSpellContent } from "../src/engine/spells.ts";
+import { loadEngine2014 } from "../src/engine/engine-2014.ts";
+import type { SpellRecordResult } from "../src/engine/spells.ts";
 
 function Demo({ spell, name, castNote, control }: { spell: SpellRecordResult | undefined; name: string; castNote: string | null; control: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -54,11 +54,11 @@ declare global {
 }
 
 /**
- * Loads the SRD records, then shows the spell of `key`: its SRD record, or no record for a key that has none, as
+ * Loads the engine with the SRD records, then shows the spell of `key`: its SRD record, or no record for a key that has none, as
  * `tsunami`. With `castNote`, the spell has that cast note and its Cast control.
  */
 window.mountSpell = async (key, name, castNote) => {
-  const record = (await loadSpellContent()).get(key);
+  const record = (await loadEngine2014()).getRecord("spells", key);
   const spell: SpellRecordResult | undefined = record && { record, from: "SRD" };
   const control = record && castNote !== null ? castControl(record, name, castNote) : null;
   createRoot(document.getElementById("root")!).render(h(Demo, { spell, name, castNote, control }));

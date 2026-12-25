@@ -2,12 +2,11 @@ import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { type ConditionAction, conditionRules } from "../engine/conditions.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014, type PlayState } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014, type PlayState } from "../engine/engine-2014.ts";
 import { statusFields } from "../engine/test-play.ts";
 import { ConditionsBox } from "./ConditionsBox.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 /** The status part of the sheet of a character with this play state. */

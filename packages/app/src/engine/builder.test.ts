@@ -16,8 +16,7 @@ import {
   withSpellsToPrepare,
 } from "./builder.ts";
 import { evaluationOf } from "./character-2014.ts";
-import { type Content, engine, type Homebrew, loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Content, type Entity2014, engine2014, type Homebrew, loadEngine2014 } from "./engine-2014.ts";
 import type { Spellcasting } from "./sheet.ts";
 import { buildCharacter, strictCharacter, withPicks } from "./test-characters.ts";
 
@@ -27,7 +26,7 @@ const readFixture = (name: string): Entity2014 => strictCharacter(name).entity;
 /** A new character with the class at level 1, and then the picks. */
 const newWith = (classKey: string, ...picks: [path: string[], key: string][]): Entity2014 => buildCharacter([[classKey, 1]], picks).entity;
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const stepsOf = (entity: Entity2014, content?: Content) => builderSteps(evaluationOf(entity, content).selections);
 const step = (entity: Entity2014, name: string) => stepsOf(entity).find((s) => s.name === name)!;
@@ -332,7 +331,7 @@ function loadPacks(packs: string[]): Homebrew | undefined {
   let homebrew: Homebrew | undefined;
   for (const pack of packs) {
     const text = readFileSync(join(fixturesDir, "orcbrew", pack), "utf8");
-    homebrew = engine().parseOrcbrew(text, { name: pack.replace(".orcbrew", ""), existing: homebrew }).data!;
+    homebrew = engine2014().parseOrcbrew(text, { name: pack.replace(".orcbrew", ""), existing: homebrew }).data!;
   }
   return homebrew;
 }

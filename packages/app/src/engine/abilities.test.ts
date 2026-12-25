@@ -16,15 +16,14 @@ import {
   swapAbilities,
 } from "./abilities.ts";
 import { evaluationOf } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { strictCharacter } from "./test-characters.ts";
 
 const builtOf = (entity: Entity2014) => evaluationOf(entity).built;
 const increasesOf = (name: string) => abilityIncreases(builtOf(strictCharacter(name).entity));
 const all = (n: number): Scores => ({ str: n, dex: n, con: n, int: n, wis: n, cha: n });
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 test("point buy costs 27 points for 15 15 15 8 8 8, and counts too many as negative", () => {
   expect(pointsLeft(all(8))).toBe(27);

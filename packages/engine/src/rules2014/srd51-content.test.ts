@@ -456,7 +456,7 @@ describe("SRD 5.1 reference catalogs completeness", () => {
     expect(SRD51.deathSaveRules).toHaveLength(5);
     expect(SRD51.languages).toHaveLength(16);
     expect(SRD51.tools).toHaveLength(39);
-    expect(SRD51.weaponProperties).toHaveLength(10);
+    expect(SRD51.weaponProperties).toHaveLength(11);
     expect(SRD51.sizes).toHaveLength(6);
     expect(SRD51.sizes.map((s) => s.carryFactor)).toEqual([0.5, 1, 1, 2, 4, 8]);
     expect(SRD51.creatureTypes).toHaveLength(15);

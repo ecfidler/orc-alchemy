@@ -2,14 +2,13 @@ import "fake-indexeddb/auto";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { saveCharacter } from "../storage/characters.ts";
 import { Home } from "./Home.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 function store(id: string, fixture: string, updatedAt: string) {

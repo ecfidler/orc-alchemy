@@ -52,8 +52,8 @@ the table from it, and can bring all their old content into it.
 
 ## Capabilities and Constraints
 
-- The rules are the 2014 rules, from the `@pubdoor/dmv` engine. The 2024
-  rules (SRD 5.2.1) come later from `packages/engine`.
+- The rules are the 2014 rules, from `packages/engine`. The 2024 rules
+  (SRD 5.2.1) come later, from the same package.
 - Built-in content is SRD 5.1 only. Never show non-SRD content as built in.
 - There is no account and no backend yet. The backend is the Linear project
   *Demiplane*.

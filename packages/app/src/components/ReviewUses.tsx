@@ -8,11 +8,13 @@
 // hundreds of rows stays quick. The page has the frame of a homebrew form
 // (ORC-491): the Back button, the page title, and the bar with Save at the
 // foot of the window. What a Save did shows in the status toast.
+
 import { Checkbox, Toast } from "@orc-alchemy/ui";
 import { memo, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Choice } from "../engine/builder-choices.ts";
 import { sameRecord } from "../engine/content.ts";
+import type { StoredPlugin } from "../engine/engine-2014.ts";
 import { AMOUNT_KEY } from "../resources/pack-keys.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { replaceSkipped, skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
@@ -88,7 +90,7 @@ export function ReviewUses() {
   return <Review pack={pack} plugin={record.plugin} />;
 }
 
-function Review({ pack, plugin }: { pack: string; plugin: object }) {
+function Review({ pack, plugin }: { pack: string; plugin: StoredPlugin }) {
   const rows = pageRows(plugin);
   const skipped = useSkippedUses((state) => skippedOf(state, pack));
   const [showSkipped, setShowSkipped] = useState(false);
@@ -163,7 +165,7 @@ function Rows({
 }: {
   classes: Choice[];
   pack: string;
-  plugin: object;
+  plugin: StoredPlugin;
   rows: PageRow[];
   skipped: string[];
   showSkipped: boolean;
@@ -275,7 +277,9 @@ const Row = memo(function Row({
   onChange: (id: string, next: (draft: PageDraft) => PageDraft) => void;
 }) {
   const { id, name, uses, type } = row;
-  const feature = { ...row.feature, "~:frequency": draft.choice.frequency, [AMOUNT_KEY]: draft.choice.amount };
+  const { "~:frequency": _frequency, [AMOUNT_KEY]: _amount, ...rest } = row.feature;
+  const { frequency, amount } = draft.choice;
+  const feature = { ...rest, ...(frequency && { "~:frequency": frequency }), ...(amount && { [AMOUNT_KEY]: amount }) };
   const set = (next: (d: UsesDraft) => UsesDraft) => onChange(id, (d) => (d.kind === "uses" ? next(d) : d));
   const setType = (value: unknown) => set((d) => ({ ...d, choice: { ...d.choice, type: value } }));
   const setUses = (frequency: RowChoice["frequency"], amount: RowChoice["amount"]) =>

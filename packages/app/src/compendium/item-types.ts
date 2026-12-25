@@ -1,28 +1,25 @@
 // The item types of the Compendium (ORC-566, docs/design/compendium.md "The item types"): the words of each type, and
-// its SRD items with the text of the list columns. The items come from the engine lists, less the names outside SRD 5.1.
-// No pack holds an item of these types. The homebrew magic items are in a store of their own (ORC-567).
+// its SRD items with the text of the list columns. The items come from the records of the 2014 engine, less the names
+// outside SRD 5.1. No pack holds an item of these types. The homebrew magic items are in a store of their own (ORC-567).
 
-import { magicItemKey, magicItemName, nameToKw } from "../engine/content.ts";
-import { type SrdListName, srdList } from "../engine/srd-lists.ts";
-import { loadBaseRecords } from "../items/base-records.ts";
+import { nameToKey } from "@orc-alchemy/engine/2014/stored";
+import { magicItemKey, magicItemName } from "../engine/content.ts";
+import { type ArmorRecord2014, type EquipmentRecord2014, engine2014, type StoredMap, type WeaponRecord2014 } from "../engine/engine-2014.ts";
 import { ITEM_WORDS, type ItemWord, outsideSrd } from "../items/compendium-items.ts";
+import { homebrewFacts, homebrewList, homebrewOptionKeys, type Rec } from "../items/homebrew-magic-items.ts";
 import type { ItemList } from "../items/identity.ts";
-import { itemData, loadItemData } from "../items/item-data.ts";
 import {
   armorClassText,
   armorSubtype,
   damageText,
   gearCategoryName,
-  homebrewOptionKeys,
-  magicItemBaseName,
-  magicItemRarity,
-  magicItemType,
+  type MagicFacts,
+  magicFacts,
   magicTypeName,
-  needsAttunement,
   propertiesText,
   RARITIES,
-  type Rec,
   rarityName,
+  srdMagicItems,
   stealthText,
   strengthText,
   weaponSubtype,
@@ -31,7 +28,7 @@ import { weightAndCost } from "../items/weight-cost.ts";
 
 export const isItemType = (word: string): word is ItemWord => (ITEM_WORDS as readonly string[]).includes(word);
 
-/** The item types whose items are each one item of one engine list. */
+/** The item types whose items are each one record of the engine. */
 type PlainTypeWord = Exclude<ItemWord, "magic-items">;
 
 /** The heading of each item type and its words in a sentence. */
@@ -42,8 +39,8 @@ export const ITEM_TYPES: Record<ItemWord, { name: string; one: string; many: str
   "magic-items": { name: "Magic items", one: "magic item", many: "magic items" },
 };
 
-/** The engine list of each type but the magic items, which have three (magicItemList). The content list has the same word. */
-export const PLAIN_LISTS: Record<PlainTypeWord, ItemList & SrdListName> = { weapons: "weapons", armor: "armor", gear: "equipment" };
+/** The item list of each type but the magic items, which have three. The engine names the records by the same word. */
+export const PLAIN_LISTS = { weapons: "weapons", armor: "armor", gear: "equipment" } as const satisfies Record<PlainTypeWord, ItemList>;
 
 /** The text of the list columns of the item types. A fact that the item does not have is absent. */
 export interface ItemColumns {
@@ -68,8 +65,8 @@ export interface ItemColumns {
 
 /** The fields of an item of an item type that no column shows. */
 export interface ItemFields {
-  /** The record of the item in the engine list. For an SRD magic item, the record of the first engine option of its name. */
-  engineRecord?: Rec;
+  /** A magic item: its item list. */
+  list?: ItemList;
   /** The place in the first order of the list. Items with the same place are in the order by name. Only the weapons and the armor have one. */
   order?: number;
   /**
@@ -80,9 +77,11 @@ export interface ItemFields {
   typeWord?: string;
   rarityWord?: string;
   attunementWord?: "yes" | "no";
-  /** A magic item: the keys of its engine options. */
+  /** A magic item: the keys of its options. */
   optionKeys?: readonly string[];
 }
+
+type Records = { weapons: WeaponRecord2014; armor: ArmorRecord2014; equipment: EquipmentRecord2014 };
 
 /** An SRD item of an item type. */
 export interface SrdTypeItem extends ItemColumns, ItemFields {
@@ -95,92 +94,83 @@ const WEAPON_ORDER = ["Simple melee", "Simple ranged", "Martial melee", "Martial
 /** The subtypes of the armor, in the order of the SRD table. */
 const ARMOR_ORDER = ["Light", "Medium", "Heavy", "Shield"];
 
-/** The fields of an item besides its key, its name and its record. `place` is the place of the item in the engine list. */
-const FIELDS: Record<PlainTypeWord, (key: string, record: Rec, place: number) => Partial<SrdTypeItem>> = {
-  weapons(_key, record) {
-    const subtype = weaponSubtype(record);
-    return { subtype, damage: damageText(record), properties: propertiesText(record), order: WEAPON_ORDER.indexOf(subtype ?? "") };
-  },
-  armor(_key, record, place) {
-    const subtype = armorSubtype(record);
-    return {
-      subtype,
-      armorClass: armorClassText(record),
-      strength: strengthText(record),
-      stealth: stealthText(record),
-      // In one subtype, the engine list has the order of the SRD table: Hide before Breastplate.
-      order: ARMOR_ORDER.indexOf(subtype ?? "") * 100 + place,
-    };
-  },
-  gear(key) {
-    const category = itemData("equipment", key)?.category;
-    // The two tool categories have one name, "Tool", so they are one category of the filter.
-    return { category: gearCategoryName(category), categoryWord: category === "misc-tool" ? "tool" : category };
-  },
-};
+/** The fields of a weapon besides its key, its name, its weight and its cost. */
+function weaponFields(record: WeaponRecord2014): Partial<SrdTypeItem> {
+  const subtype = weaponSubtype(record);
+  return { subtype, damage: damageText(record), properties: propertiesText(record), order: WEAPON_ORDER.indexOf(subtype) };
+}
+
+/** The fields of an armor. `place` is the place of the item in the list of the engine. */
+function armorFields(record: ArmorRecord2014, place: number): Partial<SrdTypeItem> {
+  const subtype = armorSubtype(record);
+  return {
+    subtype,
+    armorClass: armorClassText(record),
+    strength: strengthText(record),
+    stealth: stealthText(record),
+    // In one subtype, the engine list has the order of the SRD table: Hide before Breastplate.
+    order: ARMOR_ORDER.indexOf(subtype) * 100 + place,
+  };
+}
+
+const gearFields = ({ category }: EquipmentRecord2014): Partial<SrdTypeItem> => ({
+  category: gearCategoryName(category),
+  // The two tool categories have one name, "Tool", so they are one category of the filter.
+  categoryWord: category === "misc-tool" ? "tool" : category,
+});
 
 /** The fields that have a value: a fact that an item does not have is absent. */
 export const given = <T extends object>(fields: T): T => Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as T;
 
-/** The fields of a magic item, from its SRD or homebrew record. A type or a rarity that a homebrew record does not give is absent. */
-function magicFields(record: Rec): ItemColumns & ItemFields {
-  const [type, rarity] = [magicItemType(record), magicItemRarity(record)];
-  return {
-    ...(type !== "" && { subtype: magicTypeName(type), typeWord: type }),
-    ...(rarity !== "" && { rarity: rarityName(rarity), rarityWord: rarity }),
-    ...(needsAttunement(record) ? { attunement: "Yes", attunementWord: "yes" } : { attunement: "No", attunementWord: "no" }),
-  };
-}
+/** The fields of a magic item. A type or a rarity that a homebrew item does not have is absent. */
+const magicFields = ({ type, rarity, attunement }: MagicFacts): ItemColumns & ItemFields => ({
+  ...(type !== "" && { subtype: magicTypeName(type), typeWord: type }),
+  ...(rarity !== "" && { rarity: rarityName(rarity), rarityWord: rarity }),
+  ...(attunement === undefined ? { attunement: "No", attunementWord: "no" } : { attunement: "Yes", attunementWord: "yes" }),
+});
 
 /**
- * The SRD magic items: one for each name, not for each engine option ("Weapon, +1" has an option for each weapon). The
- * options of one name have the same type, rarity, attunement and description. The key is the key of the name.
+ * The SRD magic items: one for each name, not for each option ("Weapon, +1" has an option for each weapon). The options of
+ * one name have the same type, rarity, attunement and description. The key is the key of the name.
  */
-function srdMagicItems(records: readonly Rec[]): SrdTypeItem[] {
-  const names = new Map<string, Rec[]>();
-  for (const record of records) {
-    const name = magicItemBaseName(record);
-    names.set(name, [...(names.get(name) ?? []), record]);
-  }
-  return [...names].flatMap(([name, options]) => {
-    const key = nameToKw(name);
+const magicItems = (): SrdTypeItem[] =>
+  [...srdMagicItems()].flatMap(([name, options]) => {
+    const key = nameToKey(name);
     if (outsideSrd("magic-items", key)) return [];
-    return [{ key, name, engineRecord: options[0]!, optionKeys: options.map((option) => String(option.key)), ...magicFields(options[0]!) }];
+    const { record } = options[0];
+    return [{ key, name, list: record.list, optionKeys: options.map((option) => option.record.key), ...magicFields(magicFacts(record)) }];
   });
-}
-
-/** The engine records of the base items of each magic item type that has them (loadBaseRecords), by the word of the type. */
-export type BaseRecords = Readonly<Record<string, readonly Rec[]>>;
-
-/** Loads the base records of the magic weapons and the magic armor. */
-export async function loadBases(): Promise<BaseRecords> {
-  const [weapon, armor] = await Promise.all([loadBaseRecords("magic-weapons"), loadBaseRecords("magic-armor")]);
-  return { weapon, armor };
-}
 
 /** The homebrew magic items as items of the index, from the maps of the store. An item with no name has no key and is left out. */
-export const homebrewMagicItems = (items: readonly object[], bases: BaseRecords): (SrdTypeItem & { record: Rec })[] =>
+export const homebrewMagicItems = (items: readonly StoredMap[]): (SrdTypeItem & { record: Rec })[] =>
   items.flatMap((item) => {
     const [key, record] = [magicItemKey(item), item as Rec];
     if (key === "") return [];
-    return [{ key, name: magicItemName(item), record, optionKeys: homebrewOptionKeys(record, bases[magicItemType(record)] ?? []), ...magicFields(record) }];
+    return [
+      { key, name: magicItemName(item), record, list: homebrewList(record), optionKeys: homebrewOptionKeys(record), ...magicFields(homebrewFacts(record)) },
+    ];
   });
 
-/** Loads the SRD items of each item type, in the order of the engine lists, with the weight and the cost of the item data. */
-export async function loadTypeItems(): Promise<Record<ItemWord, SrdTypeItem[]>> {
-  const words = Object.keys(PLAIN_LISTS) as PlainTypeWord[];
-  const [magicItems, lists] = await Promise.all([srdList("magic-items"), Promise.all(words.map((word) => srdList(PLAIN_LISTS[word]))), loadItemData()]);
-  const items = words.map((word, i) => [
-    word,
-    lists[i]!.flatMap((record, place): SrdTypeItem[] => {
-      const { key, name } = record;
+/** The SRD items of a type that is not the magic items, in the order of the engine list. */
+function plainItems<W extends PlainTypeWord>(
+  word: W,
+  fields: (record: Records[(typeof PLAIN_LISTS)[W]], place: number) => Partial<SrdTypeItem>,
+): SrdTypeItem[] {
+  return engine2014()
+    .listRecords(PLAIN_LISTS[word])
+    .flatMap(({ key, record }, place) => {
       if (outsideSrd(word, key)) return [];
-      const engineRecord = record as Rec;
-      return [{ key, name, engineRecord, ...given({ ...FIELDS[word](key, engineRecord, place), ...weightAndCost(PLAIN_LISTS[word], key, engineRecord) }) }];
-    }),
-  ]);
-  return { ...Object.fromEntries(items), "magic-items": srdMagicItems(magicItems as Rec[]) };
+      return [{ key, name: record.name, ...given({ ...fields(record as Records[(typeof PLAIN_LISTS)[W]], place), ...weightAndCost(record) }) }];
+    });
 }
+
+/** The SRD items of each item type. The engine is loaded. */
+export const srdTypeItems = (): Record<ItemWord, SrdTypeItem[]> => ({
+  weapons: plainItems("weapons", weaponFields),
+  armor: plainItems("armor", armorFields),
+  gear: plainItems("gear", gearFields),
+  "magic-items": magicItems(),
+});
 
 type Items = readonly (ItemColumns & ItemFields)[];
 

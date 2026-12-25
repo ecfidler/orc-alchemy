@@ -1,11 +1,12 @@
 // The optional replacement on the page Spells of the Level up popup (ORC-608, docs/design/level-up.md, "Replacing a spell
 // or an invocation"): two boxes, the pick that goes and the pick that comes, each with a button that opens its list with
 // the texts, and the button that keeps the old pick. The rules are in engine/level-up-replacement.ts.
+
 import { Button, useConfirm } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from "react";
 import { useBuilderStatus } from "../components/builder-context.tsx";
 import { RemovedPicks } from "../components/ChangeQuestion.tsx";
-import { InvocationDialog, useInvocationList, useInvocationTexts } from "../components/InvocationPick.tsx";
+import { InvocationDialog, useInvocationList } from "../components/InvocationPick.tsx";
 import { OptionTextList, useActionFocus } from "../components/OptionTextPick.tsx";
 import { lockedMark, onePickMark, SpellDialog, SpellDialogBody } from "../components/SpellPicker.tsx";
 import { Comma, HEADING_CLASSES } from "../components/selection-heading.tsx";
@@ -23,7 +24,7 @@ import {
 } from "../engine/level-up-replacement.ts";
 import { optionSpellGroups } from "../engine/spell-list.ts";
 import { splitLevelPrefix } from "../engine/spells.ts";
-import { useSpellLookup } from "../state/spell-records.ts";
+import { useSpellLookup } from "../state/character.ts";
 import type { LevelUpFrame } from "./frame.ts";
 
 type Side = "old" | "next";
@@ -191,7 +192,6 @@ interface SideListProps {
 function SpellSide({ open, onOpenChange, title, options, picked, locks, onPick, pending, button }: SideListProps): ReactNode {
   const lookup = useSpellLookup();
   const groups = useMemo(() => optionSpellGroups({ name: title, options }), [title, options]);
-  if (lookup === null) return null;
   return (
     <SpellDialog open={open} onOpenChange={onOpenChange} title={title} finalFocus={() => button.current}>
       {(parts) => (
@@ -210,7 +210,7 @@ function SpellSide({ open, onOpenChange, title, options, picked, locks, onPick, 
   );
 }
 
-/** The invocations in their wide dialog. A text file that cannot load leaves the names, so the player can still pick. */
+/** The invocations in their wide dialog. */
 function InvocationSide({ open, onOpenChange, title, button, ...list }: SideListProps) {
   return (
     <InvocationDialog open={open} onOpenChange={onOpenChange} title={title} finalFocus={button}>
@@ -220,8 +220,7 @@ function InvocationSide({ open, onOpenChange, title, button, ...list }: SideList
 }
 
 function InvocationSideList({ title, options, picked, locks, onPick, pending }: Omit<SideListProps, "open" | "onOpenChange" | "button">) {
-  const { value: srd = [] } = useInvocationTexts();
-  const parts = useInvocationList(srd);
+  const parts = useInvocationList();
   const focus = useActionFocus(picked === null ? [] : [picked]);
   return (
     <OptionTextList

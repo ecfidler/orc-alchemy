@@ -7,7 +7,7 @@ import type { LevelUpState } from "./level-up.ts";
 import { sheetOf } from "./sheet.ts";
 import { type SheetChanges, sheetChanges } from "./sheet-changes.ts";
 import type { Replaced } from "./sheet-changes-spells.ts";
-import type { SpellLookup } from "./spell-records.ts";
+import type { SpellLookup } from "./spells.ts";
 
 /** The current hit points after the level: they rise with the maximum that shows. */
 function hitPointsAfter(before: Character2014, after: Character2014): number {

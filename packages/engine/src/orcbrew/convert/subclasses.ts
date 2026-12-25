@@ -125,7 +125,7 @@ function subclassSpellcasting(
   const none = { choices: [], effects: [] };
   if (!isStoredMap(item.data["~:spellcasting"])) return none;
   if (casts !== undefined) {
-    report(item, ["~:spellcasting"], "has spellcasting, but its class casts spells already, and the engine leaves it out");
+    report(item, ["~:spellcasting"], "has spellcasting, but its class casts spells already, so it is left out");
     return none;
   }
   const caster = Object.hasOwn(THIRD_CASTERS, classKey) ? THIRD_CASTERS[classKey] : undefined;
@@ -143,7 +143,7 @@ function subclassSpellcasting(
 export function convertSubclass(item: PackItem, context: ConvertContext): SubclassRecord2014 | undefined {
   const classKey = asKey(item.data["~:class"]);
   if (classKey === undefined) {
-    report(item, ["~:class"], "names no class, and the engine leaves it out");
+    report(item, ["~:class"], "names no class, so it is left out");
     return undefined;
   }
   const parent = context.classes.get(classKey);

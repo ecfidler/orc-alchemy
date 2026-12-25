@@ -1,7 +1,7 @@
 import { pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { slotsChange } from "../engine/play-change.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { strictCharacter, withItem } from "../engine/test-characters.ts";
@@ -10,7 +10,7 @@ import { wizardDruid } from "../resources/test-characters.ts";
 import { RestButton } from "./RestButton.tsx";
 import { inventoryTestHooks, itemSheet } from "./test-inventory.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 inventoryTestHooks();
 afterEach(cleanup);
 

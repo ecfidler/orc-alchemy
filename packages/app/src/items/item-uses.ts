@@ -5,7 +5,7 @@
 //
 // The user word for what an item does on the sheet is "interactivity"; "use" stays the unit of a count (ui-text.md,
 // "One word for one concept"). Each text is a constant, so that a new text of the owner changes one line.
-import { nameToKw } from "../engine/content.ts";
+import { nameToKey } from "@orc-alchemy/engine/2014/stored";
 import type { PlayState } from "../engine/engine-2014.ts";
 import { recharge as rechargeName } from "../engine/sheet-features.ts";
 import { type CountSpend, costStatus } from "../resources/sheet-resources.ts";
@@ -41,7 +41,7 @@ export interface ItemOptionView {
 export const itemCountId = (identity: string) => `item/${identity}`;
 
 /** The spent id of the own uses of an option: the name of the option as a key, "item/<identity>/wish". */
-export const optionCountId = (identity: string, name: string) => `${itemCountId(identity)}/${nameToKw(name)}`;
+export const optionCountId = (identity: string, name: string) => `${itemCountId(identity)}/${nameToKey(name)}`;
 
 /** The count of a row: the amount of one copy times the quantity. Two wands of 7 charges give 14. Also for the own uses of an option. */
 export const rowCount = (amount: number | undefined, quantity: number): number | undefined =>

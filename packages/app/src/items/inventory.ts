@@ -2,18 +2,18 @@
 // the panel of the popup show, in the order of the box and the popup, and the values of the header boxes Weight,
 // Attuned and Gold. The engine gives the items, their uses, the attunement, the coins and the weight.
 
+import { isStoredMap, nameToKey } from "@orc-alchemy/engine/2014/stored";
 import type { Character2014 } from "../engine/character-2014.ts";
-import { isMap, magicItemKey, magicItemName, nameToKw } from "../engine/content.ts";
-import type { Content } from "../engine/engine.ts";
-import { type Coins, engine2014, type InventoryItem2014, type ItemUsesEntry2014 } from "../engine/engine-2014.ts";
+import { magicItemKey, magicItemName } from "../engine/content.ts";
+import { type Coins, type Content, engine2014, type InventoryItem2014, type ItemUsesEntry2014 } from "../engine/engine-2014.ts";
 import { isPickedPack } from "../engine/equipment.ts";
 import { keyToName, UNNAMED_ITEM } from "../engine/sheet-text.ts";
 import { itemWord, outsideSrd } from "./compendium-items.ts";
 import { type Attunement, attunementOf } from "./equipped.ts";
 import { compact, type ItemUses, shownUses } from "./facts.ts";
+import type { Rec } from "./homebrew-magic-items.ts";
 import type { ViewedItem } from "./ItemView.tsx";
 import { ITEM_LISTS, type ItemList, type ItemType, isItemList, itemIdentity, listType, MAGIC_LISTS, sortItems } from "./identity.ts";
-import type { Rec } from "./item-lines.ts";
 import { countOf, type ItemCount, type ItemOptionView, itemCountId, optionViews } from "./item-uses.ts";
 import type { ItemSource } from "./uses-form.ts";
 import { type InventoryWeight, weightOf } from "./weight.ts";
@@ -105,7 +105,7 @@ const linkText = (entry: string, name: string) => (entry === name ? "Open in the
  */
 export function compendiumLink(list: ItemList, key: string, name: string, entryName?: string): CompendiumLink | undefined {
   const word = itemWord(list);
-  const entryKey = entryName === undefined ? key : nameToKw(entryName);
+  const entryKey = entryName === undefined ? key : nameToKey(entryName);
   if (word === undefined || outsideSrd(word, entryKey)) return undefined;
   return { to: `/compendium/${word}/srd/${encodeURIComponent(entryKey)}`, text: linkText(entryName ?? name, name) };
 }
@@ -126,7 +126,7 @@ export function homebrewRecords({ magicItems }: Content): ReadonlyMap<string, Re
   if (!Array.isArray(magicItems)) return new Map();
   let records = recordsByItems.get(magicItems);
   if (records === undefined) {
-    records = new Map(magicItems.filter(isMap).map((item) => [magicItemKey(item), item as Rec]));
+    records = new Map(magicItems.filter(isStoredMap).map((item) => [magicItemKey(item), item as Rec]));
     recordsByItems.set(magicItems, records);
   }
   return records;
@@ -148,7 +148,7 @@ function magicParts({ character: { content }, homebrew }: Reader, list: ItemList
   const record = findRecord2014(content, "magicItems", key);
   const entry = record ? magicItemFamily(content, record).name : name;
   // An option of a homebrew weapon or armor has the key of its name, "<item>, <base>".
-  const own = layer === "built-in" ? undefined : (homebrew.get(key) ?? homebrew.get(nameToKw(entry)));
+  const own = layer === "built-in" ? undefined : (homebrew.get(key) ?? homebrew.get(nameToKey(entry)));
   const link = own ? homebrewLink(own, name) : layer === "built-in" ? compendiumLink(list, key, name, entry === name ? undefined : entry) : undefined;
   return { attunement: record?.attunement === true, own, link };
 }

@@ -3,8 +3,7 @@
 // change when those are fewer. A spell is stored as the Spells panel stores it: in the prepared spells of its class
 // (setPrepared).
 import { characterOf, evaluationOf } from "./character-2014.ts";
-import type { Content } from "./engine.ts";
-import type { Entity2014 } from "./engine-2014.ts";
+import type { Content, Entity2014 } from "./engine-2014.ts";
 import type { Spellcasting } from "./sheet.ts";
 import { toSpellcasting } from "./sheet-spellcasting.ts";
 import { prepareSpells } from "./spell-prepare.ts";

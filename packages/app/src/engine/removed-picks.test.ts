@@ -4,15 +4,14 @@ import { flattenOptions } from "@orc-alchemy/engine/2014";
 import { beforeAll, expect, test } from "vitest";
 import { evaluationOf, optionsOf } from "./character-2014.ts";
 import { withAverageHitPoints } from "./classes.ts";
-import { type Content, type Homebrew, loadEngine } from "./engine.ts";
-import { type AvailableSelection, type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type AvailableSelection, type Content, type Entity2014, engine2014, type Homebrew, loadEngine2014 } from "./engine-2014.ts";
 import { type PickChange, planChange } from "./removed-picks.ts";
 import { SAGE_PACKS } from "./test-backgrounds.ts";
 import { buildCharacter, strictCharacter, withClasses, withPicks } from "./test-characters.ts";
 import { FEAT_PACK, SKILL_EXPERT } from "./test-feats.ts";
 import { WOOD_KIN_PACKS } from "./test-races.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const content = { homebrew: undefined };
 const plan = (entity: Entity2014, change: PickChange) => planChange({ entity, content }, change);

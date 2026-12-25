@@ -1,11 +1,13 @@
 // Tests of the uses in the record of a homebrew magic item (ORC-568, docs/design/inventory.md "The source of the uses"
 // and "The record"): the read, the write, the schema of the port, and the source of a row of a character.
+
 import { ItemUses as PortItemUses } from "@orc-alchemy/engine";
+import { isStoredMap } from "@orc-alchemy/engine/2014/stored";
 import { describe, expect, test } from "vitest";
 import { MI, magicItem, subtypes } from "../compendium/test-magic-items.ts";
 import { fighter, inventoryFor, inventoryTestHooks, withFacts, withItem as withListItem } from "../components/test-inventory.tsx";
 import { evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";
-import { isMap } from "../engine/content.ts";
+import type { StoredMap, StoredValue } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { withSpent } from "../engine/test-play.ts";
 import type { ItemUses } from "./facts.ts";
@@ -29,7 +31,11 @@ const wand = (uses: ItemUses | undefined = WAND, consumable = false) => withHome
 
 /** A stored value without the "~:" of its keys. */
 const plain = (value: unknown): unknown =>
-  Array.isArray(value) ? value.map(plain) : isMap(value) ? Object.fromEntries(Object.entries(value).map(([key, part]) => [key.slice(2), plain(part)])) : value;
+  Array.isArray(value)
+    ? value.map(plain)
+    : isStoredMap(value)
+      ? Object.fromEntries(Object.entries(value).map(([key, part]) => [key.slice(2), plain(part)]))
+      : value;
 
 describe("the record", () => {
   test("the uses and Consumable read back as written, in the shape that the schema of the port accepts", () => {
@@ -51,7 +57,7 @@ describe("the record", () => {
   });
 
   test("a write keeps the parts of the stored uses that the app does not know, and the range of a cost that the player chooses", () => {
-    const stored = {
+    const stored: StoredMap = {
       ...magicItem("Wand of Embers", "wand"),
       "~:my.app/color": "red",
       [USES]: {
@@ -102,7 +108,7 @@ describe("the record", () => {
   });
 
   test("a value that is not valid gives no uses, and a range of the port is a chosen cost", () => {
-    for (const bad of ["7", null, [], 3, {}, { "~:amount": "many" }]) expect(homebrewUses({ [USES]: bad })).toBeUndefined();
+    for (const bad of ["7", null, [], 3, {}, { "~:amount": "many" }] as StoredValue[]) expect(homebrewUses({ [USES]: bad })).toBeUndefined();
     expect(homebrewConsumable({ [CONSUMED]: "yes" })).toBeUndefined();
     expect(homebrewUses({ [USES]: { "~:amount": 3, "~:options": [7, { "~:name": "Rats", "~:cost": { "~:min": 1, "~:max": 3 } }] } })).toEqual({
       amount: 3,
@@ -113,7 +119,7 @@ describe("the record", () => {
 
 describe("the row of a character", () => {
   const ID = "other-magic-items/wand-of-embers";
-  type Stored = Record<string, unknown>;
+  type Stored = StoredMap;
   const contentWith = (record: Stored) => ({ homebrew: undefined, magicItems: [record] });
   /** The fighter with an item of the content with the record. */
   const withItem = (record: Stored, list: string, key: string, on = false) => withListItem(fighter(), list, key, on, contentWith(record));
@@ -135,7 +141,7 @@ describe("the row of a character", () => {
   });
 
   /** The homebrew item sets Charisma to 27, which the SRD item does not do: the build shows which of the two the engine gives. */
-  const charisma = {
+  const charisma: StoredMap = {
     [`${MI}modifiers`]: [
       {
         "~:orcpub.modifiers/key": "~:ability-override",

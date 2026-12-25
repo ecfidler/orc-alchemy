@@ -247,6 +247,7 @@ export const WEAPON_PROPERTIES_2014: Records2014["weaponProperties"][] = [
   { key: "heavy", name: "Heavy" },
   { key: "light", name: "Light" },
   { key: "loading", name: "Loading" },
+  { key: "range", name: "Range" },
   { key: "reach", name: "Reach" },
   { key: "special", name: "Special" },
   { key: "thrown", name: "Thrown" },

@@ -4,7 +4,7 @@
 // description. Each function takes the values of a spell record, so other
 // pages can use them.
 import { capitalized, ordinal } from "./sheet-text.ts";
-import type { SpellRecord } from "./spell-records.ts";
+import type { SpellRecord } from "./spells.ts";
 
 /**
  * The level and the school: "1st-level enchantment", or "Enchantment
@@ -61,7 +61,7 @@ export function componentsLine(components: SpellRecord["components"]): Component
   if (components === undefined) return null;
   const letters = [components.verbal && "V", components.somatic && "S", components.material && "M"].filter(Boolean).join(", ");
   if (letters === "") return null;
-  const material = components.material ? (components["material-component"]?.trim() ?? "") : "";
+  const material = components.material ? (components.materialComponent?.trim() ?? "") : "";
   return material ? { text: `${letters} (${material})`, wide: material.length > WIDE_MATERIAL } : { text: letters, wide: false };
 }
 
@@ -93,13 +93,15 @@ const paragraphsOf = (text: string) =>
     .filter((line) => line !== "");
 
 /**
- * The description of a spell as paragraphs. The text is plain text: each
+ * The description of a spell as paragraphs. `higherLevels` is the "At Higher Levels" part of an SRD spell, whose record
+ * has it apart; that of a pack spell is in its description. The text is plain text: each
  * line break starts a new paragraph, and the app does not read Markdown in
  * it. The first "At Higher Levels" in one of the three forms of the data
  * starts the part apart. If no form matches, there is no part apart, and
  * the text shows as it is.
  */
-export function descriptionParts(description: string): DescriptionParts {
+export function descriptionParts(description: string, higherLevels?: string): DescriptionParts {
+  if (higherLevels !== undefined) return { paragraphs: paragraphsOf(description), higherLevels: paragraphsOf(higherLevels) };
   const match = HIGHER_LEVELS.exec(description);
   if (match === null) return { paragraphs: paragraphsOf(description), higherLevels: null };
   return {

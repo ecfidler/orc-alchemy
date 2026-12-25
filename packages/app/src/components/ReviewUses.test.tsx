@@ -2,13 +2,12 @@
 // link in the import log and on My Content, the rows and their checkboxes, Save, which writes the checked rows as the
 // form does, and the skipped rows, which stay in this browser only.
 import "fake-indexeddb/auto";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { answerConfirmDialog, confirmDialogOpen, optionNames, warnsBeforeUnload } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
-import { itemAt } from "../engine/content.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
-import { exportOrcbrew } from "../engine/orcbrew-export.ts";
+import { engine2014, loadEngine2014, type StoredMap } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
 import { toEdn } from "../engine/test-edn.ts";
@@ -36,7 +35,7 @@ import { MyContent } from "./MyContent.tsx";
 import { PackPage } from "./PackPage.tsx";
 import { ReviewUses } from "./ReviewUses.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 beforeEach(() => {
   localStorage.clear();
   reloadSkipped();
@@ -59,8 +58,8 @@ const countLine = (n: number) => `${n} features may have interactivity to set up
 
 const importPack = () => useHomebrew.getState().load(REVIEW_PACK_FILE, reviewOrcbrew());
 const stored = () => useHomebrew.getState().packs.find((p) => p.id === REVIEW_PACK)!;
-type Plugin = Record<string, Record<string, Record<string, unknown>>>;
-type Traits = Record<string, unknown>[];
+type Plugin = Record<string, Record<string, StoredMap>>;
+type Traits = StoredMap[];
 
 function renderAt(path: string) {
   const router = createMemoryRouter(
@@ -404,7 +403,7 @@ test("what Save stores for a row equals what the form stores for the same choice
   fireEvent.click(formSave);
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
   const fromForm = itemAt(useHomebrew.getState().packs.find((p) => p.id === pack)!.plugin, RACES, "~:tidecaller");
-  expect(fromForm).toEqual({ ...fromPage, "~:option-pack": pack });
+  expect(fromForm).toEqual({ ...(fromPage as StoredMap), "~:option-pack": pack });
 });
 
 test("after Save, the sheet shows the bubble of a saved feature, and an .orcbrew export has the uses and nothing about skipped rows", async () => {
@@ -440,11 +439,11 @@ test("after Save, the sheet shows the bubble of a saved feature, and an .orcbrew
 
   // The export has the uses, reads back equal, and says nothing of the skipped row.
   expect(localStorage.getItem(SKIPPED_USES_KEY)).toContain("Mist Walk");
-  const exported = exportOrcbrew(orcbrewHomebrew(), { pack: REVIEW_PACK });
+  const exported = engine2014().exportOrcbrew(orcbrewHomebrew(), { pack: REVIEW_PACK });
   if (!("text" in exported)) throw new Error("The pack did not export");
   expect(exported.text).toContain(":frequency");
   expect(exported.text).not.toMatch(/skip/i);
-  expect(engine().parseOrcbrew(exported.text, { name: REVIEW_PACK }).data![REVIEW_PACK]).toEqual(stored().plugin);
+  expect(engine2014().parseOrcbrew(exported.text, { name: REVIEW_PACK }).data![REVIEW_PACK]).toEqual(stored().plugin);
   expect(JSON.stringify(stored())).not.toMatch(/skip/i);
 });
 

@@ -2,6 +2,7 @@ import { pickFromPicker } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, test } from "vitest";
+import type { StoredMap } from "../../engine/engine-2014.ts";
 import { Checks, editor, type ItemRecord } from "./fields.tsx";
 import { addExamples, holdsValue, type Modifier, Modifiers } from "./modifiers.tsx";
 
@@ -29,7 +30,7 @@ test.each([
 });
 
 // A small form whose modifiers share one stored list, as the magic item form keeps :magic-item/modifiers: each modifier is the entries of one type.
-type Entry = Record<string, unknown>;
+type Entry = StoredMap;
 const ENTRIES = "~:entries";
 const entries = (record: ItemRecord) => (record[ENTRIES] ?? []) as Entry[];
 const withEntries = (record: ItemRecord, list: Entry[]): ItemRecord => {

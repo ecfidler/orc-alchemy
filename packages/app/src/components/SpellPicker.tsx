@@ -8,7 +8,7 @@ import type { BuilderSelection } from "../engine/builder.ts";
 import { notAvailableText } from "../engine/selection-control.ts";
 import type { SpellRef } from "../engine/sheet.ts";
 import type { OptionSpell, SpellGroup } from "../engine/spell-list.ts";
-import type { SpellLookup } from "../engine/spell-records.ts";
+import type { SpellLookup } from "../engine/spells.ts";
 import { usePick, useUnavailable } from "./SelectionControl.tsx";
 import { INITIAL_FOCUS, type RowMark } from "./SpellList.tsx";
 import { SpellPanes } from "./SpellPanes.tsx";
@@ -69,7 +69,6 @@ interface SpellDialogBodyProps {
 
 /** The body of a SpellDialog: the panes, and the footer with Done. */
 export function SpellDialogBody({ title, left, groups, lookup, at, marks, panes, onDone }: SpellDialogBodyProps) {
-  const done = useRef<HTMLButtonElement>(null);
   return (
     <>
       <SpellPanes
@@ -77,7 +76,6 @@ export function SpellDialogBody({ title, left, groups, lookup, at, marks, panes,
         lookup={lookup}
         at={at}
         panes={panes}
-        fallback={() => done.current}
         // A change of the count goes in the live region, with the selection: "Wizard Cantrips Known: Choose 2".
         messages={left === undefined ? [] : [`${title}: ${leftMarkText(left)}`]}
         marks={marks}
@@ -88,7 +86,7 @@ export function SpellDialogBody({ title, left, groups, lookup, at, marks, panes,
         )}
       />
       <div className="flex flex-none justify-end border-t border-rule-strong px-[18px] py-2.5 max-[600px]:px-4">
-        <Button ref={done} variant="solid" icon="check" onClick={onDone}>
+        <Button variant="solid" icon="check" onClick={onDone}>
           Done
         </Button>
       </div>

@@ -1,17 +1,18 @@
 // Customize (ORC-134): the save step and the origin of an option, without React.
+
+import { optionKeyOf } from "@orc-alchemy/engine/2014/stored";
 import { beforeAll, expect, test } from "vitest";
 import { evaluationOf } from "./character-2014.ts";
-import { BACKGROUND_TYPE, optionKeyOf } from "./content.ts";
+import { BACKGROUND_TYPE } from "./content.ts";
 import { CUSTOM_PACK, copyKey, formRecord, newCopy, optionOrigin, pruneCustom, saveCopy } from "./custom.ts";
-import { type Content, loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Content, type Entity2014, engine2014, loadEngine2014, type StoredPlugin } from "./engine-2014.ts";
 import { ARTISAN, BACKGROUND_PACK, SAGE, SAGE_PACKS, TAGGED_BACKGROUNDS, withSage } from "./test-backgrounds.ts";
 import { withPicks } from "./test-characters.ts";
 import { backgroundParts, buildWith, noEditCopy, raceParts, SRD } from "./test-customize.ts";
 import { FEAT_PACK, FEATS_AT, fighter20, SKILL, SKILL_EXPERT } from "./test-feats.ts";
 import { RACE_PACKS, RACE_TYPE, SYLVAR, TAGGED_RACES, withHillDwarf, withSylvar, wizard1 } from "./test-races.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 const FEATS = "~:orcpub.dnd.e5/feats";
 const FEAT_TYPE = "orcpub.dnd.e5/feats" as const;
 const COPY_OF = "~:orc-alchemy.content/copy-of";
@@ -34,12 +35,12 @@ function withSkillExpert(): Entity2014 {
     content,
   ).entity;
 }
-const skills = (entity: Entity2014, custom?: object) => buildWith(entity, { homebrew: PACKS }, custom).built.skillProficiencies;
+const skills = (entity: Entity2014, custom?: StoredPlugin) => buildWith(entity, { homebrew: PACKS }, custom).built.skillProficiencies;
 const optionsAt = (entity: Entity2014, path: string[]) =>
   engine2014()
     .optionsAt(entity, path)
     .map(({ key }) => key);
-const offered = (entity: Entity2014, content: Content, custom: object, path: string) =>
+const offered = (entity: Entity2014, content: Content, custom: StoredPlugin, path: string) =>
   buildWith(entity, content, custom)
     .selections.find((s) => s.actualPath.join("/") === path)
     ?.options.map(({ key }) => key);
@@ -222,10 +223,10 @@ test("a background copy that drops the language choice removes the last language
 });
 
 test("optionKeyOf gives a background the key of its name, with its dashes, and another item its stored key", () => {
-  expect(optionKeyOf(BACKGROUND_TYPE, { "~:key": "~:old-sage", "~:name": "Sage (Custom)" })).toBe("sage-custom-");
-  expect(optionKeyOf(BACKGROUND_TYPE, { "~:key": "~:old-sage" })).toBe("old-sage");
+  expect(optionKeyOf(BACKGROUND_TYPE, { "~:key": "~:old-sage", "~:name": "Sage (Custom)" }, "~:old-sage")).toBe("sage-custom-");
+  expect(optionKeyOf(BACKGROUND_TYPE, { "~:key": "~:old-sage" }, "~:old-sage")).toBe("old-sage");
   expect(optionKeyOf(BACKGROUND_TYPE, {}, "~:at-key")).toBe("at-key");
-  expect(optionKeyOf(FEAT_TYPE, { "~:key": "~:skill-expert", "~:name": "Other Name" })).toBe("skill-expert");
+  expect(optionKeyOf(FEAT_TYPE, { "~:key": "~:skill-expert", "~:name": "Other Name" }, "~:skill-expert")).toBe("skill-expert");
 });
 
 // Customize a race (ORC-136). The engine keys a race, as a feat, by its stored key.

@@ -2,17 +2,17 @@ import "fake-indexeddb/auto";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014, type StoredMap } from "../engine/engine-2014.ts";
 import { routes } from "../routes/routes.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { MI, magicItem, subtypes } from "./test-magic-items.ts";
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 const packItem = (key: string, name: string, more: Rec = {}): Rec => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "x", ...more });
 const trait = (name: string, description?: string) => ({ "~:name": name, ...(description && { "~:description": description }) });
 
 beforeAll(async () => {
-  await loadEngine();
+  await loadEngine2014();
   const { saveItem } = useHomebrew.getState();
   // A pack race with the key of the SRD Dwarf: a character gets it.
   await saveItem(
@@ -304,18 +304,18 @@ test("a pack background, and a pack item with only a name", async () => {
   expect(href("Edit")).toBe("/content/edit/background/Reef/blank");
 });
 
-test("the SRD feat and a pack feat with its key: the line about the other source is on the pack entry", async () => {
+test("the SRD feat and a pack feat with its key: the line about the other source is on the SRD entry", async () => {
   renderAt("/compendium/feats/srd/grappler");
   await heading("Grappler");
   expect(href("Back to Feats")).toBe("/compendium/feats");
   expect(await screen.findByText(/You have advantage on attack rolls/)).toBeTruthy();
   expect(facts()).toEqual(["Prerequisite: Strength 13 or higher"]);
-  expect(screen.queryByText(/Characters get the/)).toBeNull();
+  expect(screen.getByText(/Characters get the/).textContent).toBe("Characters get the Grappler of Reef in place of this one.");
+  expect(href("Grappler of Reef")).toBe("/compendium/feats/pack/Reef/grappler");
   cleanup();
   renderAt("/compendium/feats/pack/Reef/grappler");
   await heading("Grappler");
-  expect(screen.getByText(/Characters get the/).textContent).toBe("Characters get the Grappler of the SRD in place of this one.");
-  expect(href("Grappler of the SRD")).toBe("/compendium/feats/srd/grappler");
+  expect(screen.queryByText(/Characters get the/)).toBeNull();
   expect(screen.getByText("Hold on tight.")).toBeTruthy();
   expect(facts()).toEqual(["Prerequisite: Strength 13 or higher", "Ability score increase: +1 to Strength or Dexterity"]);
   // A feature with no text has its name only, and the feat has text, so there is no line about it.

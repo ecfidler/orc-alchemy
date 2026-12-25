@@ -1,11 +1,11 @@
 // Each SRD class from level 1 to 20 (ORC-596). The character never makes a pick, so each choice of each earlier level is
 // open. A choice at a level that the table does not name is an old open choice that counts as new.
 import { beforeAll, expect, test } from "vitest";
-import { loadEngine } from "./engine.ts";
+import { loadEngine2014 } from "./engine-2014.ts";
 import { levelUpChoices } from "./level-up.ts";
 import { character, stateOf, withClassAt } from "./test-level-up.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const ASI = "ASI or Feat 1";
 const spells = (name: string, n = 1) => `${name} Spells Known ${n}`;

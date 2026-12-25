@@ -7,10 +7,10 @@ import { evaluationOf, type PlayedEntity } from "../engine/character-2014.ts";
 import { engine2014 } from "../engine/engine-2014.ts";
 import { customItems, storedItem } from "../engine/equipment.ts";
 import { characterFile, exportBundle, readCharacterFile } from "../engine/import.ts";
+import type { Rec } from "./homebrew-magic-items.ts";
 import type { ItemList } from "./identity.ts";
 import { homebrewRecords } from "./inventory.ts";
 import { type AddRow, addCounts, addedToast, addRows, changeCustom, SEARCH_LIMIT, searchAddRows, TYPE_MORE } from "./item-adds.ts";
-import type { Rec } from "./item-lines.ts";
 
 inventoryTestHooks();
 

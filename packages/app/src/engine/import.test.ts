@@ -6,8 +6,7 @@ import { addCharacter } from "../state/character.ts";
 import { getCharacter } from "../storage/characters.ts";
 import { evaluationOf } from "./character-2014.ts";
 import { magicItemKey } from "./content.ts";
-import { type Content, engine, type Homebrew, loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Content, type Entity2014, engine2014, type Homebrew, loadEngine2014, type StoredMap } from "./engine-2014.ts";
 import { type CharacterFileEntry, characterFile, exportBundle, readBundleHomebrew, readBundleMagicItems, readCharacterFile } from "./import.ts";
 import { sheetOf } from "./sheet.ts";
 import type { OldEntity } from "./test-characters.ts";
@@ -20,7 +19,7 @@ const strictFiles = ["characters", "legacy"].flatMap((dir) =>
 );
 const readText = (file: string) => readFileSync(join(fixturesDir, file), "utf8");
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 test("finds every character and legacy fixture", () => {
   expect(strictFiles).toHaveLength(25);
@@ -58,10 +57,10 @@ const customItemsEdn = () => readText("magic-items/custom-items.edn");
 test.each(strictFiles)("%s reports the unresolved keys its meta file records, with its packs and magic items loaded", (file) => {
   let homebrew: Homebrew | undefined;
   for (const pack of readMeta(file).orcbrew as string[]) {
-    homebrew = engine().parseOrcbrew(readText(`orcbrew/${pack}`), { name: pack.replace(".orcbrew", ""), existing: homebrew }).data!;
+    homebrew = engine2014().parseOrcbrew(readText(`orcbrew/${pack}`), { name: pack.replace(".orcbrew", ""), existing: homebrew }).data!;
   }
   const itemsFile: string | undefined = readMeta(file).magicItems;
-  const magicItems = itemsFile ? engine().readServerEdn(readText(`magic-items/${itemsFile}`)) : undefined;
+  const magicItems = itemsFile ? engine2014().readServerEdn(readText(`magic-items/${itemsFile}`)) : undefined;
   expect(keysOf(importFixture(file, { homebrew, magicItems }))).toEqual(metaKeys(file));
 });
 
@@ -76,11 +75,11 @@ test("a bundle's magic items from the old server's EDN text are each read and ch
   const read = readBundleMagicItems(bundleOf([customItemsEdn()]));
   expect(read?.failures).toEqual([]);
   expect(read?.items.map(magicItemKey)).toEqual(["emberbrand", "wardens-plate", "circlet-of-the-hawk", "pearl-of-stillwater"]);
-  expect(read?.items).toEqual(engine().readServerEdn(customItemsEdn()));
+  expect(read?.items).toEqual(engine2014().readServerEdn(customItemsEdn()));
 });
 
 test("a bundle's item maps are read; an invalid one is skipped and named, and a later item replaces one with its key", () => {
-  const [emberbrand, plate] = engine().readServerEdn(customItemsEdn()) as Record<string, unknown>[];
+  const [emberbrand, plate] = engine2014().readServerEdn(customItemsEdn()) as Record<string, unknown>[];
   const renamed = { ...plate, "~:orcpub.dnd.e5.magic-items/description": "Changed." };
   const invalid = { ...plate, "~:orcpub.dnd.e5.magic-items/name": "Broken Shield", "~:orcpub.dnd.e5.magic-items/type": 7 };
   const read = readBundleMagicItems(bundleOf([emberbrand, plate, invalid, renamed, "[{:db/id", 3]));
@@ -106,7 +105,7 @@ test("a bundle with only magic items is not refused, and one with an empty magic
 });
 
 test("a bundle's magic items export as item maps and read back the same, and its character resolves them", () => {
-  const items = engine().readServerEdn(customItemsEdn());
+  const items = engine2014().readServerEdn(customItemsEdn());
   const [character] = readCharacterFile(readText("characters/fighter-5-custom-magic-items.strict.json"), { homebrew: undefined, magicItems: items }).characters;
   const text = JSON.stringify(exportBundle([character], "https://alchemy.example", undefined, items));
   const read = readBundleMagicItems(text)!;
@@ -152,7 +151,7 @@ test("each unresolved key has its content type's label, or Option", () => {
 });
 
 /** A dmv-character envelope of version 1 (doc 03), with a strict entity. */
-const envelope = (file: string, fields: object = {}) => ({
+const envelope = (file: string, fields: StoredMap = {}) => ({
   format: "dmv-character",
   version: 1,
   rules: "2014",
@@ -319,7 +318,7 @@ test("an envelope without rules is stored as 2014, and its legacyId is kept", as
   expect(stored).toMatchObject({ rules: "2014", legacyId: "17592186056344" });
 });
 
-const warlockPack = () => engine().parseOrcbrew(readText("orcbrew/warlock-test-content.orcbrew"), { name: "warlock-test-content" }).data!;
+const warlockPack = () => engine2014().parseOrcbrew(readText("orcbrew/warlock-test-content.orcbrew"), { name: "warlock-test-content" }).data!;
 
 test("a bundle with packs keeps them and their flags, as the multi-plugin map", () => {
   const homebrew = warlockPack();
@@ -358,11 +357,6 @@ test("the flags of a bundle keep a display name that is a text (ORC-412)", () =>
     blank: { enabled: true, disabledItems: [] },
     other: { enabled: false, disabledItems: [] },
   });
-});
-
-test("a bundle pack that is not a map is refused", () => {
-  const text = JSON.stringify({ format: "dmv-export", version: 1, characters: [], homebrew: { bad: "text" } });
-  expect(() => readBundleHomebrew(text)).toThrow("The export's homebrew pack bad is not a pack");
 });
 
 test.each([

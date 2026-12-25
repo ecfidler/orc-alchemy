@@ -172,7 +172,7 @@ export function checkHomebrew(homebrew: Homebrew, known: KnownContent): Referenc
           path: plainPath(path) as (string | number)[],
           reference: untag(to),
           kind: KINDS[named],
-          message: `The ${content.one} "${name}" of ${plainKey(pack)} names the ${NAMES[named]} "${untag(to)}", and no loaded content has it`,
+          message: `The ${content.one} "${name}" of ${plainKey(pack)} uses the ${NAMES[named]} "${untag(to)}", which is not loaded`,
         }));
     });
   });

@@ -1,17 +1,17 @@
 // The Undo of the parts of a resource card (ORC-512, docs/design/homebrew-forms.md "Row lists"): the X of the die, of a
 // rest rule, of a fact by level and of a level row removes it at once, with the Undo note of a row list.
 import "fake-indexeddb/auto";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { pickFromPicker, warnsBeforeUnload } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt } from "../../engine/content.ts";
-import { loadEngine } from "../../engine/engine.ts";
+import { loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { choose } from "./test-picks.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -34,7 +34,7 @@ function renderAt(path: string) {
 
 const stored = (key: string) => {
   const pack = useHomebrew.getState().packs.find((p) => p.id === DEFAULT);
-  return pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/classes", `~:${key}`) as Record<string, unknown> | undefined);
+  return pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/classes", `~:${key}`) as StoredMap | undefined);
 };
 async function saved(router: ReturnType<typeof renderAt>) {
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -53,7 +53,7 @@ test("the X of a rest rule, of a fact and of a level row removes it at once, and
     ],
   };
   const DIE = { "~:label": "Die", "~:steps": [{ "~:from": 1, "~:value": "d6" }] };
-  const resource = {
+  const resource: StoredMap = {
     "~:key": "~:focus",
     "~:name": "Focus",
     "~:level": 1,
@@ -157,7 +157,7 @@ test("after the X of a level row, a changed From level or an added row takes the
 });
 
 test("after the X of a rest rule, an added part takes the Undo note away, so Undo does not put the rule at a wrong place (ORC-512)", async () => {
-  const resource = {
+  const resource: StoredMap = {
     "~:key": "~:focus",
     "~:name": "Focus",
     "~:level": 1,

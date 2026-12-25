@@ -15,10 +15,12 @@
 // section writes :traits (ORC-205, docs/design/homebrew-forms.md, "Uses on
 // a feat"). Engine 0.4.0 reads them.
 // A level amount on a feat counts the character level.
+
+import { asSet, setItems, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { Checkbox, Picker } from "@orc-alchemy/ui";
 import type { BuilderChoices, Choice } from "../../engine/builder-choices.ts";
-import { asSet, packType, setItems, tag, untag } from "../../engine/content.ts";
-import { FEAT_PREREQS, racePrereq } from "../../engine/sheet-text.ts";
+import { isText, packType } from "../../engine/content.ts";
+import { racePrereq } from "../../engine/sheet-text.ts";
 import { FeatureType, FeatureUses, Traits } from "./feature-fields.tsx";
 import {
   ABILITIES,
@@ -33,11 +35,11 @@ import {
   type Path,
   RecordTextArea,
   Section,
-  SKILLS,
   TextField,
   WithChoices,
 } from "./fields.tsx";
-import { armorModifier, hitPointsModifier, propModifier, RESISTANCE_CHOICES, TOOL_ITEMS, valueModifier } from "./modifier-kinds.tsx";
+import { featPrerequisites, resistances, skills, toolItems } from "./form-lists.ts";
+import { armorModifier, hitPointsModifier, propModifier, valueModifier } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers } from "./modifiers.tsx";
 import { MapPicker, type PickerOptions, pickedText } from "./picker-fields.tsx";
 
@@ -90,13 +92,13 @@ const RACE_PREFIX = "race ";
  * none from a race pick.
  */
 function Prerequisites({ edit, lists, legend }: { edit: Edit; lists: BuilderChoices; legend: string }) {
-  const set = setItems(edit.get("prereqs")) as string[];
-  const races = (edit.get("path-prereqs", "race") ?? {}) as Record<string, unknown>;
+  const set = setItems(edit.get("prereqs")).filter(isText);
+  const races = edit.map("path-prereqs", "race");
   const picked = Object.keys(races)
     .filter((key) => races[key] === true)
     .map((key) => RACE_PREFIX + untag(key));
   const options = [
-    ...FEAT_PREREQS.map(({ key, name }) => ({ value: tag(key), label: name })),
+    ...featPrerequisites().map(({ key, name }) => ({ value: tag(key), label: name })),
     ...lists.races.map(({ key, name }) => ({ value: RACE_PREFIX + key, label: racePrereq(name), group: "Races" })),
   ];
   const onValueChange = (next: string[]) => {
@@ -173,7 +175,7 @@ function featModifiers(edit: Edit, lists: BuilderChoices): Modifier[] {
     armorModifier(edit),
     sentenceModifier(edit, "medium-armor", "Medium Armor", "No Stealth disadvantage, +3 Dexterity to AC", MEDIUM_ARMOR, { add: "Add a medium armor benefit" }),
     hitPointsModifier(edit),
-    propModifier(edit, "damage-resistance", "Damage Resistances", "Resistance to fire, cold, damage from traps …", RESISTANCE_CHOICES, {
+    propModifier(edit, "damage-resistance", "Damage Resistances", "Resistance to fire, cold, damage from traps …", resistances(), {
       add: "Add a damage resistance",
     }),
     valueModifier(edit, "speed", "Speed Bonuses", "+5, +10 or +15 ft. speed", [5, 10, 15], "More feet of speed"),
@@ -182,10 +184,10 @@ function featModifiers(edit: Edit, lists: BuilderChoices): Modifier[] {
     sentenceModifier(edit, "spellcasting", "Spellcasting", "Cantrips and a 1st-level spell, ritual spells, an attack cantrip", SPELLCASTING, {
       add: "Add a spellcasting benefit",
     }),
-    propModifier(edit, "skill-prof-or-expertise", "Skill Proficiency or Expertise", "Proficiency in a skill, or expertise if already proficient", SKILLS, {
+    propModifier(edit, "skill-prof-or-expertise", "Skill Proficiency or Expertise", "Proficiency in a skill, or expertise if already proficient", skills(), {
       add: "Add a skill",
     }),
-    propModifier(edit, "tool-prof-or-expertise", "Tool Proficiency or Expertise", "Proficiency with a tool, or expertise if already proficient", TOOL_ITEMS, {
+    propModifier(edit, "tool-prof-or-expertise", "Tool Proficiency or Expertise", "Proficiency with a tool, or expertise if already proficient", toolItems(), {
       add: "Add a tool",
       search: true,
     }),

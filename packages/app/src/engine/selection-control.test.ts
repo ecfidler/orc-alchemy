@@ -3,8 +3,7 @@
 import { beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, type BuilderStep, builderSteps, treeNodes } from "./builder.ts";
 import { evaluationOf } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014, type PrereqFailure } from "./engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014, type PrereqFailure } from "./engine-2014.ts";
 import { fixedProficiencies } from "./proficiencies.ts";
 import {
   controlKind,
@@ -21,7 +20,7 @@ import {
 } from "./selection-control.ts";
 import { ALL_15, buildCharacter, withPicks } from "./test-characters.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** A selection with `count` options and at most `max` picks. */
 function selection(count: number, max: number | null, extra: Partial<BuilderSelection> = {}): BuilderSelection {

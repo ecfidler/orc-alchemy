@@ -1,35 +1,34 @@
 // The new features of a level with their texts (ORC-609, docs/design/level-up.md "New features"), on the real engine.
 import { beforeAll, expect, test } from "vitest";
-import { type LevelTexts, loadLevelTexts, type OptionText } from "../compendium/option-text.ts";
-import { blocksText, plainName, SRD_CLASS_KEYS } from "../compendium/srd-text.ts";
+import { blocksText, plainName } from "../compendium/markdown-blocks.ts";
+import { type OptionText, srdClassText } from "../compendium/option-text.ts";
 import { setBaseScores } from "../engine/abilities.ts";
 import { treeNodes } from "../engine/builder.ts";
-import { subclassChoice } from "../engine/class-steps.ts";
-import { type Content, type Homebrew, loadEngine } from "../engine/engine.ts";
-import type { Entity2014 } from "../engine/engine-2014.ts";
+import { type Content, type Entity2014, engine2014, type Homebrew, loadEngine2014 } from "../engine/engine-2014.ts";
 import { type LevelUpState, levelUpChoices, levelUpClass, startLevelUp } from "../engine/level-up.ts";
 import { levelUpChanges } from "../engine/level-up-end.ts";
+import { SRD_CLASS_KEYS, srdSubclass } from "../engine/test-characters.ts";
 import { character, type Picks, pick, SRD, stateOf } from "../engine/test-level-up.ts";
 import { RUNE_PACK, RUNE_PACKS } from "../engine/test-subclasses.ts";
 import { newFeatures } from "./new-features.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const words = (text: OptionText | undefined) => (text === undefined ? undefined : text.from === "pack" ? text.text : blocksText(text.blocks));
 
 /** The new features of the next level of the class, with the picks. */
-const featuresOf = async (entity: Entity2014, classKey: string, picks: Picks = {}, content: Content = SRD, texts?: LevelTexts) =>
-  (await levelOf(stateOf(entity, content), classKey, picks, content, texts)).features;
+const featuresOf = (entity: Entity2014, classKey: string, picks: Picks = {}, content: Content = SRD) =>
+  levelOf(stateOf(entity, content), classKey, picks, content).features;
 
 /** The next level of the class: the character with the level and the picks, and its new features. */
-async function levelOf(before: LevelUpState, classKey: string, picks: Picks = {}, content: Content = SRD, texts?: LevelTexts) {
+function levelOf(before: LevelUpState, classKey: string, picks: Picks = {}, content: Content = SRD) {
   const after = stateOf(pick(startLevelUp(before, classKey), picks, content), content);
   const { newFeatures: sheet } = levelUpChanges(before, after, null);
   const frame = { ...levelUpClass(before, after, classKey), choices: levelUpChoices(before.steps, after.steps, []) };
-  return { after, features: newFeatures(sheet, frame, texts ?? (await loadLevelTexts(classKey)), { homebrew: content.homebrew, custom: undefined }) };
+  return { after, features: newFeatures(sheet, frame, { homebrew: content.homebrew, custom: undefined, srd: srdClassText(classKey) }) };
 }
 const namesOf = (features: { name: string }[]) => features.map(({ name }) => name);
-const textOf = (features: Awaited<ReturnType<typeof featuresOf>>, name: string) => words(features.find((feature) => feature.name === name)?.text);
+const textOf = (features: ReturnType<typeof featuresOf>, name: string) => words(features.find((feature) => feature.name === name)?.text);
 
 const ALL_15 = { str: 15, dex: 15, con: 15, int: 15, wis: 15, cha: 15 };
 
@@ -53,52 +52,52 @@ const CHOICES = [
   "Superior Hunter’s Defense",
 ];
 
-test.each(SRD_CLASS_KEYS)("%s: each level has the full text of each new feature that the SRD names", async (classKey) => {
-  const texts = await loadLevelTexts(classKey);
-  const srd = texts.srd!;
+test.each(SRD_CLASS_KEYS)("%s: each level has the full text of each new feature that the SRD names", (classKey) => {
+  const srd = srdClassText(classKey)!;
   const [subclass] = srd.subclasses;
-  const choice = subclassChoice(classKey, SRD)!;
-  const subclassPick = { [`class/${classKey}/levels/level-${choice.level}/${choice.key}`]: [subclass.key] };
+  const choice = srdSubclass(classKey);
+  const subclassPick = { [choice.path.join("/")]: [subclass.key] };
   const named = [...srd.features, ...subclass.features].filter(({ name }) => ![...CHOICES, srd.subclassTitle].includes(name));
+  const subclassName = engine2014().getRecord("subclasses", subclass.key, undefined, classKey)!.name;
   // Level 1 is that of a second class, with the scores that each class asks for.
   let before = stateOf(setBaseScores(character(classKey === "bard" ? "cleric" : "bard", 1), "standard-scores", ALL_15));
   for (let level = 1; level <= 20; level++) {
     if (level === 2) before = stateOf(character(classKey, 1, choice.level === 1 ? subclassPick : {}));
-    const { after, features } = await levelOf(before, classKey, level === choice.level ? subclassPick : {}, SRD, texts);
+    const { after, features } = levelOf(before, classKey, level === choice.level ? subclassPick : {});
     before = after;
     const names = namesOf(features);
     for (const feature of named.filter((f) => f.level === level)) expect(names, `${classKey} ${level}`).toContain(feature.name);
     expect(names.filter((name) => [...CHOICES, srd.subclassTitle].includes(name))).toEqual([]);
     expect(new Set(names).size, `${classKey} ${level}: ${names}`).toBe(names.length);
-    for (const { name, text } of features) if (name !== subclass.name) expect(text?.from, `${classKey} ${level}: ${name}`).toBe("srd");
+    for (const { name, text } of features) if (name !== subclassName) expect(text?.from, `${classKey} ${level}: ${name}`).toBe("srd");
     for (const { name, text } of features) expect(words(text)?.length, `${classKey} ${level}: ${name}`).toBeGreaterThan(20);
   }
 });
 
-test("Fighter 4 to 5: Extra Attack has its full text", async () => {
-  const features = await featuresOf(character("fighter", 4), "fighter");
+test("Fighter 4 to 5: Extra Attack has its full text", () => {
+  const features = featuresOf(character("fighter", 4), "fighter");
   expect(namesOf(features)).toEqual(["Extra Attack"]);
   expect(textOf(features, "Extra Attack")).toMatch(/^Beginning at 5th level, you can attack twice, instead of once/);
 });
 
-test("Monk 1 to 2: each part of Ki that the sheet shows as a feature has its own text, and Ki does not repeat it", async () => {
-  const features = await featuresOf(character("monk", 1), "monk");
+test("Monk 1 to 2: each part of Ki that the sheet shows as a feature has its own text, and Ki does not repeat it", () => {
+  const features = featuresOf(character("monk", 1), "monk");
   expect(namesOf(features)).toEqual(["Ki", "Flurry of Blows", "Patient Defense", "Step of the Wind", "Unarmored Movement"]);
   expect(textOf(features, "Flurry of Blows")).toMatch(/^Immediately after you take the Attack action/);
   expect(textOf(features, "Ki")).toMatch(/^Starting at 2nd level/);
   expect(textOf(features, "Ki")).not.toContain("Immediately after you take the Attack action");
 });
 
-test("Monk 17 to 18: the two uses of Empty Body are one feature", async () => {
-  expect(namesOf(await featuresOf(character("monk", 17), "monk"))).toEqual(["Empty Body"]);
+test("Monk 17 to 18: the two uses of Empty Body are one feature", () => {
+  expect(namesOf(featuresOf(character("monk", 17), "monk"))).toEqual(["Empty Body"]);
 });
 
-test("what the player picks shows in the place of the choice, one time", async () => {
-  const paladin = await featuresOf(character("paladin", 1), "paladin", { "class/paladin/fighting-style": ["protection"] });
+test("what the player picks shows in the place of the choice, one time", () => {
+  const paladin = featuresOf(character("paladin", 1), "paladin", { "class/paladin/fighting-style": ["protection"] });
   expect(namesOf(paladin)).toEqual(["Protection", "Spellcasting", "Divine Smite"]);
   expect(textOf(paladin, "Protection")).toMatch(/^When a creature you can see attacks a target other than you/);
 
-  const invocation = await featuresOf(character("warlock", 1), "warlock", { "class/warlock/eldritch-invocations": ["beast-speech"] });
+  const invocation = featuresOf(character("warlock", 1), "warlock", { "class/warlock/eldritch-invocations": ["beast-speech"] });
   expect(namesOf(invocation)).toEqual(["Beast Speech"]);
   expect(textOf(invocation, "Beast Speech")).toBe("You can cast speak with animals at will, without expending a spell slot.");
 });
@@ -117,42 +116,42 @@ const PICKS: [classKey: string, level: number, path: string, picks: Picks][] = [
   ["ranger", 15, `${HUNTER_PATH}/superior-hunters-defense`, HUNTER],
 ];
 
-test.each(PICKS)("%s %i: each option of %s shows one time, with its SRD text", async (classKey, level, path, picks) => {
+test.each(PICKS)("%s %i: each option of %s shows one time, with its SRD text", (classKey, level, path, picks) => {
   const before = character(classKey, level - 1, picks);
-  const none = namesOf(await featuresOf(before, classKey));
+  const none = namesOf(featuresOf(before, classKey));
   const { steps } = stateOf(startLevelUp(stateOf(before), classKey));
   const choice = steps.flatMap((step) => treeNodes(step.selections, { picked: true })).find((node) => node.actualPath.join("/") === path)!;
   expect(choice.options.length).toBeGreaterThan(1);
   for (const { key, name } of choice.options) {
-    const added = (await featuresOf(before, classKey, { [path]: [key] })).filter((feature) => !none.includes(feature.name));
+    const added = featuresOf(before, classKey, { [path]: [key] }).filter((feature) => !none.includes(feature.name));
     expect(namesOf(added).map(plainName)).toEqual([plainName(name)]);
     expect(added[0].text?.from).toBe("srd");
   }
 });
 
-test("a pick has its SRD name", async () => {
-  const features = await featuresOf(character("ranger", 1), "ranger", { "class/ranger/fighting-style": ["two-weapon-fighting"] });
+test("a pick has its SRD name", () => {
+  const features = featuresOf(character("ranger", 1), "ranger", { "class/ranger/fighting-style": ["two-weapon-fighting"] });
   expect(namesOf(features)).toEqual(["Two-Weapon Fighting", "Spellcasting"]);
 });
 
-test("a subclass shows with its sentence, before its features", async () => {
-  const features = await featuresOf(character("fighter", 2), "fighter", { "class/fighter/levels/level-3/martial-archetype": ["champion"] });
+test("a subclass shows with its sentence, before its features", () => {
+  const features = featuresOf(character("fighter", 2), "fighter", { "class/fighter/levels/level-3/martial-archetype": ["champion"] });
   expect(namesOf(features)).toEqual(["Champion", "Improved Critical"]);
   expect(textOf(features, "Champion")).toMatch(/^Raw physical power/);
 });
 
-test("a feat shows one time with its text, and a favored terrain does not show", async () => {
+test("a feat shows one time with its text, and a favored terrain does not show", () => {
   const row = "class/ranger/levels/level-4/asi-or-feat";
-  const features = await featuresOf(character("ranger", 3), "ranger", { [row]: ["feat"], [`${row}/feat/feats`]: ["grappler"] });
+  const features = featuresOf(character("ranger", 3), "ranger", { [row]: ["feat"], [`${row}/feat/feats`]: ["grappler"] });
   expect(namesOf(features)).toEqual(["Grappler"]);
   expect(textOf(features, "Grappler")).toMatch(/^You’ve developed the skills necessary to hold your own/);
-  expect(namesOf(await featuresOf(character("ranger", 5), "ranger", { "class/ranger/favored-terrain": ["underdark"] }))).toEqual([]);
+  expect(namesOf(featuresOf(character("ranger", 5), "ranger", { "class/ranger/favored-terrain": ["underdark"] }))).toEqual([]);
 });
 
-test("a pack subclass, its features and the option of its choice have the texts of the pack", async () => {
+test("a pack subclass, its features and the option of its choice have the texts of the pack", () => {
   const content: Content = { homebrew: withExtraAttack() };
   const path = "class/fighter/levels/level-3/martial-archetype";
-  const features = await featuresOf(
+  const features = featuresOf(
     character("fighter", 2, {}, content),
     "fighter",
     { [path]: ["rune-path"], [`${path}/rune-path/rune-gift`]: ["fire-rune"] },
@@ -176,13 +175,3 @@ function withExtraAttack(): Homebrew {
   });
   return packs as unknown as Homebrew;
 }
-
-test("with no text files, each feature has the text of the sheet", async () => {
-  const none: LevelTexts = { srd: null, invocations: [], feats: [] };
-  const features = await featuresOf(character("paladin", 1), "paladin", { "class/paladin/fighting-style": ["protection"] }, SRD, none);
-  expect(namesOf(features).toSorted()).toEqual(["Divine Smite", "Protection"]);
-  expect(features.map(({ text }) => text?.from)).toEqual(["pack", "pack"]);
-
-  const champion = await featuresOf(character("fighter", 2), "fighter", { "class/fighter/levels/level-3/martial-archetype": ["champion"] }, SRD, none);
-  expect(textOf(champion, "Champion")).toMatch(/^Raw physical power/);
-});

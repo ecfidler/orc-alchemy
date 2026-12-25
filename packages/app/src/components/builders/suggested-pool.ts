@@ -5,7 +5,7 @@
 // "you gain one more <unit>". The user fills in what the rules cannot read. A class or subclass feature that reads as
 // a pool gets no plain use and no type (suggested-uses.ts).
 import type { LevelStep, ResourceAmount, Rest } from "../../resources/amount.ts";
-import type { ResourceUnit } from "../../resources/srd-resources.ts";
+import type { ResourceUnit } from "../../resources/resources.ts";
 import { plural } from "./resource-form.ts";
 import {
   ABILITY_WORDS,

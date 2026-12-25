@@ -2,12 +2,12 @@ import "fake-indexeddb/auto";
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import type { BuilderSelection } from "../engine/builder.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { Heading } from "./selection-heading.tsx";
 import { openStep, resetBuilder } from "./test-builder.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(resetBuilder);
 
 // The left mark of a heading (ORC-340, docs/design/character-builder.md "Marks, not sentences"): "Choose 2" in yellow,

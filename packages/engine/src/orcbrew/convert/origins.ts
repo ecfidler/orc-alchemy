@@ -49,7 +49,7 @@ function innateSpells(item: PackItem, { spells }: ConvertContext): InnateSpellSp
   return mapsAt(item, ["~:spells"]).flatMap(({ value: entry, path }) => {
     const spell = asKey(valueAt(entry, ["~:value", "~:key"]));
     if (spell === undefined) {
-      report(item, path, "has an innate spell with no spell, and the engine leaves it out");
+      report(item, path, "has an innate spell with no spell, so it is left out");
       return [];
     }
     const ability = asAbility(valueAt(entry, ["~:value", "~:ability"]));
@@ -120,7 +120,7 @@ export function convertRace(item: PackItem, context: ConvertContext): RaceRecord
 export function convertSubrace(item: PackItem, context: ConvertContext): SubraceRecord2014 | undefined {
   const raceKey = asKey(item.data["~:race"]);
   if (raceKey === undefined) {
-    report(item, ["~:race"], "names no race, and the engine leaves it out");
+    report(item, ["~:race"], "names no race, so it is left out");
     return undefined;
   }
   return {

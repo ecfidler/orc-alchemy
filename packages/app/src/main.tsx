@@ -15,3 +15,6 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// An earlier version of the app kept the level tables of the pack classes here (ORC-408, ORC-543).
+localStorage.removeItem("alchemy-class-tables");

@@ -3,12 +3,11 @@
 import { beforeAll, expect, test } from "vitest";
 import { characterOf, currentId } from "./character-2014.ts";
 import { closedIds, setClosedIds } from "./closed.ts";
-import { loadEngine } from "./engine.ts";
-import type { Entity2014 } from "./engine-2014.ts";
+import { type Entity2014, loadEngine2014 } from "./engine-2014.ts";
 import { withSheetValue } from "./sheet-value.ts";
 import { strictCharacter } from "./test-characters.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const KEY = "orc-alchemy.sheet/closed";
 /** The entity with this raw value of the key, as a record from another source could have it. */

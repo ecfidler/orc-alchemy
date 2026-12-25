@@ -16,10 +16,12 @@
 // user adds the other modifiers from a list (modifiers.tsx). The subrace
 // form (SubraceForm.tsx) uses the parts exported here; the modifier kinds
 // that the forms share are in modifier-kinds.tsx.
+
+import { asSet, tag } from "@orc-alchemy/engine/2014/stored";
 import { Select, SelectBox, XButton } from "@orc-alchemy/ui";
 import { type ReactNode, useState } from "react";
 import type { BuilderChoices } from "../../engine/builder-choices.ts";
-import { asSet, packType, tag } from "../../engine/content.ts";
+import { mapOf, packType } from "../../engine/content.ts";
 import { Traits } from "./feature-fields.tsx";
 import {
   ABILITIES,
@@ -32,8 +34,8 @@ import {
   FieldRow,
   FormColumn,
   type FormProps,
-  type ItemRecord,
   NotComplete,
+  numberOrNull,
   numbers,
   orFirst,
   type Path,
@@ -44,24 +46,14 @@ import {
   rowLabels,
   Section,
   SelectField,
-  SKILLS,
   SPELL_LEVELS,
   TextField,
   title,
   WithChoices,
   withStored,
 } from "./fields.tsx";
-import {
-  armorModifier,
-  choiceModifier,
-  DAMAGE_CHOICES,
-  hitPointsModifier,
-  mapPicker,
-  propModifier,
-  RESISTANCE_CHOICES,
-  toolModifier,
-  weaponChoices,
-} from "./modifier-kinds.tsx";
+import { damageTypes, resistances, skills } from "./form-lists.ts";
+import { armorModifier, choiceModifier, hitPointsModifier, mapPicker, propModifier, toolModifier, weaponChoices } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers } from "./modifiers.tsx";
 import { ChoicePicker, SetPicker } from "./picker-fields.tsx";
 import { useRowUndo } from "./row-undo.tsx";
@@ -81,7 +73,7 @@ const UNLOCK_LEVELS = range(1, 21).map((n): [number, string] => [n, `Level ${n}`
  * (ORC-512).
  */
 export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: BuilderChoices; legend?: string }) {
-  const spells = (edit.get("spells") ?? []) as ItemRecord[];
+  const spells = edit.rows("spells");
   const [blank, setBlank] = useState(false);
   const undo = useRowUndo(spells, (next) => edit.set(["spells"], next));
   return (
@@ -97,8 +89,8 @@ export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: 
             edit.set(["spells", i, ...path], v);
             if (!stored) setBlank(false);
           };
-          const value = (spell[tag("value")] ?? {}) as ItemRecord;
-          const level = (value[tag("level")] as number | undefined) ?? 0;
+          const value = mapOf(spell[tag("value")]);
+          const level = numberOrNull(value[tag("level")]) ?? 0;
           const options = lists.spells.filter((s) => s.level === level).map((s): [string, string] => [tag(s.key), s.name]);
           return (
             <div
@@ -171,7 +163,7 @@ export function AbilityIncreases({
       <div className="@container">
         <div className="grid grid-cols-2 gap-2 @min-[20rem]:grid-cols-3 @min-[41rem]:grid-cols-6">
           {ABILITIES.map(([key, name]) => {
-            const bonus = (edit.get("abilities", abilityKey(key)) as number | undefined) ?? 0;
+            const bonus = numberOrNull(edit.get("abilities", abilityKey(key))) ?? 0;
             return (
               <div key={key} className="grid content-start gap-1">
                 <SelectBox label={name} value={orFirst(bonus, BONUSES)} options={BONUSES} onValueChange={(v) => edit.set(["abilities", abilityKey(key)], v)} />
@@ -275,12 +267,12 @@ function raceModifiers(edit: Edit, lists: BuilderChoices): Modifier[] {
       id: "damage-resistance",
       name: "Damage Resistances",
       common: true,
-      render: mapPicker(edit, ["props", "damage-resistance"], RESISTANCE_CHOICES, { add: "Add a damage resistance" }),
+      render: mapPicker(edit, ["props", "damage-resistance"], resistances(), { add: "Add a damage resistance" }),
     },
-    propModifier(edit, "damage-immunity", "Damage Immunities", "Poison, necrotic …", DAMAGE_CHOICES, { add: "Add a damage immunity" }),
+    propModifier(edit, "damage-immunity", "Damage Immunities", "Poison, necrotic …", damageTypes(), { add: "Add a damage immunity" }),
     hitPointsModifier(edit),
-    propModifier(edit, "skill-prof", "Skill Proficiencies", "Perception, Stealth …", SKILLS, { add: "Add a skill" }),
-    choiceModifier(edit, "skill-options", "Skill Proficiency Choice", "Choose n skills from a list", SKILLS, { add: "Add a skill option" }),
+    propModifier(edit, "skill-prof", "Skill Proficiencies", "Perception, Stealth …", skills(), { add: "Add a skill" }),
+    choiceModifier(edit, "skill-options", "Skill Proficiency Choice", "Choose n skills from a list", skills(), { add: "Add a skill option" }),
     {
       id: "language-options",
       name: "Language Proficiency Choice",

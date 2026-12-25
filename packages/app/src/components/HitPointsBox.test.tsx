@@ -2,15 +2,14 @@ import { AMOUNT_NOTE } from "@orc-alchemy/ui";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { NO_DISADVANTAGE } from "../engine/conditions.ts";
-import { loadEngine } from "../engine/engine.ts";
-import type { DeathSaves } from "../engine/engine-2014.ts";
+import { type DeathSaves, loadEngine2014 } from "../engine/engine-2014.ts";
 import type { HitPointAction } from "../engine/hit-points.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { HitPointsBox } from "./HitPointsBox.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 const sheet: Sheet = {

@@ -1,30 +1,14 @@
-// The kinds of modifier that the homebrew forms share, with their lists, so
-// that a form does not import them from another form. Each kind stores its
+// The kinds of modifier that the homebrew forms share, so that
+// a form does not import them from another form. Each kind stores its
 // values as the old app's checkbox events stored them (events.cljs): a map
 // of true values, where a removed pick stores false; one number, which None
 // removes; or a proficiency choice in :profs. The controls are those of
 // docs/design/homebrew-forms.md, "Controls".
 import type { BuilderChoices, Choice } from "../../engine/builder-choices.ts";
-import {
-  ARTISANS_TOOLS,
-  Checks,
-  CONDITIONS,
-  DAMAGE_TYPES,
-  type Edit,
-  GAMING_SETS,
-  MISC_TOOLS,
-  MUSICAL_INSTRUMENTS,
-  NumberChoice,
-  nameToKw,
-  type Path,
-  Section,
-  title,
-  VEHICLES,
-} from "./fields.tsx";
+import { Checks, type Edit, NumberChoice, type Path, Section, title } from "./fields.tsx";
+import { toolItems } from "./form-lists.ts";
 import type { Modifier, ModifierView } from "./modifiers.tsx";
 import { ChoicePicker, MapPicker, type PickerOptions, type PickItem } from "./picker-fields.tsx";
-
-const choices = (keys: string[], name: (key: string) => string): Choice[] => keys.map((key) => ({ key, name: name(key) }));
 
 /** The weapons, with "All simple" and "All martial" first. */
 export const weaponChoices = (lists: BuilderChoices): Choice[] => [
@@ -33,21 +17,7 @@ export const weaponChoices = (lists: BuilderChoices): Choice[] => [
   ...lists.weapons,
 ];
 /** Short names, for a checkbox row. */
-export const ARMOR_CHOICES = choices(["light", "medium", "heavy", "shields"], (a) => (a === "shields" ? "Shields" : `${title(a)} armor`));
-export const RESISTANCE_CHOICES = choices(["traps", ...DAMAGE_TYPES], (d) => (d === "traps" ? "Damage from traps" : title(d)));
-/** The damage types, for damage immunities, and for the resistances and vulnerabilities that have no "traps". */
-export const DAMAGE_CHOICES = choices(DAMAGE_TYPES, title);
-/** The conditions, keyed as common/name-to-kw keys them, such as :poisoned. */
-export const CONDITION_CHOICES = CONDITIONS.map((name) => ({ key: nameToKw(name), name }));
-/** The old tools in the order of fields.tsx TOOLS, with a heading for each kind. */
-export const TOOL_ITEMS: PickItem[] = [
-  ...MUSICAL_INSTRUMENTS.map((t) => ({ ...t, group: "Musical instruments" })),
-  ...ARTISANS_TOOLS.map((t) => ({ ...t, group: "Artisan's tools" })),
-  ...MISC_TOOLS.map((t) => ({ ...t, group: "Other tools" })),
-  ...GAMING_SETS.map((t) => ({ ...t, group: "Gaming sets" })),
-  ...VEHICLES.map((t) => ({ ...t, group: "Vehicles" })),
-];
-
+const ARMOR_CHOICES = ["light", "medium", "heavy", "shields"].map((key): Choice => ({ key, name: key === "shields" ? "Shields" : `${title(key)} armor` }));
 /** The section of a picker of the map at path, for a modifier's render. */
 export const mapPicker =
   (edit: Edit, path: Path, items: PickItem[], picker: PickerOptions) =>
@@ -89,7 +59,7 @@ export const toolModifier = (edit: Edit): Modifier => ({
   name: "Tool Proficiency",
   example: "Smith's tools, thieves' tools …",
   paths: [["profs", "tool"]],
-  render: mapPicker(edit, ["profs", "tool"], TOOL_ITEMS, { add: "Add a tool", search: true }),
+  render: mapPicker(edit, ["profs", "tool"], toolItems(), { add: "Add a tool", search: true }),
 });
 
 /** A proficiency choice in :profs field as a modifier: "Choose n", then a picker of the options. */

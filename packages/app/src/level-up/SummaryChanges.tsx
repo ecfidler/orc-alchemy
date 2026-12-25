@@ -1,16 +1,15 @@
 // The list of the Summary (docs/design/level-up.md, "The Summary"): what the level changes on the sheet, in one column of
 // groups. It is built while the page Summary is open only, because each sheet takes time ("Speed").
 // SummaryFeatures.tsx has the features.
+
 import { Button } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useMemo, useState } from "react";
-import { type LevelTexts, loadLevelTexts } from "../compendium/option-text.ts";
-import { useLoaded } from "../compendium/use-loaded.ts";
 import { levelUpChanges } from "../engine/level-up-end.ts";
 import { replacedPicks } from "../engine/level-up-replacement.ts";
 import type { SheetChanges } from "../engine/sheet-changes.ts";
 import type { NumberLine, ValueChange } from "../engine/sheet-changes-numbers.ts";
 import type { Replaced, SpellLine } from "../engine/sheet-changes-spells.ts";
-import { useSpellLookup } from "../state/spell-records.ts";
+import { useSpellLookup } from "../state/character.ts";
 import { FromTo } from "./FromTo.tsx";
 import type { LevelUpFrame } from "./frame.ts";
 import { NewFeatures, ScaledFeatures } from "./SummaryFeatures.tsx";
@@ -22,19 +21,14 @@ function useSheetChanges({ before, after }: LevelUpFrame, replaced: Replaced[]):
   return useMemo(() => levelUpChanges(before, after, lookup, replaced), [before, after, lookup, replaced]);
 }
 
-/** The list. It shows when the texts of the features are there, so that no group moves the others down. */
+/** The list. */
 export function SummaryChanges({ frame }: { frame: LevelUpFrame }) {
-  const { value: texts } = useLoaded(`level-up/${frame.classKey}`, () => loadLevelTexts(frame.classKey));
-  return texts && <Changes frame={frame} texts={texts} />;
-}
-
-function Changes({ frame, texts }: { frame: LevelUpFrame; texts: LevelTexts }) {
   const { after, replacements } = frame;
   const replaced = useMemo(() => replacedPicks(after.steps, replacements), [after.steps, replacements]);
   const { newFeatures, scaledFeatures, spells, numbers, proficiencies } = useSheetChanges(frame, replaced);
   return (
     <>
-      <NewFeatures frame={frame} sheetFeatures={newFeatures} texts={texts} />
+      <NewFeatures frame={frame} sheetFeatures={newFeatures} />
       <ScaledFeatures features={scaledFeatures} />
       <Lines title="Spells and slots">
         {spells.map((line, i) => (

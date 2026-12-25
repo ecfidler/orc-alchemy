@@ -191,7 +191,7 @@ peer dependency.
   classes with no setup.
 * **The app's CSS** is `@import "tailwindcss";` then
   `@import "@orc-alchemy/ui/theme.css";`.
-* **Rule:** the package has no 5e words. It never imports `@pubdoor/dmv` or
+* **Rule:** the package has no 5e words. It never imports the engine or
   app state. The 5e sheet parts (ability block, hit point row, skills, the 5e
   lists in `builders/fields.tsx`) stay in the app.
 * **Base UI stays inside the package.** The app imports controls only from

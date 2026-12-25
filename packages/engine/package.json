@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./2014": "./src/rules2014/index.ts",
     "./2014/orcbrew": "./src/orcbrew/index.ts",
+    "./2014/stored": "./src/orcbrew/stored-helpers.ts",
     "./2014/item-uses-suggestions": "./src/rules2014/item-uses-suggestions.ts",
     "./play": "./src/play/index.ts",
     "./2024": "./src/rules2024/evaluate.ts",

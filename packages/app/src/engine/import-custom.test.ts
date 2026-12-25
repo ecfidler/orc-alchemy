@@ -9,20 +9,18 @@ import { addCharacter } from "../state/character.ts";
 import { orcbrewHomebrew, useHomebrew } from "../state/homebrew.ts";
 import { type CharacterRecord, getCharacter } from "../storage/characters.ts";
 import { evaluationOf, type SavedCharacter } from "./character-2014.ts";
-import { BACKGROUND_TYPE, CONTENT_TYPES } from "./content.ts";
+import { BACKGROUND_TYPE, packType } from "./content.ts";
 import { CUSTOM_PACK, characterContent, newCopy } from "./custom.ts";
-import { type Content, type ContentType, engine, loadEngine } from "./engine.ts";
-import { engine2014 } from "./engine-2014.ts";
+import { type Content, type ContentType, engine2014, loadEngine2014, type StoredMap, type StoredPlugin } from "./engine-2014.ts";
 import { characterFile, exportBundle, readCharacterFile } from "./import.ts";
 import { CUSTOM_BUILD_FAILURE, importErrorText, importIssueText } from "./import-texts.ts";
-import { exportOrcbrew } from "./orcbrew-export.ts";
 import { sheetOf } from "./sheet.ts";
 import { strictCharacter, strictEntity } from "./test-characters.ts";
 import { FEATS_AT } from "./test-feats.ts";
 import { RACE_TYPE } from "./test-races.ts";
 import { remapChoice } from "./unresolved.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const fixturesDir = join(import.meta.dirname, "../../../../fixtures");
 const SRD: Content = { homebrew: undefined };
@@ -32,9 +30,9 @@ type Custom = Record<string, Record<string, Record<string, unknown>>>;
 const customOf = ({ custom }: Pick<SavedCharacter, "custom">) => custom as Custom;
 
 /** Gives the choice at the path a custom copy: the record through its validator, with CUSTOM_PACK. The picks that the copy does not have go. */
-function copy(character: SavedCharacter, contentType: ContentType, path: string[], key: string, record: object): SavedCharacter {
-  const { validator } = CONTENT_TYPES.find((t) => t.type === contentType)!;
-  const { ok, item } = engine().validate[validator]({ ...record, "~:key": `~:${key}`, "~:option-pack": CUSTOM_PACK });
+function copy(character: SavedCharacter, contentType: ContentType, path: string[], key: string, record: StoredMap): SavedCharacter {
+  const { validator } = packType(contentType);
+  const { ok, item } = engine2014().validate[validator]({ ...record, "~:key": `~:${key}`, "~:option-pack": CUSTOM_PACK });
   expect(ok).toBe(true);
   const custom = { ...character.custom, [`~:${contentType}`]: { [`~:${key}`]: item } };
   const copied = remapChoice(character.entity, path, key);
@@ -89,7 +87,7 @@ test("a character with a custom feat, background and race exports as version 3 a
 });
 
 /** A file of version 1 or 2 has the strict entity of the character. */
-const oldFile = (version: 1 | 2, custom?: object) => ({
+const oldFile = (version: 1 | 2, custom?: StoredPlugin) => ({
   format: "dmv-character",
   version,
   rules: "2014",
@@ -222,7 +220,7 @@ test("the .orcbrew export has the packs only, never a character's custom content
   await useHomebrew.getState().load("warlock-test-content.orcbrew", readFileSync(join(fixturesDir, "orcbrew/warlock-test-content.orcbrew"), "utf8"));
   const homebrew = orcbrewHomebrew();
   expect(Object.keys(homebrew)).toEqual(["warlock-test-content"]);
-  const result = exportOrcbrew(homebrew);
+  const result = engine2014().exportOrcbrew(homebrew);
   if (!("text" in result)) throw new Error("The pack does not export");
   expect(result.text).toContain("warlock-test-content");
   for (const name of ["Grappler (Custom)", "Acolyte (Custom)", "Human (Custom)", CUSTOM_PACK]) expect(result.text).not.toContain(name);

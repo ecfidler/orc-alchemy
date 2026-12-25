@@ -2,8 +2,8 @@
 // repair of what the check finds, and the text.
 // Spec: docs/design/2014-engine.md ("`.orcbrew` pipeline, conflict
 // settlement, and static validation"). Port of validate-before-export of
-// import_validation.cljs, of validateForExport and orcbrewToEdn in
-// facade.cljs of the fork, and of packages/app/src/engine/orcbrew-export.ts.
+// import_validation.cljs, and of validateForExport and orcbrewToEdn in
+// facade.cljs of the fork.
 
 import { printEdn } from "../edn/index.ts";
 import { cleanNils } from "./clean.ts";
@@ -19,10 +19,10 @@ import {
   type StoredPlugin,
   type StoredValue,
   storedText,
-  storedToEdn,
   textOf,
   untag,
 } from "./stored.ts";
+import { storedToEdn } from "./stored-edn.ts";
 import { packErrors } from "./validate.ts";
 
 /** The packs to check or to export. */

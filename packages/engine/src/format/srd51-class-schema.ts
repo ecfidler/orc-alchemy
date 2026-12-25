@@ -18,8 +18,12 @@ import { OriginMechanics2014Schema, StoredKey2014Schema } from "./srd51-origin-s
 
 export * from "./srd51-class-parts-schema.ts";
 
+/** A heading of a level table. A `group` is the heading above some columns, such as "Spell slots per spell level". */
+export const ClassTableColumn2014Schema = z.union([z.string().min(1), z.strictObject({ heading: z.string().min(1), group: z.string().min(1) })]);
+export type ClassTableColumn2014 = z.infer<typeof ClassTableColumn2014Schema>;
+
 export const ClassTable2014Schema = z.strictObject({
-  columns: z.array(z.string().min(1)).min(1),
+  columns: z.array(ClassTableColumn2014Schema).min(1),
   rows: z.array(z.array(z.string())),
 });
 export type ClassTable2014 = z.infer<typeof ClassTable2014Schema>;
@@ -114,6 +118,13 @@ export const LinkedResourceOption2014Schema = z.strictObject({
 });
 export type LinkedResourceOption2014 = z.infer<typeof LinkedResourceOption2014Schema>;
 
+/**
+ * A feature of the class text that a character gets only as its parts: Empty Body, which the sheet shows as "Empty Body:
+ * Invisibility" and "Empty Body: Astral Projection". The name is the `partOf` of the parts.
+ */
+export const SplitFeature2014Schema = ClassFeatureSpec2014Schema.pick({ name: true, level: true, text: true });
+export type SplitFeature2014 = z.infer<typeof SplitFeature2014Schema>;
+
 export const ClassRecord2014Schema = z.strictObject({
   key: DmvKey,
   name: z.string().min(1),
@@ -136,6 +147,7 @@ export const ClassRecord2014Schema = z.strictObject({
   choices: z.array(ClassChoiceSpec2014Schema).optional(),
   spellcasting: ClassSpellcastingRecord2014Schema.optional(),
   features: z.array(ClassFeatureSpec2014Schema).optional(),
+  splitFeatures: z.array(SplitFeature2014Schema).optional(),
   levelEffects: z.array(ClassLevelEffect2014Schema).optional(),
   levelMechanics: z.array(LevelMechanics2014Schema).optional(),
   selectionOrder: z.array(z.string().min(1)).optional(),
@@ -155,6 +167,7 @@ export const SubclassRecord2014Schema = z.strictObject({
   storedKey: StoredKey2014Schema,
   description: z.string().optional(),
   features: z.array(ClassFeatureSpec2014Schema).optional(),
+  splitFeatures: z.array(SplitFeature2014Schema).optional(),
   levelEffects: z.array(ClassLevelEffect2014Schema).optional(),
   levelMechanics: z.array(LevelMechanics2014Schema).optional(),
   choices: z.array(ClassChoiceSpec2014Schema).optional(),

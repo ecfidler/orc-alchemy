@@ -3,11 +3,10 @@ import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { evaluationOf, type PlayedEntity, type SavedCharacter } from "../engine/character-2014.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { slotsChange } from "../engine/play-change.ts";
 import { type SpendSlots, sheetOf } from "../engine/sheet.ts";
-import { loadSpellContent, setPrepared } from "../engine/spells.ts";
+import { setPrepared } from "../engine/spells.ts";
 import { buildCharacter, strictCharacter } from "../engine/test-characters.ts";
 import { afterActions } from "../engine/test-play.ts";
 import { SPELL_SLOTS_FOLDED_KEY } from "../state/spell-slots-fold.ts";
@@ -17,10 +16,7 @@ import { asPhone } from "./test-phone.ts";
 
 // The spell slots of the Spells panel (ORC-286, docs/design/spells-panel.md "Spent spell slots").
 
-beforeAll(async () => {
-  await loadEngine();
-  await loadSpellContent();
-});
+beforeAll(() => loadEngine2014());
 
 beforeEach(() => localStorage.clear());
 

@@ -14,7 +14,7 @@
 import { Button, Label, ListRow, Select } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ItemView, useItemLine, type ViewedItem } from "../items/ItemView.tsx";
+import { ItemView, itemLine, type ViewedItem } from "../items/ItemView.tsx";
 import { compendiumLink, homebrewLink, type InventoryItem } from "../items/inventory.ts";
 import {
   ADD_TYPES,
@@ -307,7 +307,7 @@ function AddPanel({ row, items, onAdd }: { row: AddRow; items: readonly Inventor
   const [key, setKey] = useState(row.options[0]!.key);
   const option = row.options.find((o) => o.key === key) ?? row.options[0]!;
   const view: ViewedItem = row.record ? { list: option.list, key: option.key, record: row.record } : { list: option.list, key: option.key };
-  const line = useItemLine(view);
+  const line = itemLine(view);
   // The row of a magic item is its name, and so is the entry.
   const link = row.record
     ? homebrewLink(row.record, row.name)

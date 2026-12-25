@@ -80,7 +80,7 @@ function countsOf(item: PackItem, path: readonly (string | number)[], map: Store
 }
 
 const unknownItem = (item: PackItem, path: readonly (string | number)[], key: string) =>
-  report(item, [...path, `~:${key}`], `names the item "${key}", and no loaded content has it`, { reference: key });
+  report(item, [...path, `~:${key}`], `uses the item "${key}", which is not loaded`, { reference: key });
 
 /** The choices of one field, each a map with a name and its options. */
 function equipmentChoices(item: PackItem, srd: Content2014, field: string, optionOf: OptionOf): StartingEquipmentChoice2014[] {

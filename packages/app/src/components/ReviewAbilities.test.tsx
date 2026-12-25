@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { MI, magicItem } from "../compendium/test-magic-items.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014, type StoredMap } from "../engine/engine-2014.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { reloadSkipped, replaceSkippedItems, SKIPPED_ITEMS_KEY, SKIPPED_USES_KEY, useSkippedItems } from "../state/skipped-uses.ts";
 import { clearFormDrafts } from "../storage/form-drafts.ts";
@@ -30,13 +30,13 @@ const HINT = "The text may describe abilities, but gives no clear amount. Set th
 const LEAVE = "The abilities on this page have changes that are not saved. Leave anyway?";
 const LINE = (n: number) => `${n} magic items may have active abilities to track during play. Review them`;
 
-const item = (name: string, description: string, more: Record<string, unknown> = {}) =>
+const item = (name: string, description: string, more: StoredMap = {}) =>
   magicItem(name, "wondrous-item", { [`${MI}rarity`]: "~:rare", [`${MI}description`]: description, ...more });
 const HINT_ITEM = item("Bracer of Static", BRACER);
 const SUGGESTED = [item("Horn of Dawn", HORN), item("Pearl of Rest", PEARL), item("Wand of Embers", WAND)];
-const load = (...items: object[]) => useHomebrew.getState().loadMagicItems(items);
+const load = (...items: StoredMap[]) => useHomebrew.getState().loadMagicItems(items);
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 beforeEach(() => {
   localStorage.clear();
   reloadSkipped();
@@ -70,7 +70,7 @@ const isOn = (name: string) => box(name).getAttribute("aria-checked");
 const field = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
 const clickSave = (rows: string) => fireEvent.click(screen.getByRole("button", { name: `Save ${rows}` }));
 /** The stored records with more keys in the item of one of them. */
-const withStored = (records: unknown[], id: string, more: Record<string, unknown>) =>
+const withStored = (records: unknown[], id: string, more: StoredMap) =>
   (records as MagicItemRecord[]).map((record) =>
     record.id === id ? { ...record, item: { ...record.item, ...more }, updatedAt: expect.any(String) as unknown } : record,
   );

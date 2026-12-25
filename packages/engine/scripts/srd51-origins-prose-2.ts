@@ -24,7 +24,7 @@ export const SRD51_ACOLYTE_PROSE: Srd51BackgroundProse = {
     skills: "Insight, Religion",
     languages: "Two of your choice",
     equipment:
-      "A holy symbol (a gift to you when you entered the priesthood), a prayer book or prayer wheel, 5 sticks of incense, vestments, a set of common clothes, and a pouch containing 15 gp",
+      "A [[gear:holy-symbol|holy symbol]] (a gift to you when you entered the priesthood), a [[gear:prayer-book|prayer book]] or [[gear:prayer-wheel|prayer wheel]], 5 sticks of [[gear:incense|incense]], [[gear:vestements|vestments]], a set of [[gear:clothes-common|common clothes]], and a [[gear:pouch|pouch]] containing 15 gp",
   },
   feature: {
     name: "Shelter of the Faithful",

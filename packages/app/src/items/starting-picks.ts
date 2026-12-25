@@ -10,8 +10,7 @@
 // * A build takes time, so it is made only when the character has a change that can go.
 import type { BuilderSelection } from "../engine/builder.ts";
 import { type CharacterBuild, evaluationOf, optionsOf, type UnbuiltCharacter } from "../engine/character-2014.ts";
-import type { Content } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { type Content, type Entity2014, engine2014 } from "../engine/engine-2014.ts";
 import { customItems, storedItem, storedItems } from "../engine/equipment.ts";
 import { sameJson } from "../engine/same-json.ts";
 import { itemNameOf } from "../engine/sheet-records.ts";

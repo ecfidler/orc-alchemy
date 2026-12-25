@@ -3,8 +3,7 @@ import { expect } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
 import { optionsOf, type PlayedEntity } from "./character-2014.ts";
 import { type HitPointsMethod, writeHitPoints } from "./classes.ts";
-import type { Content } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Content, type Entity2014, engine2014 } from "./engine-2014.ts";
 import {
   type LevelUpChoice,
   type LevelUpState,

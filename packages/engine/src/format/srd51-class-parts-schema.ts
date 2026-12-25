@@ -264,6 +264,11 @@ export const ClassFeatureSpec2014Schema = z.strictObject({
   cost: FeatureCost2014Schema.optional(),
   pickGroup: z.string().min(1).optional(),
   effects: ClassEffectSpec2014Schema.optional(),
+  /**
+   * The name of the feature that has the text of this one, for an entry of the sheet that the class text does not list,
+   * such as Flurry of Blows, a part of Ki. `classTextFeatures2014` leaves it out.
+   */
+  partOf: z.string().min(1).optional(),
 });
 export type ClassFeatureSpec2014 = z.infer<typeof ClassFeatureSpec2014Schema>;
 

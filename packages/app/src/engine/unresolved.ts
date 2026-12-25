@@ -1,7 +1,8 @@
 // The choices of a character that no content has (quirk R8): the label of each one, the loaded content that can replace
 // it, and the change of its key to a replacement.
+
+import { nameToKey } from "@orc-alchemy/engine/2014/stored";
 import type { CharacterBuild } from "./character-2014.ts";
-import { nameToKw } from "./content.ts";
 import { type Entity2014, type EvaluateOptions2014, engine2014, type UnresolvedKey, type UnresolvedKind } from "./engine-2014.ts";
 
 /** The label of an unresolved choice that is not content, such as a skill. */
@@ -63,7 +64,7 @@ function suggestionsFor(kind: ContentKind, missing: string, options: EvaluateOpt
     return pack === undefined || pack.id === "srd51" ? null : pack.name;
   };
   return listRecords(type, options)
-    .map(({ key, record }) => ({ key, record, similarity: similarityOf(missing, key, nameToKw(record.name)) }))
+    .map(({ key, record }) => ({ key, record, similarity: similarityOf(missing, key, nameToKey(record.name)) }))
     .filter(({ similarity }) => similarity > 0)
     .sort((a, b) => b.similarity - a.similarity)
     .slice(0, SUGGESTIONS_SHOWN)

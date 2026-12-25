@@ -2,17 +2,20 @@
 // (ORC-206, docs/design/homebrew-forms.md, "Suggested uses", "In the form").
 // A harness renders Traits on a record in state, as a form does; the last
 // record is in `current`. The feature texts are from the test pack.
+
+import { tag } from "@orc-alchemy/engine/2014/stored";
 import { pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, expect, test } from "vitest";
-import { tag } from "../../engine/content.ts";
+import { afterEach, beforeAll, expect, test } from "vitest";
+import { loadEngine2014 } from "../../engine/engine-2014.ts";
 import { type FeatureList, Traits } from "./feature-fields.tsx";
 import { editor, type ItemRecord } from "./fields.tsx";
 import { press } from "./test-picks.ts";
 import { RULES_PACK, SUGGESTION_PACK } from "./test-suggestion-pack.ts";
 import { tableSteps } from "./uses-amount.ts";
 
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 let current: ItemRecord = {};

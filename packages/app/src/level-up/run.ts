@@ -1,7 +1,9 @@
 // One run of the Level up popup (ORC-600, docs/design/level-up.md): the class that gets the level, the character before
 // it, and the draft with the level in it. The rules of the draft are in engine/level-up.ts; this module joins them to
 // the stores of the app.
+
 import type { StoreApi } from "zustand";
+import type { StoredPlugin } from "../engine/engine-2014.ts";
 import { type LevelUpPageId, type LevelUpState, type Replacement, startLevelUp } from "../engine/level-up.ts";
 import { type BuilderCharacter, createDraft } from "../state/builder-character.tsx";
 
@@ -10,7 +12,7 @@ export interface LevelUpOpening {
   /** The open character before the level, with the content that it builds against. */
   before: LevelUpState;
   /** Its custom content. */
-  custom: object | undefined;
+  custom: StoredPlugin | undefined;
   /** The class that gets the level, and the page that shows first. */
   classKey: string;
   page: LevelUpPageId;

@@ -6,8 +6,7 @@ import { useState } from "react";
 import { beforeAll, expect, test } from "vitest";
 import type { PlayedEntity } from "../engine/character-2014.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
-import { loadEngine } from "../engine/engine.ts";
-import type { Entity2014 } from "../engine/engine-2014.ts";
+import { type Entity2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
@@ -18,7 +17,7 @@ import { CharacterSheet } from "./CharacterSheet.tsx";
 import { playMocks, sheetTestHooks } from "./test-sheet.ts";
 
 sheetTestHooks();
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** A cleric 6 / paladin 4 with a race and a background, and the organization `org`. */
 const character = (org: Organization = {}) => {

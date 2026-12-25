@@ -1,7 +1,7 @@
 // The handlers of the item controls (ORC-564): the Equipment box, the Inventory popup and the menu of the Armor Class
 // box. Each one writes one sheet change (inventory-writes.ts) and gives the text of its toast to the page. The page owns
 // the toast, thus the sheet and the builder use the same handlers.
-import type { Content } from "../engine/engine.ts";
+import type { Content } from "../engine/engine-2014.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import {
   addCustomInventoryItem,

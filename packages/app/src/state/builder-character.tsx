@@ -5,8 +5,7 @@
 import { createContext, type ReactNode, useContext } from "react";
 import { createStore, type StoreApi, useStore } from "zustand";
 import type { SavedCharacter } from "../engine/character-2014.ts";
-import type { Content } from "../engine/engine.ts";
-import type { Entity2014, StoredPlay } from "../engine/engine-2014.ts";
+import type { Content, Entity2014, StoredPlay, StoredPlugin } from "../engine/engine-2014.ts";
 import { type SheetMutation, useCharacter, useCharacterBuild, useContentWith } from "./character.ts";
 
 /** What a control knows of its character. The store of the open character has these members too, with more. */
@@ -15,11 +14,11 @@ export interface BuilderCharacter {
   /** The play state, or null with no character. */
   play: StoredPlay | null;
   /** The custom content of the character, or undefined with none. */
-  custom: object | undefined;
+  custom: StoredPlugin | undefined;
   /** Applies an engine mutation. The custom content stays. When the mutation throws, nothing changes. */
   update: (mutate: (entity: Entity2014) => Entity2014) => void;
   /** Replaces the custom content and changes the character in one change: the entity, the play state, or the two. */
-  updateWithCustom: (custom: object | undefined, mutate: SheetMutation) => void;
+  updateWithCustom: (custom: StoredPlugin | undefined, mutate: SheetMutation) => void;
   /** As update, for a change that can change the play state too, such as a pick whose item has spent uses. */
   updateWithPlay: (mutate: SheetMutation) => void;
 }
@@ -37,7 +36,7 @@ export function BuilderCharacterProvider({ store, children }: { store: BuilderCh
 /** The store of a draft that starts as `character`. It is only in memory: it has no storage id, and autosave does not see it. */
 export function createDraft({ entity, play, custom }: SavedCharacter): StoreApi<BuilderCharacter> {
   return createStore<BuilderCharacter>()((set, get) => {
-    const write = (custom: object | undefined, mutate: SheetMutation) => {
+    const write = (custom: StoredPlugin | undefined, mutate: SheetMutation) => {
       const { entity, play } = get();
       if (entity === null || play === null) throw new Error("The draft has no character");
       set({ entity, play, ...mutate({ entity, play }), custom });

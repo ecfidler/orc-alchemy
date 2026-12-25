@@ -6,8 +6,10 @@
 // selection is {:options []} (db.cljs default-selection), Add Option
 // appends {:name "Option N"} with the first N not in use, and delete
 // removes the option at its index.
+
+import { tag } from "@orc-alchemy/engine/2014/stored";
 import { Field, FieldLabel, Fieldset, TextArea, TextInput, XButton } from "@orc-alchemy/ui";
-import { packType, tag } from "../../engine/content.ts";
+import { mapRows, packType } from "../../engine/content.ts";
 import { AddButton, type BuilderType, Card, editor, FormColumn, type FormProps, fieldErrors, type ItemRecord, problemText, TextField } from "./fields.tsx";
 import { useRowUndo } from "./row-undo.tsx";
 
@@ -23,7 +25,7 @@ function newOptionName(options: ItemRecord[]) {
 
 function SelectionForm({ record, onChange, problems }: FormProps) {
   const edit = editor(record, onChange);
-  const options = (record[OPTIONS] ?? []) as ItemRecord[];
+  const options = mapRows(record[OPTIONS]);
   const undo = useRowUndo(options, (next) => edit.set(["options"], next));
   return (
     <FormColumn>

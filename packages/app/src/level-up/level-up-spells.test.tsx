@@ -2,27 +2,15 @@
 import "fake-indexeddb/auto";
 import { answerConfirmDialog, notBusy } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { loadInvocationTexts } from "../compendium/option-text.ts";
-import { loadEngine } from "../engine/engine.ts";
-import type { Entity2014 } from "../engine/engine-2014.ts";
-import { loadSpellContent } from "../engine/spells.ts";
+import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
+import { type Entity2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { toEdn } from "../engine/test-edn.ts";
 import { character, pick } from "../engine/test-level-up.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { closeApp, heading, openHitPoints, openPage, openStep, popup, popupClosed, press, railNames } from "./test-level-up-popup.tsx";
 
-// One test makes the load of the text file fail.
-vi.mock("../compendium/option-text.ts", { spy: true });
-
-beforeAll(async () => {
-  await loadEngine();
-  await loadSpellContent();
-});
-beforeEach(() => {
-  vi.mocked(loadInvocationTexts).mockReset();
-  useHomebrew.setState(useHomebrew.getInitialState());
-});
+beforeAll(() => loadEngine2014());
+beforeEach(() => useHomebrew.setState(useHomebrew.getInitialState()));
 afterEach(closeApp);
 
 /** Opens the page Spells of the character. */
@@ -139,14 +127,4 @@ test("an invocation of a pack shows the text and the name of its pack", async ()
   const text = within(dialog).getByRole("region", { name: "Rune Sight" }).textContent;
   expect(text).toContain("From Rune Pack");
   expect(text).toContain("You read each rune.");
-});
-
-test("given a text file that does not load, when the page opens, then the invocations have the control of the builder and a pick works", async () => {
-  vi.mocked(loadInvocationTexts).mockRejectedValue(new Error("offline"));
-  await openSpells(character("warlock", 1));
-  const invocations = await section(INVOCATIONS);
-  fireEvent.click(await within(invocations).findByRole("button", { name: /Add: / }));
-  fireEvent.click(await screen.findByRole("button", { name: /^(Add )?Devil's Sight/ }));
-  await notBusy();
-  expect(title(invocations)).toBe("Eldritch Invocations,Choose 1");
 });

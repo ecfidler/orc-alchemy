@@ -7,9 +7,11 @@
 // suggestedOffer gives what the offer of the import log writes. This module
 // only reads a pack and makes the changed items; the page shows the rows, and
 // the store saves the items (useHomebrew saveItems).
+
+import { CONTENT_TYPES, isStoredMap, itemAt, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import type { Choice } from "../../engine/builder-choices.ts";
-import { CONTENT_TYPES, isMap, itemAt, tag, trimmedString, untag } from "../../engine/content.ts";
-import type { ContentType } from "../../engine/engine.ts";
+import { trimmedString } from "../../engine/content.ts";
+import type { ContentType, StoredMap, StoredPlugin } from "../../engine/engine-2014.ts";
 import { AMOUNT_FIELD } from "../../resources/pack-keys.ts";
 import type { ItemChange } from "../../state/homebrew.ts";
 import { FEATURE_LIST } from "./feature-fields.tsx";
@@ -33,7 +35,7 @@ import { suggestedUsesValue } from "./suggested-resources.ts";
 import { readFeatureText, suggestedTypeOption, type TypeSuggestion, type UsesHint, type UsesSuggestion } from "./suggested-uses.ts";
 import { usesKind } from "./uses.ts";
 
-type TransitMap = Record<string, unknown>;
+type TransitMap = StoredMap;
 
 /** The content types whose forms have a feature list. */
 const WITH_FEATURES: ContentType[] = [
@@ -158,17 +160,17 @@ const cache = new WeakMap<object, UsesRow[]>();
  * feat's own entry comes before its features. The rows of a plugin object
  * are worked out once.
  */
-export function usesRows(plugin: object): UsesRow[] {
+export function usesRows(plugin: StoredPlugin): UsesRow[] {
   const known = cache.get(plugin);
   if (known) return known;
   const rows: UsesRow[] = [];
   for (const holder of FEATURE_HOLDERS) {
-    const items = (plugin as Record<string, unknown>)[tag(holder.type)];
-    if (!isMap(items)) continue;
+    const items = (plugin as StoredMap)[tag(holder.type)];
+    if (!isStoredMap(items)) continue;
     const types = holder.type === "orcpub.dnd.e5/monsters" ? MONSTER_FEATURES.types : FEATURE_LIST.types;
     for (const key of Object.keys(items).sort()) {
       const item = items[key];
-      if (!isMap(item)) continue;
+      if (!isStoredMap(item)) continue;
       const itemName = trimmedString(item[tag("name")]) || untag(key);
       const level = levelOf(holder.type, item);
       const add = (row: UsesRow | null) => row && rows.push(row);
@@ -176,7 +178,7 @@ export function usesRows(plugin: object): UsesRow[] {
       const traits = item[tag("traits")];
       if (!Array.isArray(traits)) continue;
       traits.forEach((trait, i) => {
-        if (isMap(trait)) add(rowOf(holder, key, itemName, ["traits", i], featureName(trimmedString(trait[tag("name")]), i), trait, types, level));
+        if (isStoredMap(trait)) add(rowOf(holder, key, itemName, ["traits", i], featureName(trimmedString(trait[tag("name")]), i), trait, types, level));
       });
     }
   }
@@ -201,7 +203,7 @@ const pageCache = new WeakMap<object, PageRow[]>();
  * uses comes before a row of a resource or an option of the same feature. The rows of a plugin object are worked out
  * once.
  */
-export function pageRows(plugin: object): PageRow[] {
+export function pageRows(plugin: StoredPlugin): PageRow[] {
   const known = pageCache.get(plugin);
   if (known) return known;
   const rows = [...usesRows(plugin), ...resourceRows(plugin)].sort(compare);
@@ -210,7 +212,7 @@ export function pageRows(plugin: object): PageRow[] {
 }
 
 /** The number of rows of the pack that are not skipped: the "N features may have uses" of the import log and My Content. */
-export const usesCount = (plugin: object, skipped: readonly string[]) => pageRows(plugin).filter((row) => !skipped.includes(row.id)).length;
+export const usesCount = (plugin: StoredPlugin, skipped: readonly string[]) => pageRows(plugin).filter((row) => !skipped.includes(row.id)).length;
 
 /** What the user set in a row: checked or not, and the choice of uses and type, or the resource or the cost. */
 export type PageDraft = { checked: boolean; kind: "uses"; choice: RowChoice } | ResourceDraft;
@@ -250,7 +252,7 @@ export function rowsToSave(rows: readonly PageRow[], draftOf: (id: string) => Pa
  * saveItems): the plain uses (withChoices), then the costs and the resources (withResourceDrafts). Throws when an item
  * of a row is no longer in the pack.
  */
-export function pageChanges(plugin: object, entries: readonly { row: PageRow; draft: PageDraft }[]): ItemChange[] {
+export function pageChanges(plugin: StoredPlugin, entries: readonly { row: PageRow; draft: PageDraft }[]): ItemChange[] {
   const byItem = new Map<string, { row: PageRow; draft: PageDraft }[]>();
   for (const entry of entries) {
     const id = JSON.stringify([entry.row.contentType, entry.row.key]);
@@ -259,7 +261,7 @@ export function pageChanges(plugin: object, entries: readonly { row: PageRow; dr
   return [...byItem.values()].map((ofItem) => {
     const { contentType, key, itemName } = ofItem[0].row;
     const item = itemAt(plugin, contentType, key);
-    if (item === undefined) throw new Error(`${itemName} is no longer in the pack`);
+    if (!isStoredMap(item)) throw new Error(`${itemName} is no longer in the pack`);
     const uses = ofItem.flatMap(({ row, draft }) => (row.kind === "uses" && draft.kind === "uses" ? [{ row, choice: draft.choice }] : []));
     const others = ofItem.flatMap(({ row, draft }) => (row.kind !== "uses" && draft.kind !== "uses" ? [{ row, draft }] : []));
     return { contentType, key, item: withResourceDrafts(withChoices(item, uses), others) };
@@ -285,7 +287,7 @@ export interface SuggestedOffer {
  * suggestion that is not skipped, as it starts, without an option whose resource row is skipped. These are the items
  * that Save on the Review uses page writes when the user changes no row. A hint row is not one of them.
  */
-export function suggestedOffer(plugin: object, skipped: readonly string[]): SuggestedOffer {
+export function suggestedOffer(plugin: StoredPlugin, skipped: readonly string[]): SuggestedOffer {
   const rows = pageRows(plugin).filter((row) => hasSuggestion(row) && !skipped.includes(row.id));
   const saved = rowsToSave(rows, (id) => {
     const row = rows.find((r) => r.id === id);
@@ -370,7 +372,7 @@ export function startChoice(row: UsesRow): RowChoice {
  * stored type. A choice with no uses changes nothing. A type of "" stores no type, as the
  * monster's Other. Every other key stays.
  */
-export function withChoices(item: object, choices: { row: UsesRow; choice: RowChoice }[]): object {
+export function withChoices(item: StoredMap, choices: { row: UsesRow; choice: RowChoice }[]): StoredMap {
   return choices.reduce<unknown>((result, { row, choice }) => {
     // A row with no uses writes nothing, not even its type. The page does not send such a row; this is a safety net.
     if (choice.frequency === undefined) return result;
@@ -379,5 +381,5 @@ export function withChoices(item: object, choices: { row: UsesRow; choice: RowCh
     const withFrequency = choice.amount === undefined ? withUses : setIn(withUses, [...row.path, AMOUNT_FIELD], choice.amount);
     if (choice.type === row.feature[tag("type")]) return withFrequency;
     return setIn(withFrequency, [...row.path, "type"], choice.type === "" ? undefined : choice.type);
-  }, item) as object;
+  }, item) as StoredMap;
 }
