@@ -461,15 +461,34 @@
   width: var(--size);
   height: var(--size);
   color: var(--pencil-dark);
-  background: var(--tape-flat);
-  border: 3px solid var(--sticker-edge, #ffffff);
-  border-radius: 50%;
-  box-shadow: var(--sticker-lift);
+  filter: drop-shadow(0 1px 1px rgb(40 30 0 / 0.4));
 }
+.icon-sticker > * {
+  grid-area: 1 / 1;
+}
+/* The drawing has 16 of the 24 units of the sticker. The other 4 on each side are for the colored field and the white edge. */
 .icon-sticker .ui-icon {
-  width: var(--icon, 32px);
-  height: var(--icon, 32px);
+  width: calc(var(--size) * 2 / 3);
+  height: calc(var(--size) * 2 / 3);
   margin: 0;
+}
+.die-cut {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.die-cut path {
+  stroke-linejoin: round;
+}
+.die-cut-edge {
+  fill: var(--sticker-edge, #ffffff);
+  stroke: var(--sticker-edge, #ffffff);
+  stroke-width: 5.6;
+}
+.die-cut-field {
+  fill: var(--tape-flat);
+  stroke: var(--tape-flat);
+  stroke-width: 2.4;
 }
 .nb-sheet header > div:first-child:has(> .icon-sticker) {
   position: relative;

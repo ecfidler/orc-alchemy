@@ -34,3 +34,46 @@ export function PixelRows({ rows }: { rows: readonly string[] }) {
 export function StickerIcon({ name }: { name: string }) {
   return Object.hasOwn(NEW_ICONS, name) ? <PixelRows rows={rowsFor(NEW_ICONS[name])} /> : <PixelIcon name={name as PixelIconName} />;
 }
+
+/** The pixels of an icon, as "x,y". An app icon gives only its drawing, so read the runs of its paths. */
+function pixelsOf(name: string): Set<string> {
+  const pixels = new Set<string>();
+  if (Object.hasOwn(NEW_ICONS, name)) {
+    for (const [y, row] of rowsFor(NEW_ICONS[name]).entries()) for (const [x, tone] of [...row].entries()) if (tone !== ".") pixels.add(`${x},${y}`);
+    return pixels;
+  }
+  for (const path of PixelIcon({ name: name as PixelIconName }).props.children)
+    for (const [, x, y, width] of path.props.d.matchAll(/M(\d+) (\d+)h(\d+)/g)) for (let i = 0; i < +width; i++) pixels.add(`${+x + i},${y}`);
+  return pixels;
+}
+
+/** The outline of an icon with its holes filled: all that a flood from outside does not reach. One rectangle for each run. */
+function shapeOf(name: string): string {
+  const pixels = pixelsOf(name);
+  const outside = new Set(["-1,-1"]);
+  for (const at of outside) {
+    const [x, y] = at.split(",").map(Number);
+    for (const [nx, ny] of [
+      [x + 1, y],
+      [x - 1, y],
+      [x, y + 1],
+      [x, y - 1],
+    ]) {
+      const next = `${nx},${ny}`;
+      if (nx >= -1 && ny >= -1 && nx <= 16 && ny <= 16 && !pixels.has(next)) outside.add(next);
+    }
+  }
+  const rows = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => (outside.has(`${x},${y}`) ? "." : "#")).join(""));
+  return rows.map((row, y) => [...row.matchAll(/#+/g)].map((run) => `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`).join("")).join("");
+}
+
+/** The paper of a die-cut sticker: a colored field and a white edge, each with round corners, that follow the shape of the icon. */
+export function DieCut({ name }: { name: string }) {
+  const shape = shapeOf(name);
+  return (
+    <svg className="die-cut" viewBox="-4 -4 24 24" aria-hidden="true">
+      <path className="die-cut-edge" d={shape} />
+      <path className="die-cut-field" d={shape} />
+    </svg>
+  );
+}

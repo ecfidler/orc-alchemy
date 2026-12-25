@@ -40,9 +40,16 @@ export const ARCANA: NewIcon[] = [
     number: "III",
     ink: "bard",
     grid: "..XXX.. .X...X. .X...X. ..XXX.. ...X... .XXXXX. ...X...",
-    about: "The sign of Venus",
+    about: "The crown of the chess queen",
   },
-  { id: "emperor", name: "The Emperor", number: "IV", ink: "cleric", grid: "X..X..X X.XXX.X XXXXXXX XXXXXXX XXXXXXX ....... XXXXXXX", about: "His crown" },
+  {
+    id: "emperor",
+    name: "The Emperor",
+    number: "IV",
+    ink: "cleric",
+    grid: "X..X..X X.XXX.X XXXXXXX XXXXXXX XXXXXXX ....... XXXXXXX",
+    about: "The crown of the chess king",
+  },
   {
     id: "hierophant",
     name: "The Hierophant",
@@ -93,7 +100,7 @@ export const ARCANA: NewIcon[] = [
     number: "XIV",
     ink: "monk",
     grid: "XX..... XXXX... .XX.X.. ....X.. X.....X XXXXXXX .XXXXX.",
-    about: "One cup that pours into the other",
+    about: "A chalice",
   },
   { id: "devil", name: "The Devil", number: "XV", ink: "barbarian", grid: "X.....X XX...XX .XXXXX. .X.X.X. .XXXXX. ..XXX.. ...X...", about: "The horned goat" },
   {
@@ -110,7 +117,7 @@ export const ARCANA: NewIcon[] = [
     number: "XVII",
     ink: "cleric",
     grid: "...X... ...X... XXXXXXX .XXXXX. ..XXX.. .XX.XX. .X...X.",
-    about: "The star with eight points",
+    about: "A star with five points",
   },
   {
     id: "moon-card",

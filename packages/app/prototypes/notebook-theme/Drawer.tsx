@@ -144,7 +144,7 @@ function Stickers() {
           </span>
         ))}
         <span className="star" style={{ width: 44, height: 44 }} />
-        <IconSticker icon="book" ink="wizard" size={44} />
+        <IconSticker icon="book" ink="wizard" size={48} />
       </div>
     </Part>
   );
@@ -197,7 +197,7 @@ export function StickerPage({ chosen }: { chosen: [string, string] }) {
               move(sticker.id, (now) => ({ x: clamp(now.x + step[0]), y: clamp(now.y + step[1]) }));
             }}
           >
-            {face(sticker.icon, sticker.ink, 74)}
+            {face(sticker.icon, sticker.ink, 72)}
           </button>
         ))}
       </div>

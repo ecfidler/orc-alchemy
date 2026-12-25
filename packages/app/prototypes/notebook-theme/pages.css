@@ -668,9 +668,6 @@
   outline: 2px dashed var(--info);
   outline-offset: -2px;
 }
-.icon-grid .icon-sticker {
-  --icon: 48px;
-}
 .icon-plain .ui-icon {
   display: block;
   width: 64px;
@@ -810,7 +807,4 @@
 }
 :root[data-theme="dark"] .torn {
   background-color: #161616;
-}
-.placed .icon-sticker {
-  --icon: 48px;
 }

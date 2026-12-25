@@ -2,7 +2,7 @@
 import { type FlagColor, FlagTab, FlagTabs, PixelIcon, type PixelIconName, Shell } from "@orc-alchemy/ui";
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from "react";
 import { Potion } from "../../src/components/Potion.tsx";
-import { StickerIcon } from "./StickerIcon.tsx";
+import { DieCut, StickerIcon } from "./StickerIcon.tsx";
 import { ABILITY_INK, CLASSES, DAMAGE, inkVars, type Mix } from "./stationery.ts";
 
 const TABS: { label: string; short?: string; color: FlagColor; to?: string }[] = [
@@ -104,10 +104,11 @@ export function Clip({ style }: { style?: CSSProperties }) {
   );
 }
 
-/** A die-cut sticker with a pixel icon. */
-export function IconSticker({ icon, ink, size = 40, tilt = -6 }: { icon: string; ink: string; size?: number; tilt?: number }) {
+/** A sticker with a pixel icon, cut around the shape of the icon. A size of 24 times a whole number keeps the pixels sharp. */
+export function IconSticker({ icon, ink, size = 48, tilt = -6 }: { icon: string; ink: string; size?: number; tilt?: number }) {
   return (
     <span className="icon-sticker" style={{ ...inkVars(ink), "--size": `${size}px`, rotate: `${tilt}deg` } as CSSProperties} aria-hidden="true">
+      <DieCut name={icon} />
       <StickerIcon name={icon} />
     </span>
   );

@@ -37,7 +37,7 @@ export function NewIconsPage() {
             }}
           >
             {look === "sticker" ? (
-              <IconSticker icon={icon.id} ink={icon.ink} size={icon.number && icon.round !== 1 ? 76 : 68} tilt={(icon.id.length % 5) * 3 - 6} />
+              <IconSticker icon={icon.id} ink={icon.ink} size={72} tilt={(icon.id.length % 5) * 3 - 6} />
             ) : (
               <span className="icon-plain">
                 <StickerIcon name={icon.id} />
@@ -106,7 +106,7 @@ export function NewIconsPage() {
               <ul className="people rows">
                 <li style={inkVars(ink)}>
                   <span className="washi" aria-hidden="true" />
-                  <IconSticker icon={picked} ink={ink} size={50} tilt={5} />
+                  <IconSticker icon={picked} ink={ink} size={48} tilt={5} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[19px] leading-tight font-medium">Tamsin Vey</span>
                     <span className="block text-[14.5px] text-ink-muted">Tiefling · Artificer 3</span>

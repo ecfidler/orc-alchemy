@@ -125,7 +125,7 @@ export function CharactersPage() {
               {mix.on.includes("strips") && <span className="washi" aria-hidden="true" />}
               {form === "cards" && mix.on.includes("photo") && <Photo name="" ink={person.ink} className="small-photo" />}
               {(form === "rows" || !mix.on.includes("photo")) && mix.on.includes("stickers") && (
-                <IconSticker icon={CLASSES[person.ink].icon as PixelIconName} ink={person.ink} size={46} tilt={person.name.length % 2 ? 5 : -6} />
+                <IconSticker icon={CLASSES[person.ink].icon as PixelIconName} ink={person.ink} size={48} tilt={person.name.length % 2 ? 5 : -6} />
               )}
               <span className="min-w-0 flex-1">
                 <a href="#notebook" className="written text-[19px] leading-[1.3] font-medium">
