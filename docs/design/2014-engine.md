@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T00:10:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T00:26:19Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -234,7 +234,7 @@ Scenarios:
 
 | Group | Fields |
 |---|---|
-| Identity | `name`, `race`, `subrace`, `size`, `creatureType`, `background`, `alignment`, `speed`, `speeds`, `darkvision`. |
+| Identity | `name`, `race`, `subrace`, `size`, `creatureType`, `background`, `alignment`, `speed`, `speeds`, `darkvision`, and `originSwaps`, the Custom Origin picks. |
 | Abilities | `baseAbilities`, `abilityIncreases` (with provenance), `abilityMinimums`, `abilityMinimumBoosts`, `abilities`, `abilityModifiers`. Constants: `STANDARD_ARRAY` `[15, 14, 13, 12, 10, 8]`, 27-point buy (8 to 15), 4d6-drop-lowest, ASI cap 20, manual bounds 1 to 30. |
 | Classes, HP, and Hit Dice | `classes`, `classLevels`, `subclasses`, `totalLevel`, `proficiencyBonus`, `hitPointsPerLevel`, `classHitPoints`, `maxHitPoints`, `hitPointDice`. |
 | Proficiencies and defenses | `savingThrowProficiencies`, `saveBonuses`, `skillProficiencies`, `expertise`, `skillBonuses`, `passivePerception`, `toolProficiencies`, `weaponProficiencies`, `armorProficiencies`, `languages`, `resistances`, `immunities`, `vulnerabilities`, `conditionImmunities`. |
@@ -417,7 +417,10 @@ ORC-139 implements Custom Origin and lookup of editable built-in records nativel
 
 - Custom Origin acts as a first-class overlay on any 2014 SRD or homebrew race. A player can move racial ability bonuses (with no stack on one ability and no move of negative penalties). A player can also swap languages, skills, tools, and weapons (for weapons or tools).
 - The overlay applies as selections and modifiers. It does not clone the race and does not drop subrace or ancestry choices. All Custom Origin labels use original text rather than Tasha's text.
-- The facade returns any built-in SRD race, subrace, background, or feat in the exact editable record schema of `characterCustom`. This removes `srdRaceCopy`, `custom-subrace.ts`, `custom-background.ts`, `race-gives.ts`, and template reads in the app.
+- Each value that can change is a **slot**: one optional selection with the tag `custom-origin` and the key `custom-origin-<kind>-<value>`, for example `custom-origin-ability-dex`, under the race or the subrace that gives the value. A second increase of one record on the same ability adds `-2` to the key. The options have the key of the new value, and a tool in the slot of a weapon has the key `tool:<key>`. There is no switch for the overlay: a race with no pick in its slots is the plain race. A pick takes the place of the race's value, and `Built2014.originSwaps` lists it. Removing the pick puts the value back. When another slot had moved to that value, that slot goes back too.
+- A pick from a list that does not offer every value of its kind has a slot under the pick. Thus the tool of a Dwarf can become any tool, as in the dialog that the app has today. A pick in a pool that sources share has no slot, because it can belong to another source.
+- In a slot, an ability that another increase of the race or subrace holds, a penalty included, is not available. A language or proficiency that the character has from any source is not available either. In the same way, a value that a slot holds is not available in a pool of abilities, languages, skills or tools. An option that a race lists by itself stays available, and a pick of it puts the slot back.
+- `editableRecord(type, key, options, as?)` in the facade returns any race, subrace, background, or feat in the exact editable record schema of `characterCustom`, as a deep copy. Under the same key, the copy takes the place of the original and every pick stays. With a new key and name in `as`, a race copy names its original in `copyOf`, so that it offers the same subraces with their choices. A copy of a copy names the first race, because the copy between them can leave the character. It does not offer the subraces that only that copy has. This removes `srdRaceCopy`, `custom-subrace.ts`, `custom-background.ts`, `race-gives.ts`, and template reads in the app.
 
 Scenarios:
 
@@ -425,6 +428,11 @@ Scenarios:
 * **Given** a race with `+2` Strength and `+1` Constitution under Custom Origin, **when** the first bonus goes to Strength, **then** the second bonus cannot pick Strength.
 * **Given** a homebrew race with a `-2` Intelligence penalty under Custom Origin, **when** `evaluate()` builds Custom Origin options, **then** the negative penalty cannot move.
 * **When** the caller requests an editable copy of built-in `"elf"`, **then** the engine returns a valid `characterCustom` record with all traits, proficiencies, and choices intact.
+* **Given** a Half-Orc with `+2` Strength moved to Dexterity and `+1` Constitution moved to Strength, **when** the player removes the pick for Strength, **then** both increases are back in their own place.
+* **Given** an Elf with a class or background that gives Insight, **when** `evaluate()` builds the slot of Perception, **then** Insight is not available in it.
+* **Given** a Half-Elf with Elvish moved to Draconic, **when** `evaluate()` builds the Languages choice, **then** Draconic is not available in it.
+* **Given** a Dwarf with smith's tools, **when** the player opens the slot of that pick, **then** every other tool that the character does not have is available.
+* **Given** a copy of the Dwarf with a new key in `characterCustom`, **when** the character selects it, **then** Hill Dwarf is an option of its Subrace selection.
 
 # Play-state rules
 

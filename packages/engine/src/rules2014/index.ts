@@ -80,6 +80,8 @@ export {
   m2014,
   NATURAL_ARMOR_LIZARDFOLK,
   NATURAL_ARMOR_TORTLE,
+  type OriginSlotKind2014,
+  type OriginSwap2014,
   type PactSlots2014,
   type PickedFacts2014,
   POINT_BUDGET_2014,
@@ -178,6 +180,8 @@ export {
   type Srd51Catalogs,
   srd51Catalogs,
 } from "./content.ts";
+export { CUSTOM_ORIGIN_TAG_2014 } from "./custom-origin.ts";
+export { type EditableRecordIdentity2014, type EditableRecordType2014, editableRecord2014 } from "./editable-record.ts";
 export {
   addCoins,
   armorOptions2014,

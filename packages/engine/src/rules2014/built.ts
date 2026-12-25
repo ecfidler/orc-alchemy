@@ -50,6 +50,22 @@ export interface AbilityIncrease2014 {
   grant?: GrantSource;
 }
 
+/** The kinds of value that a Custom Origin slot holds. */
+export type OriginSlotKind2014 = "ability" | "language" | "skill" | "tool" | "weapon";
+
+/** One Custom Origin pick: the race's value `from` that the character does not have, and `to` in its place. */
+export interface OriginSwap2014 {
+  /** The path of the slot's selection, joined with "/". */
+  slot: string;
+  kind: OriginSlotKind2014;
+  from: string;
+  /** Not the kind of the slot when a weapon became a tool. */
+  toKind: OriginSlotKind2014;
+  to: string;
+  /** The increase of an ability slot. */
+  amount?: number;
+}
+
 /** Ability score minimum floor (for example Gauntlets of Ogre Power). */
 export interface AbilityMinimum2014 {
   ability: Ability2014;
@@ -400,6 +416,8 @@ export interface Built2014 {
   speed: number;
   speeds: Readonly<Partial<Record<SpecialSpeedKind2014, number>>>;
   darkvision: number;
+  /** The Custom Origin picks of the race and subrace, in the order of the entity. */
+  originSwaps: readonly OriginSwap2014[];
 
   // Abilities
   baseAbilities: AbilityScores2014;

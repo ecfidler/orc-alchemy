@@ -104,6 +104,7 @@ export const base2014: Base<Built2014> = {
   speed: 30,
   speeds: {},
   darkvision: 0,
+  originSwaps: [],
 
   // Abilities
   baseAbilities: forEachAbility2014(() => 10),
