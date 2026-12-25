@@ -4,12 +4,11 @@
 import "fake-indexeddb/auto";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { engine, loadEngine } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
 import { ASH_DWARF, RACE_PACK, TAGGED_SUBRACES } from "../engine/test-races.ts";
-import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { OTHER_STEPS_TITLE } from "./MainPick.tsx";
-import { openFighter, resetBuilder } from "./test-builder.tsx";
+import { openBuild, openFighter, resetBuilder } from "./test-builder.tsx";
 import { pickIn, picksIn, section } from "./test-pick.ts";
 
 beforeAll(() => loadEngine());
@@ -21,8 +20,7 @@ const open = () => openFighter("Race");
 const race = () => section("Race");
 const header = () => within(race()).getAllByRole("heading", { level: 3 })[0].textContent;
 const subracePicks = () =>
-  engine()
-    .evaluate(useCharacter.getState().entity!, useHomebrew.getState().content)
+  openBuild()
     .selections.filter((s) => s.key === "subrace")
     .map((s) => s.selected);
 
@@ -111,8 +109,5 @@ test("Custom Origin is the fixed last row: its panel says what it is, and its bu
   expect(within(panel).queryByRole("button", { name: /^Choose/ })).toBeNull();
   fireEvent.click(within(panel).getByRole("button", { name: "Start a custom origin" }));
   expect(await screen.findByRole("dialog", { name: "Custom Origin" })).toBeTruthy();
-  const picked = engine()
-    .evaluate(useCharacter.getState().entity!, useHomebrew.getState().content)
-    .selections.find((s) => s.key === "race")!.selected;
-  expect(picked).toEqual([]);
+  expect(openBuild().selections.find((s) => s.key === "race")!.selected).toEqual([]);
 });

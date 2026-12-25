@@ -66,6 +66,22 @@ export function computeCoinWeight(coins: Coins): number {
   return count / COINS_PER_POUND;
 }
 
+/** The limits of a character in lb. A total above one of them is a step of the encumbrance. */
+export interface EncumbranceLimits2014 {
+  /** Above it, the variant encumbrance rule says "encumbered". */
+  encumbered: number;
+  /** Above it, the variant encumbrance rule says "heavily-encumbered". */
+  heavilyEncumbered: number;
+  /** The carrying capacity. */
+  capacity: number;
+}
+
+/** The encumbrance limits of a Strength score and the size for the capacity. */
+export function encumbranceLimits2014(strength: number, size: Size2014): EncumbranceLimits2014 {
+  const factor = CARRY_SIZE_FACTORS[size];
+  return { encumbered: strength * 5 * factor, heavilyEncumbered: strength * 10 * factor, capacity: strength * 15 * factor };
+}
+
 /** Computes informational encumbrance status without altering speed or rolls (ORC-528). */
 export function computeEncumbranceStatus2014(input: {
   totalWeight: number;
@@ -73,12 +89,11 @@ export function computeEncumbranceStatus2014(input: {
   effectiveSize: Size2014;
   variantEncumbrance: boolean;
 }): EncumbranceStatus2014 {
-  const factor = CARRY_SIZE_FACTORS[input.effectiveSize];
-  const maxCarry = input.strength * 15 * factor;
-  if (input.totalWeight > maxCarry) return "over-capacity";
+  const limits = encumbranceLimits2014(input.strength, input.effectiveSize);
+  if (input.totalWeight > limits.capacity) return "over-capacity";
   if (!input.variantEncumbrance) return "normal";
-  if (input.totalWeight > input.strength * 10 * factor) return "heavily-encumbered";
-  if (input.totalWeight > input.strength * 5 * factor) return "encumbered";
+  if (input.totalWeight > limits.heavilyEncumbered) return "heavily-encumbered";
+  if (input.totalWeight > limits.encumbered) return "encumbered";
   return "normal";
 }
 

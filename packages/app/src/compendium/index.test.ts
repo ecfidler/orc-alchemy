@@ -4,8 +4,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { srdList } from "../engine/srd-lists.ts";
-import { fighter20 } from "../engine/test-feats.ts";
-import { wizard1 } from "../engine/test-races.ts";
+import { strictEntity } from "../engine/test-characters.ts";
 import type { ItemWord } from "../items/compendium-items.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { CARD_TYPES, type CompendiumItem, isPack, LIST_TYPES, loadSrd, makeIndex, type Source, type SrdContent, TYPES, type TypeWord } from "./index.ts";
@@ -253,7 +252,7 @@ const PROBES: Record<Exclude<TypeWord, ItemWord>, Probe> = {
     item: (key, name, pack) => packItem(key, marked(name, pack), { "~:hit-die": 8 }),
     read: (key, homebrew) => {
       const e = engine();
-      const entity = key === "wizard" ? wizard1() : e.setClass(wizard1(), 0, key, { homebrew });
+      const entity = key === "wizard" ? strictEntity("wizard-1") : e.setClass(strictEntity("wizard-1"), 0, key, { homebrew });
       return e.evaluate(entity, { homebrew }).built.levels[key]?.["class-name"];
     },
   },
@@ -263,7 +262,9 @@ const PROBES: Record<Exclude<TypeWord, ItemWord>, Probe> = {
     item: (key, name, pack) => byName(key, name, { "~:class": "~:wizard", "~:level-modifiers": [], ...trait(pack, { "~:level": 2 }) }),
     read: (key, homebrew) => {
       const e = engine();
-      const entity = e.select(e.addLevel(wizard1(), "wizard", { homebrew }), ["class", "wizard", "levels", "level-2", "arcane-tradition"], key, { homebrew });
+      const entity = e.select(e.addLevel(strictEntity("wizard-1"), "wizard", { homebrew }), ["class", "wizard", "levels", "level-2", "arcane-tradition"], key, {
+        homebrew,
+      });
       return traitNames(e.evaluate(entity, { homebrew }).built);
     },
   },
@@ -284,7 +285,7 @@ const PROBES: Record<Exclude<TypeWord, ItemWord>, Probe> = {
     srd: ["elf", "Elf"],
     fresh: ["sylvar", "Sylvar"],
     item: (key, name, pack) => packItem(key, marked(name, pack), { "~:speed": 30, "~:size": "~:medium" }),
-    read: (key, homebrew) => engine().evaluate(engine().select(fighter20(), ["race"], key, { homebrew }), { homebrew }).built.race,
+    read: (key, homebrew) => engine().evaluate(engine().select(strictEntity("fighter-20"), ["race"], key, { homebrew }), { homebrew }).built.race,
   },
   subraces: {
     srd: ["high-elf", "High Elf"],
@@ -292,7 +293,7 @@ const PROBES: Record<Exclude<TypeWord, ItemWord>, Probe> = {
     item: (key, name, pack) => byName(key, name, { "~:race": "~:elf", ...trait(pack) }),
     read: (key, homebrew) => {
       const e = engine();
-      const entity = key === "high-elf" ? wizard1() : e.select(wizard1(), ["race", "elf", "subrace"], key, { homebrew });
+      const entity = key === "high-elf" ? strictEntity("wizard-1") : e.select(strictEntity("wizard-1"), ["race", "elf", "subrace"], key, { homebrew });
       return traitNames(e.evaluate(entity, { homebrew }).built);
     },
   },
@@ -302,7 +303,7 @@ const PROBES: Record<Exclude<TypeWord, ItemWord>, Probe> = {
     item: (key, name, pack) => byName(key, name, trait(pack)),
     read: (key, homebrew) => {
       const e = engine();
-      const entity = key === "acolyte" ? wizard1() : e.select(wizard1(), ["background"], key, { homebrew });
+      const entity = key === "acolyte" ? strictEntity("wizard-1") : e.select(strictEntity("wizard-1"), ["background"], key, { homebrew });
       return traitNames(e.evaluate(entity, { homebrew }).built);
     },
   },
@@ -312,7 +313,10 @@ const PROBES: Record<Exclude<TypeWord, ItemWord>, Probe> = {
     item: (key, name, pack) => packItem(key, marked(name, pack), { "~:description": "x", "~:ability-increases": { "~#set": [] } }),
     read: (key, homebrew) => {
       const e = engine();
-      const entity = key === "grappler" ? fighter20() : e.select(e.deselect(fighter20(), ["feats"], "grappler", { homebrew }), ["feats"], key, { homebrew });
+      const entity =
+        key === "grappler"
+          ? strictEntity("fighter-20")
+          : e.select(e.deselect(strictEntity("fighter-20"), ["feats"], "grappler", { homebrew }), ["feats"], key, { homebrew });
       return traitNames(e.evaluate(entity, { homebrew }).built);
     },
   },

@@ -1,13 +1,11 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "./engine.ts";
+import type { PlayedEntity } from "./character-2014.ts";
+import { loadEngine } from "./engine.ts";
 import type { PlayState } from "./engine-2014.ts";
 import { type HitPointAction, hitPointsChange } from "./hit-points.ts";
-import { setConcentration, setCurrentHitPoints, setDeathSaves, setExhaustion, setTempHitPoints } from "./play.ts";
-import { applyPlay } from "./play-change.ts";
 import { sheetOf } from "./sheet.ts";
-import { act, testCharacter } from "./test-play.ts";
+import { strictCharacter } from "./test-characters.ts";
+import { act, applied, testCharacter, withPlay } from "./test-play.ts";
 
 beforeAll(() => loadEngine());
 
@@ -54,12 +52,10 @@ describe("the status texts", () => {
   });
 });
 
-const strictOf = (name: string): StrictEntity =>
-  JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters", `${name}.strict.json`), "utf8"));
-const warlock = () => strictOf("warlock-10-drow");
-const fighter = () => strictOf("fighter-11");
-/** The stored entity and the texts after an action of the popups. */
-const apply = (entity: StrictEntity, action: HitPointAction) => applyPlay(engine(), entity, undefined, hitPointsChange(action));
+const warlock = () => strictCharacter("warlock-10-drow");
+const fighter = () => strictCharacter("fighter-11");
+/** The stored character and the texts after an action of the popups. */
+const apply = (character: PlayedEntity, action: HitPointAction) => applied(character, hitPointsChange(action));
 
 /** The hit point maximum of the engine for the warlock, and its half. */
 const full = () => sheetOf(warlock()).baseMaxHitPoints;
@@ -67,54 +63,49 @@ const half = () => Math.floor(full() / 2);
 
 describe("the record", () => {
   test("has the current hit points, the temporary hit points and the death saves of the action", () => {
-    const e = engine();
-    const entity = setCurrentHitPoints(e, setTempHitPoints(e, warlock(), 5), 20);
-    expect(apply(entity, { kind: "damage", amount: 12 })).toEqual({
-      entity: setCurrentHitPoints(e, warlock(), 13),
+    const character = withPlay(warlock(), { tempHp: 5, currentHp: 20 });
+    expect(apply(character, { kind: "damage", amount: 12 })).toEqual({
+      character: withPlay(warlock(), { currentHp: 13 }),
       status: "12 damage (5 from the temporary hit points).",
     });
-    expect(apply(setCurrentHitPoints(e, warlock(), 0), { kind: "damage", amount: 3 }).entity).toEqual(
-      setDeathSaves(e, setCurrentHitPoints(e, warlock(), 0), { successes: 0, failures: 1 }),
+    expect(apply(withPlay(warlock(), { currentHp: 0 }), { kind: "damage", amount: 3 }).character).toEqual(
+      withPlay(warlock(), { currentHp: 0, deathSaves: { successes: 0, failures: 1 } }),
     );
   });
 
   test("has no value for full hit points, and Heal clears the death saves", () => {
-    const e = engine();
-    const downed = (entity: StrictEntity) => setDeathSaves(e, setCurrentHitPoints(e, entity, 0), { successes: 1, failures: 2 });
-    expect(apply(downed(fighter()), { kind: "heal", amount: 999 }).entity).toEqual(fighter());
-    expect(apply(downed(fighter()), { kind: "set", amount: 999 }).entity).toEqual(fighter());
+    const downed = (character: PlayedEntity) => withPlay(character, { currentHp: 0, deathSaves: { successes: 1, failures: 2 } });
+    expect(apply(downed(fighter()), { kind: "heal", amount: 999 }).character).toEqual(fighter());
+    expect(apply(downed(fighter()), { kind: "set", amount: 999 }).character).toEqual(fighter());
     // The subrace of the warlock is missing, thus its maximum is not known.
-    expect(apply(downed(warlock()), { kind: "heal", amount: 999 }).entity).toEqual(setCurrentHitPoints(e, warlock(), full()));
+    expect(apply(downed(warlock()), { kind: "heal", amount: 999 }).character).toEqual(withPlay(warlock(), { currentHp: full() }));
   });
 
   test("keeps the hit points and the death saves after an action on the temporary hit points", () => {
-    const e = engine();
-    const entity = setDeathSaves(e, setCurrentHitPoints(e, warlock(), 0), { successes: 1, failures: 2 });
-    const set = apply(entity, { kind: "set-temp", amount: 6 }).entity;
-    expect(set).toEqual(setTempHitPoints(e, entity, 6));
-    expect(apply(set, { kind: "remove-temp" }).entity).toEqual(entity);
+    const character = withPlay(warlock(), { currentHp: 0, deathSaves: { successes: 1, failures: 2 } });
+    const set = apply(character, { kind: "set-temp", amount: 6 }).character;
+    expect(set).toEqual(withPlay(character, { tempHp: 6 }));
+    expect(apply(set, { kind: "remove-temp" }).character).toEqual(character);
   });
 
   test("has the number at the halved maximum of exhaustion, not full hit points", () => {
-    const e = engine();
-    const at = (hp: number) => setCurrentHitPoints(e, setExhaustion(e, warlock(), 4), hp);
-    expect(apply(at(5), { kind: "heal", amount: 999 })).toEqual({ entity: at(half()), status: "999 healed." });
-    expect(apply(at(5), { kind: "set", amount: 999 })).toEqual({ entity: at(half()), status: `Hit points set to ${half()}.` });
+    const at = (hp: number) => withPlay(warlock(), { exhaustion: 4, currentHp: hp });
+    expect(apply(at(5), { kind: "heal", amount: 999 })).toEqual({ character: at(half()), status: "999 healed." });
+    expect(apply(at(5), { kind: "set", amount: 999 })).toEqual({ character: at(half()), status: `Hit points set to ${half()}.` });
     // With no stored value (full), the hit points that show are the halved maximum.
-    expect(apply(setExhaustion(e, warlock(), 4), { kind: "damage", amount: 2 })).toEqual({ entity: at(half() - 2), status: "2 damage." });
+    expect(apply(withPlay(warlock(), { exhaustion: 4 }), { kind: "damage", amount: 2 })).toEqual({ character: at(half() - 2), status: "2 damage." });
     // Instant death: the damage past 0 is the halved maximum or more.
-    expect(apply(at(1), { kind: "damage", amount: 1 + half() }).entity).toEqual(setDeathSaves(e, at(0), { successes: 0, failures: 3 }));
+    expect(apply(at(1), { kind: "damage", amount: 1 + half() }).character).toEqual(withPlay(at(0), { deathSaves: { successes: 0, failures: 3 } }));
   });
 });
 
 describe("the concentration mark", () => {
   test("Damage gives the note with the DC from the full damage; without a mark or damage, no note", () => {
-    const e = engine();
-    const start = setCurrentHitPoints(e, warlock(), 40);
-    const marked = setTempHitPoints(e, setConcentration(e, start, "bless"), 10);
+    const start = withPlay(warlock(), { currentHp: 40 });
+    const marked = withPlay(start, { concentration: "bless", tempHp: 10 });
     const hurt = apply(marked, { kind: "damage", amount: 30 });
     expect(hurt.note).toEqual({ spell: "bless", dc: 15 });
-    expect(hurt.entity).toEqual(setCurrentHitPoints(e, setConcentration(e, warlock(), "bless"), 20));
+    expect(hurt.character).toEqual(withPlay(warlock(), { concentration: "bless", currentHp: 20 }));
     expect(apply(marked, { kind: "damage", amount: 4 }).note).toEqual({ spell: "bless", dc: 10 });
     expect(apply(marked, { kind: "damage", amount: 0 }).note).toBeUndefined();
     expect(apply(marked, { kind: "heal", amount: 5 }).note).toBeUndefined();
@@ -122,17 +113,16 @@ describe("the concentration mark", () => {
   });
 
   test("ends when Damage or Set HP takes the hit points to 0, with no note (ORC-486)", () => {
-    const e = engine();
-    const marked = setConcentration(e, setCurrentHitPoints(e, warlock(), 20), "bless");
+    const marked = withPlay(warlock(), { currentHp: 20, concentration: "bless" });
     const down = apply(marked, { kind: "damage", amount: 25, markName: "Benediction" });
-    expect(down.entity).toEqual(setCurrentHitPoints(e, warlock(), 0));
+    expect(down.character).toEqual(withPlay(warlock(), { currentHp: 0 }));
     expect(down.note).toBeUndefined();
     expect(down.status).toBe("25 damage. 0 hit points: unconscious, make a death save. Concentration on Benediction ended.");
     expect(apply(marked, { kind: "set", amount: 0 })).toEqual({
-      entity: setCurrentHitPoints(e, warlock(), 0),
+      character: withPlay(warlock(), { currentHp: 0 }),
       status: "Hit points set to 0. Concentration on Bless ended.",
     });
     // Damage that the temporary hit points take all of keeps the mark.
-    expect(apply(setTempHitPoints(e, marked, 30), { kind: "damage", amount: 25 }).note).toEqual({ spell: "bless", dc: 12 });
+    expect(apply(withPlay(marked, { tempHp: 30 }), { kind: "damage", amount: 25 }).note).toEqual({ spell: "bless", dc: 12 });
   });
 });

@@ -77,6 +77,15 @@ function withOptionsAt<E extends ChoiceTree>(entity: E, path: Path, update: (opt
   return { ...entity, selections: updateOptionsAt(entity.selections, path, update, multiselect) };
 }
 
+/**
+ * Puts `option`, with its value and its choices, in the selection at `path`: in the place of the choice of a
+ * single-select, and after the choices of a multiselect. It does not check the template. Throws when an option on the
+ * way to the selection is not chosen.
+ */
+export function setChosenOption<E extends ChoiceTree>(entity: E, path: Path, option: StrictOption, multiselect = false): E {
+  return withOptionsAt(entity, path, (options) => (multiselect ? [...options, option] : [option]), multiselect);
+}
+
 /** The offered selection whose choices are stored at `path`, with each ref pool as one selection. */
 function offeredSelection<S>(template: Template<S>, entity: ChoiceTree, built: S, path: Path): ActiveSelection<S> {
   const found = availableSelections(entity, built, template).find((s) => samePath(actualPath(s), path));
@@ -102,7 +111,8 @@ function nextInSequence<S>(selection: ActiveSelection<S>, chosen: ReadonlySet<st
 
 const MAX_CASCADE_ITERATIONS = 16;
 
-function collectRefPaths<S>(template: Template<S>, entity: ChoiceTree): Map<string, readonly string[]> {
+/** The paths of the pools that sources share (`ref`), of the active selections of an entity. */
+export function collectRefPaths<S>(template: Template<S>, entity: ChoiceTree): Map<string, readonly string[]> {
   const refs = new Map<string, readonly string[]>();
   for (const selection of activeSelections(template, chosenPaths(flattenOptions(entity)))) {
     if (selection.ref) refs.set(pathKey(selection.ref), selection.ref);
@@ -219,7 +229,8 @@ function cleanGrantCollisions<S, E extends ChoiceTree>(current: E, contributions
 
 /**
  * Cleans up orphaned or over-max `ref` pool picks and fixed-vs-picked grant
- * collisions after a mutation, looping to a fixed point. A pick whose path key is in `keep` stays.
+ * collisions after a mutation, looping to a fixed point. A pick whose path key is in `keep` stays. `refPaths` are the
+ * pools before the mutation (`collectRefPaths`), for a mutation that changes the template too.
  */
 export function cascadeCleanup<S, E extends StrictEntity<NoInfer<S>>>(
   template: Template<S>,
@@ -227,20 +238,22 @@ export function cascadeCleanup<S, E extends StrictEntity<NoInfer<S>>>(
   afterEntity: E,
   protectedOptionPath?: Path,
   keep: KeptPicks = NONE_KEPT,
+  refPaths: ReadonlyMap<string, readonly string[]> = collectRefPaths(template, beforeEntity),
 ): E {
-  const knownRefs = collectRefPaths(template, beforeEntity);
+  const knownRefs = new Map(refPaths);
   let current = afterEntity;
   for (let i = 0; i < MAX_CASCADE_ITERATIONS; i += 1) {
     const { built, contributions } = buildWithContributions(current, template);
+    // A pick that repeats a fixed grant goes before the picks over the maximum are counted, so that a pool loses no other pick for it.
+    const afterCollisions = cleanGrantCollisions(current, contributions, keep, protectedOptionPath);
+    if (afterCollisions !== current) {
+      current = afterCollisions;
+      continue;
+    }
     const offered = availableSelections(current, built, template);
     const afterRefs = cleanRefPools(current, offered, knownRefs, keep);
     if (afterRefs !== current) {
       current = afterRefs;
-      continue;
-    }
-    const afterCollisions = cleanGrantCollisions(current, contributions, keep, protectedOptionPath);
-    if (afterCollisions !== current) {
-      current = afterCollisions;
       continue;
     }
     break;
@@ -329,6 +342,10 @@ export function deselect<S, E extends StrictEntity<NoInfer<S>>>(template: Templa
   );
   return cascadeCleanup(template, entity, next);
 }
+
+/** Removes `optionKey` and its nested choices, as `deselect` does, but also from a selection that needs a choice. The selection is then open. */
+export const clearChoice = <S, E extends StrictEntity<NoInfer<S>>>(template: Template<S>, entity: E, path: Path, optionKey: string): E =>
+  cascadeCleanup(template, entity, removeOption(entity, path, optionKey));
 
 /** One choice that a candidate mutation would remove. */
 export interface RemovedPick {

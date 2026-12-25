@@ -5,12 +5,13 @@ import "fake-indexeddb/auto";
 import { answerConfirmDialog, notBusy } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addFirstClass, newCharacter } from "../engine/new-character.ts";
-import { itemFacts } from "../items/facts.ts";
-import { setItemQuantity } from "../items/item-changes.ts";
+import { evaluationOf } from "../engine/character-2014.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { buildCharacter } from "../engine/test-characters.ts";
 import { useCharacter } from "../state/character.ts";
 import { itemPanel, itemRows, openEquipment, pickItem, typeQuantity } from "./test-builder-inventory.tsx";
+import { changed, inventoryFor } from "./test-inventory.tsx";
 
 beforeAll(() => loadEngine());
 afterEach(cleanup);
@@ -19,16 +20,15 @@ const MACE = "weapons/mace";
 const entity = () => useCharacter.getState().entity!;
 const region = (name: string) => within(screen.getByRole("region", { name: new RegExp(`^${name}`) }));
 const card = (name: string) => region("Cleric Weapon").getByRole("button", { name });
-/** A first class with these picks. */
+/** A first class with these picks. A Dwarf has the proficiency that the Warhammer needs. */
 const character = (classKey: string, ...picks: [path: string[], key: string][]) =>
-  picks.reduce(
-    (next, [path, key]) => engine().select(next, ["class", classKey, ...path], key) as StrictEntity,
-    addFirstClass(engine(), newCharacter(engine()), classKey),
-  );
+  buildCharacter([[classKey, 1]], [[["race"], "dwarf"], ...picks.map(([path, key]): [string[], string] => [["class", classKey, ...path], key])]);
+const factsOf = (identity: string) => engine2014().itemFactsOf(entity(), identity);
+const setMaces = (n: number) => (now: Entity2014) => engine2014().setInventoryQuantity(now, evaluationOf(now).built.inventory, MACE, n);
 const clericWithMace = () => character("cleric", [["starting-equipment-cleric-weapon"], "mace"]);
 
 test("a starting equipment selection has the control of its rule: option cards to 6 options, then a Choose button (ORC-352)", async () => {
-  await openEquipment(engine().emptyCharacter());
+  await openEquipment(character("barbarian"));
   // The barbarian's martial weapon: 3 options, so option cards, with the left mark. The heading leaves out "Starting
   // Equipment", which the group heading says (ORC-506).
   const group = screen.getByRole("group", { name: "Starting equipment" });
@@ -86,13 +86,13 @@ test("a Mace with quantity 2: Warhammer asks with Cancel solid and in focus; Can
 }, 20_000);
 
 test("while the question is open, another change of the item is not lost: the pick does not change", async () => {
-  await openEquipment(setItemQuantity(engine(), clericWithMace(), MACE, 2));
+  await openEquipment(changed(clericWithMace(), setMaces(2)));
   fireEvent.click(card("Warhammer"));
   await screen.findByRole("alertdialog");
-  act(() => useCharacter.getState().update((now) => setItemQuantity(engine(), now, MACE, 7)));
+  act(() => useCharacter.getState().update(setMaces(7)));
   await answerConfirmDialog("Change");
   expect(card("Mace")).toHaveAttribute("aria-pressed", "true");
-  expect(itemFacts(entity(), MACE).picked?.quantity).toBe(7);
+  expect(inventoryFor({ entity: entity(), play: useCharacter.getState().play! }).items.find((item) => item.identity === MACE)?.quantity).toBe(7);
 });
 
 test("the card of a removed item has the mark Removed as its description; its line is there before, and it goes with Undo", async () => {
@@ -131,12 +131,12 @@ test("the two weapons of a Ranger: a line names the removed one, and its X asks"
   expect(await answerConfirmDialog("Remove")).toBe("Remove Mace?");
   await waitFor(() => expect(weapons.queryByRole("button", { name: "Remove Mace" })).toBeNull());
   await waitFor(() => expect(document.activeElement).toBe(weapons.getByRole("button", { name: "Add: Simple Melee Weapon" })));
-  expect(itemFacts(entity(), MACE)).toEqual({});
+  expect(factsOf(MACE)).toEqual({});
 });
 
 test("a change of a pick hides the toast of a removed item, so that its Undo cannot write the old facts back", async () => {
-  await openEquipment(character("cleric", [["starting-equipment-armor"], "chain-mail"]));
-  pickItem("Chain mail");
+  await openEquipment(character("cleric", [["starting-equipment-armor"], "leather"]));
+  pickItem("Leather");
   await typeQuantity("2");
   fireEvent.click(itemPanel().getByRole("button", { name: "Remove" }));
   expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
@@ -150,7 +150,7 @@ test("a change of a pick hides the toast of a removed item, so that its Undo can
   await answerConfirmDialog("Change");
   await waitFor(() => expect(armor.getByRole("button", { name: "Scale mail" })).toHaveAttribute("aria-pressed", "true"));
   await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
-  expect(itemFacts(entity(), "armor/chain-mail")).toEqual({});
+  expect(factsOf("armor/leather")).toEqual({});
 });
 
 test("a change of a pick with no question hides the toast too", async () => {

@@ -52,6 +52,14 @@ export function deselect2014(entity: Entity2014, path: Path, optionKey: string, 
   return mutate(entity, options, (template, current) => core.deselect(template, current, path, optionKey));
 }
 
+/** Removes `optionKey` and its nested choices, also from a selection that needs a choice, which is then open. */
+export function clearChoice2014(entity: Entity2014, path: Path, optionKey: string, options: MutationOptions2014 = DEFAULT_OPTIONS_2014): Entity2014 {
+  return mutate(entity, options, (template, current) => core.clearChoice(template, current, path, optionKey));
+}
+
+/** A new character: no choices, thus no class and no starting equipment. */
+export const emptyCharacter2014 = (): Entity2014 => ({ selections: [] });
+
 interface AutofillOptions2014 extends MutationOptions2014 {
   /** A 32-bit integer. The same seed and the same entity give the same result. */
   seed: number;

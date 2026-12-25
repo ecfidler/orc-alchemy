@@ -6,7 +6,7 @@ import { beforeAll, expect, test } from "vitest";
 import { nameToKw } from "../engine/content.ts";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { srdList } from "../engine/srd-lists.ts";
-import { fighter20 } from "../engine/test-feats.ts";
+import { strictEntity } from "../engine/test-characters.ts";
 import { outsideSrd } from "../items/compendium-items.ts";
 import { magicItemBaseName, magicItemList, RARITIES } from "../items/item-lines.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -131,7 +131,7 @@ test("the item that a character gets agrees with the engine for magic-items (ORC
   /** What the build of a character with the item shows of the three marks. */
   const marks = (list: string, key: string, options: { magicItems?: Rec[] }) => {
     const e = engine();
-    const built = e.evaluate(e.addInventoryItem(fighter20(), list, key) as StrictEntity, options).built as unknown as Rec;
+    const built = e.evaluate(e.addInventoryItem(strictEntity("fighter-20"), list, key) as StrictEntity, options).built as unknown as Rec;
     const combos = built["armor-class-with-armor"] as { armor: string | null; ac: number }[];
     return JSON.stringify([
       (built.abilities as Rec)["orcpub.dnd.e5.character/cha"],

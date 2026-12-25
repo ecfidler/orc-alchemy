@@ -3,12 +3,13 @@
 // fact of a sheet differs from the SRD values of the tables below, and when the names and the costs of the options differ
 // from the SRD resource data of the homebrew forms.
 import { beforeAll, describe, expect, test } from "vitest";
+import { subclassChoice } from "../compendium/class-steps.ts";
 import { loadSrdClass, SRD_CLASS_KEYS } from "../compendium/srd-text.ts";
-import { subclassChoice } from "../engine/class-detail.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addFirstClass, newCharacter } from "../engine/new-character.ts";
+import { loadEngine } from "../engine/engine.ts";
 import { type Sheet, type SheetFeature, sheetOf } from "../engine/sheet.ts";
+import { buildCharacter, withClasses, withPicks } from "../engine/test-characters.ts";
 import { SRD_RESOURCES } from "./srd-resources.ts";
+import { clericPaladin } from "./test-characters.ts";
 
 /** A value for each level from 1 to 20, separated by spaces: "-" for no resource, "U" for Unlimited. */
 const byLevel = (row: string) => row.split(" ").map((v) => (v === "-" ? undefined : v === "U" ? "unlimited" : /^\d+$/.test(v) ? Number(v) : v));
@@ -95,22 +96,23 @@ const METAMAGIC = [
   "twinned-spell",
 ];
 
+const metamagicPicks = (keys: readonly string[]) => keys.map((key): [string[], string] => [["class", "sorcerer", "metamagic"], key]);
+
 /** The sheet of each class at each level, 1 to 20, with the SRD subclass from the level of its choice. */
 const sheets = new Map<string, Sheet[]>();
 
 beforeAll(async () => {
   await loadEngine();
-  const e = engine();
   for (const key of SRD_CLASS_KEYS) {
     const subclass = (await loadSrdClass(key))!.subclasses[0].key;
     const choice = subclassChoice(key, { homebrew: undefined })!;
-    let entity = addFirstClass(e, newCharacter(e), key);
+    let character = buildCharacter([[key, 1]], [], { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 });
     const levels: Sheet[] = [];
     for (let level = 1; level <= 20; level++) {
-      if (level > 1) entity = e.addLevel(entity, key) as StrictEntity;
-      if (level === choice.level) entity = e.select(entity, ["class", key, "levels", `level-${level}`, choice.key], subclass) as StrictEntity;
-      if (key === "sorcerer") for (const pick of METAMAGIC_PICKS[level] ?? []) entity = e.select(entity, ["class", key, "metamagic"], pick) as StrictEntity;
-      levels.push(sheetOf(entity));
+      character = withClasses(character, [[key, level]]);
+      if (level === choice.level) character = withPicks(character, [[["class", key, "levels", `level-${level}`, choice.key], subclass]]);
+      if (key === "sorcerer") character = withPicks(character, metamagicPicks(METAMAGIC_PICKS[level] ?? []));
+      levels.push(sheetOf(character));
     }
     sheets.set(key, levels);
   }
@@ -188,12 +190,9 @@ test("the Metamagic picks are options of Sorcery Points with their costs, and ha
 });
 
 test("each Metamagic pick of the record is a pick of the engine with that name", () => {
-  const e = engine();
   const names = [METAMAGIC.slice(0, 4), METAMAGIC.slice(4)].flatMap((picks) => {
-    let entity = addFirstClass(e, newCharacter(e), "sorcerer");
-    for (let level = 2; level <= 20; level++) entity = e.addLevel(entity, "sorcerer") as StrictEntity;
-    for (const pick of picks) entity = e.select(entity, ["class", "sorcerer", "metamagic"], pick) as StrictEntity;
-    return allOf(sheetOf(entity).features).flatMap((f: SheetFeature) => (f.group?.id === "pick/sorcerer/metamagic" ? [f.name] : []));
+    const sorcerer = buildCharacter([["sorcerer", 20]], metamagicPicks(picks));
+    return allOf(sheetOf(sorcerer).features).flatMap((f: SheetFeature) => (f.group?.id === "pick/sorcerer/metamagic" ? [f.name] : []));
   });
   const metamagic = SRD_RESOURCES.resources.flatMap((r) => r.options).find((o) => "selection" in o && o.selection === "metamagic");
   expect(names.sort()).toEqual(Object.keys(metamagic && "costs" in metamagic ? metamagic.costs : {}).sort());
@@ -211,22 +210,7 @@ test("a feature with a slot cost has the cost and no group", () => {
 });
 
 test("a cleric 6 and paladin 4 has one Channel Divinity count with the larger amount, and two groups with their own options", () => {
-  const e = engine();
-  const q = (key: string) => `~:orcpub.dnd.e5.character/${key}`;
-  const scores = Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((a) => [q(a), 15]));
-  let entity = e.setField(e.emptyCharacter(), ["ability-scores", "standard-scores"], scores) as StrictEntity;
-  entity = e.setClass(entity, 0, "cleric") as StrictEntity;
-  for (let n = 2; n <= 6; n++) entity = e.addLevel(entity, "cleric") as StrictEntity;
-  entity = e.addClass(entity, "paladin") as StrictEntity;
-  for (let n = 2; n <= 4; n++) entity = e.addLevel(entity, "paladin") as StrictEntity;
-  for (const [key, subclass] of [
-    ["cleric", "life-domain"],
-    ["paladin", "oath-of-devotion"],
-  ]) {
-    const choice = subclassChoice(key, { homebrew: undefined })!;
-    entity = e.select(entity, ["class", key, "levels", `level-${choice.level}`, choice.key], subclass) as StrictEntity;
-  }
-  const { resources, counts } = sheetOf(entity).resources!;
+  const { resources, counts } = sheetOf(clericPaladin()).resources!;
   expect(counts).toEqual([
     {
       id: "shared/channel-divinity",

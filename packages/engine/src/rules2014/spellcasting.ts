@@ -13,9 +13,11 @@ import {
   appendSpecialSpell,
   classSpellEntryModifier2014,
   dedupeSpellKeys2014,
+  inSpellbookPrereq2014,
   preparedSpellCount2014,
   SPELL_NUMBER_DEPS_2014,
   spellNumbers2014,
+  unknownSpellPrereq2014,
   updateClassSpellEntry2014,
 } from "./spell-helpers.ts";
 import { highestSpellLevel2014, type SpellProgression2014, spellcastingStartLevel2014 } from "./spell-slots.ts";
@@ -118,6 +120,8 @@ export function spellOption2014(
     help: spell.description,
     grant: grantFor2014(content, spell.key, "spells", sourceName),
     modifiers: mods,
+    // A special spell, such as one of Spell Mastery, can be one that the character knows.
+    prereqs: opts?.special ? [] : [unknownSpellPrereq2014(spell)],
   });
 }
 
@@ -126,16 +130,17 @@ function matchingSpellOptions(
   classKey: string,
   title: string,
   predicate: (spell: SpellRecord2014) => boolean,
-  opts?: { modOpts?: ModifierOptions<Built2014>; makeSpecial?: (spell: SpellRecord2014) => ClassSpellEntry2014 },
+  opts?: { modOpts?: ModifierOptions<Built2014>; makeSpecial?: (spell: SpellRecord2014) => ClassSpellEntry2014; ofSpellbook?: true },
 ): Option<Built2014>[] {
   return recordsOf2014(content, "spells")
     .filter(({ record }) => predicate(record))
-    .map(({ record }) =>
-      spellOption2014(content, classKey, record, title, {
+    .map(({ record }) => ({
+      ...spellOption2014(content, classKey, record, title, {
         modOpts: opts?.modOpts,
         ...(opts?.makeSpecial ? { special: opts.makeSpecial(record) } : {}),
       }),
-    );
+      ...(opts?.ofSpellbook ? { prereqs: [inSpellbookPrereq2014(classKey, record)] } : {}),
+    }));
 }
 
 function makeSpellSelection(
@@ -265,7 +270,10 @@ export function expandedSpellsSelection2014(
         ];
   const options = spellKeys.map((spellKey) => {
     const record = findRecord2014(content, "spells", spellKey);
-    if (record) return { ...spellOption2014(content, classKey, record, title, { modOpts: gateFor(record.level) }), prereqs: prereqFor(record.level) };
+    if (record) {
+      const base = spellOption2014(content, classKey, record, title, { modOpts: gateFor(record.level) });
+      return { ...base, prereqs: [...prereqFor(record.level), ...base.prereqs] };
+    }
     return option<Built2014>({
       key: spellKey,
       name: spellKey,
@@ -317,6 +325,7 @@ export function spellMasterySelections2014(content: Content2014, classKey: strin
     const title = `Spell Mastery Level ${spellLevel} Spell`;
     const options = matchingSpellOptions(content, classKey, title, (s) => s.level === spellLevel && s.classes.includes(spellListKey), {
       makeSpecial: (s) => ({ spell: s.key, source: key, level: spellLevel, atWill: true, castNote: "At will (Spell Mastery)" }),
+      ofSpellbook: true,
     });
     return makeSpellSelection(key, title, ["level", `level-${level}`, "spell", "spells", "spell-mastery"], options, { min: 1, max: 1 });
   });
@@ -334,6 +343,7 @@ export function signatureSpellsSelection2014(content: Content2014, classKey: str
       uses: { amount: 1, recharge: "short-rest" },
       castNote: "Always prepared; 1/short rest without a spell slot",
     }),
+    ofSpellbook: true,
   });
   return makeSpellSelection("signature-spells", title, ["level", `level-${level}`, "spell", "spells", "signature-spells"], options, {
     min: 2,

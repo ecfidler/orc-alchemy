@@ -5,7 +5,7 @@
 // attunement").
 
 import { chosenOptions, type StrictSelection } from "../core/entity.ts";
-import type { PlayState } from "../play/state.ts";
+import type { StoredPlay } from "../play/state.ts";
 import type { CustomItemInput2014, Entity2014, EntityValues2014, ItemFacts2014 } from "../rules2014/built.ts";
 import { itemSpentId, readItemValue2014 } from "../rules2014/item-facts.ts";
 import { contentFor2014, type EvaluateOptions2014 } from "../rules2014/options.ts";
@@ -37,7 +37,7 @@ export interface ConvertedItem {
 /** A character whose removed items are custom items. */
 export interface ConvertedItems {
   entity: Entity2014;
-  play: PlayState;
+  play: StoredPlay;
   converted: ConvertedItem[];
 }
 
@@ -77,7 +77,7 @@ function movedFacts(facts: EntityValues2014["itemFacts"], converted: readonly Co
 }
 
 /** The spent counts with the ids of the custom items, also those of the options of an item. */
-function movedSpent(spent: PlayState["spent"], converted: readonly ConvertedItem[]): PlayState["spent"] {
+function movedSpent(spent: StoredPlay["spent"], converted: readonly ConvertedItem[]): StoredPlay["spent"] {
   const newId = (countId: string) => {
     const item = converted.find(({ key }) => countId === itemSpentId(LIST, key) || countId.startsWith(`${itemSpentId(LIST, key)}/`));
     return item ? itemSpentId("custom", item.id) + countId.slice(itemSpentId(LIST, item.key).length) : countId;
@@ -92,7 +92,7 @@ function movedSpent(spent: PlayState["spent"], converted: readonly ConvertedItem
  * of `packs` has a magic item with its key in its list. The entity and the play state are the same objects when the
  * character has none of the items. In the browser, await loadSrd51() before the call.
  */
-export function convertRemovedItems(entity: Entity2014, play: PlayState, { packs }: Pick<EvaluateOptions2014, "packs"> = {}): ConvertedItems {
+export function convertRemovedItems(entity: Entity2014, play: StoredPlay, { packs }: Pick<EvaluateOptions2014, "packs"> = {}): ConvertedItems {
   const held = entity.selections.filter(({ key }) => key === LIST).flatMap(chosenOptions);
   const isRemoved = held.some(({ key }) => ITEMS.some((item) => item.key === key));
   const missing = isRemoved ? missingKeys(packs) : new Set<string>();

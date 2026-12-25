@@ -4,11 +4,11 @@ import "fake-indexeddb/auto";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
-import { classEntrySteps, knownClassEntry } from "../engine/class-detail.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { routes } from "../routes/routes.tsx";
 import { CLASS_TABLES_KEY, storedClassEntry } from "../state/class-tables.ts";
 import { useHomebrew } from "../state/homebrew.ts";
+import { classEntrySteps, knownClassEntry } from "./class-steps.ts";
 
 type Rec = Record<string, unknown>;
 const packItem = (key: string, name: string, more: Rec = {}): Rec => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "x", ...more });

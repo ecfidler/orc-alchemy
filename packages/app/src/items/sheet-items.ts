@@ -9,8 +9,8 @@ const hasRow = (item: InventoryItem) => item.count !== undefined || (item.option
 
 /**
  * The sheet with the item rows of the Inventory (`items`, by name). The engine gives no feature for an item whose uses
- * are in this row. Without an Inventory, as while it loads and on a sheet with no Inventory (the 2024 sheet), the
- * sheet does not change.
+ * are in this row. The 2024 sheet has no Inventory, and it does not
+ * change.
  */
 export function sheetWithItems(sheet: Sheet, inventory: Inventory | null | undefined): Sheet {
   if (!inventory) return sheet;

@@ -1,17 +1,16 @@
 // The Level up button, the frame of the popup, the end and the page Hit points (ORC-600, docs/design/level-up.md).
 import "fake-indexeddb/auto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { notBusy } from "@orc-alchemy/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { openSheetPanel } from "../components/test-sheet-panel.ts";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
 import { storedHitPoints } from "../engine/classes.ts";
-import { CUSTOM_PACK } from "../engine/custom.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { newCharacter } from "../engine/new-character.ts";
-import { character, pick } from "../engine/test-level-up.ts";
+import { CUSTOM_PACK, characterContent } from "../engine/custom.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
+import { character, pick, withClassAt } from "../engine/test-level-up.ts";
 import { flushAutosave, useCharacter } from "../state/character.ts";
 import {
   bard2,
@@ -74,7 +73,7 @@ test("given a character at level 20, when the pointer is on Level up, then the t
 });
 
 test("given a character with no class, when the user taps Level up, then the tooltip says to choose a class first", async () => {
-  await openPage(newCharacter(engine()));
+  await openPage(engine2014().emptyCharacter());
   expectNoLevelUp(levelUpButton(), NO_CLASS);
   expect(tooltip()).toBeUndefined();
   fireEvent.click(levelUpButton());
@@ -172,7 +171,7 @@ test("when the user clicks Level up on the Summary, then the character gets the 
   stop();
   await popupClosed();
   expect(entities).toHaveLength(1);
-  expect(built()).toMatchObject({ levels: { bard: { "class-level": 3 } }, "max-hit-points": 21 });
+  expect(built()).toMatchObject({ classLevels: { bard: 3 }, maxHitPoints: 21 });
   await waitFor(() => expect(document.activeElement).toBe(levelUpButton()));
   // A sheet change: the status stays Saved, and the record saves after the short delay.
   expect(screen.getByRole("status", { name: "Save status" }).textContent).toBe("Saved");
@@ -181,15 +180,16 @@ test("when the user clicks Level up on the Summary, then the character gets the 
 
 test("the end saves the custom content of the character with the level", async () => {
   const pack = { "~:orcpub.dnd.e5/feats": { "~:x-custom": { "~:key": "~:x-custom", "~:name": "X", "~:option-pack": CUSTOM_PACK, "~:description": "X" } } };
+  const content = characterContent({ homebrew: undefined }, pack);
   const human = pick(bard2(), { race: ["human"], "race/human/variant": ["variant-human"] });
-  const entity = engine().select(human, ["feats"], "x-custom", { homebrew: { [CUSTOM_PACK]: pack } }) as StrictEntity;
+  const entity = pick(human, { "race/human/variant/variant-human/feats": ["x-custom"] }, content);
   const { record } = await openPage(entity, "sheet", pack);
   const saved = (await record())!;
   await openHitPoints();
   openSummary();
   press("Level up");
   await flushAutosave();
-  const level3 = withHitPoints(engine().addLevel(entity, "bard", { homebrew: { [CUSTOM_PACK]: pack } }) as StrictEntity, "bard", 3, "average", 5);
+  const level3 = withHitPoints(withClassAt(entity, "bard", 3, content), "bard", 3, "average", 5);
   expect(await record()).toEqual({ ...saved, entity: level3, custom: pack, updatedAt: expect.any(String) });
 });
 
@@ -198,7 +198,7 @@ test("given a Bard 3 with choices left, when the user clicks Level up, then the 
   await openHitPoints();
   openSummary();
   press("Level up");
-  expect(built().levels.bard["class-level"]).toBe(3);
+  expect(built().classLevels.bard).toBe(3);
   act(() => void router.navigate(`/build/${id}`));
   // A Bard 1 has 2 cantrips and 4 spells, and a Bard 3 has 6 spells: none is picked here.
   expect(await screen.findByRole("button", { name: "Spells, choose 8" })).toBeTruthy();
@@ -280,18 +280,18 @@ test("given a Fighter 4 whose level 3 has no hit points, when the player picks A
   openSummary();
   press("Level up");
   await flushAutosave();
-  const fighter5 = withHitPoints(engine().addLevel(fighter4, "fighter") as StrictEntity, "fighter", 5, "average", 6);
+  const fighter5 = withHitPoints(withClassAt(fighter4, "fighter", 5), "fighter", 5, "average", 6);
   expect(await record()).toEqual({ ...saved, entity: fighter5, updatedAt: expect.any(String) });
 });
 
-test("given a Bard 2 with Constitution 14 whose level 3 has no hit points set, when the player ends the popup, then the maximum rises by 2 and the builder marks the level", async () => {
+test("given a Bard 2 with Constitution 14 whose level 3 has no hit points set, when the player ends the popup, then the maximum rises by 7, with the average of the die, and the builder marks the level", async () => {
   const bard = setBaseScores(character("bard", 2), "standard-scores", { ...STANDARD_SCORES, con: 14 });
   const { built, router, id } = await openPage(withHitPoints(bard, "bard", 2, "roll", 3));
-  const before = built()["max-hit-points"]!;
+  const before = built().maxHitPoints;
   await openHitPoints();
   openSummary();
   press("Level up");
-  expect(built()["max-hit-points"]).toBe(before + 2);
+  expect(built().maxHitPoints).toBe(before + 7);
   expect(stored("bard", 3)).toBeNull();
   act(() => void router.navigate(`/build/${id}#class`));
   const field = await screen.findByRole<HTMLInputElement>("textbox", { name: "Bard level 3 hit points" });
@@ -299,8 +299,7 @@ test("given a Bard 2 with Constitution 14 whose level 3 has no hit points set, w
 });
 
 test("a Barbarian 5 with each choice made gets level 6 with no question and no box on the Summary", async () => {
-  const file = join(import.meta.dirname, "../../../../fixtures/characters/barbarian-5.strict.json");
-  await openPage(JSON.parse(readFileSync(file, "utf8")));
+  await openPage(strictCharacter("barbarian-5"));
   await openHitPoints();
   expect(railNames()).toEqual(["Class", "Hit points", "Summary"]);
   openSummary();

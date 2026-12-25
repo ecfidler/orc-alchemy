@@ -2,8 +2,9 @@
 // steps"): after autofill, each class that prepares spells prepares them up to its limit, or each spell that it can
 // change when those are fewer. A spell is stored as the Spells panel stores it: in the prepared spells of its class
 // (setPrepared).
-import { characterOf } from "./character-2014.ts";
-import type { Content, Engine, StrictEntity } from "./engine.ts";
+import { characterOf, evaluationOf } from "./character-2014.ts";
+import type { Content } from "./engine.ts";
+import type { Entity2014 } from "./engine-2014.ts";
 import type { Spellcasting } from "./sheet.ts";
 import { toSpellcasting } from "./sheet-spellcasting.ts";
 import { prepareSpells } from "./spell-prepare.ts";
@@ -22,11 +23,12 @@ export function spellsToPrepare(spellcasting: Pick<Spellcasting, "prepareCounts"
 }
 
 /** The entity with the spells to prepare of each class prepared (spellsToPrepare). An entity with no spells does not change. */
-export function prepareToLimit(e: Engine, entity: StrictEntity, content?: Content): StrictEntity {
-  const spellcasting = toSpellcasting(characterOf(entity, content));
+export function prepareToLimit(entity: Entity2014, content?: Content): Entity2014 {
+  const spellcasting = toSpellcasting(characterOf({ entity }, content));
   if (!spellcasting) return entity;
   return spellsToPrepare(spellcasting).reduce(
-    (current, { className, keys }) => keys.reduce((next, key) => setPrepared(e, next, className, key, true), current),
+    (current, { className, keys }) =>
+      keys.reduce((next, key) => setPrepared({ ...evaluationOf(entity, content), entity: next }, className, key, true), current),
     entity,
   );
 }

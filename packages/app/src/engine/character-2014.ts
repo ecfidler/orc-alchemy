@@ -1,205 +1,171 @@
-// A stored 2014 character as the new engine reads it (ORC-543, docs/design/2014-engine.md): the one seam between the
-// stored form and the sheet. The builder still uses the old engine, so a character keeps its old form: a strict entity
-// in Transit-JSON. characterOf converts and builds it. withPlay writes a changed play state back to the stored keys.
-//
-// The engine keeps the last builds, so the character is not built again after a change of the play state alone.
-import { isMap, strictValues, tag } from "./content.ts";
-import { CUSTOM_PACK } from "./custom.ts";
-import type { Content, Engine, StrictEntity } from "./engine.ts";
-import { type Built2014, type Content2014, engine2014, type ImportedCharacter, type PlayState, type StoredPlugin } from "./engine-2014.ts";
+// The 2014 character of the app (docs/design/2014-engine.md): what the record keeps of it, what the engine builds from
+// its choices, and what an action of the sheet writes to its play state. The builder, the sheet and the play actions
+// share evaluationOf, so one change of a character evaluates one time.
+import { isMap } from "./content.ts";
+import type { Content } from "./engine.ts";
 import {
-  setConcentration,
-  setConditions,
-  setCurrentHitPoints,
-  setDeathSaves,
-  setExhaustion,
-  setHitDiceSpent,
-  setInspiration,
-  setTempHitPoints,
-} from "./play.ts";
+  type Content2014,
+  type Entity2014,
+  type EvaluateOptions2014,
+  type Evaluation2014,
+  engine2014,
+  type PlayState,
+  type StoredPlay,
+  type StoredPlugin,
+  type UnresolvedKey,
+} from "./engine-2014.ts";
 import { sameJson } from "./same-json.ts";
-import { type SlotGroup, setSpentSlots } from "./spells.ts";
-import { setSpentCounts } from "./spent.ts";
-import { VALUES } from "./strict.ts";
 
-/** A 2014 character of the new engine: its choices, its play state, and what the engine builds from them. */
-export interface Character2014 extends Pick<ImportedCharacter, "entity" | "play" | "storedPlay" | "hasLimits" | "options" | "unresolved" | "issues"> {
+/** What a sheet change can change of a character: its choices and its play state, as the record has them. */
+export interface PlayedEntity {
+  entity: Entity2014;
+  play: StoredPlay;
+}
+
+/** A character as the record, a draft and a file keep it. */
+export interface SavedCharacter extends PlayedEntity {
+  /** The character's own options (custom.ts), in the form of a stored pack. Absent with none. */
+  custom?: object;
+}
+
+/** What the engine makes of the choices of a character with its content. */
+export interface CharacterBuild extends Evaluation2014, Pick<ReturnType<ReturnType<typeof engine2014>["characterLimits"]>, "hasLimits" | "counts"> {
   /** With `built`, the character of the play-state rules (PlayedCharacter of the engine). */
   rules: "2014";
-  built: Built2014;
-  selections: ImportedCharacter["evaluation"]["selections"];
+  entity: Entity2014;
+  /** The options for the other functions of the engine, such as `select`. */
+  options: EvaluateOptions2014;
   /** The records that the character builds against. */
   content: Content2014;
-  /** The start of the count id of each item that is a custom item in the engine and not in the record (part 2 of ORC-543). */
-  movedItems: readonly { stored: string; played: string }[];
+  /** The choices that no content has. */
+  unresolved: UnresolvedKey[];
+}
+
+/** A built character with its play state: what the sheet and the play actions read. */
+export interface Character2014 extends CharacterBuild {
+  /** The play state within the limits of the character, with full hit points as a number. */
+  play: PlayState;
+  /** The play state of the record, also with counts above a limit. */
+  storedPlay: StoredPlay;
 }
 
 /** The content of a character without a pack. */
 const SRD_ONLY: Content = { homebrew: undefined };
 
 type StoredItems = Parameters<ReturnType<typeof engine2014>["convertMagicItems"]>[0];
-type Packs = NonNullable<ImportedCharacter["options"]["packs"]>;
 
-/** The packs of a content for the engine, and the custom content of the character (characterContent in custom.ts), apart. */
-function packsOf({ homebrew, magicItems }: Content): { packs: Packs; custom: StoredPlugin | undefined } {
-  if (typeof homebrew === "string" || typeof magicItems === "string") throw new Error("The content must be parsed");
-  const { [CUSTOM_PACK]: custom, ...plugins } = (homebrew ?? {}) as Record<string, StoredPlugin>;
-  const packs: Packs = Object.entries(plugins)
-    .filter(([, plugin]) => isMap(plugin))
-    .map(([name, plugin]) => ({ format: "orcbrew", name, plugin }));
-  // The engine keeps its result by the identity of the array.
-  const items = magicItems?.length ? [engine2014().convertMagicItems(magicItems as unknown as StoredItems).pack] : [];
-  return { packs: [...packs, ...items], custom };
-}
+const optionsByContent = new WeakMap<Content, EvaluateOptions2014>();
 
-/**
- * The spent uses of the old app stay in a record after its import, and the app never changes them (moveOldUses). They
- * are not the play state, thus the engine does not get them.
- */
-const OLD_USES = tag("orcpub.dnd.e5.character/features-used");
-
-function withoutOldUses(entity: StrictEntity): StrictEntity {
-  const { [OLD_USES]: old, ...values } = strictValues(entity);
-  return old === undefined ? entity : ({ ...(entity as object), [VALUES]: values } as unknown as StrictEntity);
-}
-
-function read(entity: StrictEntity, content: Content): Character2014 {
-  const { packs, custom } = packsOf(content);
-  const imported = engine2014().importCharacter({ format: "dmv-character", version: 2, entity, ...(custom ? { custom } : {}) }, { packs });
-  const { play, storedPlay, hasLimits, options, unresolved, issues, evaluation } = imported;
-  return {
-    rules: "2014",
-    entity: imported.entity,
-    play,
-    storedPlay,
-    hasLimits,
-    options,
-    unresolved,
-    issues,
-    built: evaluation.built,
-    selections: evaluation.selections,
-    content: engine2014().contentFor2014(options),
-    movedItems: issues.flatMap((issue) =>
-      issue.reason === "converted-item" ? [{ stored: `item/other-magic-items/${issue.key}`, played: `item/custom/${issue.id}` }] : [],
-    ),
-  };
-}
-
-const characters = new WeakMap<object, WeakMap<Content, Character2014>>();
-
-/**
- * The character of a stored entity with its content (characterContent). The same objects give the same result. Throws
- * when the engine cannot build it, and before loadEngine resolves.
- */
-export function characterOf(entity: StrictEntity, content: Content = SRD_ONLY): Character2014 {
-  // The old engine takes an entity as a text too.
-  if (typeof entity !== "object") return characterOf(JSON.parse(entity) as StrictEntity, content);
-  let byContent = characters.get(entity);
-  if (byContent === undefined) {
-    byContent = new WeakMap();
-    characters.set(entity, byContent);
+/** The options of the engine for a content (characterContent): its packs, its magic items, and the custom content of the character. The same content gives the same options. */
+export function optionsOf(content: Content = SRD_ONLY): EvaluateOptions2014 {
+  let options = optionsByContent.get(content);
+  if (options === undefined) {
+    const { homebrew, magicItems, custom } = content;
+    if (typeof homebrew === "string" || typeof magicItems === "string") throw new Error("The content must be parsed");
+    const packs = Object.entries(homebrew ?? {}).flatMap(([name, plugin]) =>
+      isMap(plugin) ? [{ format: "orcbrew" as const, name, plugin: plugin as StoredPlugin }] : [],
+    );
+    // The engine keeps its result by the identity of the array.
+    const items = magicItems?.length ? [engine2014().convertMagicItems(magicItems as unknown as StoredItems).pack] : [];
+    options = engine2014().characterOptions([...packs, ...items], custom as StoredPlugin | undefined);
+    optionsByContent.set(content, options);
   }
-  let character = byContent.get(content);
-  if (character === undefined) {
-    character = read(withoutOldUses(entity), content);
-    byContent.set(content, character);
+  return options;
+}
+
+type Builds = { byEntity: WeakMap<Entity2014, CharacterBuild>; bySelections: WeakMap<Entity2014["selections"], CharacterBuild> };
+const buildsByContent = new WeakMap<Content, Builds>();
+
+/** True when only values that no rule reads are different, such as the notes and the closed entries of the sheet. */
+function buildsTheSame(a: Entity2014, b: Entity2014): boolean {
+  const read = ({ values = {} }: Entity2014): Record<string, unknown> => ({ ...values, details: undefined, other: undefined });
+  const [before, after] = [read(a), read(b)];
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].every((key) => before[key] === after[key]);
+}
+
+function build(entity: Entity2014, content: Content): CharacterBuild {
+  const options = optionsOf(content);
+  const evaluation = engine2014().evaluate(entity, options);
+  const limits = engine2014().characterLimits(entity, evaluation, options);
+  return { rules: "2014", entity, options, content: engine2014().contentFor2014(options), ...evaluation, ...limits };
+}
+
+/**
+ * The build of an entity with its content (characterContent). The same objects give the same result, so do not change
+ * it. Throws when the engine cannot build the character, and before loadEngine resolves.
+ */
+export function evaluationOf(entity: Entity2014, content: Content = SRD_ONLY): CharacterBuild {
+  let builds = buildsByContent.get(content);
+  if (builds === undefined) {
+    builds = { byEntity: new WeakMap(), bySelections: new WeakMap() };
+    buildsByContent.set(content, builds);
   }
-  return character;
+  const kept = builds.byEntity.get(entity);
+  if (kept !== undefined) return kept;
+  const last = builds.bySelections.get(entity.selections);
+  const result = last && buildsTheSame(last.entity, entity) ? { ...last, entity } : build(entity, content);
+  builds.byEntity.set(entity, result);
+  builds.bySelections.set(entity.selections, result);
+  return result;
 }
 
-/** An id with another start: of the item itself, or of one of its options. */
-function renamed(id: string, names: readonly { from: string; to: string }[]): string {
-  const name = names.find(({ from }) => id === from || id.startsWith(`${from}/`));
-  return name ? name.to + id.slice(name.from.length) : id;
+/** An entity with its stored play state. With no play state, it has full hit points and nothing spent. */
+export type UnbuiltCharacter = Pick<PlayedEntity, "entity"> & Partial<PlayedEntity>;
+
+/** The character of an entity and its stored play state, with its content (characterContent). */
+export function characterOf({ entity, play: storedPlay = engine2014().NEW_PLAY }: UnbuiltCharacter, content?: Content): Character2014 {
+  const evaluation = evaluationOf(entity, content);
+  return { ...evaluation, storedPlay, play: engine2014().readStoredPlay(storedPlay, evaluation.built, evaluation) };
 }
 
-/** The id in the play state for the id of a count in the record. Only an item of `movedItems` has another one. */
-export const playedCountId = ({ movedItems }: Character2014, id: string): string =>
-  renamed(
-    id,
-    movedItems.map(({ stored, played }) => ({ from: stored, to: played })),
-  );
-
-/** The spent counts of a play state with the ids of the record. */
-const storedCounts = ({ movedItems }: Character2014, spent: PlayState["spent"]): Map<string, number> => {
-  const names = movedItems.map(({ stored, played }) => ({ from: played, to: stored }));
-  return new Map(Object.entries(spent).map(([id, n]) => [renamed(id, names), n]));
-};
+/** The id that the engine gives to an id of a feature in an older record, as `class/fighter/Second Wind`. An unknown id stays. */
+export const currentId = ({ built, options }: Pick<CharacterBuild, "built" | "options">, id: string): string => engine2014().featureIdOf(id, built, options);
 
 /**
- * The entity with the spent uses of the old app as counts by id, at an import. Only an entity that has no counts of
- * this app changes. The old key stays as it is.
+ * The hit points to store after an action, null for full ones. The stored ones stay when they give the hit points of the
+ * play state at the new exhaustion level. Only a maximum that exhaustion halves is written over higher hit points,
+ * because they do not come back with the maximum. `isSet` writes them at any stored value.
  */
-export function moveOldUses(e: Engine, entity: StrictEntity, content: Content = SRD_ONLY): StrictEntity {
-  const values = strictValues(entity);
-  if (!(OLD_USES in values) || tag("orc-alchemy.play/uses-spent") in values || tag("orc-alchemy.play/spent") in values) return entity;
-  const character = read(entity, content);
-  const spent = storedCounts(character, character.play.spent);
-  return spent.size > 0 ? (setSpentCounts(e, entity, spent) as StrictEntity) : entity;
-}
-
-/** The id that the engine gives to an id of a feature in the record, as `class/fighter/Second Wind`. An unknown id stays. */
-export const currentId = ({ built, options }: Character2014, id: string): string => engine2014().featureIdOf(id, built, options);
-
-/** The entries of a map of counts that an action changed, with their new counts. */
-const changedCounts = (before: Readonly<Record<string, number>>, after: Readonly<Record<string, number>>): [key: string, count: number][] =>
-  [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap((key) =>
-    (before[key] ?? 0) === (after[key] ?? 0) ? [] : [[key, after[key] ?? 0] as [string, number]],
-  );
-
-/**
- * The hit points to write, null for full ones, or undefined for no write. The record is right when it gives the hit
- * points of the play state at the new exhaustion level. Only a maximum that exhaustion halves is written over higher hit
- * points, because they do not come back with the maximum. `isSet` writes them at any record.
- */
-function hitPointsToWrite(play: PlayState, character: Character2014, isSet: boolean): number | null | undefined {
+function hitPointsToStore(play: PlayState, character: Character2014, isSet: boolean): number | null {
   const { storedPlay, hasLimits, built } = character;
+  const stored = storedPlay.currentHp ?? built.maxHitPoints;
   const [before, after] = [character.play, play].map(({ exhaustion }) => engine2014().maxHitPointsAt(character, exhaustion)) as [number, number];
-  const isHalved = after < Math.min(storedPlay.currentHp, before);
-  if (!isSet && !isHalved && Math.min(storedPlay.currentHp, after) === Math.min(play.currentHp, after)) return undefined;
-  // At the maximum of the engine the record has no number, so that full hit points follow a higher maximum. The maximum
-  // of a character with missing content is not known, thus it is a number.
+  const isHalved = after < Math.min(stored, before);
+  if (!isSet && !isHalved && Math.min(stored, after) === Math.min(play.currentHp, after)) return storedPlay.currentHp;
+  // Full hit points have no number, so they follow a higher maximum. The maximum of a character with missing content is
+  // not known, thus it is a number.
   return hasLimits && play.currentHp >= built.maxHitPoints ? null : play.currentHp;
 }
 
-/** The parts of the play state apart from the hit points, which depend on the exhaustion too. */
-type PlayPart = Exclude<keyof PlayState, "currentHp">;
+type Counts = Readonly<Record<string, number>>;
+
+/** The stored counts with the ones that an action changed. A count that stays is as stored, also above its limit. */
+function countsToStore(stored: Counts, before: Counts, after: Counts): Counts {
+  const changed = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => (before[key] ?? 0) !== (after[key] ?? 0));
+  if (changed.length === 0) return stored;
+  const next = { ...stored, ...Object.fromEntries(changed.map((key) => [key, after[key] ?? 0])) };
+  return Object.fromEntries(Object.entries(next).filter(([key, count]) => count > 0 || !changed.includes(key)));
+}
 
 /**
- * The writer of each part of the play state. It writes only what the action changed. A count that is above its limit in
- * the record, such as one of a class whose pack is off, stays as it is stored.
+ * The play state to store after an action that gives `play` for the character. It has the stored value of each part that
+ * the action did not change, also of one that the character reads within its limit. `setsHitPoints` is for an action that sets the hit points.
  */
-const WRITERS: { [K in PlayPart]: (e: Engine, entity: StrictEntity, value: PlayState[K], character: Character2014) => unknown } = {
-  tempHp: setTempHitPoints,
-  deathSaves: setDeathSaves,
-  hitDiceSpent: (e, entity, value, { play, storedPlay }) => {
-    const spent = { ...storedPlay.hitDiceSpent, ...Object.fromEntries(changedCounts(play.hitDiceSpent, value)) };
-    return setHitDiceSpent(e, entity, new Map(Object.entries(spent).map(([die, n]) => [Number(die.slice(1)), n])));
-  },
-  spent: (e, entity, value, character) => {
-    const spent = { ...character.storedPlay.spent, ...Object.fromEntries(changedCounts(character.play.spent, value)) };
-    return setSpentCounts(e, entity, storedCounts(character, spent));
-  },
-  slotsSpent: (e, entity, { regular, pact }, { play: { slotsSpent: before }, built }) => {
-    const levels = changedCounts(before.regular, regular).map(([level, n]): [SlotGroup, number] => [Number(level), n]);
-    return setSpentSlots(e, entity, built, new Map(pact === before.pact ? levels : [...levels, ["pact", pact]]));
-  },
-  concentration: setConcentration,
-  conditions: setConditions,
-  exhaustion: setExhaustion,
-  inspiration: setInspiration,
-};
-
-const withPart = <K extends PlayPart>(e: Engine, entity: StrictEntity, key: K, play: PlayState, character: Character2014): StrictEntity =>
-  sameJson(play[key], character.play[key]) ? entity : (WRITERS[key](e, entity, play[key], character) as StrictEntity);
-
-/**
- * The stored entity with a changed play state. `character` is what characterOf gives for the entity. Only the keys
- * whose value changes are written, and the entity is the same object when none does. The spent counts are written by the
- * ids of the engine. The old AC pick is not play state.
- */
-export function withPlay(e: Engine, entity: StrictEntity, play: PlayState, character: Character2014, setsHitPoints = false): StrictEntity {
-  const hitPoints = hitPointsToWrite(play, character, setsHitPoints);
-  const start = hitPoints === undefined ? entity : (setCurrentHitPoints(e, entity, hitPoints) as StrictEntity);
-  return (Object.keys(WRITERS) as PlayPart[]).reduce((next, key) => withPart(e, next, key, play, character), start);
+export function playToStore(play: PlayState, character: Character2014, setsHitPoints = false): StoredPlay {
+  const { play: before, storedPlay: stored } = character;
+  const { regular, pact } = play.slotsSpent;
+  const kept = Object.fromEntries(
+    Object.entries(play).map(([key, part]) => [key, sameJson(part, before[key as keyof PlayState]) ? stored[key as keyof PlayState] : part]),
+  );
+  return {
+    ...play,
+    ...kept,
+    currentHp: hitPointsToStore(play, character, setsHitPoints),
+    hitDiceSpent: countsToStore(stored.hitDiceSpent, before.hitDiceSpent, play.hitDiceSpent),
+    spent: countsToStore(stored.spent, before.spent, play.spent),
+    slotsSpent: {
+      regular: countsToStore(stored.slotsSpent.regular, before.slotsSpent.regular, regular),
+      pact: pact === before.slotsSpent.pact ? stored.slotsSpent.pact : pact,
+    },
+  };
 }

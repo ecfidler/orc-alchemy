@@ -118,8 +118,8 @@ export function customItemRows2014(items: readonly CustomItemInput2014[], facts:
   const taken = new Set(items.flatMap((item) => (item.id ? [item.id] : [])));
   const seen = new Set<string>();
   const freeId = (key: string) => {
-    let id = key;
-    for (let n = 2; taken.has(id); n += 1) id = `${key}-${n}`;
+    let id = key || "item";
+    for (let n = 2; taken.has(id); n += 1) id = `${key || "item"}-${n}`;
     taken.add(id);
     return id;
   };

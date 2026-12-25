@@ -1,5 +1,23 @@
 // Public barrel for the 2014 (SRD 5.1) rules engine (ORC-539, ORC-540, ORC-240).
 
+export type { AvailableOption, AvailableSelection } from "../core/availability.ts";
+export {
+  chosenOptions,
+  type FlatOption,
+  flattenOptions,
+  type OptionValue,
+  optionsAt,
+  type Path,
+  picksUnder,
+  remapOption,
+  removeOption,
+  restoreOption,
+  type StrictOption,
+  type StrictSelection,
+} from "../core/entity.ts";
+export type { Contributions, GrantSource } from "../core/modifiers.ts";
+export { MutationError, type RemovedPick, setChosenOption } from "../core/mutations.ts";
+export type { PrereqFailure } from "../core/template.ts";
 export type {
   BackgroundRecord2014,
   BoonRecord2014,
@@ -15,8 +33,18 @@ export type {
   SubclassRecord2014,
   SubraceRecord2014,
 } from "../format/srd51-schema.ts";
+export { type HitPointsMethod, setHitPointsMethodShared, setLevelHitPointsShared } from "../lifecycle-shared.ts";
 export type { HomebrewPack2014 } from "../orcbrew/convert/index.ts";
-export { base2014, computeCoinWeight, computeEncumbranceStatus2014, computeGoldValue, normalizeCoins, RULES_2014 } from "./base-rules.ts";
+export {
+  base2014,
+  computeCoinWeight,
+  computeEncumbranceStatus2014,
+  computeGoldValue,
+  type EncumbranceLimits2014,
+  encumbranceLimits2014,
+  normalizeCoins,
+  RULES_2014,
+} from "./base-rules.ts";
 export {
   ABILITIES_2014,
   ABILITY_CAP_2014,
@@ -181,6 +209,7 @@ export {
   type Srd51Catalogs,
   srd51Catalogs,
 } from "./content.ts";
+export { type CopiedPick2014, pickCopy2014 } from "./copy-pick.ts";
 export { CUSTOM_ORIGIN_TAG_2014 } from "./custom-origin.ts";
 export { type EditableRecordIdentity2014, type EditableRecordType2014, editableRecord2014 } from "./editable-record.ts";
 export {
@@ -210,12 +239,33 @@ export {
   proseBlocksToText2014,
   type RecordPoolContext2014,
 } from "./invocation-builder.ts";
-export { itemOptionSpentId, itemSpentId, readItemValue2014, resolveItemUses } from "./item-facts.ts";
+export { itemOptionSpentId, itemSpentId, readItemValue2014, readItemValues2014, resolveItemUses } from "./item-facts.ts";
 export { type SuggestedItemUses, suggestItemUses } from "./item-uses-suggestions.ts";
 export {
+  addCustomItem,
+  addInventoryItem,
+  type CustomItemFields2014,
+  changeCustomItem,
+  changeItemFacts,
+  type EquipChange2014,
+  type EquipContext2014,
+  equipWornPair,
+  forgetLostItems,
+  itemFactsOf2014,
+  parseItemIdentity2014,
+  type RemovedItem2014,
+  removeInventoryItem,
+  restoreInventoryItem,
+  setInventoryEquipped,
+  setInventoryQuantity,
+} from "./item-writes.ts";
+export {
   addClass2014,
+  autofill2014,
   type ChangeSpec2014,
+  clearChoice2014,
   deselect2014,
+  emptyCharacter2014,
   previewChange2014,
   removeClass2014,
   replaceClass2014,
@@ -225,6 +275,8 @@ export {
   setValue2014,
 } from "./lifecycle.ts";
 export {
+  type MagicItemFamily2014,
+  magicItemFamily2014,
   magicItemOption2014,
   magicItemOptionsForList2014,
   resolveMagicItemWeight2014,

@@ -10,7 +10,7 @@ import { classOptionText, type FeatureText, loadClassText, type OptionText, subc
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { isSubclass } from "../engine/class-choices.ts";
 import { SUBCLASS_TYPE } from "../engine/class-detail.ts";
-import { hasSearch, picksMany, shownOptions } from "../engine/selection-control.ts";
+import { hasSearch, picksMany } from "../engine/selection-control.ts";
 import { useBuilderCharacter } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { SubclassControl } from "./ClassChoices.tsx";
@@ -76,10 +76,7 @@ function Feature({ feature: { name, level, text } }: { feature: FeatureText }) {
 
 /** Another choice, such as a Fighting Style. With no text for any option, it has the control of the builder. */
 function OtherPick({ selection, sources }: PickProps) {
-  const texts = useMemo(
-    () => new Map(shownOptions(selection).map((option) => [option.key, classOptionText(sources, selection, option)])),
-    [selection, sources],
-  );
+  const texts = useMemo(() => new Map(selection.options.map((option) => [option.key, classOptionText(sources, selection, option)])), [selection, sources]);
   if ([...texts.values()].every((text) => text === undefined)) return <SelectionControl selection={selection} />;
   return (
     <OptionTextPick
@@ -121,7 +118,7 @@ export function OptionTextPick({ selection, locked, ...list }: OptionTextPickPro
   const unavailable = useUnavailable(selection);
   const focus = useActionFocus(selection.selected);
   const { select, deselect, replace, dialog, pending } = usePick(selection, { finalFocus: focus.next });
-  const options = shownOptions(selection);
+  const { options } = selection;
   const many = picksMany(selection);
   const full = many && isFull(selection, pending);
   const reasonOf = ({ key, selected }: BuilderOption) =>

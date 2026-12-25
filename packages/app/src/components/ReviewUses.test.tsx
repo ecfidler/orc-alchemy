@@ -10,6 +10,7 @@ import { itemAt } from "../engine/content.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { exportOrcbrew } from "../engine/orcbrew-export.ts";
 import { sheetOf } from "../engine/sheet.ts";
+import { buildCharacter } from "../engine/test-characters.ts";
 import { toEdn } from "../engine/test-edn.ts";
 import { orcbrewHomebrew, useHomebrew } from "../state/homebrew.ts";
 import { reloadSkipped, SKIPPED_USES_KEY, setSkipped, useSkippedUses } from "../state/skipped-uses.ts";
@@ -420,9 +421,8 @@ test("after Save, the sheet shows the bubble of a saved feature, and an .orcbrew
   }
 
   // The engine evaluates a character of the race: Tidal Surge is an action with 1 use for each long rest.
-  const e = engine();
   const homebrew = useHomebrew.getState().homebrew!;
-  const character = e.select(e.emptyCharacter(), ["race"], "tidecaller", { homebrew });
+  const character = buildCharacter([], [[["race"], "tidecaller"]], undefined, { homebrew });
   const sheet = sheetOf(character, { homebrew });
   expect(sheet.features.actions.find((f) => f.name === "Tidal Surge")?.uses).toEqual({
     amount: 1,
@@ -444,7 +444,7 @@ test("after Save, the sheet shows the bubble of a saved feature, and an .orcbrew
   if (!("text" in exported)) throw new Error("The pack did not export");
   expect(exported.text).toContain(":frequency");
   expect(exported.text).not.toMatch(/skip/i);
-  expect(e.parseOrcbrew(exported.text, { name: REVIEW_PACK }).data![REVIEW_PACK]).toEqual(stored().plugin);
+  expect(engine().parseOrcbrew(exported.text, { name: REVIEW_PACK }).data![REVIEW_PACK]).toEqual(stored().plugin);
   expect(JSON.stringify(stored())).not.toMatch(/skip/i);
 });
 

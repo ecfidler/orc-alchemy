@@ -1,17 +1,23 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { STANDARD_SCORES } from "../engine/abilities.ts";
 import { NAME_STEP, stepHash } from "../engine/builder.ts";
+import { optionsOf } from "../engine/character-2014.ts";
 import { loadEngine } from "../engine/engine.ts";
-import { newCharacter } from "../engine/new-character.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { prepareToLimit } from "../engine/random-prepare.ts";
 import { addCharacter, refreshSummaries } from "../state/character.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { type CharacterSummary, listSummaries, useSummariesVersion } from "../storage/characters.ts";
 
+/** A seed of autofill: a 32-bit integer. */
+const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
+
 /**
  * Stores a new character and opens it in the builder, on the Name step with
- * the focus in the name field (ORC-342). A new character has no class
- * (newCharacter). A random one is the engine's new character that autofill
+ * the focus in the name field (ORC-342). A new character has the standard ability
+ * scores and no other choice. A
+ * random one is a new character that autofill
  * completes, with no name, and with its spells prepared (prepareToLimit).
  * Loads the engine on demand.
  */
@@ -22,12 +28,15 @@ export function useCreateCharacter() {
   async function create(random: boolean) {
     setError(null);
     try {
-      const e = await loadEngine();
+      await loadEngine();
       await restorePacks(); // so its summary builds with the stored packs
       const { content } = useHomebrew.getState();
       // A random character also prepares its spells up to the limit of each class (ORC-504).
-      const entity = random ? prepareToLimit(e, e.autofill(e.emptyCharacter(), content), content) : newCharacter(e);
-      navigate(`/build/${await addCharacter(entity, "2014", null)}#${stepHash(NAME_STEP)}`);
+      const { autofill, emptyCharacter, setAbilityScores } = engine2014();
+      const entity = random
+        ? prepareToLimit(autofill(emptyCharacter(), { ...optionsOf(content), seed: randomSeed() }), content)
+        : setAbilityScores(emptyCharacter(), STANDARD_SCORES, "standard-scores");
+      navigate(`/build/${await addCharacter({ entity })}#${stepHash(NAME_STEP)}`);
     } catch (error) {
       console.error(error);
       setError("The character could not be made. Reload the page and try again.");

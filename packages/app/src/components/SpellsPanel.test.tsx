@@ -9,6 +9,7 @@ import { loadEngine } from "../engine/engine.ts";
 import type { SpellRef } from "../engine/sheet.ts";
 import { type KnownSpell, type Sheet, type Spellcasting, sheetOf } from "../engine/sheet.ts";
 import { loadSpellContent } from "../engine/spells.ts";
+import { fromStrict, strictCharacter } from "../engine/test-characters.ts";
 import { withSpent } from "../engine/test-play.ts";
 import { SpellsPanel, type SpellsPanelProps } from "./SpellsPanel.tsx";
 import { asPhone } from "./test-phone.ts";
@@ -25,10 +26,9 @@ afterEach(() => {
 
 const ARCANUM = "class/warlock/mystic-arcanum-spell-level-6/flesh-to-stone";
 
-/** The Life cleric 9 of the e2e tests (pinned to the builder's calls in src/engine/spell-list.test.ts). */
+/** The Life cleric 9 of the e2e tests (src/engine/spell-list.test.ts). */
 const cleric = (): Sheet => {
-  const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/life-cleric-9.strict.json"), "utf8"));
-  return sheetOf(entity);
+  return sheetOf(strictCharacter("life-cleric-9"));
 };
 
 /** Renders the open panel in a router, as the sheet page does. */
@@ -89,8 +89,7 @@ test("on a phone the header has the three numbers with no frames, and the builde
 });
 
 test("with two sources the header has the class line of each class, and a line of numbers for each source in place of the boxes", async () => {
-  const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/warlock-10-sorcerer-9.strict.json"), "utf8"));
-  const dialog = await renderPanel(sheetOf(entity));
+  const dialog = await renderPanel(sheetOf(strictCharacter("warlock-10-sorcerer-9")));
   expect(within(dialog).getByText("Warlock 10 / Sorcerer 9")).toBeTruthy();
   expect(dialog.querySelector(".ui-framed-box")).toBeNull();
   expect(within(within(dialog).getByRole("group", { name: "Sorcerer" })).getByRole("group", { name: "Spell save DC" }).textContent).toBe("16");
@@ -431,7 +430,7 @@ test("a reopen starts again: the search is empty and the first spell is selected
 test("a spell with uses of its own has its use bubble, whose circle spends the use and gives it back; the builder has none", async () => {
   const warlock = (spent: number) => {
     const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/corpus/srd-warlock-11-gnome.strict.json"), "utf8"));
-    return sheetOf(withSpent(entity, ARCANUM, spent));
+    return sheetOf(withSpent(fromStrict(entity), [ARCANUM, spent]));
   };
   const at = { key: "flesh-to-stone", source: "Warlock" };
   const onUses = vi.fn();

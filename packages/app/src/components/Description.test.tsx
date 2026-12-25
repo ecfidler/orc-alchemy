@@ -2,9 +2,10 @@ import "fake-indexeddb/auto";
 import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
+import { evaluationOf } from "../engine/character-2014.ts";
 import { DESCRIPTION_FIELDS, NAME_KEY, storedValue } from "../engine/description.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
-import { newCharacter } from "../engine/new-character.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { withSheetPanel } from "./test-sheet-panel.ts";
@@ -14,12 +15,12 @@ afterEach(cleanup);
 
 /** Opens a new character in the builder, on the Description step. */
 function open(id: string) {
-  useCharacter.getState().load(id, newCharacter(engine()));
+  useCharacter.getState().load(id, { entity: engine2014().emptyCharacter() });
   render(<Builder />);
   fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Description/ }));
 }
 
-const stored = (key: string) => storedValue(useCharacter.getState().entity!, key);
+const stored = (key: Parameters<typeof storedValue>[1]) => storedValue(useCharacter.getState().entity!, key);
 const builder = () => within(screen.getByRole("region", { name: "Builder" }));
 const field = (label: string) => builder().getByLabelText(label) as HTMLInputElement;
 
@@ -40,11 +41,11 @@ test("Alignment is the first field, an optional ui Select with no mark; a pick w
   expect(alignment.className).toContain("ui-select");
   expect(await optionNames(alignment)).toHaveLength(9);
   await pickOption(alignment, "Lawful Good");
-  expect(engine().evaluate(useCharacter.getState().entity!).built.alignment).toBe("Lawful Good");
+  expect(evaluationOf(useCharacter.getState().entity!).built.alignment).toBe("lawful-good");
   expect(builder().getByRole("combobox", { name: "Alignment" }).textContent).toBe("Lawful Good");
   // A pick in the place of the first one replaces it.
   await pickOption(builder().getByRole("combobox", { name: "Alignment" }), "Chaotic Neutral");
-  expect(engine().evaluate(useCharacter.getState().entity!).built.alignment).toBe("Chaotic Neutral");
+  expect(evaluationOf(useCharacter.getState().entity!).built.alignment).toBe("chaotic-neutral");
 });
 
 test("the other 18 fields are ui TextInput and TextArea fields with the label above the field (ORC-352)", () => {
@@ -98,16 +99,16 @@ test("a player name is written on blur", () => {
   open("description-player");
   fireEvent.change(field("Player Name"), { target: { value: "Ana" } });
   // A keystroke does not write.
-  expect(stored("player-name")).toBe("");
+  expect(stored("playerName")).toBe("");
   fireEvent.blur(field("Player Name"));
-  expect(stored("player-name")).toBe("Ana");
+  expect(stored("playerName")).toBe("Ana");
 });
 
 test("XP is written on Enter, as an int", () => {
   open("description-xp");
   fireEvent.change(field("Experience Points"), { target: { value: "900" } });
   fireEvent.keyDown(field("Experience Points"), { key: "Enter" });
-  expect(engine().evaluate(useCharacter.getState().entity!).built.xps).toBe(900);
+  expect(useCharacter.getState().entity!.values).toMatchObject({ details: { xps: 900 } });
   // A decimal is stored as its int, and the field shows what is stored. The same value does not write again.
   const before = useCharacter.getState().entity;
   fireEvent.change(field("Experience Points"), { target: { value: "900.9" } });
@@ -127,8 +128,7 @@ test("a field cleared is stored as an empty string", () => {
   expect(stored("bonds")).toBe("My ship");
   fireEvent.change(field("Bonds"), { target: { value: "" } });
   fireEvent.blur(field("Bonds"));
-  const values = useCharacter.getState().entity as Record<string, Record<string, unknown>>;
-  expect(values["~:orcpub.entity.strict/values"]["~:orcpub.dnd.e5.character/bonds"]).toBe("");
+  expect(useCharacter.getState().entity!.values).toMatchObject({ details: { bonds: "" } });
 });
 
 test("the portrait shows in the builder under its URL when set", async () => {

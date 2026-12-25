@@ -1,23 +1,25 @@
 import "fake-indexeddb/auto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
 import { saveCharacter } from "../storage/characters.ts";
 import { Home } from "./Home.tsx";
 
 beforeAll(() => loadEngine());
 afterEach(cleanup);
 
-const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
-
 function store(id: string, fixture: string, updatedAt: string) {
-  const sheet = sheetOf(JSON.parse(readFileSync(join(charactersDir, `${fixture}.strict.json`), "utf8")));
-  const entity = { "~:orcpub.entity.strict/selections": [] };
-  return saveCharacter({ format: "dmv-character", version: 1, rules: "2014", id, name: sheet.name, updatedAt, legacyId: null, entity }, sheet, "");
+  const sheet = sheetOf(strictCharacter(fixture));
+  const { emptyCharacter, NEW_PLAY } = engine2014();
+  return saveCharacter(
+    { format: "dmv-character", version: 3, rules: "2014", id, name: sheet.name, updatedAt, legacyId: null, entity: emptyCharacter(), play: NEW_PLAY },
+    sheet,
+    "",
+  );
 }
 
 test("Home shows the three most recent characters and a link to all of them", async () => {

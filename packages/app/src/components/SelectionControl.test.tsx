@@ -3,32 +3,30 @@
 // picker or in a list does not move the page.
 import "fake-indexeddb/auto";
 import { notBusy, pickFromPicker, removeToken } from "@orc-alchemy/ui/testing";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { character } from "../engine/test-level-up.ts";
-import { useCharacter } from "../state/character.ts";
-import { Builder } from "./Builder.tsx";
+import { loadEngine } from "../engine/engine.ts";
+import { ALL_15, buildCharacter } from "../engine/test-characters.ts";
+import { openBuild, openStep, resetBuilder } from "./test-builder.tsx";
 import { pickIn, picksIn, section } from "./test-pick.ts";
 
 beforeAll(() => loadEngine());
-afterEach(cleanup);
+afterEach(resetBuilder);
 
-/** The entity, from the engine's level 1 barbarian with these picks, open in the builder at the step. */
-function open(step: string, picks: [path: string[], key: string][] = []) {
-  const e = engine();
-  const entity = picks.reduce((entity, [path, key]) => e.select(entity, path, key) as StrictEntity, e.emptyCharacter() as StrictEntity);
-  useCharacter.getState().load("selection-control", entity);
-  render(<Builder step={step} />);
-}
+/** A character of the class at level 1 with these picks, open in the builder at the step. */
+const open = (step: string, classKey: string, picks: [path: string[], key: string][] = []) => openStep(step, buildCharacter([[classKey, 1]], picks));
 
-const built = () => engine().evaluate(useCharacter.getState().entity!).built;
+const VARIANT_HUMAN: [string[], string][] = [
+  [["race"], "human"],
+  [["race", "human", "variant"], "variant-human"],
+];
+const skills = () => openBuild().built.skillProficiencies;
 
 test("a selection of 6 options has option cards that show only the name", async () => {
-  open("Proficiencies");
+  open("Proficiencies", "barbarian");
   // The barbarian picks 2 of 6 skills.
-  const skills = section("Skills: Barbarian");
-  const cards = within(skills).getAllByRole("button");
+  const barbarian = section("Skills: Barbarian");
+  const cards = within(barbarian).getAllByRole("button");
   expect(cards.map((card) => card.getAttribute("aria-label") ?? card.textContent)).toEqual([
     "Animal Handling",
     "Athletics",
@@ -38,15 +36,15 @@ test("a selection of 6 options has option cards that show only the name", async 
     "Survival",
   ]);
   expect(cards.every((card) => card.hasAttribute("aria-pressed"))).toBe(true);
-  fireEvent.click(within(skills).getByRole("button", { name: "Athletics" }));
+  fireEvent.click(within(barbarian).getByRole("button", { name: "Athletics" }));
   await notBusy();
   expect(within(section("Skills: Barbarian")).getByRole("button", { name: "Athletics" }).getAttribute("aria-pressed")).toBe("true");
-  expect(Object.keys(built()["skill-profs"] ?? {})).toEqual(["athletics"]);
+  expect(skills()).toEqual(["athletics"]);
 });
 
 test("a selection of 7 options or more and one pick has a Choose button and a list; after the pick, the pick and Change", async () => {
   // A human has 9 subraces, and the engine's Custom one that does not show.
-  open("Race", [[["race"], "human"]]);
+  open("Race", "barbarian", [[["race"], "human"]]);
   const subrace = section("Subrace");
   expect(within(subrace).queryAllByRole("button", { pressed: false })).toHaveLength(0);
   const choose = within(subrace).getByRole("button", { name: "Choose Subrace" });
@@ -74,23 +72,19 @@ test("a selection of 7 options or more and one pick has a Choose button and a li
 });
 
 test("a selection of 7 options or more and two picks has a picker with the picks as tokens", async () => {
-  open("Proficiencies", [[["class", "barbarian", "skill-proficiency"], "athletics"]]);
-  // emptyCharacter's barbarian is replaced by a fighter: 8 skills, 2 picks.
-  const e = engine();
-  useCharacter.getState().update((entity) => e.setClass(entity, 0, "fighter") as StrictEntity);
-  cleanup();
-  render(<Builder step="Proficiencies" />);
-  const skills = section("Skills: Fighter");
-  const add = within(skills).getByRole("button", { name: "Add a skill" });
+  // A fighter: 8 skills, 2 picks.
+  open("Proficiencies", "fighter");
+  const fighter = section("Skills: Fighter");
+  const add = within(fighter).getByRole("button", { name: "Add a skill" });
   expect(add.getAttribute("aria-haspopup")).toBe("dialog");
-  expect(within(skills).queryAllByRole("button", { pressed: false })).toHaveLength(0);
+  expect(within(fighter).queryAllByRole("button", { pressed: false })).toHaveLength(0);
   await pickFromPicker(add, ["Perception", "Acrobatics"]);
   // The tokens are in the order of the options.
   expect(picksIn(section("Skills: Fighter"))).toEqual(["Acrobatics", "Perception"]);
   // The add button is right under the heading, and the tokens are under it (ORC-371).
   const firstToken = section("Skills: Fighter").querySelector(".ui-token")!;
   expect(add.compareDocumentPosition(firstToken) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(Object.keys(built()["skill-profs"] ?? {}).sort()).toEqual(["acrobatics", "perception"]);
+  expect([...skills()].sort()).toEqual(["acrobatics", "perception"]);
   expect(within(section("Skills: Fighter")).getByRole("heading").textContent).toBe("Skills: Fighter,Done");
   // At the maximum the add button is disabled but keeps the focus, with the reason (ORC-370).
   const full = within(section("Skills: Fighter")).getByRole("button", { name: "Add a skill" });
@@ -101,7 +95,7 @@ test("a selection of 7 options or more and two picks has a picker with the picks
   fireEvent.click(full);
   expect(screen.queryByRole("dialog")).toBeNull();
   await removeToken(section("Skills: Fighter"), "Acrobatics");
-  expect(Object.keys(built()["skill-profs"] ?? {})).toEqual(["perception"]);
+  expect(skills()).toEqual(["perception"]);
   const again = within(section("Skills: Fighter")).getByRole("button", { name: "Add a skill" });
   expect(again.hasAttribute("aria-disabled")).toBe(false);
   expect(document.getElementById(again.getAttribute("aria-describedby")!)?.textContent).toBe("7 options");
@@ -109,7 +103,7 @@ test("a selection of 7 options or more and two picks has a picker with the picks
 
 test("an option that gives what the character has is not available: a locked row in a picker, a dimmed card with the reason", async () => {
   // Acolyte gives Insight and Religion. The half-elf picks 2 skills of 18, in a picker.
-  open("Proficiencies", [
+  open("Proficiencies", "barbarian", [
     [["race"], "half-elf"],
     [["background"], "acolyte"],
   ]);
@@ -140,19 +134,7 @@ test("an option that gives what the character has is not available: a locked row
 
 test("an option with a prerequisite that the character does not meet shows the reason of the engine", () => {
   // A variant human with Str 8 takes a feat: Grappler needs Str 13.
-  const e = engine();
-  let entity = e.select(e.emptyCharacter(), ["race"], "human") as StrictEntity;
-  entity = e.select(entity, ["race", "human", "variant"], "variant-human") as StrictEntity;
-  entity = e.setField(entity, ["ability-scores", "standard-scores"], {
-    "~:orcpub.dnd.e5.character/str": 8,
-    "~:orcpub.dnd.e5.character/dex": 8,
-    "~:orcpub.dnd.e5.character/con": 15,
-    "~:orcpub.dnd.e5.character/int": 14,
-    "~:orcpub.dnd.e5.character/wis": 13,
-    "~:orcpub.dnd.e5.character/cha": 12,
-  }) as StrictEntity;
-  useCharacter.getState().load("selection-control", entity);
-  render(<Builder step="Feats" />);
+  openStep("Feats", buildCharacter([["barbarian", 1]], VARIANT_HUMAN, { ...ALL_15, str: 8 }));
   // The feats are a list with a detail panel (ORC-435): the row has the lock, and the panel the reason and a disabled Choose.
   const grappler = within(section("Feats")).getByRole("button", { name: "Grappler" });
   expect(grappler.hasAttribute("data-unavailable")).toBe(true);
@@ -165,19 +147,7 @@ test("an option with a prerequisite that the character does not meet shows the r
 
 test("the Feats step (ORC-435): the list with a detail panel, a block after the pick with About focused, and Remove puts the list back", async () => {
   // A variant human with Str 15 takes one feat.
-  const e = engine();
-  let entity = e.select(e.emptyCharacter(), ["race"], "human") as StrictEntity;
-  entity = e.select(entity, ["race", "human", "variant"], "variant-human") as StrictEntity;
-  entity = e.setField(entity, ["ability-scores", "standard-scores"], {
-    "~:orcpub.dnd.e5.character/str": 15,
-    "~:orcpub.dnd.e5.character/dex": 14,
-    "~:orcpub.dnd.e5.character/con": 13,
-    "~:orcpub.dnd.e5.character/int": 12,
-    "~:orcpub.dnd.e5.character/wis": 10,
-    "~:orcpub.dnd.e5.character/cha": 8,
-  }) as StrictEntity;
-  useCharacter.getState().load("selection-control", entity);
-  render(<Builder step="Feats" />);
+  openStep("Feats", buildCharacter([["barbarian", 1]], VARIANT_HUMAN));
   const feats = () => section("Feats");
   // The panel opens on the first feat (ORC-488).
   expect(within(feats()).queryByText("Select a feat to read about it.")).toBeNull();
@@ -202,14 +172,11 @@ test("the Feats step (ORC-435): the list with a detail panel, a block after the 
   await waitFor(() => expect(document.activeElement?.contains(within(feats()).getByRole("heading", { level: 3 }))).toBe(true));
 });
 
-test("with a second feat to pick, a pick in the modal of a narrow part gives the focus to About, and the list stays (ORC-611)", async () => {
+test("with a second feat to pick, a pick in the modal of a narrow part gives the focus to About, and the list of the other feat stays (ORC-611)", async () => {
   // A Fighter 6 whose two improvements are feats, with Str 15.
-  const improvements = Object.fromEntries([4, 6].map((level) => [`class/fighter/levels/level-${level}/asi-or-feat`, ["feat"]]));
-  const scores = Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((key, i) => [`~:orcpub.dnd.e5.character/${key}`, 15 - i]));
-  const entity = engine().setField(character("fighter", 6, improvements), ["ability-scores", "standard-scores"], scores) as StrictEntity;
-  useCharacter.getState().load("selection-control", entity);
-  render(<Builder step="Feats" />);
-  const feats = section("Feats");
+  const improvements = [4, 6].map((level): [string[], string] => [["class", "fighter", "levels", `level-${level}`, "asi-or-feat"], "feat"]);
+  openStep("Feats", buildCharacter([["fighter", 6]], improvements));
+  const feats = section("Feats: Fighter 4");
   // jsdom has no container queries: hide the panel as the narrow style does.
   feats.querySelector<HTMLElement>(".ui-list-panel-detail")!.style.display = "none";
   fireEvent.click(within(feats).getByRole("button", { name: "Grappler" }));
@@ -217,11 +184,14 @@ test("with a second feat to pick, a pick in the modal of a narrow part gives the
   fireEvent.click(within(modal).getByRole("button", { name: "Choose Grappler" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await waitFor(() => expect(document.activeElement).toBe(within(feats).getByRole("button", { name: "About Grappler" })));
-  expect(within(feats).getByRole("button", { name: "Grappler" })).toHaveAttribute("data-picked", "");
+  // The other improvement has its own section, and Grappler is taken there.
+  const other = within(section("Feats: Fighter 6")).getByRole("button", { name: "Grappler" });
+  expect(other).toHaveAttribute("data-unavailable");
+  expect(other.textContent).toContain("You already have this feat.");
 });
 
 test("a full selection of more than one pick disables the cards that are not picked (ORC-442)", async () => {
-  open("Proficiencies");
+  open("Proficiencies", "barbarian");
   const card = (skill: string) => within(section("Skills: Barbarian")).getByRole("button", { name: skill });
   for (const skill of ["Athletics", "Intimidation"]) {
     fireEvent.click(card(skill));
@@ -235,7 +205,7 @@ test("a full selection of more than one pick disables the cards that are not pic
   expect(document.getElementById(card("Nature").getAttribute("aria-describedby")!)?.textContent).toBe("Remove a choice first.");
   fireEvent.click(card("Survival"));
   await notBusy();
-  expect(Object.keys(built()["skill-profs"] ?? {})).toEqual(["athletics", "intimidation"]);
+  expect(skills()).toEqual(["athletics", "intimidation"]);
   expect(document.querySelector("[data-toast-status]")?.textContent ?? "").toBe("");
   // A click on a pick removes it, and the other cards are enabled again.
   fireEvent.click(card("Athletics"));
@@ -244,24 +214,9 @@ test("a full selection of more than one pick disables the cards that are not pic
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
-test("the engine's Custom option does not show, unless the character has it", async () => {
-  open("Background");
-  expect(within(section("Background")).queryByRole("button", { name: "Custom" })).toBeNull();
-  expect(within(section("Background")).getByRole("button", { name: "Acolyte" })).toBeTruthy();
-  cleanup();
-  // An imported character with the Custom background: it shows, picked, with its lists in pickers.
-  open("Background", [[["background"], "custom"]]);
-  // The block of the pick names it (ORC-347), and Change shows it in the list, picked.
-  expect(within(section("Background")).getByRole("heading", { level: 3 }).textContent).toMatch(/^Custom/);
-  fireEvent.click(within(section("Background")).getByRole("button", { name: "Change Background" }));
-  expect(within(section("Background")).getByRole("button", { name: "Custom" }).hasAttribute("data-picked")).toBe(true);
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Proficiencies/ }));
-  expect(within(section("Skills: Custom")).getByRole("button", { name: "Add a skill" })).toBeTruthy();
-});
-
 test("the selections that a pick opens are flat sections in Choices, each with its own heading and mark", async () => {
   // A Dwarf with no subrace, as before ORC-348: its Subrace row stays, so that the player can pick Hill Dwarf.
-  open("Race", [[["race"], "dwarf"]]);
+  open("Race", "barbarian", [[["race"], "dwarf"]]);
   const choices = screen.getByRole("region", { name: "Choices" });
   const subrace = section("Subrace");
   // The subrace is a section of Choices in the block of the race, not a block in a block, and nothing has a rule at the left.
@@ -276,17 +231,17 @@ test("the selections that a pick opens are flat sections in Choices, each with i
 });
 
 test("a pick shows that its button is busy at once, and happens after the next paint (ORC-369)", async () => {
-  open("Proficiencies", [[["race"], "half-elf"]]);
+  open("Proficiencies", "barbarian", [[["race"], "half-elf"]]);
   // An option card: busy and not yet pressed, and the engine has no pick yet.
   const athletics = within(section("Skills: Barbarian")).getByRole("button", { name: "Athletics" });
   fireEvent.click(athletics);
   expect([athletics.getAttribute("aria-busy"), athletics.getAttribute("aria-pressed")]).toEqual(["true", "false"]);
-  expect(built()["skill-profs"]?.athletics).toBeUndefined();
+  expect(skills()).toEqual([]);
   // A second click while the pick is on its way picks once.
   fireEvent.click(athletics);
   await notBusy();
   expect([athletics.hasAttribute("aria-busy"), athletics.getAttribute("aria-pressed")]).toEqual([false, "true"]);
-  expect(Object.keys(built()["skill-profs"] ?? {})).toEqual(["athletics"]);
+  expect(skills()).toEqual(["athletics"]);
 
   // A row of a picker: busy until the pick shows, then it leaves the list.
   fireEvent.click(within(section("Skills: Half-Elf")).getByRole("button", { name: "Add a skill" }));

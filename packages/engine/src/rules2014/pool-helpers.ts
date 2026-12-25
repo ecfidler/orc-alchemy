@@ -88,11 +88,11 @@ export function alreadyHeld2014(kind: Exclude<OriginSlotKind2014, "ability">, va
     : { label: `Not already proficient in ${name}`, failure: { code: "already-proficient", required: value } };
 }
 
-/** A pick of a value that a Custom Origin pick gives would do nothing. */
-function notSwappedInPrereq(kind: "language" | "tool", value: string, name: string): Prereq<Built2014> {
+/** A pick of a value that the character has already, also from a Custom Origin pick, would do nothing. */
+function notHeldPrereq(kind: "language" | "tool", value: string, name: string): Prereq<Built2014> {
   return {
     ...alreadyHeld2014(kind, value, name),
-    canChoose: (b) => !isSwapTarget2014(b.originSwaps, kind, value),
+    canChoose: (b) => !(kind === "language" ? b.languages : b.toolProficiencies).includes(value) && !isSwapTarget2014(b.originSwaps, kind, value),
     stillValid: () => true,
   };
 }
@@ -149,7 +149,7 @@ export function toolPoolOptions2014(
       name,
       grant,
       modifiers: grantToolModifiers2014(key, { ...ctx.gate, name: modName, grant }),
-      prereqs: [notSwappedInPrereq("tool", key, name)],
+      prereqs: [notHeldPrereq("tool", key, name)],
     });
   });
 }
@@ -199,7 +199,7 @@ export function languagePoolOptions2014(
         name: record.name,
         grant,
         modifiers: [addUnique2014("languages", key, { ...ctx.gate, name: modName, grant })],
-        prereqs: [notSwappedInPrereq("language", key, record.name)],
+        prereqs: [notHeldPrereq("language", key, record.name)],
       });
     });
 }

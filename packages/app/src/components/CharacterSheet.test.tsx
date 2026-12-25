@@ -1,15 +1,14 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { engine, loadEngine } from "../engine/engine.ts";
-import { newCharacter } from "../engine/new-character.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
 import { statusFields } from "../engine/test-play.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { balance, movedParts } from "./sheet-columns.ts";
-import { expectedOf, playMocks, renderAtWidth, sheet, sheetTestHooks, strictOf } from "./test-sheet.ts";
+import { expectedOf, playMocks, renderAtWidth, sheet, sheetTestHooks } from "./test-sheet.ts";
 
 sheetTestHooks();
 
@@ -67,7 +66,7 @@ test("the off-hand note gives the off-hand damage with dice, and the off-hand mo
   cleanup();
 
   // toSheet gives the off-hand damage from the dice of the weapon: the handaxe of fighter-20.
-  render(<CharacterSheet sheet={sheetOf(strictOf("fighter-20"))} />);
+  render(<CharacterSheet sheet={sheetOf(strictCharacter("fighter-20"))} />);
   expect(damage()).toBe("1d6+5 Slashing (off-hand 1d6)");
 });
 
@@ -105,7 +104,7 @@ test("does not show the player, XP, alignment, faction, images, appearance or pe
 // On-screen spot checks against the oracle's built values (ORC-48 done-when).
 test.each(["fighter-20", "wizard-20"])("%s shows its expected.json values", (name) => {
   const built = expectedOf(name);
-  render(<CharacterSheet sheet={sheetOf(strictOf(name))} />);
+  render(<CharacterSheet sheet={sheetOf(strictCharacter(name))} />);
 
   expect(screen.getByRole("heading", { level: 1, name: built["character-name"] })).toBeTruthy();
   expect(screen.getByLabelText("Hit Points").textContent).toBe(`${built["max-hit-points"]} / ${built["max-hit-points"]}`);
@@ -154,9 +153,9 @@ test("an empty background or race shows a muted dash on a rule of a minimum widt
 
 test("a character with no class shows with play: the class line, the hit points and the hit dice are empty (ORC-342)", async () => {
   await loadEngine();
-  const entity = newCharacter(engine());
+  const entity = engine2014().emptyCharacter();
   const play = playMocks();
-  render(<CharacterSheet sheet={sheetOf(entity)} play={play} />);
+  render(<CharacterSheet sheet={sheetOf({ entity })} play={play} />);
   // An empty header value shows a muted dash (ORC-485).
   expect(screen.getByLabelText("Class", { exact: true }).textContent).toBe("—");
   // The engine gives 1 for the maximum with no class: the box shows no number and has no popup, also for the
@@ -253,8 +252,7 @@ const rowTexts = (table: HTMLElement) =>
 
 test("a character with only attack cantrips shows the Attacks box: Sacred Flame of the Life cleric 9, as the fork gives it (ORC-497)", async () => {
   await loadEngine();
-  const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/life-cleric-9.strict.json"), "utf8"));
-  const cleric = sheetOf(entity);
+  const cleric = sheetOf(strictCharacter("life-cleric-9"));
   expect(cleric.weaponAttacks).toEqual([]);
   // The engine gives the Cleric the spell save DC 15. Sacred Flame is a Dexterity save, 2d8 at 9th level. Guidance,
   // Light and Spare the Dying are not attacks.
@@ -272,7 +270,7 @@ test("a character with only attack cantrips shows the Attacks box: Sacred Flame 
 });
 
 test("weapon rows come first, then the attack cantrips; a spell attack roll has the disadvantage mark (ORC-497)", () => {
-  const warlock = sheetOf(strictOf("warlock-10-drow"));
+  const warlock = sheetOf(strictCharacter("warlock-10-drow"));
   render(<CharacterSheet sheet={{ ...warlock, ...statusFields({ conditions: ["restrained"] }) }} />);
   const table = screen.getByRole("table", { name: "Weapon and spell attacks" });
   const weapons = warlock.weaponAttacks.map((weapon) => weapon.name);

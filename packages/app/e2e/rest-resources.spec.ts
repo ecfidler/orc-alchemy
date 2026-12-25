@@ -2,7 +2,7 @@
 // user works in it, and Finish writes the count. packages/engine/src/play/rest.test.ts has the rest rules.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { openWithValues, statusLine, storedValues } from "./play-helpers.ts";
+import { openWithValues, statusLine, storedPlay } from "./play-helpers.ts";
 
 /** A sorcerer 20, Draconic Bloodline: 20 sorcery points, 4 back at a short rest (Sorcerous Restoration); 20 d6. */
 const SORCERER = join(import.meta.dirname, "sorcerer-20.strict.json");
@@ -53,6 +53,6 @@ for (const [width, height] of [
     await expect(box.getByRole("group", { name: "Spent d6" }).locator(".ui-token:visible")).toHaveCount(1);
     expect(await layout(page, "Short rest")).toEqual(before);
     await finish(page, "Short rest");
-    await expect.poll(async () => (await storedValues(page))[SPENT]).toEqual({ [SORCERY]: 6 });
+    await expect.poll(async () => (await storedPlay(page)).spent).toEqual({ [SORCERY]: 6 });
   });
 }

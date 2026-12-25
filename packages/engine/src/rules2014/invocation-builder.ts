@@ -12,7 +12,7 @@ import type { PoolContext2014 } from "./class-selections.ts";
 import { findRecord2014, grantFor2014 } from "./content.ts";
 import { grantSkillModifiers2014, titleFromKey2014 } from "./pool-helpers.ts";
 import type { PendingFeature2014 } from "./resources.ts";
-import { buildCantripDamageBonusModifiers2014, classSpellEntryModifier2014 } from "./spell-helpers.ts";
+import { buildCantripDamageBonusModifiers2014, classSpellEntryModifier2014, knowsSpellOrCantrip2014 } from "./spell-helpers.ts";
 
 const MARKED_LINK_RE = /\[\[([^:|\]]+):([^|\]]+)\|(.+?)\]\]/g;
 
@@ -37,18 +37,6 @@ export type NestedClassChoiceBuilder2014 = (choice: ClassChoiceSpec2014) => Sele
 
 export interface RecordPoolContext2014 extends PoolContext2014 {
   sourceName: string;
-}
-
-function knowsSpellOrCantrip2014(built: Built2014, spellKey: string): boolean {
-  return (
-    built.spellcasting.some(
-      (sc) =>
-        sc.cantrips.includes(spellKey) ||
-        sc.spells.includes(spellKey) ||
-        sc.atWill.includes(spellKey) ||
-        sc.specialSpells.some((entry) => entry.spell === spellKey),
-    ) || built.innateSpells.some((innate) => innate.spell === spellKey)
-  );
 }
 
 function buildInvocationPrereqs(ctx: RecordPoolContext2014, record: InvocationRecord2014, featureId: string): Prereq<Built2014>[] {

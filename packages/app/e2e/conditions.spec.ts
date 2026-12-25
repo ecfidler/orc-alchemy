@@ -6,7 +6,7 @@
 // disadvantage marks of the saves, skills and Attacks (ORC-500).
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { aboveBox, concentrationNote, layout, layoutOf, openWithValues, pauseClock, statusLine, storedValues, toast, vitals } from "./play-helpers.ts";
+import { aboveBox, concentrationNote, layout, layoutOf, openWithValues, pauseClock, statusLine, storedPlay, toast, vitals } from "./play-helpers.ts";
 
 /** Life cleric 9: Bless needs concentration. The record has no race, so its speed is 0. */
 const CLERIC = join(import.meta.dirname, "life-cleric-9.strict.json");
@@ -19,7 +19,6 @@ const CONDITIONS = "~:orc-alchemy.play/conditions";
 /** The disadvantage marks and the space that a row of Attacks keeps for one, which a layout check leaves out. */
 const MARKS = "[data-disadvantage], td > [aria-hidden]";
 const CONCENTRATION = "~:orc-alchemy.play/concentration";
-const CURRENT = "~:orcpub.dnd.e5.character/current-hit-points";
 
 const box = (page: Page) => page.getByRole("group", { name: "Conditions and statuses" });
 const addButton = (page: Page) => box(page).getByRole("button", { name: "Add condition" });
@@ -74,7 +73,7 @@ test("add and remove a condition; the menu lists only the conditions that are no
   await expect(entries).toHaveCount(13);
   await expect(menu(page).getByRole("menuitem", { name: /^(Blinded|Poisoned)/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect.poll(async () => (await storedValues(page))[CONDITIONS]).toEqual({ "~#set": ["~:blinded", "~:poisoned"] });
+  await expect.poll(async () => (await storedPlay(page)).conditions).toEqual(["blinded", "poisoned"]);
   await page.reload();
   await expect.poll(() => tokenNames(page)).toEqual(["Blinded", "Poisoned"]);
   // The status toast starts empty after the reload.
@@ -87,7 +86,7 @@ test("add and remove a condition; the menu lists only the conditions that are no
   await expect.poll(() => tokenNames(page)).toEqual([]);
   await expect(addButton(page)).toBeFocused();
   // The engine removes the empty set: the record has no key.
-  await expect.poll(async () => CONDITIONS in (await storedValues(page))).toBe(false);
+  await expect.poll(async () => (await storedPlay(page)).conditions).toEqual([]);
 });
 
 test("the keyboard: Enter opens the menu, the arrow keys move, Enter adds; the name of a token opens its rule text", async ({ page }) => {
@@ -167,7 +166,7 @@ test("at 0 hit points the app shows Unconscious: dashed, the note 0 hit points, 
   await expect.poll(() => tokenNames(page)).toEqual(["Prone", "Unconscious, 0 hit points"]);
   await expect(speed(page).locator("[data-speed-caption]")).toHaveText("Unconscious");
   expect(aboveBox(await layout(page))).toEqual(aboveBox(before));
-  await expect.poll(async () => (await storedValues(page))[CONDITIONS]).toEqual({ "~#set": ["~:prone"] });
+  await expect.poll(async () => (await storedPlay(page)).conditions).toEqual(["prone"]);
   // The menu still has Unconscious; the token from the record has an X, in the place of the one that the app adds.
   await add(page, "Unconscious");
   await expect.poll(() => tokenNames(page)).toEqual(["Prone", "Unconscious"]);
@@ -179,7 +178,7 @@ test("at 0 hit points the app shows Unconscious: dashed, the note 0 hit points, 
   await expect.poll(() => tokenNames(page)).toEqual(["Prone"]);
   await hitPointsAct(page, "5", "Heal");
   await expect.poll(() => tokenNames(page)).toEqual(["Prone"]);
-  await expect.poll(async () => (await storedValues(page))[CURRENT]).toBe(5);
+  await expect.poll(async () => (await storedPlay(page)).currentHp).toBe(5);
 });
 
 /** Casts Bless from the Spells panel at its level and closes the panel. */
@@ -205,14 +204,14 @@ test("a cast that needs concentration shows the mark as the first token; its X e
   await expect.poll(() => tokenNames(page)).toEqual(["Concentrating on Bless", "Poisoned"]);
   const mark = box(page).getByRole("group", { name: "Concentrating on Bless" });
   await expect(mark).toHaveAttribute("data-look", "bubble");
-  await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:bless");
+  await expect.poll(async () => (await storedPlay(page)).concentration).toBe("bless");
   await page.reload();
   await expect.poll(() => tokenNames(page)).toEqual(["Concentrating on Bless", "Poisoned"]);
   await mark.getByRole("button", { name: "Stop concentrating on Bless" }).click();
   await expect(statusLine(page)).toHaveText("Concentration on Bless ended.");
   await expect(box(page).getByRole("button", { name: "Remove Poisoned" })).toBeFocused();
   await expect.poll(() => tokenNames(page)).toEqual(["Poisoned"]);
-  await expect.poll(async () => CONCENTRATION in (await storedValues(page))).toBe(false);
+  await expect.poll(async () => (await storedPlay(page)).concentration).toBeNull();
 });
 
 test("after Damage with a mark, the yellow note in the toast gives the DC and moves nothing; its X and the next action remove it", async ({ page }) => {
@@ -236,7 +235,7 @@ test("after Damage with a mark, the yellow note in the toast gives the DC and mo
   await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 10.");
   await hitPointsAct(page, "3", "Heal");
   await expect(concentrationNote(page)).toHaveText("");
-  await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:bless");
+  await expect.poll(async () => (await storedPlay(page)).concentration).toBe("bless");
   expect(await layout(page)).toEqual(before);
 });
 

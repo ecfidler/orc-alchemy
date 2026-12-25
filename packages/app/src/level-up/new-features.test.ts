@@ -1,11 +1,12 @@
 // The new features of a level with their texts (ORC-609, docs/design/level-up.md "New features"), on the real engine.
 import { beforeAll, expect, test } from "vitest";
+import { subclassChoice } from "../compendium/class-steps.ts";
 import { type LevelTexts, loadLevelTexts, type OptionText } from "../compendium/option-text.ts";
 import { blocksText, plainName, SRD_CLASS_KEYS } from "../compendium/srd-text.ts";
 import { setBaseScores } from "../engine/abilities.ts";
 import { treeNodes } from "../engine/builder.ts";
-import { subclassChoice } from "../engine/class-detail.ts";
-import { type Content, engine, type Homebrew, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { type Content, type Homebrew, loadEngine } from "../engine/engine.ts";
+import type { Entity2014 } from "../engine/engine-2014.ts";
 import { type LevelUpState, levelUpChoices, levelUpClass, startLevelUp } from "../engine/level-up.ts";
 import { levelUpChanges } from "../engine/level-up-end.ts";
 import { character, type Picks, pick, SRD, stateOf } from "../engine/test-level-up.ts";
@@ -17,13 +18,13 @@ beforeAll(() => loadEngine());
 const words = (text: OptionText | undefined) => (text === undefined ? undefined : text.from === "pack" ? text.text : blocksText(text.blocks));
 
 /** The new features of the next level of the class, with the picks. */
-const featuresOf = async (entity: StrictEntity, classKey: string, picks: Picks = {}, content: Content = SRD, texts?: LevelTexts) =>
+const featuresOf = async (entity: Entity2014, classKey: string, picks: Picks = {}, content: Content = SRD, texts?: LevelTexts) =>
   (await levelOf(stateOf(entity, content), classKey, picks, content, texts)).features;
 
 /** The next level of the class: the character with the level and the picks, and its new features. */
 async function levelOf(before: LevelUpState, classKey: string, picks: Picks = {}, content: Content = SRD, texts?: LevelTexts) {
-  const after = stateOf(pick(startLevelUp(engine(), before, classKey, content), picks, content), content);
-  const { newFeatures: sheet } = levelUpChanges(engine(), before, after, content, null);
+  const after = stateOf(pick(startLevelUp(before, classKey), picks, content), content);
+  const { newFeatures: sheet } = levelUpChanges(before, after, null);
   const frame = { ...levelUpClass(before, after, classKey), choices: levelUpChoices(before.steps, after.steps, []) };
   return { after, features: newFeatures(sheet, frame, texts ?? (await loadLevelTexts(classKey)), { homebrew: content.homebrew, custom: undefined }) };
 }
@@ -119,7 +120,7 @@ const PICKS: [classKey: string, level: number, path: string, picks: Picks][] = [
 test.each(PICKS)("%s %i: each option of %s shows one time, with its SRD text", async (classKey, level, path, picks) => {
   const before = character(classKey, level - 1, picks);
   const none = namesOf(await featuresOf(before, classKey));
-  const { steps } = stateOf(startLevelUp(engine(), stateOf(before), classKey));
+  const { steps } = stateOf(startLevelUp(stateOf(before), classKey));
   const choice = steps.flatMap((step) => treeNodes(step.selections, { picked: true })).find((node) => node.actualPath.join("/") === path)!;
   expect(choice.options.length).toBeGreaterThan(1);
   for (const { key, name } of choice.options) {
@@ -142,7 +143,7 @@ test("a subclass shows with its sentence, before its features", async () => {
 
 test("a feat shows one time with its text, and a favored terrain does not show", async () => {
   const row = "class/ranger/levels/level-4/asi-or-feat";
-  const features = await featuresOf(character("ranger", 3), "ranger", { [row]: ["feat"], feats: ["grappler"] });
+  const features = await featuresOf(character("ranger", 3), "ranger", { [row]: ["feat"], [`${row}/feat/feats`]: ["grappler"] });
   expect(namesOf(features)).toEqual(["Grappler"]);
   expect(textOf(features, "Grappler")).toMatch(/^You’ve developed the skills necessary to hold your own/);
   expect(namesOf(await featuresOf(character("ranger", 5), "ranger", { "class/ranger/favored-terrain": ["underdark"] }))).toEqual([]);

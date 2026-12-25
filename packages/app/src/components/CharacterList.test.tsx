@@ -1,13 +1,12 @@
 import "fake-indexeddb/auto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { engine, loadEngine } from "../engine/engine.ts";
-import { newCharacter } from "../engine/new-character.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
 import { getCharacter, listSummaries, saveCharacter, useStorage } from "../storage/characters.ts";
 import { CharacterList } from "./CharacterList.tsx";
 
@@ -18,19 +17,27 @@ afterEach(() => {
 
 beforeAll(() => loadEngine());
 
-const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
-
 function store(
   id: string,
   fixture: string,
   { portrait = null, fingerprint = "", name }: { portrait?: string | null; fingerprint?: string; name?: string | null } = {},
 ) {
-  const sheet = sheetOf(JSON.parse(readFileSync(join(charactersDir, `${fixture}.strict.json`), "utf8")));
-  const entity = newCharacter(engine());
+  const sheet = sheetOf(strictCharacter(fixture));
+  const { emptyCharacter, NEW_PLAY } = engine2014();
   sheet.portrait = portrait;
   if (name !== undefined) sheet.name = name;
   return saveCharacter(
-    { format: "dmv-character", version: 1, rules: "2014", id, name: sheet.name, updatedAt: "2026-10-03T00:00:00.000Z", legacyId: null, entity },
+    {
+      format: "dmv-character",
+      version: 3,
+      rules: "2014",
+      id,
+      name: sheet.name,
+      updatedAt: "2026-10-03T00:00:00.000Z",
+      legacyId: null,
+      entity: emptyCharacter(),
+      play: NEW_PLAY,
+    },
     sheet,
     fingerprint,
   );

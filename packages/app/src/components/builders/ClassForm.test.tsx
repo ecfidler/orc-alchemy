@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { itemAt } from "../../engine/content.ts";
-import { engine, loadEngine, type StrictEntity } from "../../engine/engine.ts";
-import { addFirstClass, newCharacter } from "../../engine/new-character.ts";
+import { engine, loadEngine } from "../../engine/engine.ts";
 import { sheetOf } from "../../engine/sheet.ts";
+import { buildCharacter } from "../../engine/test-characters.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { classBuilder } from "./ClassForm.tsx";
@@ -449,10 +449,7 @@ test("a resource that the class form saves shows on the sheet of a character of 
   });
   // A character of the class has the resource on its sheet.
   const homebrew = useHomebrew.getState().homebrew;
-  const e = engine();
-  let entity = addFirstClass(e, newCharacter(e), "tinkerer", { homebrew });
-  for (let n = 2; n <= 5; n++) entity = e.addLevel(entity, "tinkerer", { homebrew }) as StrictEntity;
-  const sheet = sheetOf(entity, { homebrew });
+  const sheet = sheetOf(buildCharacter([["tinkerer", 5]], [], undefined, { homebrew }), { homebrew });
   const focus = sheet.resources?.resources.find((r) => r.key === "focus");
   expect(focus).toMatchObject({ name: "Focus", classKey: "tinkerer", die: 8, unit: { one: "focus die", many: "focus dice" } });
   expect(focus?.count.amount).toBe(6);

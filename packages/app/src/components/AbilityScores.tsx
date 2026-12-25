@@ -7,7 +7,6 @@ import { Button, NumberField, SegmentedToggle, Toggle } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useMemo, useState } from "react";
 import {
   abilityIncreases,
-  abilityRows,
   baseScores,
   canDecrease,
   canIncrease,
@@ -19,7 +18,6 @@ import {
   type Method,
   nextPointCost,
   POINT_BUY_MAX,
-  POINT_BUY_POINTS,
   POINT_BUY_START,
   pointsLeft,
   rollScores,
@@ -28,16 +26,13 @@ import {
   setBaseScores,
   swapAbilities,
 } from "../engine/abilities.ts";
-import { arrangeOrder, arrangeScores, type PackClassAbilities, packClassAbilities } from "../engine/arrange.ts";
+import { arrangeOrder, arrangeScores, type ClassAbilities } from "../engine/arrange.ts";
 import type { BuilderSelection } from "../engine/builder.ts";
-import { CLASS_TYPE } from "../engine/class-detail.ts";
-import { unqualify } from "../engine/content.ts";
-import { packItemByOptionKey } from "../engine/custom.ts";
-import { plainRecord } from "../engine/origin-detail.ts";
+import { optionsOf } from "../engine/character-2014.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import type { Ability } from "../engine/sheet.ts";
 import { ABILITIES, ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
-import { useBuilderEvaluation } from "../state/builder-character.tsx";
-import { useHomebrew } from "../state/homebrew.ts";
+import { useBuilderContent, useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useSplitClassName } from "./ClassCards.tsx";
 import { isFull } from "./SelectionControl.tsx";
 import { SourceTag } from "./SourceTag.tsx";
@@ -68,18 +63,18 @@ const HELD_HINT = "Now pick the score to swap with. Escape puts it down.";
 export function AbilityScores({ selection }: { selection: BuilderSelection }) {
   const id = useId();
   const hintId = useId();
-  const { entity, built, selections, sheet } = useBuilderEvaluation();
+  const { entity, built, sheet } = useBuilderEvaluation();
   const key = keyAbility(sheet);
   const splitClass = useSplitClassName();
-  const arrange = arrangeOrder(sheet, usePackClassAbilities(sheet?.classes[0]?.key));
+  const arrange = arrangeOrder(sheet, useClassAbilities(sheet?.classes[0]?.key));
   // The button names the class without its pack, as the class cards do.
   const arrangeName = arrange ? splitClass(arrange.className, arrange.classKey).name : "";
   const run = useMutation();
   const { method, scores } = useMemo(() => baseScores(entity!), [entity]);
   // The scores that the Arrange button gives (ORC-505).
   const arranged = arrange ? arrangeScores(scores, arrange.order) : null;
-  const rows = useMemo(() => abilityRows(built!, selections!), [built, selections]);
-  const increases = useMemo(() => abilityIncreases(built!, selections!, scores), [built, selections, scores]);
+  const { abilities, abilityModifiers } = built!;
+  const increases = useMemo(() => abilityIncreases(built!), [built]);
   // The chip that the player picked up, for a swap by two clicks or by the keyboard.
   const [held, setHeld] = useState<Ability | null>(null);
   // The text of the live region: the result of a swap, or a chip picked up or put down. The same text two times in a
@@ -87,7 +82,7 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
   const { said, say: setSaid } = useAnnounce();
   const drag = useChipDrag((from, to) => swap(from, to));
 
-  const write = (to: Method, next: Scores) => run((_e, entity, opts) => setBaseScores(entity, to, next, opts));
+  const write = (to: Method, next: Scores) => run((entity) => setBaseScores(entity, to, next));
 
   function pick(to: Method) {
     if (to === method) return;
@@ -146,7 +141,7 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
           <span className="text-[20px]">{score}</span>
           <Button
             aria-label={`Increase ${name}`}
-            disabled={!canIncrease(scores, ability, rows.total[ability])}
+            disabled={!canIncrease(scores, ability, abilities[ability])}
             onClick={() => write(method, { ...scores, [ability]: score + 1 })}
             size="small"
             icon="plus"
@@ -238,14 +233,14 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
               <div className="grid w-full justify-items-center gap-[3px] border-t border-rule-strong bg-panel px-1 pt-1.5 pb-[9px] in-data-[over]:bg-note/45">
                 <span data-total="" className="text-[34px] leading-[1.05] font-medium">
                   <span className="sr-only">Total </span>
-                  {rows.total[ability]}
+                  {abilities[ability]}
                 </span>
                 <span
                   data-modifier=""
                   className="rounded-full border border-rule-strong bg-paper-raised px-[9px] font-sans text-[13px] leading-5 font-semibold"
                 >
                   <span className="sr-only">modifier </span>
-                  {bonusStr(rows.modifier[ability])}
+                  {bonusStr(abilityModifiers[ability])}
                 </span>
               </div>
             </div>
@@ -285,12 +280,12 @@ function Strip({
         <span className="font-semibold text-danger">Points cannot be counted: a base score is outside 8 to 15.</span>
       ) : left < 0 ? (
         <span className="font-semibold text-danger">
-          {-left} points too many of {POINT_BUY_POINTS}
+          {-left} points too many of {engine2014().POINT_BUDGET}
         </span>
       ) : (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>
-            {HINTS["point-buy"]} <b className="font-semibold text-ink">{left}</b> of {POINT_BUY_POINTS} points left
+            {HINTS["point-buy"]} <b className="font-semibold text-ink">{left}</b> of {engine2014().POINT_BUDGET} points left
           </span>
           <Meter left={left} />
         </span>
@@ -325,8 +320,8 @@ function Meter({ left }: { left: number }) {
       aria-hidden="true"
       className="inline-grid grid-cols-[repeat(27,4px)] gap-px @min-[600px]/abilities:grid-cols-[repeat(27,6px)] @min-[600px]/abilities:gap-0.5"
     >
-      {Array.from({ length: POINT_BUY_POINTS }, (_, i) => (
-        <i key={i} className={`h-3 ${i < POINT_BUY_POINTS - left ? "bg-rule" : "bg-ink"}`} />
+      {Array.from({ length: engine2014().POINT_BUDGET }, (_, i) => (
+        <i key={i} className={`h-3 ${i < engine2014().POINT_BUDGET - left ? "bg-rule" : "bg-ink"}`} />
       ))}
     </span>
   );
@@ -405,8 +400,9 @@ export function AbilityIncreases({ selection }: { selection: BuilderSelection })
       <ul className="grid grid-cols-1 gap-2.5 @min-[212px]/increases:grid-cols-2 @min-[323px]/increases:grid-cols-3 @min-[728px]/increases:grid-cols-6">
         {ABILITIES.map((ability) => {
           const name = ABILITY_NAMES[ability];
-          const count = selection.selected.filter((key) => unqualify(key) === ability).length;
-          const offered = selection.options.some((o) => unqualify(o.key) === ability);
+          const count = selection.selected.filter((key) => key === ability).length;
+          const option = selection.options.find((o) => o.key === ability);
+          const offered = option !== undefined && option.unmet.length === 0 && (count === 0 || selection.repeats === true);
           const total = sheet?.abilities.find((a) => a.ability === ability)?.score ?? 0;
           const increase = `increase ${ability}`;
           const decrease = `decrease ${ability}`;
@@ -420,7 +416,7 @@ export function AbilityIncreases({ selection }: { selection: BuilderSelection })
                   aria-label={`Decrease ${name}`}
                   disabled={count === 0}
                   aria-busy={pending.has(decrease) || undefined}
-                  onClick={() => later(decrease, (e, entity, opts) => e.decreaseAbility(entity, actualPath, ability, opts))}
+                  onClick={() => later(decrease, (entity, options) => engine2014().deselect(entity, actualPath, ability, options))}
                   size="small"
                   icon="minus"
                   className="grid h-9 w-8 place-items-center"
@@ -432,7 +428,7 @@ export function AbilityIncreases({ selection }: { selection: BuilderSelection })
                   aria-label={`Increase ${name}`}
                   disabled={!offered || (full && !pending.has(increase)) || total >= 20}
                   aria-busy={pending.has(increase) || undefined}
-                  onClick={() => later(increase, (e, entity, opts) => e.increaseAbility(entity, actualPath, ability, opts))}
+                  onClick={() => later(increase, (entity, options) => engine2014().select(entity, actualPath, ability, options))}
                   size="small"
                   icon="plus"
                   className="grid h-9 w-8 place-items-center"
@@ -485,13 +481,13 @@ export function BoundedNumberField({
 }
 
 /**
- * The spellcasting ability and the saving throws of the record of a pack class with the key (packClassAbilities), for
- * the Arrange button. Null for an SRD class.
+ * The spellcasting ability and the saving throws of the class with the key, for the Arrange button. The record also has
+ * the spellcasting of a class that casts from a later level.
  */
-function usePackClassAbilities(classKey: string | undefined): PackClassAbilities | null {
-  const homebrew = useHomebrew((state) => state.content.homebrew);
+function useClassAbilities(classKey: string | undefined): ClassAbilities | null {
+  const content = useBuilderContent();
   return useMemo(() => {
-    const item = classKey === undefined ? undefined : packItemByOptionKey(homebrew, CLASS_TYPE, classKey);
-    return item === undefined ? null : packClassAbilities(plainRecord(item));
-  }, [homebrew, classKey]);
+    const record = classKey === undefined ? undefined : engine2014().getRecord("classes", classKey, optionsOf(content));
+    return record === undefined ? null : { spellcasting: record.spellcasting?.ability ?? null, saves: record.savingThrowProficiencies ?? [] };
+  }, [content, classKey]);
 }

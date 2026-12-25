@@ -1,18 +1,18 @@
 // The picks with the mark "Removed" (ORC-565, docs/design/character-builder.md "The starting equipment").
-import { beforeAll, expect, test } from "vitest";
-import { builderSteps, templateShape } from "../engine/builder.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addFirstClass, newCharacter } from "../engine/new-character.ts";
-import { removeItem, setItemQuantity } from "./item-changes.ts";
+import { expect, test } from "vitest";
+import { changed, inventoryTestHooks, withQuantity } from "../components/test-inventory.tsx";
+import { evaluationOf, type PlayedEntity } from "../engine/character-2014.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
+import { buildCharacter, withPicks } from "../engine/test-characters.ts";
 import { hasGoneItem, removedPicks } from "./removed-mark.ts";
 
-beforeAll(() => loadEngine());
+inventoryTestHooks();
 
-const content = { homebrew: undefined };
-const built = (entity: StrictEntity) => engine().evaluate(entity, content).built;
-const select = (entity: StrictEntity, path: string[], key: string) => engine().select(entity, path, key, content) as StrictEntity;
-const cleric = () => addFirstClass(engine(), newCharacter(engine()), "cleric", content);
-const remove = (entity: StrictEntity, identity: string) => removeItem(engine(), entity, built(entity), identity)!.entity;
+const cleric = () => buildCharacter([["cleric", 1]]);
+const select = <T extends PlayedEntity>(character: T, path: string[], key: string) => withPicks(character, [[path, key]]);
+const inventoryOf = ({ entity }: PlayedEntity) => evaluationOf(entity).built.inventory;
+const remove = <T extends PlayedEntity>(character: T, identity: string) =>
+  changed(character, (entity) => engine2014().removeInventoryItem(entity, inventoryOf(character), identity)!.entity);
 
 const WEAPON = ["class", "cleric", "starting-equipment-cleric-weapon"];
 const EXTRA = ["class", "cleric", "starting-equipment-additional-weapon"];
@@ -21,21 +21,18 @@ const PACK = ["class", "cleric", "starting-equipment-equipment-pack"];
 const MACE = "weapons/mace";
 const withMace = () => select(cleric(), WEAPON, "mace");
 
-const removedIn = (entity: StrictEntity) => {
-  const step = builderSteps(engine().evaluate(entity, content).selections, templateShape(content)).find(({ name }) => name === "Equipment")!;
-  return [...removedPicks({ engine: engine(), entity, content }, step.selections)].map((key) => key.split("/").at(-1));
-};
+const removedIn = ({ entity }: PlayedEntity) => [...removedPicks(entity)].map((key) => key.split("/").at(-1));
 
 test("a pick is removed when the user removed its item or set its quantity to 0", () => {
   expect(removedIn(withMace())).toEqual([]);
   expect(removedIn(remove(withMace(), MACE))).toEqual(["mace"]);
-  expect(removedIn(setItemQuantity(engine(), withMace(), MACE, 0))).toEqual(["mace"]);
-  expect(removedIn(setItemQuantity(engine(), withMace(), MACE, 2))).toEqual([]);
+  expect(removedIn(withQuantity(withMace(), MACE, 0))).toEqual(["mace"]);
+  expect(removedIn(withQuantity(withMace(), MACE, 2))).toEqual([]);
 });
 
 test("a pack is removed only when none of its items is left", () => {
   let entity = select(cleric(), PACK, "explorers-pack");
-  const items = Object.keys(built(entity).equipment ?? {});
+  const items = inventoryOf(entity).flatMap((row) => (row.list === "equipment" && !row.isPackContainer ? [row.key] : []));
   expect(items.length).toBeGreaterThan(3);
   for (const key of items.slice(1)) entity = remove(entity, `equipment/${key}`);
   expect(removedIn(entity)).toEqual([]);
@@ -51,9 +48,9 @@ test("the mark is on the pick that gives the item: the weapon, not 'Simple Weapo
 });
 
 test("hasGoneItem is true only for a removed item or a quantity of 0", () => {
-  expect(hasGoneItem(withMace())).toBe(false);
-  expect(hasGoneItem(setItemQuantity(engine(), withMace(), MACE, 2))).toBe(false);
-  expect(hasGoneItem(setItemQuantity(engine(), withMace(), MACE, 0))).toBe(true);
-  expect(hasGoneItem(remove(withMace(), MACE))).toBe(true);
-  expect(hasGoneItem(setItemQuantity(engine(), cleric(), "armor/shield", 0))).toBe(true);
+  expect(hasGoneItem(withMace().entity)).toBe(false);
+  expect(hasGoneItem(withQuantity(withMace(), MACE, 2).entity)).toBe(false);
+  expect(hasGoneItem(withQuantity(withMace(), MACE, 0).entity)).toBe(true);
+  expect(hasGoneItem(remove(withMace(), MACE).entity)).toBe(true);
+  expect(hasGoneItem(withQuantity(cleric(), "armor/shield", 0).entity)).toBe(true);
 });

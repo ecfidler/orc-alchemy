@@ -16,6 +16,7 @@ import { type Homebrew, isStoredMap, type StoredPlugin, type StoredValue, tag, u
 import { convertBackground } from "./backgrounds.ts";
 import { convertClass } from "./classes.ts";
 import { type ConvertContext, contextOf } from "./context.ts";
+import { withOriginal } from "./copies.ts";
 import { asKey, asText, type ConvertIssue, type PackItem, report } from "./item.ts";
 import { convertMonster } from "./monsters.ts";
 import { convertFeat, convertRace, convertSubrace } from "./origins.ts";
@@ -149,7 +150,7 @@ export function emptyPack({ id }: { id: string }): Pack2014 {
 function convertItem(item: PackItem, { convert }: Converter, context: ConvertContext): AnyRecord2014 | undefined {
   let record: AnyRecord2014 | undefined;
   try {
-    record = convert(item, context);
+    record = withOriginal(item, convert(item, context), context, convert);
   } catch (error) {
     report(item, [], `does not convert: ${error instanceof Error ? error.message : String(error)}`);
   }

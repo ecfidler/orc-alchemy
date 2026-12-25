@@ -8,7 +8,7 @@ import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "rea
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { type ChoiceRow, choiceLevels, improvementLine, opensAtStart, rowPicks } from "../engine/class-choices.ts";
 import { SUBCLASS_TYPE } from "../engine/class-detail.ts";
-import { hasSearch, shownOptions } from "../engine/selection-control.ts";
+import { hasSearch } from "../engine/selection-control.ts";
 import { useOpenStep, useStepFrame } from "./builder-context.tsx";
 import { SubclassDetail } from "./ClassDetail.tsx";
 import { ChooseAction, optionItem } from "./MainPick.tsx";
@@ -136,7 +136,7 @@ export function SubclassControl({ selection, classKey }: { selection: BuilderSel
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const { replace, dialog, pending } = usePick(selection, { finalFocus: button });
-  const options = shownOptions(selection);
+  const { options } = selection;
   const picked = options.filter((o) => o.selected);
   const current = picked[0];
   return (

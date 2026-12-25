@@ -5,17 +5,18 @@ import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { beforeAll, expect, test } from "vitest";
 import { packCharacter, resourceHomebrew } from "../resources/test-resource-pack.ts";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
-import { type Content, engine, loadEngine, type StrictEntity } from "./engine.ts";
+import { optionsOf, type PlayedEntity } from "./character-2014.ts";
+import { type Content, loadEngine } from "./engine.ts";
+import { type Entity2014, engine2014 } from "./engine-2014.ts";
 import { startLevelUp } from "./level-up.ts";
 import { levelUpEnd } from "./level-up-end.ts";
-import { addAClass } from "./new-character.ts";
 import { type Sheet, sheetOf } from "./sheet.ts";
 import { toSheet2024 } from "./sheet-2024.ts";
 import { FACTS_IN_NUMBERS, SAVE_DC, type SheetChanges, sheetChanges } from "./sheet-changes.ts";
 import type { ValueChange } from "./sheet-changes-numbers.ts";
 import { type SpellLookup, spellLookup } from "./spell-records.ts";
 import { loadSpellContent } from "./spells.ts";
-import { character, type Picks, pick, SRD, stateOf } from "./test-level-up.ts";
+import { character, type Picks, pick, SRD, stateOf, withClassAt } from "./test-level-up.ts";
 
 let lookup: SpellLookup;
 beforeAll(async () => {
@@ -44,10 +45,10 @@ function expectNothingTwice({ newFeatures, scaledFeatures, spells, numbers: line
 }
 
 /** The sheets before and after a level of the class with its picks, and what changes. */
-async function levelOf(entity: StrictEntity, classKey: string, picks: Picks = {}, content: Content = SRD) {
-  const before = stateOf(entity, content);
-  const after = stateOf(pick(startLevelUp(engine(), before, classKey, content), picks, content), content);
-  const sheets: [Sheet, Sheet] = [sheetOf(entity, content), sheetOf(levelUpEnd(engine(), before, after, content), content)];
+async function levelOf(start: Entity2014 | PlayedEntity, classKey: string, picks: Picks = {}, content: Content = SRD) {
+  const before = stateOf(start, content);
+  const after = stateOf(pick(startLevelUp(before, classKey), picks, content), content);
+  const sheets: [Sheet, Sheet] = [sheetOf(before, content), sheetOf(levelUpEnd(before, after), content)];
   const changes = sheetChanges(...sheets, lookup);
   expectNothingTwice(changes);
   return { sheets, changes };
@@ -174,7 +175,7 @@ test("a dragonborn Fighter 5 to 6: only Charisma rises, and Breath Weapon is in 
   const row = "class/fighter/levels/level-6/asi-or-feat";
   const { changes, sheets } = await levelOf(hero("fighter", 5, { "race/dragonborn/draconic-ancestry": ["red"] }, "dragonborn"), "fighter", {
     [row]: ["ability-score-improvement"],
-    [`${row}/ability-score-improvement/asi`]: ["orcpub.dnd.e5.character/cha", "orcpub.dnd.e5.character/cha"],
+    [`${row}/ability-score-improvement/asi`]: ["cha", "cha"],
   });
   expect(numbers(changes, "Ability scores")).toEqual(["Charisma 16 (+3) → 18 (+4)"]);
   expect(numbers(changes, "Saving throws")).toEqual(["Charisma +3 → +4"]);
@@ -248,7 +249,7 @@ test("Warlock 4 to 5: pact slots, a new spell, a new invocation and the beams of
 const WIZARD: Picks = { "class/wizard/wizard-cantrips-known": ["light"], "class/wizard/wizard-spells-known": ["shield"] };
 
 test("a Wizard who takes Fighter 1: weapons and armor of a second class, and no saving throws", async () => {
-  const { changes } = await levelOf(hero("wizard", 3, WIZARD), "fighter");
+  const { changes } = await levelOf(setBaseScores(hero("wizard", 3, WIZARD), "standard-scores", { ...SCORES, int: 13 }), "fighter");
   expect(changes.proficiencies).toEqual([
     { label: "Weapons", names: ["Simple", "Martial"] },
     { label: "Armor", names: ["Light", "Medium", "Shields"] },
@@ -258,7 +259,9 @@ test("a Wizard who takes Fighter 1: weapons and armor of a second class, and no 
 });
 
 test("a second caster: its numbers are new, and have its name", async () => {
-  const { changes } = await levelOf(hero("wizard", 3, WIZARD), "cleric", { "class/cleric/cleric-cantrips-known": ["guidance", "mending"] });
+  const { changes } = await levelOf(setBaseScores(hero("wizard", 3, WIZARD), "standard-scores", { ...SCORES, int: 13 }), "cleric", {
+    "class/cleric/cleric-cantrips-known": ["guidance", "mending"],
+  });
   expect(numbers(changes, "Spell save DC")).toEqual(["Cleric 11"]);
   expect(numbers(changes, "Spell attack bonus")).toEqual(["Cleric +3"]);
   expect(spellLines(changes)).toEqual([
@@ -300,11 +303,9 @@ test("a value whose label has the letters of its resource inside a word still ge
 });
 
 test("Monk 4 / Barbarian 4 to 5 with armor: each armor speed is compared with the armored speed", async () => {
-  const e = engine();
   let monk = hero("monk", 4);
-  for (const armor of ["hide", "plate"]) monk = e.addInventoryItem(monk, "armor", armor) as StrictEntity;
-  monk = addAClass(e, monk, "barbarian", SRD);
-  for (let n = 1; n < 4; n++) monk = e.addLevel(monk, "barbarian") as StrictEntity;
+  for (const armor of ["hide", "plate"]) monk = engine2014().select(monk, ["armor"], armor, optionsOf(), { quantity: 1, equipped: false });
+  monk = withClassAt(monk, "barbarian", 4);
   const { changes } = await levelOf(monk, "barbarian");
   expect(changes.numbers.filter((line) => line.label.startsWith("Speed")).map((line) => [line.label, ...line.changes.map(shown)])).toEqual([
     ["Speed (unarmored)", "40 ft. → 50 ft."],

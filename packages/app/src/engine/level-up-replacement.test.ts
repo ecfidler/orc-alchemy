@@ -2,7 +2,10 @@
 // invocation").
 import { beforeAll, expect, test } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
-import { type Content, engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
+import { optionsOf } from "./character-2014.ts";
+import { addAClass } from "./class-block.ts";
+import { type Content, type Homebrew, loadEngine } from "./engine.ts";
+import { type Entity2014, engine2014 } from "./engine-2014.ts";
 import {
   keepOldPick,
   keptReplacements,
@@ -14,7 +17,6 @@ import {
   replacementLocks,
   replacementQuestion,
 } from "./level-up-replacement.ts";
-import { addAClass } from "./new-character.ts";
 import { homes } from "./picks-over-max.ts";
 import { character, choice, levelUp, type Picks, pick, SRD } from "./test-level-up.ts";
 
@@ -26,7 +28,7 @@ const INVOCATIONS = "class/warlock/eldritch-invocations";
 const RITUALS = `${INVOCATIONS}/book-of-ancient-secrets/book-of-ancient-secrets-rituals`;
 
 /** The popup of a level up with its replacements: the draft at its start, and the calls of the module for a draft. */
-function popup(entity: StrictEntity, classKey: string, content: Content = SRD) {
+function popup(entity: Entity2014, classKey: string, content: Content = SRD) {
   const { before, start, show } = levelUp(entity, classKey, content);
   const at = (draft: LevelUpDraft) => {
     const shown = show(draft.entity, draft.replacements);
@@ -36,8 +38,8 @@ function popup(entity: StrictEntity, classKey: string, content: Content = SRD) {
       ...shown,
       lists,
       list,
-      locks: (path: string) => replacementLocks(engine(), shown.after, list(path), content),
-      pick: (path: string, side: { old: string } | { next: string }) => pickReplacement(engine(), before.entity, draft, list(path), side, content),
+      locks: (path: string) => replacementLocks(shown.after, list(path)),
+      pick: (path: string, side: { old: string } | { next: string }) => pickReplacement(before.entity, draft, list(path), side, optionsOf(content)),
       keep: (path: string) => keepOldPick(before.entity, draft, list(path)),
       question: (path: string, side: ReplacementSide | null) => replacementQuestion(before.steps, shown.after.steps, list(path), side),
       kept: () => keptReplacements(lists, draft.replacements),
@@ -129,7 +131,7 @@ test("a Bard 1 as the new class of a Fighter has no replacement, and a level of 
   const fighter = setBaseScores(character("fighter", 1), "standard-scores", { ...STANDARD_SCORES, cha: 13 });
   const added = popup(fighter, "bard");
   expect(added.at(added.first).lists).toEqual([]);
-  const both = popup(pick(addAClass(engine(), fighter, "bard"), { [BARD]: ["sleep"] }), "fighter");
+  const both = popup(pick(addAClass(fighter, "bard", optionsOf()), { [BARD]: ["sleep"] }), "fighter");
   expect(both.at(both.first).lists).toEqual([]);
 });
 
@@ -139,7 +141,7 @@ test("Sleep with no new spell changes nothing, and Sleep has the lock in the new
     at(first)
       .list(BARD)
       .known.map((o) => o.name),
-  ).toEqual(["1 - Charm Person", "1 - Sleep"]);
+  ).toEqual(["Charm Person", "Sleep"]);
   const draft = at(first).pick(BARD, { old: "sleep" });
   expect(draft.entity).toBe(first.entity);
   const half = at(draft);
@@ -216,7 +218,7 @@ test("Keep the old spell, or another spell on one side: the draft as without the
   expect(at(draft).keep(BARD)).toEqual({ entity: plain, replacements: [] });
   const { path, kind } = at(draft).list(BARD);
   expect(at(draft).pick(BARD, { old: "bane" })).toEqual({
-    entity: pick(engine().deselect(plain, path, "bane") as StrictEntity, { [BARD]: ["shatter"] }),
+    entity: pick(engine2014().deselect(plain, path, "bane"), { [BARD]: ["shatter"] }),
     replacements: [{ kind, path, old: "bane", next: "shatter" }],
   });
   expect(at(at(draft).pick(BARD, { next: "invisibility" })).picks(BARD)).toEqual(["bane", "charm-person", "heroism", "invisibility"]);
@@ -281,7 +283,7 @@ test("a new side that the engine refuses goes back to none, with the message of 
 });
 
 const PACK = "Replacement Pack";
-const CHA = "~:orcpub.dnd.e5.character/cha";
+const CHA = "~:cha";
 const pack = {
   [PACK]: {
     "~:orcpub.dnd.e5/classes": {

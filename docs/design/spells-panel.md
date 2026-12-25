@@ -698,36 +698,24 @@ the pact slots. For example, a warlock 10 with sorcerer 9 has three
 
 ## The record
 
-The record does not change, and the engine does not change.
+The spent slots are in `slotsSpent` of the play state
+([Sheet interactivity § The record](sheet-interactivity.md#the-record)):
 
-* The strict entity holds the spent slots under
-  `~:orcpub.dnd.e5.spells/slots-used`. The value is a map of a level key
-  (`~:orcpub.dnd.e5.spells/slots-1` to `slots-9`) to a set of slot
-  positions from 0, for example `{"~#set":[0,2]}`.
-* `built` has only the slot totals. The import of
-  `@orc-alchemy/engine` reads the spent slots from the strict entity.
-* For a level with `n` other slots and `p` pact slots, positions `0` to
-  `n-1` are the other slots. Positions `n` to `n+p-1` are the pact
-  slots.
+```ts
+slotsSpent: { regular: Record<number, number>; pact: number }
+```
 
-**Read.** The number of spent slots of a group is the number of stored
-positions in the range of the group. The app shows that number of filled
-circles or diamonds, together on the left. It does not show or count a position past
-the number of slots. A record from the old app can have gaps, or a
-vector in place of a set. The same rule reads it.
+* `regular` has the number of spent slots of each spell level, and `pact`
+  the number of spent pact slots. A level with no spent slot has no
+  entry.
+* `built` has only the slot totals.
 
-**Write.** Write with
-`setValue(entity, "orcpub.dnd.e5.spells/slots-used", map)`. The key needs
-its full namespace.
+**Read.** The app shows the number of spent slots of a group as filled
+circles or diamonds, together on the left. It does not show more than the
+number of slots.
 
-* The value replaces the full map, so write each level. A change of one
-  group of slots keeps the stored positions of the other groups, also the
-  positions past their slots. A long rest and a level up clear them.
-* Write sets, not arrays.
-* For `k` spent other slots and `j` spent pact slots, write the positions
-  `0` to `k-1` and `n` to `n+j-1`. Thus a changed group is a clean set.
-* Do not write a level with no spent slots. When no slot is spent, write
-  `{}`, which removes the key.
+**Write.** A change of one group keeps the stored count of the other
+groups, also a count above their slots. A long rest clears each group.
 
 **A second writer.** A feature with a slot cost, for example Divine
 Smite, also writes the spent slots
@@ -738,23 +726,25 @@ record as it is now. It sets no concentration mark. The Spellcasting
 section and the panel then show the slot as spent, and a click on its
 circle gives it back.
 
-**When the number of slots changes.** Spent slots stay spent, and new
-slots are free. The builder changes nothing in the spent slots. After a
-level-up changes `n`, one spent slot can change its type between pact
-and other. This is a known small error. When a level-up moves Pact
-Magic to a higher slot level, the spent pact slots of the old level are
-past the slots: they do not show, and a long rest removes them. The
-Level up popup does not have this error: it keeps the kind of each spent
-slot ([Level up spec](level-up.md#spent-slots-uses-and-hit-dice)). The
-level control of the builder has it until the 2014 port stores pact slots
-apart.
+**When the number of slots changes.** Spent slots stay spent and keep
+their kind, and new slots are free. The builder changes nothing in the
+spent slots. A spent pact slot stays one when Pact Magic moves to a higher
+slot level.
+
+**An older record** has positions of slots in place of counts. The
+conversion reads the positions from 0 to the number of the other slots of
+the level as those slots, and the positions after them as pact slots
+([2014 engine § The stored form of a character](2014-engine.md#the-stored-form-of-a-character)).
 
 **Export and import.** Spent slots stay in an export and show after an
 import. This needs no new work.
 
-**Tests.** Only `fixtures/legacy/r3-slots-used-vectors.strict.json` has
-spent slots, and its shape is synthetic. For other tests, add spent
-slots to `wizard-5` or `warlock-10-drow` with `setValue`.
+Scenarios:
+
+* **Given** a Warlock 2 / Wizard 1 with one pact slot spent, **when** the
+  record is saved, **then** `slotsSpent` is `{ "regular": {}, "pact": 1 }`.
+* **Given** `fixtures/legacy/r3-slots-used-vectors.strict.json`, **when**
+  the app imports it, **then** its vectors of positions are counts.
 
 # A failed save
 

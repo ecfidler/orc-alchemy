@@ -1,13 +1,14 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { evaluationOf, type PlayedEntity, type SavedCharacter } from "../engine/character-2014.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { slotsChange } from "../engine/play-change.ts";
 import { type SpendSlots, sheetOf } from "../engine/sheet.ts";
 import { loadSpellContent, setPrepared } from "../engine/spells.ts";
+import { buildCharacter, strictCharacter } from "../engine/test-characters.ts";
 import { afterActions } from "../engine/test-play.ts";
 import { SPELL_SLOTS_FOLDED_KEY } from "../state/spell-slots-fold.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
@@ -29,36 +30,25 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const q = (key: string) => `~:orcpub.dnd.e5.character/${key}`;
-const readStrict = (path: string): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, path), "utf8"));
-const fixture = (name: string) => readStrict(`../../../../fixtures/characters/${name}.strict.json`);
-const e2eFile = (name: string) => readStrict(`../../e2e/${name}.strict.json`);
+/** A character of these classes and levels, with Charisma 15 for the multiclass rule. */
+const buildClasses = (classes: [key: string, level: number][], picks: [path: string[], key: string][] = []): SavedCharacter =>
+  buildCharacter(classes, picks, { str: 8, dex: 14, con: 13, int: 13, wis: 13, cha: 15 });
 
-/** A character of these classes and levels, with Charisma 15 for the multiclass rule, by the builder's calls (as in spells.test.ts). */
-function buildClasses(classes: [key: string, level: number][], picks: [path: string[], key: string][] = []): StrictEntity {
-  const e = engine();
-  let entity = e.setField(
-    e.emptyCharacter(),
-    ["ability-scores", "standard-scores"],
-    Object.fromEntries(Object.entries({ str: 8, dex: 14, con: 13, int: 13, wis: 13, cha: 15 }).map(([a, n]) => [q(a), n])),
-  );
-  classes.forEach(([key, level], i) => {
-    entity = i === 0 ? e.setClass(entity, 0, key) : e.addClass(entity, key);
-    for (let n = 2; n <= level; n++) entity = e.addLevel(entity, key);
-  });
-  for (const [path, key] of picks) entity = e.select(entity, path, key);
-  return entity;
+/** The character with these prepared spells of a class, and a name. */
+function prepareAll(character: SavedCharacter, className: string, keys: string[], name: string): SavedCharacter {
+  const entity = keys.reduce((next, key) => setPrepared(evaluationOf(next), className, key, true), character.entity);
+  return { ...character, entity: engine2014().setValue(entity, "name", name) };
 }
 
 /**
  * The sheet and the open panel of a character, as the sheet page has them: the two change the spent slots with the
- * same handler, on the same entity.
+ * same handler, on the same character.
  */
-function renderLive(start: StrictEntity, { sheet: withSheet = false } = {}) {
+function renderLive(start: PlayedEntity, { sheet: withSheet = false } = {}) {
   function Live() {
-    const [entity, setEntity] = useState(start);
-    const sheet = sheetOf(entity);
-    const spend: SpendSlots = (group, spent) => setEntity((current) => afterActions(current, [slotsChange(group, spent)]));
+    const [character, setCharacter] = useState(start);
+    const sheet = sheetOf(character);
+    const spend: SpendSlots = (group, spent) => setCharacter((current) => afterActions(current, [slotsChange(group, spent)]));
     return (
       <>
         {withSheet && <CharacterSheet sheet={sheet} onSpendSlots={spend} />}
@@ -78,9 +68,9 @@ function renderLive(start: StrictEntity, { sheet: withSheet = false } = {}) {
   return screen.findByRole("dialog", { name: "Spells" });
 }
 
-/** A cleric 5 / warlock 3 with some spells, by the builder's calls: rows, with the Pact entry. */
-function cleric5Warlock3(): StrictEntity {
-  let entity = buildClasses(
+/** A cleric 5 / warlock 3 with some spells: rows, with the Pact entry. */
+function cleric5Warlock3(): SavedCharacter {
+  const character = buildClasses(
     [
       ["cleric", 5],
       ["warlock", 3],
@@ -92,30 +82,7 @@ function cleric5Warlock3(): StrictEntity {
       ...["hellish-rebuke", "charm-person", "invisibility"].map((key): [string[], string] => [["class", "warlock", "warlock-spells-known"], key]),
     ],
   );
-  for (const key of ["healing-word", "aid", "spirit-guardians"]) entity = setPrepared(engine(), entity, "Cleric", key, true);
-  return engine().setValue(entity, "character-name", "Maren Ashgrove");
-}
-
-/**
- * A wizard 3 / warlock 2 with many prepared spells, by the builder's calls: its 1st-level heading has four circles
- * and the two pact diamonds, the widest heading of a narrow list.
- */
-function wizard3Warlock2(): StrictEntity {
-  const wizardSpells = ["burning-hands", "charm-person", "detect-magic", "mage-armor", "magic-missile", "shield", "sleep", "thunderwave", "misty-step", "web"];
-  let entity = buildClasses(
-    [
-      ["wizard", 3],
-      ["warlock", 2],
-    ],
-    [
-      ...["fire-bolt", "light", "mage-hand"].map((key): [string[], string] => [["class", "wizard", "wizard-cantrips-known"], key]),
-      ...wizardSpells.map((key): [string[], string] => [["class", "wizard", "wizard-spells-known"], key]),
-      ...["eldritch-blast", "minor-illusion"].map((key): [string[], string] => [["class", "warlock", "warlock-cantrips-known"], key]),
-      ...["hellish-rebuke", "expeditious-retreat", "unseen-servant"].map((key): [string[], string] => [["class", "warlock", "warlock-spells-known"], key]),
-    ],
-  );
-  for (const key of wizardSpells) entity = setPrepared(engine(), entity, "Wizard", key, true);
-  return engine().setValue(entity, "character-name", "Corin Vale");
+  return prepareAll(character, "Cleric", ["healing-word", "aid", "spirit-guardians"], "Maren Ashgrove");
 }
 
 const block = (dialog: HTMLElement) => dialog.querySelector<HTMLElement>("[data-slots-block]")!;
@@ -166,7 +133,7 @@ test("a cleric 5 shows one row for each level", async () => {
 }, 20_000);
 
 test("a warlock shows the Pact entry with the diamonds, and no entry of circles; the heading has the Pact label and the diamonds", async () => {
-  const dialog = await renderLive(fixture("warlock-10-drow"));
+  const dialog = await renderLive(strictCharacter("warlock-10-drow"));
   // One entry: rows, though its slots are of the 5th level.
   expect(grid(dialog)!.getAttribute("data-layout")).toBe("rows");
   expect(entryNames(dialog)).toEqual(["Pact (5th)"]);
@@ -182,16 +149,8 @@ test("a warlock shows the Pact entry with the diamonds, and no entry of circles;
   expect(headingGroups(dialog, "5th level")).toEqual([{ slider: false, marked: 0, shape: "diamond" }]);
 }, 20_000);
 
-test("e2e/cleric-5-warlock-3.strict.json is the cleric 5 / warlock 3, by the builder's calls", () => {
-  expect(e2eFile("cleric-5-warlock-3")).toEqual(JSON.parse(JSON.stringify(cleric5Warlock3())));
-}, 20_000);
-
-test("e2e/wizard-3-warlock-2.strict.json is the wizard 3 / warlock 2, by the builder's calls", () => {
-  expect(e2eFile("wizard-3-warlock-2")).toEqual(JSON.parse(JSON.stringify(wizard3Warlock2())));
-}, 20_000);
-
 test("a wizard 3 / warlock 2: the 1st-level heading has the circles, then the Pact label and the diamonds", async () => {
-  const dialog = await renderLive(e2eFile("wizard-3-warlock-2"));
+  const dialog = await renderLive(strictCharacter("wizard-3-warlock-2"));
   expect(grid(dialog)!.getAttribute("data-layout")).toBe("rows");
   expect(entryNames(dialog)).toEqual(["1st", "2nd", "Pact (1st)"]);
   expect(headingGroups(dialog, "1st level").map((group) => group.shape)).toEqual([null, "diamond"]);
@@ -207,7 +166,7 @@ test("a cleric 5 / warlock 3 shows rows, with the Pact entry after the levels: P
 }, 20_000);
 
 test("a multiclass warlock shows its 5th-level circles and then the Pact entry; its heading shows circles, then diamonds", async () => {
-  const dialog = await renderLive(e2eFile("warlock-10-sorcerer-9"));
+  const dialog = await renderLive(strictCharacter("warlock-10-sorcerer-9"));
   expect(grid(dialog)!.getAttribute("data-layout")).toBe("columns");
   expect(entryNames(dialog)).toEqual(["1st", "2nd", "3rd", "4th", "5th", "Pact(5th)"]);
   expect(
@@ -223,7 +182,7 @@ test("a multiclass warlock shows its 5th-level circles and then the Pact entry; 
 }, 20_000);
 
 test("a slot spent in the block shows on the level heading and on the sheet, and the reverse", async () => {
-  const dialog = await renderLive(e2eFile("warlock-10-sorcerer-9"), { sheet: true });
+  const dialog = await renderLive(strictCharacter("warlock-10-sorcerer-9"), { sheet: true });
   /** The sheet's slider of a group: the sheet is behind the modal panel. */
   const onSheet = (name: string) => screen.getAllByRole("slider", { name, hidden: true }).find((slider) => !dialog.contains(slider))!;
   const inBlock = (name: string) => within(block(dialog)).getByRole("slider", { name });
@@ -251,7 +210,7 @@ test("a slot spent in the block shows on the level heading and on the sheet, and
 }, 30_000);
 
 test("a click on a circle in the block keeps the focus on its group", async () => {
-  const dialog = await renderLive(e2eFile("life-cleric-9"));
+  const dialog = await renderLive(strictCharacter("life-cleric-9"));
   const third = within(block(dialog)).getByRole("slider", { name: "3rd-level slots" });
   fireEvent.click(third.children[2]!);
   expect(document.activeElement).toBe(third);
@@ -259,7 +218,7 @@ test("a click on a circle in the block keeps the focus on its group", async () =
 }, 20_000);
 
 test("the block starts open; the fold button folds it, and a folded block is folded at the next open", async () => {
-  let dialog = await renderLive(e2eFile("life-cleric-9"));
+  let dialog = await renderLive(strictCharacter("life-cleric-9"));
   expect(fold(dialog).getAttribute("aria-expanded")).toBe("true");
   expect(grid(dialog)).not.toBeNull();
   fireEvent.click(fold(dialog));
@@ -273,7 +232,7 @@ test("the block starts open; the fold button folds it, and a folded block is fol
     "1st level 4 of 4 left, 2nd level 3 of 3 left, 3rd level 3 of 3 left, 4th level 3 of 3 left, 5th level 1 of 1 left",
   );
   cleanup();
-  dialog = await renderLive(e2eFile("life-cleric-9"));
+  dialog = await renderLive(strictCharacter("life-cleric-9"));
   expect(fold(dialog).getAttribute("aria-expanded")).toBe("false");
   fireEvent.click(fold(dialog));
   // An open that the user sets is stored too, so a phone does not fold the block again.
@@ -284,20 +243,20 @@ test("the block starts open; the fold button folds it, and a folded block is fol
 
 test("on a phone the block starts folded until the user sets the fold; a fold that the user set wins at each width", async () => {
   asPhone();
-  let dialog = await renderLive(e2eFile("life-cleric-9"));
+  let dialog = await renderLive(strictCharacter("life-cleric-9"));
   expect(fold(dialog).getAttribute("aria-expanded")).toBe("false");
   expect(localStorage.getItem(SPELL_SLOTS_FOLDED_KEY)).toBeNull();
   fireEvent.click(fold(dialog));
   expect(fold(dialog).getAttribute("aria-expanded")).toBe("true");
   expect({ ...localStorage }).toEqual({ [SPELL_SLOTS_FOLDED_KEY]: "0" });
   cleanup();
-  dialog = await renderLive(e2eFile("life-cleric-9"));
+  dialog = await renderLive(strictCharacter("life-cleric-9"));
   expect(fold(dialog).getAttribute("aria-expanded")).toBe("true");
   cleanup();
   // On a wide window a stored fold wins too.
   vi.unstubAllGlobals();
   localStorage.setItem(SPELL_SLOTS_FOLDED_KEY, "1");
-  dialog = await renderLive(e2eFile("life-cleric-9"));
+  dialog = await renderLive(strictCharacter("life-cleric-9"));
   expect(fold(dialog).getAttribute("aria-expanded")).toBe("false");
 }, 20_000);
 
@@ -308,7 +267,7 @@ test("storage that throws does not break the panel: the fold stays in memory", a
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new Error("blocked");
   });
-  const dialog = await renderLive(e2eFile("life-cleric-9"));
+  const dialog = await renderLive(strictCharacter("life-cleric-9"));
   expect(fold(dialog).getAttribute("aria-expanded")).toBe("true");
   fireEvent.click(fold(dialog));
   expect(fold(dialog).getAttribute("aria-expanded")).toBe("false");
@@ -317,7 +276,7 @@ test("storage that throws does not break the panel: the fold stays in memory", a
 }, 20_000);
 
 test("each level has one Tab stop for its slots, two with circles and diamonds: in the block while it is open, on the headings while it is folded", async () => {
-  const dialog = await renderLive(e2eFile("warlock-10-sorcerer-9"));
+  const dialog = await renderLive(strictCharacter("warlock-10-sorcerer-9"));
   const slots = ["1st-level slots", "2nd-level slots", "3rd-level slots", "4th-level slots", "5th-level slots", "Pact slots, 5th level"];
   // The order of the block: the levels, then the Pact entry.
   const blockOrder = [...slots.filter((name) => !name.startsWith("Pact")), "Pact slots, 5th level"];
@@ -339,7 +298,7 @@ test("each level has one Tab stop for its slots, two with circles and diamonds: 
 
 test("the arrow keys on a heading's slots change the slots and do not move the focus to a row", async () => {
   localStorage.setItem(SPELL_SLOTS_FOLDED_KEY, "1");
-  const dialog = await renderLive(e2eFile("life-cleric-9"));
+  const dialog = await renderLive(strictCharacter("life-cleric-9"));
   const first = within(headingRow(dialog, "1st level")).getByRole("slider", { name: "1st-level slots" });
   first.focus();
   fireEvent.keyDown(first, { key: "ArrowDown" });
@@ -353,7 +312,7 @@ test("a level link scrolls the list to its level, smoothly, but not under reduce
   const scrollTo = vi.fn();
   HTMLElement.prototype.scrollTo = scrollTo;
   try {
-    let dialog = await renderLive(e2eFile("life-cleric-9"));
+    let dialog = await renderLive(strictCharacter("life-cleric-9"));
     const link = within(block(dialog)).getByRole("button", { name: "Go to 3rd level" });
     link.focus();
     fireEvent.click(link);
@@ -365,7 +324,7 @@ test("a level link scrolls the list to its level, smoothly, but not under reduce
       addEventListener() {},
       removeEventListener() {},
     }));
-    dialog = await renderLive(e2eFile("life-cleric-9"));
+    dialog = await renderLive(strictCharacter("life-cleric-9"));
     fireEvent.click(within(block(dialog)).getByRole("button", { name: "Go to 5th level" }));
     expect(scrollTo).toHaveBeenLastCalledWith({ top: expect.any(Number), behavior: "instant" });
   } finally {
@@ -374,7 +333,7 @@ test("a level link scrolls the list to its level, smoothly, but not under reduce
 }, 20_000);
 
 test("a search that hides a level disables its link; the block keeps the entry and its slots", async () => {
-  const dialog = await renderLive(e2eFile("life-cleric-9"));
+  const dialog = await renderLive(strictCharacter("life-cleric-9"));
   fireEvent.change(within(dialog).getByRole("textbox", { name: "Search spells" }), { target: { value: "heal" } });
   expect((within(block(dialog)).getByRole("button", { name: "Go to 1st level" }) as HTMLButtonElement).disabled).toBe(false);
   expect((within(block(dialog)).getByRole("button", { name: "Go to 3rd level" }) as HTMLButtonElement).disabled).toBe(true);
@@ -383,7 +342,7 @@ test("a search that hides a level disables its link; the block keeps the entry a
 
 test("on a phone the block is at the top of the list view and of the spell view; in the spell view the level names are plain text", async () => {
   asPhone();
-  const dialog = await renderLive(e2eFile("life-cleric-9"));
+  const dialog = await renderLive(strictCharacter("life-cleric-9"));
   const panes = dialog.querySelector("[data-pane=list]")!.parentElement!;
   expect(panes.firstElementChild!.contains(block(dialog))).toBe(true);
   // The block starts folded on a phone.

@@ -3,14 +3,13 @@
 import { ItemUses as PortItemUses } from "@orc-alchemy/engine";
 import { describe, expect, test } from "vitest";
 import { MI, magicItem, subtypes } from "../compendium/test-magic-items.ts";
-import { fighter, inventoryFor, inventoryTestHooks, withItem } from "../components/test-inventory.tsx";
+import { fighter, inventoryFor, inventoryTestHooks, withFacts, withItem as withListItem } from "../components/test-inventory.tsx";
+import { evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";
 import { isMap } from "../engine/content.ts";
-import { engine, type StrictEntity } from "../engine/engine.ts";
-import { loadSheetContent } from "../engine/sheet-content.ts";
-import { setSpentCounts, spentCounts } from "../engine/spent.ts";
+import { sheetOf } from "../engine/sheet.ts";
+import { withSpent } from "../engine/test-play.ts";
 import type { ItemUses } from "./facts.ts";
 import { homebrewConsumable, homebrewUses, withHomebrewUses } from "./homebrew-uses.ts";
-import { setUsesByHand } from "./item-changes.ts";
 
 inventoryTestHooks();
 
@@ -114,9 +113,12 @@ describe("the record", () => {
 
 describe("the row of a character", () => {
   const ID = "other-magic-items/wand-of-embers";
-  const withWand = () => engine().addInventoryItem(fighter(), "other-magic-items", "wand-of-embers") as StrictEntity;
-  const rowOf = (entity: StrictEntity, record: Record<string, unknown>, identity = ID) =>
-    inventoryFor(entity, undefined, [record]).items.find((item) => item.identity === identity);
+  type Stored = Record<string, unknown>;
+  const contentWith = (record: Stored) => ({ homebrew: undefined, magicItems: [record] });
+  /** The fighter with an item of the content with the record. */
+  const withItem = (record: Stored, list: string, key: string, on = false) => withListItem(fighter(), list, key, on, contentWith(record));
+  const withWand = () => withItem(wand(), "other-magic-items", "wand-of-embers");
+  const rowOf = (entity: SavedCharacter, record: Stored, identity = ID) => inventoryFor(entity, [record]).items.find((item) => item.identity === identity);
 
   test("the record gives the count, the options and Consumable", () => {
     const row = rowOf(withWand(), wand());
@@ -128,7 +130,7 @@ describe("the row of a character", () => {
 
   test("one record serves each base item: the row of the key and the base has the count", () => {
     const blade = withHomebrewUses(magicItem("Emberbrand", "weapon", subtypes("longsword", "dagger")), WAND, false);
-    const entity = withItem(fighter(), "magic-weapons", "emberbrand-longsword");
+    const entity = withItem(blade, "magic-weapons", "emberbrand-longsword");
     expect(rowOf(entity, blade, "magic-weapons/emberbrand-longsword")?.count?.count).toBe(7);
   });
 
@@ -141,10 +143,9 @@ describe("the row of a character", () => {
       },
     ],
   };
-  const charismaOf = (entity: StrictEntity, record: Record<string, unknown>) =>
-    engine().evaluate(entity, { magicItems: [record] }).built.abilities["orcpub.dnd.e5.character/cha"];
+  const charismaOf = ({ entity }: SavedCharacter, record: Stored) => evaluationOf(entity, contentWith(record)).built.abilities.cha;
 
-  test("the engine gives the SRD item for a key that the SRD has, thus the row is the SRD item, with its name, view, link and uses", async () => {
+  test("the engine gives the SRD item for a key that the SRD has, thus the row is the SRD item, with its name, view, link and uses", () => {
     for (const [list, key, record] of [
       ["other-magic-items", "wand-of-fireballs", magicItem("Wand Of Fireballs!", "wand", charisma)],
       // An option key "<key>-<base>" of the homebrew item is the key of an SRD item.
@@ -152,7 +153,7 @@ describe("the row of a character", () => {
       // The key only starts with the key of a homebrew item.
       ["magic-weapons", "giant-slayer-greataxe", magicItem("Giant", "weapon", charisma)],
     ] as const) {
-      const entity = withItem(fighter(), list, key, true);
+      const entity = withListItem(fighter(), list, key, true);
       const own = withHomebrewUses(record, WAND, true);
       expect(charismaOf(entity, own)).toBe(charismaOf(entity, magicItem("Dull Ring", "ring")));
       const row = rowOf(entity, own, `${list}/${key}`);
@@ -162,16 +163,16 @@ describe("the row of a character", () => {
       expect(row).toEqual(srd);
     }
     // The sheet names the item as the SRD does too.
-    const content = { homebrew: undefined, magicItems: [magicItem("Wand Of Fireballs!", "wand")] };
-    const { built } = engine().evaluate(withItem(fighter(), "other-magic-items", "wand-of-fireballs", true), content);
-    expect((await loadSheetContent(built, content)).itemNames.get("wand-of-fireballs")).toBe("Wand of Fireballs");
+    const named = sheetOf(withListItem(fighter(), "other-magic-items", "wand-of-fireballs", true), contentWith(magicItem("Wand Of Fireballs!", "wand")));
+    expect(named.equipment.magicItems.find((item) => item.key === "wand-of-fireballs")?.name).toBe("Wand of Fireballs");
     // The test sees a homebrew item that the engine does give.
     const wands = withHomebrewUses(magicItem("Wand of Embers", "wand", charisma), WAND, false);
-    expect(charismaOf(withItem(fighter(), "other-magic-items", "wand-of-embers", true), wands)).toBe(27);
+    expect(charismaOf(withItem(wands, "other-magic-items", "wand-of-embers", true), wands)).toBe(27);
   });
 
   test("a homebrew item of another list is not the item of a row", () => {
-    const entity = withItem(fighter(), "magic-weapons", "ember-longsword");
+    const blade = magicItem("Ember", "weapon", subtypes("longsword", "dagger"));
+    const entity = withItem(blade, "magic-weapons", "ember-longsword");
     expect(rowOf(entity, withHomebrewUses(magicItem("Ember", "wand"), WAND, false), "magic-weapons/ember-longsword")).toMatchObject({
       view: { list: "magic-weapons", key: "ember-longsword" },
     });
@@ -179,15 +180,15 @@ describe("the row of a character", () => {
   });
 
   test("the uses by hand stay when the record changes, and the way back gives the uses of the record", () => {
-    const byHand = setUsesByHand(engine(), withWand(), ID, { uses: { amount: 2 } });
+    const byHand = withFacts(withWand(), ID, { uses: { amount: 2 } });
     expect(rowOf(byHand, wand({ ...WAND, amount: 9 }))).toMatchObject({ usesByHand: true, count: { count: 2 } });
-    expect(rowOf(setUsesByHand(engine(), byHand, ID, {}), wand({ ...WAND, amount: 9 }))?.count?.count).toBe(9);
+    expect(rowOf(withFacts(byHand, ID, { uses: undefined }), wand({ ...WAND, amount: 9 }))?.count?.count).toBe(9);
   });
 
   test("a spent count above the new amount shows as all spent, and the stored count stays", () => {
-    const entity = setSpentCounts(engine(), withWand(), new Map([[`item/${ID}`, 6]]));
+    const entity = withSpent(withWand(), [`item/${ID}`, 6]);
     expect(rowOf(entity, wand({ ...WAND, amount: 4 }))?.count).toMatchObject({ left: 0, count: 4 });
-    expect(spentCounts(entity).get(`item/${ID}`)).toBe(6);
+    expect(entity.play.spent?.[`item/${ID}`]).toBe(6);
     expect(rowOf(entity, wand())?.count).toMatchObject({ left: 1, count: 7 });
   });
 });

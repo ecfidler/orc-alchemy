@@ -56,7 +56,7 @@ export interface MainPickProps {
   detail: (option: BuilderOption, pack: string | undefined, place: ListPanelPlace) => ReactNode;
   /** The Customize dialog of the options, when the builder can customize them. */
   customizable?: Customizable;
-  /** The dialog that edits a copy in place of the Customize dialog, such as the Custom Origin dialog. */
+  /** The dialog that edits an option in place of the Customize dialog, such as the Custom Origin dialog. */
   guided?: GuidedEdit;
   /** The fixed last row of the list, such as Custom Origin. */
   fixedRow?: MainPickRow;
@@ -100,7 +100,8 @@ export function MainPick({ selection, noun, contentType, detail, customizable, g
   // A new pick while the list shows closes the list. The focus then goes to Change (spec, "Keyboard and screen reader").
   // The pick of the last render is state, so a new pick sets the state during the render, as React permits for the
   // state of the component itself.
-  const pickedKey = picked?.key ?? null;
+  // A save of the guided dialog counts as a new pick, because it can keep the race.
+  const pickedKey = picked && `${picked.key} ${guided?.saves ?? 0}`;
   const [lastPick, setLastPick] = useState(pickedKey);
   const [focusChange, setFocusChange] = useState(false);
   if (lastPick !== pickedKey) {
@@ -129,7 +130,7 @@ export function MainPick({ selection, noun, contentType, detail, customizable, g
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <h3 className={`${HEADING_CLASSES} flex-1`}>
-              <HeadingName name={changing && picked ? `${name}: ${picked.name}` : name} />
+              <HeadingName name={changing && picked ? `${name}: ${guided?.title(picked.name) ?? picked.name}` : name} />
               <span className="flex-1" />
               <LeftMark left={changing ? stepMark([selection]) : selection.remaining} />
             </h3>
@@ -346,17 +347,20 @@ function PickBlock({ selection, option, name, noun, pack, detail, customizable, 
   const hasChoices = children !== undefined && children !== null && children !== false;
   // The one subrace of a race has no row in Choices, so the header names it under the race (ORC-488).
   const subrace = soleSubraceName(option);
+  const title = guided?.title(option.name) ?? option.name;
   return (
     <BlockFrame
       frameRef={block}
       header={
         <>
-          <BlockTitle name={option.name} pack={pack} sub={subrace} left={stepMark([selection])} />
+          <BlockTitle name={title} pack={pack} sub={subrace} left={stepMark([selection])} />
           <span className="ml-auto inline-flex flex-wrap items-center gap-1.5">
-            <Button variant="ghost" size="small" aria-label={`About ${option.name}`} onClick={() => setAbout(true)}>
+            <Button variant="ghost" size="small" aria-label={`About ${title}`} onClick={() => setAbout(true)}>
               About
             </Button>
-            {customizable && <BlockCustomize selection={selection} option={option} customizable={customizable} guided={guided} scope={block} />}
+            {customizable && (
+              <BlockCustomize selection={selection} option={{ ...option, name: title }} customizable={customizable} guided={guided} scope={block} />
+            )}
             <Button ref={changeButton} variant="ghost" size="small" aria-label={`Change ${name}`} onClick={onChange}>
               Change
             </Button>
@@ -368,7 +372,7 @@ function PickBlock({ selection, option, name, noun, pack, detail, customizable, 
       <BlockSection title={OTHER_STEPS_TITLE}>
         <OtherSteps selection={selection} noun={noun} />
       </BlockSection>
-      <Dialog open={about} onOpenChange={setAbout} title={option.name} footer={false}>
+      <Dialog open={about} onOpenChange={setAbout} title={title} footer={false}>
         {detail(option, pack, "modal")}
       </Dialog>
     </BlockFrame>

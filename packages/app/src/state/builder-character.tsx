@@ -4,18 +4,24 @@
 // apart from the open one, and that nothing saves.
 import { createContext, type ReactNode, useContext } from "react";
 import { createStore, type StoreApi, useStore } from "zustand";
-import type { Content, StrictEntity } from "../engine/engine.ts";
-import { useCharacter, useCharacterBuild, useContentWith } from "./character.ts";
+import type { SavedCharacter } from "../engine/character-2014.ts";
+import type { Content } from "../engine/engine.ts";
+import type { Entity2014, StoredPlay } from "../engine/engine-2014.ts";
+import { type SheetMutation, useCharacter, useCharacterBuild, useContentWith } from "./character.ts";
 
 /** What a control knows of its character. The store of the open character has these members too, with more. */
 export interface BuilderCharacter {
-  entity: StrictEntity | null;
+  entity: Entity2014 | null;
+  /** The play state, or null with no character. */
+  play: StoredPlay | null;
   /** The custom content of the character, or undefined with none. */
   custom: object | undefined;
   /** Applies an engine mutation. The custom content stays. When the mutation throws, nothing changes. */
-  update: (mutate: (entity: StrictEntity) => StrictEntity) => void;
-  /** Replaces the custom content and applies an engine mutation in one change. */
-  updateWithCustom: (custom: object | undefined, mutate: (entity: StrictEntity) => StrictEntity) => void;
+  update: (mutate: (entity: Entity2014) => Entity2014) => void;
+  /** Replaces the custom content and changes the character in one change: the entity, the play state, or the two. */
+  updateWithCustom: (custom: object | undefined, mutate: SheetMutation) => void;
+  /** As update, for a change that can change the play state too, such as a pick whose item has spent uses. */
+  updateWithPlay: (mutate: SheetMutation) => void;
 }
 
 /** The store of a character for the controls: the open character (useCharacter), or a draft (createDraft). */
@@ -28,21 +34,23 @@ export function BuilderCharacterProvider({ store, children }: { store: BuilderCh
   return <BuilderCharacterContext.Provider value={store}>{children}</BuilderCharacterContext.Provider>;
 }
 
-/**
- * The store of a draft that starts as `entity` with the custom content `custom`. It is only in memory: it has no
- * storage id, and autosave does not see it.
- */
-export function createDraft(entity: StrictEntity, custom: object | undefined): StoreApi<BuilderCharacter> {
-  return createStore<BuilderCharacter>()((set, get) => ({
-    entity,
-    custom,
-    update: (mutate) => get().updateWithCustom(get().custom, mutate),
-    updateWithCustom: (custom, mutate) => {
-      const { entity } = get();
-      if (entity === null) throw new Error("The draft has no character");
-      set({ entity: mutate(entity), custom });
-    },
-  }));
+/** The store of a draft that starts as `character`. It is only in memory: it has no storage id, and autosave does not see it. */
+export function createDraft({ entity, play, custom }: SavedCharacter): StoreApi<BuilderCharacter> {
+  return createStore<BuilderCharacter>()((set, get) => {
+    const write = (custom: object | undefined, mutate: SheetMutation) => {
+      const { entity, play } = get();
+      if (entity === null || play === null) throw new Error("The draft has no character");
+      set({ entity, play, ...mutate({ entity, play }), custom });
+    };
+    return {
+      entity,
+      play,
+      custom,
+      update: (mutate) => write(get().custom, ({ entity }) => ({ entity: mutate(entity) })),
+      updateWithCustom: write,
+      updateWithPlay: (mutate) => write(get().custom, mutate),
+    };
+  });
 }
 
 /** The store of the character that the controls work on, for an event handler: getState gives the character as it is then. */
@@ -59,12 +67,13 @@ export function useBuilderContent(): Content {
 }
 
 /**
- * The character that the controls work on, built with its content, as { entity, content, built, sheet, selections };
- * built, sheet and selections are null with no character. A control that needs only the entity or the content uses the
+ * The character that the controls work on, built with its content, as { entity, play, content, built, selections,
+ * contributions, sheet }; the parts of the character are null with no character. A control that needs only the entity or the content uses the
  * hooks above, which build nothing. A page of the open character uses useOpenCharacter.
  */
 export function useBuilderEvaluation() {
   const entity = useBuilderCharacter((character) => character.entity);
+  const play = useBuilderCharacter((character) => character.play);
   const content = useBuilderContent();
-  return { entity, content, ...useCharacterBuild(entity, content) };
+  return { entity, play, content, ...useCharacterBuild(entity, content, play) };
 }

@@ -1,79 +1,50 @@
-// Custom Origin (ORC-138): the fixed last row of the race list (ORC-348)
-// shows what a custom origin is, and its button opens a guided dialog. The user picks a base race, moves its ability score increases,
-// and swaps its languages and proficiencies. Save writes a copy of the race
-// into the character's custom content and selects it, as Customize does
-// (CustomizeDialog.tsx). The logic is in engine/custom-origin.ts.
-// docs/design/homebrew-forms.md, "Custom Origin", is the spec.
+// Custom Origin (ORC-138): the fixed last row of the race list (ORC-348) shows what a custom origin is, and its button
+// opens a guided dialog. The user picks a race, moves its ability score increases, and swaps its languages and
+// proficiencies. The dialog changes a draft of the character, and Save makes the draft the character. The reads and the
+// changes are in engine/custom-origin.ts. docs/design/homebrew-forms.md, "Custom Origin", is the spec.
 
 import { Button, Dialog, type ListItem, ListModal, type ListPanelPlace, Select, Token, Tokens, useConfirm } from "@orc-alchemy/ui";
-import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
-import type { BuilderSelection } from "../engine/builder.ts";
-import type { Choice } from "../engine/builder-choices.ts";
-import { sameRecord } from "../engine/content.ts";
+import { type ReactNode, useMemo, useRef, useState } from "react";
+import { type BuilderSelection, pickName } from "../engine/builder.ts";
+import { evaluationOf, optionsOf } from "../engine/character-2014.ts";
 import { isCustomCopy } from "../engine/custom.ts";
 import {
-  baseRace,
-  baseSubraces,
-  changedSlots,
-  customOriginBase,
-  customOriginCopy,
-  heldElsewhereOrNone,
-  heldSubrace,
-  lostChoices,
-  type OriginLists,
+  hasCustomOrigin,
+  lostPicks,
+  type OriginChoice,
   type OriginSlot,
-  originBase,
-  originPicks,
-  originRecord,
   originSlots,
-  putBack,
   RACE_TYPE,
-  saveCustomOrigin,
-  slotOptions,
-  slotValueName,
-  storedBase,
-  withPick,
+  raceOf,
+  raceTitle,
+  raisesEachAbility,
+  subraceOf,
+  withRace,
+  withSlotChoice,
+  withSubrace,
 } from "../engine/custom-origin.ts";
-import type { RaceCopy } from "../engine/custom-race.ts";
+import type { Content } from "../engine/engine.ts";
+import type { Entity2014 } from "../engine/engine-2014.ts";
+import { hasHeldElsewhere } from "../engine/held-elsewhere.ts";
 import type { OptionDetail } from "../engine/origin-detail.ts";
-import { useBuilderCharacter, useBuilderCharacterStore } from "../state/builder-character.tsx";
-import { useHomebrew } from "../state/homebrew.ts";
-import { Help, type ItemRecord, Section, WithChoices } from "./builders/fields.tsx";
-import { originLists } from "./builders/modifier-kinds.tsx";
-import { type GuidedEdit, removedPickNames, useRemovedPicks } from "./CustomizeDialog.tsx";
+import { subracesOf } from "../engine/race-step.ts";
+import { sameJson } from "../engine/same-json.ts";
+import type { Ability } from "../engine/sheet.ts";
+import { ABILITIES } from "../engine/sheet-text.ts";
+import { useBuilderCharacter, useBuilderCharacterStore, useBuilderContent, useBuilderEvaluation } from "../state/builder-character.tsx";
+import { Help, Section } from "./builders/fields.tsx";
+import { TOOL_ITEMS } from "./builders/modifier-kinds.tsx";
+import type { GuidedEdit } from "./CustomizeDialog.tsx";
 import { STAY_IS_STRONG, useUnloadWarning } from "./leave-guard.tsx";
 import type { MainPickRow } from "./MainPick.tsx";
 import { OptionDetailView } from "./OptionDetail.tsx";
 
-/** The base race of the dialog: its key and name, its record, and the names of its choices that the copy does not have. */
-export interface OriginBase {
-  key: string;
-  name: string;
-  record: ItemRecord;
-  lost: string[];
-  /** The subraces of the race. The dialog shows the Subrace select for more than one. */
-  subraces: { key: string; name: string }[];
-  /** The paths of the picks under the race whose values the record has (baseRace held). The subrace of the record is one of them (heldSubrace). */
-  held: string[][];
-}
-
-/** The Custom Origin copy of the base race with the slots' values (originRecord). */
-const originItem = (base: OriginBase, slots: OriginSlot[]) => originRecord(base.record, slots, base.key, base.name, base.held);
-
 /** The value of the Subrace select for no subrace. A subrace key is the key of a name, which has no space. */
 const NO_SUBRACE = "no subrace";
 
-/** What the dialog edits: the base race, null until the user picks one, and its slots. */
-export interface OriginDraft {
-  base: OriginBase | null;
-  slots: OriginSlot[];
-}
-
-const EMPTY: OriginDraft = { base: null, slots: [] };
-
 /** What the panel of the Custom Origin row says a custom origin is (docs/design/character-builder.md, "Custom Origin"). */
 const ROW_TEXT =
-  "Make a copy of a race for this character. Move its ability score increases, and swap its languages and proficiencies for others. The copy is the race of this character.";
+  "Choose a race for this character. Move its ability score increases, and swap its languages and proficiencies for others. The race keeps its other traits and choices.";
 
 /** The detail of the Custom Origin row: ROW_TEXT as its description, with no facts and no traits. */
 const ROW_DETAIL: OptionDetail = { description: ROW_TEXT, facts: [], traits: [] };
@@ -85,58 +56,60 @@ const SEARCH_FROM = 20;
 const NOTE = (
   <>
     Custom Origin follows the optional rule "Customizing Your Origin" in <cite>Tasha's Cauldron of Everything</cite> (page 8). Ask your DM before you use it.
-    Choose a race, then move its ability score increases and swap its languages and proficiencies for others. Save makes a copy of the race for this character.
+    Choose a race, then move its ability score increases and swap its languages and proficiencies for others. Save changes the race for this character only.
   </>
 );
 
+/** The heading of the options in a list of a slot, in their order. A slot of a weapon has the weapons, then the tools. */
+const TOOL_RANK = new Map(TOOL_ITEMS.map(({ key }, i) => [key, i]));
+const WEAPONS = "Weapons";
+const OTHER_TOOLS = "Other tools";
+function groupOf({ kind, value }: OriginChoice): string | undefined {
+  if (kind === "weapon") return WEAPONS;
+  return kind === "tool" ? (TOOL_ITEMS[TOOL_RANK.get(value) ?? -1]?.group ?? OTHER_TOOLS) : undefined;
+}
+const GROUPS = [WEAPONS, ...new Set(TOOL_ITEMS.map(({ group }) => group ?? OTHER_TOOLS))];
+const byGroupAndName = (a: OriginChoice, b: OriginChoice) =>
+  GROUPS.indexOf(groupOf(a) ?? WEAPONS) - GROUPS.indexOf(groupOf(b) ?? WEAPONS) || a.name.localeCompare(b.name);
+
 export interface CustomOriginDialogProps {
   open: boolean;
-  /** The draft that the dialog opens with. Mount the dialog again (a new key) for each open. */
-  initial: OriginDraft;
-  /** The races of the race selection that the user can pick as the base race: those that the content lists have (an SRD or a pack race). */
+  /** The character as the dialog opens. */
+  character: Entity2014;
+  content: Content;
+  /** The race that the dialog opens on, or null to let the user choose one. */
+  initialRace: string | null;
+  /** The races that the user can choose: those of the race list, without the copies of Customize. */
   bases: { key: string; name: string }[];
-  /**
-   * The base race with the key. subrace is the key of the subrace to use,
-   * or null for none; without it, the base race has its default subrace.
-   * A throw shows its message.
-   */
-  loadBase: (key: string, subrace?: string | null) => Promise<OriginBase>;
-  /** A line above the sections, such as why the earlier base race is not in the list. */
-  problem?: string;
-  /** The picks that the character holds without its race, which the lists leave out (heldElsewhere). */
-  elsewhere: (languages: Choice[]) => ReadonlySet<string>;
-  /** The names of the character's picks that a save of the item removes (useRemovedPicks). held is that of the base race (OriginBase held). */
-  removedPicks: (item: ItemRecord, held: string[][]) => string[];
-  /** Stores the copy of the base race with the key. A throw shows its message, and the dialog stays open. */
-  onSave: (item: ItemRecord, baseKey: string, held: string[][]) => void;
+  /** The names of the picks at the paths, for the line of the picks that Save removes. */
+  nameOf: (path: string[]) => string;
+  /** Stores the changed character. */
+  onSave: (entity: Entity2014, race: string) => void;
   /** Closes the dialog without a save. With changes, the dialog asks first. */
   onClose: () => void;
   finalFocus?: () => HTMLElement | null;
 }
 
 /**
- * The guided dialog, one page that scrolls: the note, the base race, the
- * ability bonuses, the languages and the proficiencies. Save is disabled
- * until a base race is set and one value differs from the race's.
+ * The guided dialog, one page that scrolls: the note, the base race, the ability bonuses, the languages and the
+ * proficiencies. Save is disabled until a base race is set and one value differs from the race's. It is on too when the
+ * user puts back each value of a custom origin, so that the character has the plain race again. Mount the dialog again
+ * (a new key) for each open.
  */
-export function CustomOriginDialog({ open, initial, bases, loadBase, problem, elsewhere, removedPicks, onSave, onClose, finalFocus }: CustomOriginDialogProps) {
-  const [draft, setDraft] = useState(initial);
+export function CustomOriginDialog({ open, character, content, initialRace, bases, nameOf, onSave, onClose, finalFocus }: CustomOriginDialogProps) {
+  const [draft, setDraft] = useState({ race: initialRace, entity: character });
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
-  const latest = useRef(0);
-  const { base, slots } = draft;
-  const item = useMemo(() => (base === null ? null : originItem(base, slots)), [base, slots]);
-  const first = useMemo(() => (initial.base === null ? null : originItem(initial.base, initial.slots)), [initial]);
-  const changed = !sameRecord(item, first);
-  const canSave = base !== null && changedSlots(slots) && !loading;
-  // The owner's function can be new at each render; the line counts again only when the item changes.
-  const removedNow = useRef(removedPicks);
-  removedNow.current = removedPicks;
-  const heldNow = useRef<string[][]>([]);
-  heldNow.current = base?.held ?? [];
-  const stableRemovedPicks = useCallback((next: ItemRecord) => removedNow.current(next, heldNow.current), []);
-  const [removes, removesNow] = useRemovedPicks(item, stableRemovedPicks);
+  const options = optionsOf(content);
+  const { race, entity } = draft;
+  const base = bases.find(({ key }) => key === race);
+  const build = useMemo(() => evaluationOf(entity, content), [entity, content]);
+  const hadSwaps = useMemo(() => hasCustomOrigin(evaluationOf(character, content).built), [character, content]);
+  const removes = useMemo(() => [...new Set(lostPicks(character, entity).map(nameOf))], [character, entity, nameOf]);
+  const subraces = base ? subracesOf(base.key, options) : [];
+  const changed = race !== initialRace || !sameJson(entity, character);
+  const differs = hasCustomOrigin(build.built);
+  const canSave = base !== undefined && (differs || (hadSwaps && race === raceOf(character)));
   useUnloadWarning(open && changed);
 
   async function close() {
@@ -144,29 +117,11 @@ export function CustomOriginDialog({ open, initial, bases, loadBase, problem, el
     onClose();
   }
 
-  /** A new base race, or a new subrace of the base race, resets the picks. */
-  async function choose(key: string, subrace?: string | null) {
-    if (key === base?.key && (subrace === undefined || subrace === heldSubrace(base.held))) return;
-    const at = ++latest.current;
+  /** Changes the draft. A refusal of the engine shows its message, and the draft stays. */
+  function change(next: () => { race: string | null; entity: Entity2014 }) {
     setError(null);
-    setLoading(true);
     try {
-      const next = await loadBase(key, subrace);
-      if (at === latest.current) setDraft({ base: next, slots: originSlots(next.record) });
-    } catch (e) {
-      if (at === latest.current) setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      if (at === latest.current) setLoading(false);
-    }
-  }
-
-  function save() {
-    if (item === null || base === null) return;
-    setError(null);
-    // The line can be behind the picks by its delay. A save must not remove a pick that the line did not name.
-    if (removesNow(item)) return;
-    try {
-      onSave(item, base.key, base.held);
+      setDraft(next());
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -181,160 +136,139 @@ export function CustomOriginDialog({ open, initial, bases, loadBase, problem, el
       title="Custom Origin"
       finalFocus={finalFocus}
       actions={
-        <Button variant="solid" icon="check" disabled={!canSave} onClick={save}>
+        <Button variant="solid" icon="check" disabled={!canSave} onClick={() => base && onSave(entity, base.key)}>
           Save
         </Button>
       }
     >
-      <WithChoices>
-        {(choices) => (
-          <div className="space-y-4">
-            <p role="note" className="text-ink-muted">
-              {NOTE}
-            </p>
-            {removes.length > 0 && (
-              <p role="note" className="text-warning">
-                Save removes these picks of the character: {removes.join(", ")}.
-              </p>
-            )}
-            {problem && <p role="alert">{problem}</p>}
-            <Section legend="Base race">
-              <Select
-                aria-label="Base race"
-                value={base?.key ?? null}
-                options={bases.filter(({ key }) => choices.races.some((r) => r.key === key)).map(({ key, name }) => [key, name] as const)}
-                placeholder="Choose a race…"
-                onValueChange={(key) => void choose(key)}
-                className="max-w-full"
-              />
-              {base && base.subraces.length > 1 && (
-                <Select
-                  aria-label="Subrace"
-                  value={heldSubrace(base.held) ?? NO_SUBRACE}
-                  options={[[NO_SUBRACE, "No subrace"] as const, ...base.subraces.map(({ key, name }) => [key, name] as const)]}
-                  onValueChange={(key) => void choose(base.key, key === NO_SUBRACE ? null : key)}
-                  className="mt-[6px] max-w-full"
-                />
-              )}
-              {loading && <p role="status">Reading the race…</p>}
-              {base && base.lost.length > 0 && (
-                <p className="mt-[6px] text-[14.5px] text-ink-muted">
-                  The copy does not keep these choices of {base.name}: {base.lost.join(", ")}.
-                </p>
-              )}
-            </Section>
-            {base && (
-              <Slots
-                base={base}
-                slots={slots}
-                lists={originLists(choices)}
-                elsewhere={elsewhere}
-                languageChoices={choices.languages}
-                onChange={(next) => setDraft({ base, slots: next })}
-              />
-            )}
-            {base && !changedSlots(slots) && <p className="text-ink-muted">Nothing differs from {base.name} yet. Change one value to save.</p>}
-            {error && <p role="alert">{error}</p>}
-          </div>
+      <div className="space-y-4">
+        <p role="note" className="text-ink-muted">
+          {NOTE}
+        </p>
+        {removes.length > 0 && (
+          <p role="note" className="text-warning">
+            Save removes these picks of the character: {removes.join(", ")}.
+          </p>
         )}
-      </WithChoices>
+        <Section legend="Base race">
+          <Select
+            aria-label="Base race"
+            value={base?.key ?? null}
+            options={bases.map(({ key, name }) => [key, name] as const)}
+            placeholder="Choose a race…"
+            // The race of the character keeps its picks, so each choice starts from the character.
+            onValueChange={(key) => key !== race && change(() => ({ race: key, entity: withRace(character, key, options) }))}
+            className="max-w-full"
+          />
+          {base && subraces.length > 1 && (
+            <Select
+              aria-label="Subrace"
+              value={subraceOf(entity) ?? NO_SUBRACE}
+              options={[[NO_SUBRACE, "No subrace"] as const, ...subraces.map(({ key, name }) => [key, name] as const)]}
+              onValueChange={(key) => change(() => ({ race, entity: withSubrace(entity, key === NO_SUBRACE ? null : key, options) }))}
+              className="mt-[6px] max-w-full"
+            />
+          )}
+        </Section>
+        {base && (
+          <Slots
+            raceName={base.name}
+            slots={originSlots(build)}
+            isFixed={raisesEachAbility(build.built)}
+            leavesOut={hasHeldElsewhere(build.contributions)}
+            onPick={(slot, key) => change(() => ({ race, entity: withSlotChoice(entity, slot, key, options) }))}
+          />
+        )}
+        {base && !canSave && <p className="text-ink-muted">Nothing differs from {base.name} yet. Change one value to save.</p>}
+        {error && <p role="alert">{error}</p>}
+      </div>
       {confirmDialog}
     </Dialog>
   );
 }
 
+const slotId = ({ path }: OriginSlot) => path.join("/");
+
 /** The sections of the slots: the ability bonuses, the languages and the proficiencies. */
 function Slots({
-  base,
+  raceName,
   slots,
-  lists,
-  elsewhere,
-  languageChoices,
-  onChange,
+  isFixed,
+  leavesOut,
+  onPick,
 }: {
-  base: OriginBase;
+  raceName: string;
   slots: OriginSlot[];
-  lists: OriginLists;
-  elsewhere: CustomOriginDialogProps["elsewhere"];
-  languageChoices: Choice[];
-  onChange: (slots: OriginSlot[]) => void;
+  /** True when the race raises each of the six abilities, so that no increase can move. */
+  isFixed: boolean;
+  /** True when the character has a language or a proficiency from another place, which the lists leave out. */
+  leavesOut: boolean;
+  onPick: (slot: OriginSlot, key: string) => void;
 }) {
-  const [picking, setPicking] = useState<number | null>(null);
-  // The engine builds the character without its race once, not at each render.
-  const held = useMemo(() => elsewhere(languageChoices), [elsewhere, languageChoices]);
+  const [picking, setPicking] = useState<string | null>(null);
   const tokens = useRef<HTMLDivElement>(null);
   // The slot whose list was open last: the list closes before its finalFocus runs.
-  const opened = useRef<number | null>(null);
-  const indexed = slots.map((slot, i) => ({ slot, i }));
-  const bonuses = indexed.filter(({ slot }) => slot.kind === "ability");
-  const languages = indexed.filter(({ slot }) => slot.kind === "language");
-  const profs = indexed.filter(({ slot }) => slot.kind !== "ability" && slot.kind !== "language");
-  // With a bonus on each ability (the Human), no bonus can move: two bonuses cannot go on one ability.
-  const fixed = bonuses.length > 0 && bonuses.every(({ i }) => slotOptions(base.record, slots, i, lists).length === 1);
-  const name = (id: string) => slotValueName(id, lists);
+  const opened = useRef<string | null>(null);
+  const bonuses = slots.filter(({ kind }) => kind === "ability");
+  const languages = slots.filter(({ kind }) => kind === "language");
+  const profs = slots.filter(({ kind }) => kind !== "ability" && kind !== "language");
 
-  const token = ({ slot, i }: { slot: OriginSlot; i: number }) => {
-    const label = name(slot.value);
+  const token = (slot: OriginSlot) => {
+    const { race, now } = slot;
+    const id = slotId(slot);
     const kind = slot.kind === "language" ? "language" : "proficiency";
-    const moved = slot.value !== slot.race;
+    const moved = now !== race;
     return (
-      <span key={i} data-origin-slot={i} className="contents">
+      <span key={id} data-origin-slot={id} className="contents">
         <Token
-          label={label}
+          label={now.name}
           onOpen={() => {
-            opened.current = i;
-            setPicking(i);
+            opened.current = id;
+            setPicking(id);
           }}
-          openName={moved ? `Change ${kind} ${label}, in place of ${name(slot.race)}` : `Change ${kind} ${label}`}
+          openName={moved ? `Change ${kind} ${now.name}, in place of ${race.name}` : `Change ${kind} ${now.name}`}
           openHint="Change"
           marked={moved}
-          onRemove={moved ? () => onChange(putBack(slots, i)) : undefined}
-          removeName={`Put back ${name(slot.race)}`}
+          onRemove={moved ? () => onPick(slot, race.key) : undefined}
+          removeName={`Put back ${race.name}`}
         />
       </span>
     );
   };
 
-  const target = picking === null ? null : slots[picking];
-  const items: ListItem<string>[] =
-    picking === null || target === null
-      ? []
-      : slotOptions(base.record, slots, picking, lists, held)
-          .filter((option) => option.id !== target.value)
-          .map((option) => ({
-            value: option.id,
-            label: option.name,
-            ...(option.group !== undefined && { group: option.group }),
-            ...(option.id === target.race && { example: `${base.name} gives this` }),
-          }));
+  const target = slots.find((slot) => slotId(slot) === picking);
+  const items: ListItem<string>[] = [...(target?.options ?? [])]
+    .filter((option) => option.key !== target?.now.key)
+    .sort(byGroupAndName)
+    .map((option) => {
+      const group = groupOf(option);
+      return {
+        value: option.key,
+        label: option.name,
+        ...(group !== undefined && { group }),
+        ...(option.key === target?.race.key && { example: `${raceName} gives this` }),
+      };
+    });
 
   return (
     <div ref={tokens} className="space-y-4">
       <Section legend="Ability bonuses">
-        {bonuses.length === 0 && <Help>{base.name} gives no ability score increase.</Help>}
-        {fixed && <Help>{base.name} gives a bonus to each of the six abilities. Two bonuses cannot go on one ability, so there is nothing to move.</Help>}
-        {!fixed && (
+        {bonuses.length === 0 && !isFixed && <Help>{raceName} gives no ability score increase.</Help>}
+        {isFixed && <Help>{raceName} gives a bonus to each of the six abilities. Two bonuses cannot go on one ability, so there is nothing to move.</Help>}
+        {bonuses.length > 0 && (
           <div className="grid gap-2">
-            {bonuses.map(({ slot, i }) => (
-              <Bonus
-                key={i}
-                base={base}
-                slot={slot}
-                options={slotOptions(base.record, slots, i, lists)}
-                name={name}
-                onPick={(id) => onChange(withPick(slots, i, id))}
-                onPutBack={() => onChange(putBack(slots, i))}
-              />
+            {bonuses.map((slot) => (
+              <Bonus key={slotId(slot)} raceName={raceName} slot={slot} onPick={(key) => onPick(slot, key)} />
             ))}
           </div>
         )}
       </Section>
       <Section legend="Languages">
-        {languages.length === 0 ? <Help>{base.name} gives no language. There is nothing to swap.</Help> : <Tokens>{languages.map(token)}</Tokens>}
+        {languages.length === 0 ? <Help>{raceName} gives no language. There is nothing to swap.</Help> : <Tokens>{languages.map(token)}</Tokens>}
       </Section>
       <Section legend="Proficiencies">
         {profs.length === 0 ? (
-          <Help>{base.name} gives no skill, tool or weapon proficiency. There is nothing to swap.</Help>
+          <Help>{raceName} gives no skill, tool or weapon proficiency. There is nothing to swap.</Help>
         ) : (
           <>
             <Tokens>{profs.map(token)}</Tokens>
@@ -344,19 +278,19 @@ function Slots({
           </>
         )}
       </Section>
-      {held.size > 0 && languages.length + profs.length > 0 && (
+      {leavesOut && languages.length + profs.length > 0 && (
         <p className="text-[14.5px] text-ink-muted">The lists leave out what the character has from its class, its background and its other picks.</p>
       )}
       <ListModal
-        open={picking !== null}
+        open={target !== undefined}
         onOpenChange={(next) => {
           if (!next) setPicking(null);
         }}
-        title={target === null ? "" : `Replace ${name(target.race)} with`}
+        title={target === undefined ? "" : `Replace ${target.race.name} with`}
         items={items}
         search={items.length > SEARCH_FROM}
         mark="Choose"
-        onPick={(id) => picking !== null && onChange(withPick(slots, picking, id))}
+        onPick={(key) => target && onPick(target, key)}
         finalFocus={() => tokens.current?.querySelector<HTMLElement>(`[data-origin-slot="${opened.current}"] .ui-token-open`) ?? null}
       />
     </div>
@@ -364,43 +298,30 @@ function Slots({
 }
 
 /** One ability bonus: its amount, a select of the abilities that no other bonus holds, and where the race puts it. */
-function Bonus({
-  base,
-  slot,
-  options,
-  name,
-  onPick,
-  onPutBack,
-}: {
-  base: OriginBase;
-  slot: OriginSlot;
-  options: { id: string; name: string }[];
-  name: (id: string) => string;
-  onPick: (id: string) => void;
-  onPutBack: () => void;
-}) {
+function Bonus({ raceName, slot, onPick }: { raceName: string; slot: OriginSlot; onPick: (key: string) => void }) {
+  const { race, now, options } = slot;
   const amount = `+${slot.amount ?? 0}`;
-  const from = name(slot.race);
-  const moved = slot.value !== slot.race;
+  // The options in the order of the sheet.
+  const inOrder = [...options].sort((a, b) => ABILITIES.indexOf(a.value as Ability) - ABILITIES.indexOf(b.value as Ability));
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="w-8 font-semibold">{amount}</span>
       <Select
-        aria-label={`${amount} bonus, ${base.name} gives ${from}`}
-        value={slot.value}
-        options={options.map((o) => [o.id, o.name] as const)}
+        aria-label={`${amount} bonus, ${raceName} gives ${race.name}`}
+        value={now.key}
+        options={inOrder.map((o) => [o.key, o.name] as const)}
         onValueChange={onPick}
       />
-      {moved ? (
+      {now !== race ? (
         <>
-          <span className="text-ink-muted">moved from {from}</span>
-          <Button variant="link" aria-label={`Put back ${amount} on ${from}`} onClick={onPutBack}>
+          <span className="text-ink-muted">moved from {race.name}</span>
+          <Button variant="link" aria-label={`Put back ${amount} on ${race.name}`} onClick={() => onPick(race.key)}>
             Put back
           </Button>
         </>
       ) : (
         <span className="text-ink-muted">
-          {base.name} gives {from}
+          {raceName} gives {race.name}
         </span>
       )}
     </div>
@@ -411,97 +332,56 @@ function Bonus({
 interface Session {
   id: number;
   open: boolean;
-  initial: OriginDraft;
-  problem?: string;
+  race: string | null;
+  character: Entity2014;
 }
 
 export interface CustomOriginParts {
   /** The fixed last row of the race list, with its detail and the button that opens the dialog (MainPick). */
   row: MainPickRow;
-  /** The button of the block of a Custom Origin copy, "Edit custom origin" (MainPick). */
+  /** The button of the block of a race with a swap, "Edit custom origin", and the name of that race (MainPick). */
   guided: GuidedEdit;
-  /** The dialog, and an alert when it cannot open. */
+  /** The dialog. */
   dialog: ReactNode;
 }
 
 /**
- * The parts of Custom Origin for the race selection, or null for another
- * selection. "Start a custom origin" in the panel of the row opens the
- * dialog with no base race; Edit custom origin opens it on the copy, with
- * the picks that the copy holds (originPicks). Save replaces the
- * character's race with the copy (saveCustomOrigin) and gives the focus to
- * the Edit custom origin button of the block.
+ * The parts of Custom Origin for the race selection, or null for another selection. "Start a custom origin" in the panel
+ * of the row opens the dialog with no base race. Edit custom origin opens it on the race of the character, with its
+ * swaps. Save gives the focus to the Edit custom origin button of the block.
  */
 export function useCustomOrigin(selection: BuilderSelection): CustomOriginParts | null {
-  const content = useHomebrew((state) => state.content);
+  const content = useBuilderContent();
   const character = useBuilderCharacterStore();
   const custom = useBuilderCharacter((state) => state.custom);
-  const entity = useBuilderCharacter((state) => state.entity);
+  const { built } = useBuilderEvaluation();
   const [session, setSession] = useState<Session | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [saves, setSaves] = useState(0);
   // The key of the block's button that gets the focus when the dialog closes; null for the button of the row.
   const focusKey = useRef<string | null>(null);
+  // The names of the picks of the character as the dialog opened, also after Save changed the selection.
+  const nameOf = useMemo(() => (path: string[]) => pickName(selection, path), [selection]);
   const { actualPath } = selection;
-  const selected = selection.options.find((o) => o.selected)?.key;
-  const elsewhere = useCallback(
-    (languages: Choice[]): ReadonlySet<string> => heldElsewhereOrNone(entity, custom, content, selected, languages),
-    [entity, custom, content, selected],
-  );
-  if (actualPath.length !== 1 || actualPath[0] !== "race") return null;
+  if (actualPath.length !== 1 || actualPath[0] !== "race" || built === null) return null;
 
   const { homebrew } = content;
-  const bases = selection.options.filter((o) => !isCustomCopy(homebrew, custom, RACE_TYPE, o.key)).map(({ key, name }) => ({ key, name }));
+  const isCustomOrigin = hasCustomOrigin(built);
+  const bases = selection.options.flatMap(({ key, name, selected }) =>
+    !isCustomCopy(homebrew, custom, RACE_TYPE, key) || (selected && isCustomOrigin) ? [{ key, name }] : [],
+  );
 
-  const baseName = (key: string) => bases.find((b) => b.key === key)?.name ?? key;
-
-  /** The base race with the key, from its record and the picks whose values the record has (baseRace, storedBase). */
-  function originBaseOf(key: string, { record, held }: RaceCopy): OriginBase {
-    const name = baseName(key);
-    const lost = lostChoices(key, originRecord(record, originSlots(record), key, name, held), content, held);
-    return { key, name, record, lost, subraces: baseSubraces(key, content), held };
+  function start(race: string | null) {
+    const { entity } = character.getState();
+    if (entity === null) return;
+    focusKey.current = race;
+    setSession((last) => ({ id: (last?.id ?? 0) + 1, open: true, race, character: entity }));
   }
 
-  async function loadBase(key: string, subrace?: string | null): Promise<OriginBase> {
-    const state = character.getState();
-    const base = await baseRace(content, state.custom, key, state.entity, subrace);
-    if (base === undefined) throw new Error(`Could not read the race ${baseName(key)}.`);
-    return originBaseOf(key, base);
-  }
-
-  const start = (initial: OriginDraft, problem?: string) => setSession((last) => ({ id: (last?.id ?? 0) + 1, open: true, initial, problem }));
-
-  async function edit(key: string) {
-    setError(null);
-    focusKey.current = key;
-    const copy = customOriginCopy(homebrew, custom, key);
-    if (copy === undefined) return;
-    const { base: baseKey, item } = copy;
-    if (!bases.some((b) => b.key === baseKey)) {
-      start(EMPTY, `The base race of this copy (${baseKey}) is not in the race list now. Choose a base race.`);
-      return;
-    }
-    try {
-      // The copy holds its base record and the picks of that record. A copy from before ORC-249 holds neither: its base is the race with no subrace.
-      const stored = storedBase(item, baseKey);
-      const base = stored === undefined ? await loadBase(baseKey, null) : originBaseOf(baseKey, stored);
-      start({ base, slots: originPicks(base.record, item) });
-    } catch (e) {
-      setError(`Could not open the custom origin: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  }
-
-  /** The save of the item with the character as it is now. Throws as saveCustomOrigin throws. */
-  function saved(item: ItemRecord, baseKey: string, held: string[][]) {
-    const state = character.getState();
-    if (state.entity === null) throw new Error("No character is open");
-    return saveCustomOrigin(state.entity, state.custom, useHomebrew.getState().content, { item, baseKey, selected, held });
-  }
-
-  function save(item: ItemRecord, baseKey: string, held: string[][]) {
+  function save(entity: Entity2014, race: string) {
     if (session === null) return;
-    const next = saved(item, baseKey, held);
-    character.getState().updateWithCustom(next.custom, () => next.entity);
-    focusKey.current = next.key;
+    character.getState().update(() => entity);
+    setSaves((n) => n + 1);
+    focusKey.current = race;
     setSession({ ...session, open: false });
   }
 
@@ -512,16 +392,7 @@ export function useCustomOrigin(selection: BuilderSelection): CustomOriginParts 
       : document.querySelector<HTMLElement>(`[data-customize="${CSS.escape(focusKey.current)}"]`);
 
   const startButton = (place: ListPanelPlace) => (
-    <Button
-      variant="solid"
-      data-custom-origin={place}
-      aria-haspopup="dialog"
-      onClick={() => {
-        setError(null);
-        focusKey.current = null;
-        start(EMPTY);
-      }}
-    >
+    <Button variant="solid" data-custom-origin={place} aria-haspopup="dialog" onClick={() => start(null)}>
       Start a custom origin
     </Button>
   );
@@ -541,28 +412,24 @@ export function useCustomOrigin(selection: BuilderSelection): CustomOriginParts 
     row,
     guided: {
       label: "Edit custom origin",
-      owns: (key) => customOriginBase(homebrew, custom, key) !== undefined,
-      open: (key) => void edit(key),
+      owns: (key) => isCustomOrigin && selection.selected.includes(key),
+      title: (name) => raceTitle(name, built),
+      open: start,
+      saves,
     },
-    dialog: (
-      <>
-        {error && <p role="alert">{error}</p>}
-        {session && (
-          <CustomOriginDialog
-            key={session.id}
-            open={session.open}
-            initial={session.initial}
-            problem={session.problem}
-            bases={bases}
-            loadBase={loadBase}
-            elsewhere={elsewhere}
-            removedPicks={(item, held) => removedPickNames(selection, () => saved(item, originBase(item) ?? "", held))}
-            onSave={save}
-            onClose={() => setSession({ ...session, open: false })}
-            finalFocus={finalFocus}
-          />
-        )}
-      </>
+    dialog: session && (
+      <CustomOriginDialog
+        key={session.id}
+        open={session.open}
+        character={session.character}
+        content={content}
+        initialRace={session.race}
+        bases={bases}
+        nameOf={nameOf}
+        onSave={save}
+        onClose={() => setSession({ ...session, open: false })}
+        finalFocus={finalFocus}
+      />
     ),
   };
 }

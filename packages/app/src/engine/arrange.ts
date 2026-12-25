@@ -2,7 +2,7 @@
 // scores step"): the order of the abilities for each SRD class, from the highest score to the lowest, and the rule for a
 // pack class.
 import type { Ability, Sheet } from "./sheet.ts";
-import { ABILITIES, abilityOfKey } from "./sheet-text.ts";
+import { ABILITIES } from "./sheet-text.ts";
 
 /**
  * The abilities of each SRD class from the highest score to the lowest (ORC-505). The first is the key ability
@@ -28,25 +28,10 @@ export const CLASS_ORDERS: Record<string, readonly Ability[]> = {
   wizard: ["int", "con", "dex", "wis", "cha", "str"],
 };
 
-/** What arrangeOrder reads from the record of a pack class: its spellcasting ability and its saving throws. */
-export interface PackClassAbilities {
+/** What arrangeOrder reads from the record of a class: its spellcasting ability and its saving throws, in the order of the record. */
+export interface ClassAbilities {
   spellcasting: Ability | null;
-  /** The saving throws of the class, in the order of the record. */
-  saves: Ability[];
-}
-
-/**
- * The PackClassAbilities of the record of a pack class, as plainRecord gives it: `spellcasting.ability` and the keys of
- * `profs.save`. The record has the spellcasting of a class that casts from a later level, which the sheet does not have
- * yet. The sheet also has the saving throws of a race or a feat, which the record does not.
- */
-export function packClassAbilities(record: unknown): PackClassAbilities {
-  const r = record as { spellcasting?: { ability?: unknown }; profs?: { save?: Record<string, unknown> } } | undefined;
-  const saves = Object.entries(r?.profs?.save ?? {}).flatMap(([key, on]) => {
-    const ability = on ? abilityOfKey(key) : null;
-    return ability ? [ability] : [];
-  });
-  return { spellcasting: abilityOfKey(r?.spellcasting?.ability), saves };
+  saves: readonly Ability[];
 }
 
 /**
@@ -56,7 +41,7 @@ export function packClassAbilities(record: unknown): PackClassAbilities {
  * that is not Constitution. Then Constitution, Dexterity, its other saving throws, and the rest from Strength to
  * Charisma. The saving throws come from the record, or else from the sheet. Null with no class.
  */
-export function arrangeOrder(sheet: Sheet | null, pack: PackClassAbilities | null = null): { order: Ability[]; className: string; classKey: string } | null {
+export function arrangeOrder(sheet: Sheet | null, pack: ClassAbilities | null = null): { order: Ability[]; className: string; classKey: string } | null {
   const first = sheet?.classes[0];
   if (!first) return null;
   const named = { className: first.name, classKey: first.key };

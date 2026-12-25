@@ -3,18 +3,16 @@
 // while the character has feats to pick, the list with a detail panel of the Background step (OptionList).
 import { Button, Dialog, type ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useLoaded } from "../compendium/entry-parts.tsx";
 import { featText, type OptionText } from "../compendium/option-text.ts";
-import { loadSrdText } from "../compendium/srd-text.ts";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
+import { optionsOf } from "../engine/character-2014.ts";
 import { FEAT_TYPE, unqualify } from "../engine/content.ts";
 import { optionOrigin } from "../engine/custom.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { featIncreaseText, featPrereqText } from "../engine/feat-text.ts";
 import type { DetailFact } from "../engine/origin-detail.ts";
 import { otherStepLines, stepMark } from "../engine/other-steps.ts";
 import { pathKey } from "../engine/picks-over-max.ts";
-import { raceNames } from "../engine/race-step.ts";
-import { shownOptions } from "../engine/selection-control.ts";
 import { keyToName } from "../engine/sheet-text.ts";
 import { useBuilderCharacter, useBuilderContent } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -26,8 +24,8 @@ import { TextView } from "./OptionTextPick.tsx";
 import { usePick } from "./SelectionControl.tsx";
 import { Heading } from "./selection-heading.tsx";
 
-/** True when the selection is the feat selection of the character, which the engine has at the top: ["feats"]. */
-export const isFeatSelection = ({ actualPath }: BuilderSelection) => actualPath.length === 1 && actualPath[0] === "feats";
+/** True when the selection is a feat selection: the feats of one source, such as the class level or the race that gives them. */
+export const isFeatSelection = ({ key, tags }: BuilderSelection) => key === "feats" && tags.includes("feats");
 
 /**
  * The feat selection: its heading with the sources and the left mark, a block for each picked feat, and the list with a
@@ -37,7 +35,7 @@ export const isFeatSelection = ({ actualPath }: BuilderSelection) => actualPath.
  */
 export function FeatPick({ selection, section }: { selection: BuilderSelection; section: (child: BuilderSelection) => ReactNode }) {
   const id = useId();
-  const options = shownOptions(selection);
+  const { options } = selection;
   const picked = options.filter((option) => option.selected);
   const packOf = useOptionPack(FEAT_TYPE);
   const chooseButtons = useRef<Record<ListPanelPlace, HTMLButtonElement | null>>({ panel: null, modal: null });
@@ -185,30 +183,33 @@ interface FeatText {
 
 /**
  * The facts and the text of the feat with the key: from its item in a pack or in the character's custom content (the
- * description, the prerequisite and the ability score increase), or else from the SRD text of the Compendium (the
- * prerequisite and the description). Null while the SRD text loads, and for a feat with no text.
+ * description, the prerequisite and the ability score increase), or else from the SRD record of the engine (the
+ * prerequisite and the text). Null for a feat that no content has.
  */
 function useFeatText(key: string): FeatText | null {
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const custom = useBuilderCharacter((state) => state.custom);
   const content = useBuilderContent();
-  const origin = optionOrigin(homebrew, custom, FEAT_TYPE, key);
-  const builtIn = origin.from === "built-in";
-  const { value: srdFeats } = useLoaded(builtIn ? "feats" : undefined, () => loadSrdText("feats"));
-  const races = useMemo(() => raceNames(content), [content]);
-  const text = featText({ homebrew, custom }, srdFeats ?? [], key);
-  if (origin.from !== "built-in") {
-    const { item } = origin;
-    const facts: DetailFact[] = [];
-    const prerequisite = featPrereqText(item, (race) => races.get(race) ?? keyToName(unqualify(race)));
-    const increase = featIncreaseText(item);
-    if (prerequisite) facts.push({ label: "Prerequisite", value: prerequisite });
-    if (increase) facts.push({ label: "Ability score increase", value: increase });
-    return { facts, text };
-  }
-  const srd = srdFeats?.find((feat) => feat.key === key);
-  if (srd === undefined) return null;
-  return { facts: srd.prerequisite ? [{ label: "Prerequisite", value: srd.prerequisite }] : [], text };
+  return useMemo(() => {
+    const options = optionsOf(content);
+    const origin = optionOrigin(homebrew, custom, FEAT_TYPE, key);
+    if (origin.from === "built-in") {
+      const record = engine2014().getRecord("feats", key, options);
+      if (record === undefined) return null;
+      const { prerequisiteText, blocks } = record;
+      return { facts: prerequisiteText ? [{ label: "Prerequisite", value: prerequisiteText }] : [], text: blocks && { from: "srd", blocks } };
+    }
+    const raceName = (race: string) => engine2014().getRecord("races", race, options)?.name ?? keyToName(unqualify(race));
+    const prerequisite = featPrereqText(origin.item, raceName);
+    const increase = featIncreaseText(origin.item);
+    return {
+      facts: [
+        ...(prerequisite ? [{ label: "Prerequisite", value: prerequisite }] : []),
+        ...(increase ? [{ label: "Ability score increase", value: increase }] : []),
+      ],
+      text: featText({ homebrew, custom }, [], key),
+    };
+  }, [homebrew, custom, content, key]);
 }
 
 /** The detail of the feat with the key and the name, in the panel, the modal of a narrow part, and About. */

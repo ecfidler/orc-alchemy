@@ -6,9 +6,9 @@ import { answerConfirmDialog, confirmDialogOpen } from "@orc-alchemy/ui/testing"
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
-import { addAClass } from "../engine/new-character.ts";
-import { character, levelUp, pick } from "../engine/test-level-up.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
+import { character, levelUp, pick, withClassAt } from "../engine/test-level-up.ts";
 import { flushAutosave, useCharacter } from "../state/character.ts";
 import { lostPicks } from "./lost-picks.tsx";
 import {
@@ -77,7 +77,7 @@ test("given that question, when the user clicks Stop leveling up, then the popup
   pickInDraft(LORE);
   // The pick does not reach the open character, its record or its autosave draft.
   await flushAutosave();
-  expect(built().levels.bard).toMatchObject({ "class-level": 2 });
+  expect(built().classLevels.bard).toBe(2);
   pressEscape();
   expect(await answerConfirmDialog("Stop leveling up")).toContain("Unnamed character stays at level 2.");
   await popupClosed();
@@ -91,9 +91,7 @@ test("given that question, when the user clicks Stop leveling up, then the popup
 
 test("given a Fighter 2 / Rogue 3 and a pick for Rogue 4, when the user presses Escape, then the question says the character level", async () => {
   const able = setBaseScores(character("fighter", 2), "standard-scores", { ...STANDARD_SCORES, dex: 15, str: 14 });
-  let both = addAClass(engine(), able, "rogue");
-  for (let n = 1; n < 3; n++) both = engine().addLevel(both, "rogue") as typeof both;
-  await openPage(both);
+  await openPage(withClassAt(able, "rogue", 3));
   await openHitPoints();
   expect(within(popup()).getAllByRole("heading", { level: 2 })[0].textContent).toBe("Level up: Rogue 4");
   pickInDraft({ "class/rogue/levels/level-4/asi-or-feat": ["ability-score-improvement"] });
@@ -104,7 +102,7 @@ test("given a Fighter 2 / Rogue 3 and a pick for Rogue 4, when the user presses 
 test("a replacement with its two picks is in the list as Replaced: Sleep with Shatter, and one half is not", () => {
   const run = levelUp(character("bard", 2, { [BARD_SPELLS]: ["sleep", "charm-person"] }), "bard");
   const path = BARD_SPELLS.split("/");
-  const draft = pick(engine().deselect(run.start, path, "sleep") as typeof run.start, { [BARD_SPELLS]: ["shatter"] });
+  const draft = pick(engine2014().deselect(run.start, path, "sleep"), { [BARD_SPELLS]: ["shatter"] });
   const list = (entity: typeof draft, next: string | null) => {
     const replacements = [{ kind: "spell" as const, path, old: "sleep", next }];
     const { choices, after } = run.show(entity, replacements);

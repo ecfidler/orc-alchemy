@@ -1,12 +1,12 @@
 // The slot and Spells panel tests of the routes, split from routes.test.tsx to keep that file short (ORC-488).
 import "fake-indexeddb/auto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { openSheetPanel } from "../components/test-sheet-panel.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
+import { withPlay } from "../engine/test-play.ts";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
 import { getCharacter, getDraft, useStorage } from "../storage/characters.ts";
 import { routes } from "./routes.tsx";
@@ -18,7 +18,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   await flushAutosave();
-  useCharacter.setState({ id: null, entity: null, dirty: false });
+  useCharacter.setState({ id: null, entity: null, play: null, dirty: false });
   useStorage.setState({ inMemory: false, failed: false, outdated: false });
 });
 
@@ -26,12 +26,11 @@ function renderAt(path: string) {
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
 }
 
-const wizard5 = () => JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/wizard-5.strict.json"), "utf8"));
-const storedSlotsUsed = async (id: string) =>
-  JSON.parse(JSON.stringify((await getCharacter(id))!.entity))["~:orcpub.entity.strict/values"]["~:orcpub.dnd.e5.spells/slots-used"];
+const wizard5 = () => strictCharacter("wizard-5");
+const storedSlots = async (id: string) => (await getCharacter(id))!.play!.slotsSpent;
 
 test("on the sheet, a click or an arrow key spends a slot and gives it back; it saves, and shows after a reload (ORC-282)", async () => {
-  const id = await addCharacter(wizard5(), "2014", null);
+  const id = await addCharacter(wizard5());
   renderAt(`/sheet/${id}`);
   const first = await screen.findByRole("slider", { name: "1st-level slots" });
   expect(first.getAttribute("aria-valuetext")).toBe("0 of 4 spent");
@@ -53,28 +52,23 @@ test("on the sheet, a click or an arrow key spends a slot and gives it back; it 
   expect(third.getAttribute("aria-valuetext")).toBe("1 of 2 spent");
   // A sheet change: the status stays Saved, and the record saves at once.
   expect(screen.getByRole("status", { name: "Save status" }).textContent).toBe("Saved");
-  await waitFor(async () =>
-    expect(await storedSlotsUsed(id)).toEqual({
-      "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0] },
-      "~:orcpub.dnd.e5.spells/slots-3": { "~#set": [0] },
-    }),
-  );
+  await waitFor(async () => expect(await storedSlots(id)).toEqual({ regular: { 1: 1, 3: 1 }, pact: 0 }));
   await waitFor(async () => expect(await getDraft(id)).toBeUndefined());
 
   // A reload: the character opens again from the store.
   cleanup();
-  useCharacter.setState({ id: null, entity: null, dirty: false, unsaved: false });
+  useCharacter.setState({ id: null, entity: null, play: null, dirty: false, unsaved: false });
   renderAt(`/sheet/${id}`);
   expect((await screen.findByRole("slider", { name: "1st-level slots" })).getAttribute("aria-valuetext")).toBe("1 of 4 spent");
   expect(screen.getByRole("slider", { name: "2nd-level slots" }).getAttribute("aria-valuetext")).toBe("0 of 3 spent");
   expect(screen.getByRole("slider", { name: "3rd-level slots" }).getAttribute("aria-valuetext")).toBe("1 of 2 spent");
 });
 
-const warlockSorcerer = () => JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/warlock-10-sorcerer-9.strict.json"), "utf8"));
+const warlockSorcerer = () => strictCharacter("warlock-10-sorcerer-9");
 
 test("a spent pact slot and a spent other slot of the same level save apart, and stay apart after a reload (ORC-283)", async () => {
-  const entity = warlockSorcerer();
-  const id = await addCharacter(entity, "2014", null);
+  const character = warlockSorcerer();
+  const id = await addCharacter(character);
   renderAt(`/sheet/${id}`);
   const pact = await screen.findByRole("slider", { name: "Pact slots, 5th level" });
   const fifth = screen.getByRole("slider", { name: "5th-level slots" });
@@ -85,28 +79,26 @@ test("a spent pact slot and a spent other slot of the same level save apart, and
   expect(document.activeElement).toBe(pact);
   fireEvent.keyDown(fifth, { key: "ArrowRight" });
   expect(fifth.getAttribute("aria-valuetext")).toBe("1 of 1 spent");
-  // The other slot is position 0 of the 5th level, and the pact slots are 1 and 2. The whole stored record: only
-  // the spent slots are new.
-  const expected = { ...entity, "~:orcpub.entity.strict/values": { ...entity["~:orcpub.entity.strict/values"] } };
-  expected["~:orcpub.entity.strict/values"]["~:orcpub.dnd.e5.spells/slots-used"] = { "~:orcpub.dnd.e5.spells/slots-5": { "~#set": [0, 1] } };
-  await waitFor(async () => expect(JSON.parse(JSON.stringify((await getCharacter(id))!.entity))).toEqual(expected));
+  // The whole stored record: only the spent slots are new.
+  const expected = withPlay(character, { slotsSpent: { regular: { 5: 1 }, pact: 1 } });
+  await waitFor(async () => expect(await getCharacter(id)).toMatchObject(expected));
   await waitFor(async () => expect(await getDraft(id)).toBeUndefined());
 
-  // Give the other slot back: the spent pact slot stays at position 1.
+  // Give the other slot back: the spent pact slot stays.
   fireEvent.keyDown(fifth, { key: "ArrowLeft" });
-  await waitFor(async () => expect(await storedSlotsUsed(id)).toEqual({ "~:orcpub.dnd.e5.spells/slots-5": { "~#set": [1] } }));
+  await waitFor(async () => expect(await storedSlots(id)).toEqual({ regular: {}, pact: 1 }));
   await waitFor(async () => expect(await getDraft(id)).toBeUndefined());
 
   // A reload: the character opens again from the store.
   cleanup();
-  useCharacter.setState({ id: null, entity: null, dirty: false, unsaved: false });
+  useCharacter.setState({ id: null, entity: null, play: null, dirty: false, unsaved: false });
   renderAt(`/sheet/${id}`);
   expect((await screen.findByRole("slider", { name: "Pact slots, 5th level" })).getAttribute("aria-valuetext")).toBe("1 of 2 spent");
   expect(screen.getByRole("slider", { name: "5th-level slots" }).getAttribute("aria-valuetext")).toBe("0 of 1 spent");
 });
 
 test("the Spells panel and the sheet change the same slots: a slot spent in the panel saves and shows on the sheet, and the reverse (ORC-286)", async () => {
-  const id = await addCharacter(wizard5(), "2014", null);
+  const id = await addCharacter(wizard5());
   renderAt(`/sheet/${id}`);
   const onSheet = await screen.findByRole("slider", { name: "2nd-level slots" });
   fireEvent.click(onSheet.children[0]!);
@@ -121,12 +113,11 @@ test("the Spells panel and the sheet change the same slots: a slot spent in the 
   // The level heading of the list shows it too.
   const heading = within(dialog).getByRole("heading", { level: 3, name: "2nd level" }).parentElement!;
   expect(heading.querySelectorAll("[data-marked]")).toHaveLength(2);
-  await waitFor(async () => expect(await storedSlotsUsed(id)).toEqual({ "~:orcpub.dnd.e5.spells/slots-2": { "~#set": [0, 1] } }));
+  await waitFor(async () => expect(await storedSlots(id)).toEqual({ regular: { 2: 2 }, pact: 0 }));
 });
 
 test("in the full sheet panel of the builder, the slot circles show the spent slots and cannot change", async () => {
-  const entity = engine().setValue(wizard5(), "orcpub.dnd.e5.spells/slots-used", { "~:orcpub.dnd.e5.spells/slots-2": { "~#set": [0, 1] } });
-  const id = await addCharacter(entity, "2014", null);
+  const id = await addCharacter(withPlay(wizard5(), { slotsSpent: { regular: { 2: 2 }, pact: 0 } }));
   renderAt(`/build/${id}`);
   await screen.findByRole("region", { name: "Summary" });
   const preview = await openSheetPanel();
@@ -139,10 +130,10 @@ test("in the full sheet panel of the builder, the slot circles show the spent sl
 });
 
 // The Spells panel (ORC-285).
-const lifeCleric = () => JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/life-cleric-9.strict.json"), "utf8"));
+const lifeCleric = () => strictCharacter("life-cleric-9");
 
 test("All spells and a spell name open the Spells panel over the sheet, and the close gives the focus back", async () => {
-  const id = await addCharacter(lifeCleric(), "2014", null);
+  const id = await addCharacter(lifeCleric());
   renderAt(`/sheet/${id}`);
   const all = await screen.findByRole("button", { name: "All spells" });
   all.focus();
@@ -167,7 +158,7 @@ test("All spells and a spell name open the Spells panel over the sheet, and the 
 });
 
 test("the builder link of the Spells panel opens the builder at its Spells step", async () => {
-  const id = await addCharacter(lifeCleric(), "2014", null);
+  const id = await addCharacter(lifeCleric());
   renderAt(`/sheet/${id}`);
   fireEvent.click(await screen.findByRole("button", { name: "All spells" }));
   const dialog = await screen.findByRole("dialog", { name: "Spells" });
@@ -196,7 +187,7 @@ function failCharacterReads() {
 
 /** Opens the Spells panel of a stored wizard 5 at /sheet, and returns it with the 1st-level slot group of its block. */
 async function openWizardPanel() {
-  const id = await addCharacter(wizard5(), "2014", null);
+  const id = await addCharacter(wizard5());
   renderAt(`/sheet/${id}`);
   fireEvent.click(await screen.findByRole("button", { name: "All spells" }));
   const dialog = await screen.findByRole("dialog", { name: "Spells" });
@@ -220,7 +211,7 @@ test("a slot change in the Spells panel that fails to save shows the note with T
   // The change stays on the screen and in the draft.
   expect(first.getAttribute("aria-valuetext")).toBe("1 of 4 spent");
   expect(first.querySelectorAll("[data-marked]")).toHaveLength(1);
-  expect(JSON.stringify((await getDraft(id))?.entity)).toContain("slots-1");
+  expect((await getDraft(id))?.play?.slotsSpent.regular).toEqual({ 1: 1 });
   expect(useCharacter.getState()).toMatchObject({ dirty: true, unsaved: true });
   // The sheet behind the panel shows the same note, the status Unsaved changes and the Save button.
   const sheetNotes = screen.getAllByRole("alert", { hidden: true }).filter((alert) => !dialog.contains(alert));
@@ -251,7 +242,7 @@ test("Try again with a save that works removes the note in the panel and on the 
   expect(screen.queryAllByRole("alert", { hidden: true })).toEqual([]);
   expect(screen.getByRole("status", { name: "Save status", hidden: true }).textContent).toBe("Saved");
   expect(screen.queryByRole("button", { name: "Save", hidden: true })).toBeNull();
-  expect(await storedSlotsUsed(id)).toEqual({ "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0] } });
+  expect(await storedSlots(id)).toEqual({ regular: { 1: 1 }, pact: 0 });
   expect(await getDraft(id)).toBeUndefined();
   // The focus was on Try again: it goes back to the control that made the change, not to the document.
   expect(document.activeElement).toBe(first);
@@ -281,7 +272,7 @@ test("after a change from a level heading, which keeps the focus on the selected
 test("a slot change in the Spells panel that saves shows no note", async () => {
   const { id, dialog, first } = await openWizardPanel();
   fireEvent.keyDown(first, { key: "ArrowRight" });
-  await waitFor(async () => expect(await storedSlotsUsed(id)).toEqual({ "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0] } }));
+  await waitFor(async () => expect(await storedSlots(id)).toEqual({ regular: { 1: 1 }, pact: 0 }));
   expect(within(dialog).queryByRole("alert")).toBeNull();
   expect(screen.queryAllByRole("alert", { hidden: true })).toEqual([]);
   expect(screen.getByRole("status", { name: "Save status", hidden: true }).textContent).toBe("Saved");

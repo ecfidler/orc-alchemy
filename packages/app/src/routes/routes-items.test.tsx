@@ -4,7 +4,8 @@ import "fake-indexeddb/auto";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, test } from "vitest";
-import { fighter, inventoryTestHooks, withItem } from "../components/test-inventory.tsx";
+import { inventoryTestHooks } from "../components/test-inventory.tsx";
+import { strictCharacter, withItem } from "../engine/test-characters.ts";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
 import { routes } from "./routes.tsx";
 
@@ -12,11 +13,11 @@ inventoryTestHooks();
 
 afterEach(async () => {
   await flushAutosave();
-  useCharacter.setState({ id: null, entity: null, dirty: false });
+  useCharacter.setState({ id: null, entity: null, play: null, dirty: false });
 });
 
 test("an equipped Cape of the Mountebank has one row in the section Items and one in the tab Items, and no engine entry", async () => {
-  const id = await addCharacter(withItem(fighter(), "other-magic-items", "cape-of-the-mountebank", true), "2014", null);
+  const id = await addCharacter(withItem(strictCharacter("fighter-20"), "other-magic-items", "cape-of-the-mountebank", true));
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [`/sheet/${id}`] })} />);
   const box = within(await screen.findByRole("group", { name: "Features & traits" }));
   // The Inventory loads after the sheet. Then the tab Items holds only the row, thus the engine entry is gone.

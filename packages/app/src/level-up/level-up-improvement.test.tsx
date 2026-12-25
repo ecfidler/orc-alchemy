@@ -5,7 +5,8 @@ import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { dialogNamed, save } from "../components/test-customize-dialog.ts";
-import { loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
+import type { Entity2014 } from "../engine/engine-2014.ts";
 import { FEAT_PACK, STAGE_FIGHTER } from "../engine/test-feats.ts";
 import { character } from "../engine/test-level-up.ts";
 import { flushAutosave, useCharacter } from "../state/character.ts";
@@ -33,7 +34,7 @@ beforeEach(() => useHomebrew.setState(useHomebrew.getInitialState()));
 afterEach(closeApp);
 
 /** Opens the page of the popup that is after Hit points. */
-async function openAfterHitPoints(entity: StrictEntity, page: string) {
+async function openAfterHitPoints(entity: Entity2014, page: string) {
   const opened = await openPage(entity);
   await openHitPoints();
   press(`Next: ${page}`);

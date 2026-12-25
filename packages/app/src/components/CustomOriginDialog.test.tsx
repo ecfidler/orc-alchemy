@@ -1,20 +1,17 @@
-// Custom Origin (ORC-138): the fixed last row of the race list (ORC-348), the guided
-// dialog, the save that replaces the character's race with the copy, and
-// Edit custom origin, which opens the dialog with the earlier picks.
+// Custom Origin (ORC-138): the fixed last row of the race list (ORC-348), the guided dialog on a draft of the character,
+// the save of the swaps, and Edit custom origin, which opens the dialog with the swaps.
 import "fake-indexeddb/auto";
 import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { CUSTOM_PACK, characterContent } from "../engine/custom.ts";
-import { baseRace, CUSTOM_ORIGIN, CUSTOM_ORIGIN_PICKS, heldSubrace, originRecord, originSlots, withPick } from "../engine/custom-origin.ts";
-import { srdRaceRecord } from "../engine/custom-race.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { remapOption, withoutOption } from "../engine/reconcile.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { withPicks } from "../engine/test-characters.ts";
 import { fighter20 } from "../engine/test-feats.ts";
-import { SYLVAR, TAGGED_RACES, withHillDwarf, withSylvar } from "../engine/test-races.ts";
+import { TAGGED_RACES, withHillDwarf } from "../engine/test-races.ts";
 import { useCharacter } from "../state/character.ts";
-import { useHomebrew } from "../state/homebrew.ts";
 import { Builder } from "./Builder.tsx";
+import { closed, evaluate, save } from "./test-customize-dialog.ts";
 import { changeOf, picksIn, section, startCustomOrigin } from "./test-pick.ts";
 import { withSheetPanel } from "./test-sheet-panel.ts";
 
@@ -25,8 +22,8 @@ afterEach(() => {
 });
 
 /** fighter-20, a Human (Illuskan, Standard Human), on the builder's Race step. */
-function openRace(entity: StrictEntity = fighter20()) {
-  act(() => useCharacter.getState().load("custom-origin", entity));
+function openRace(entity: Entity2014 = fighter20(), custom?: object) {
+  act(() => useCharacter.getState().load("custom-origin", { entity, custom }));
   render(<Builder />);
   fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Race/ }));
 }
@@ -34,16 +31,13 @@ function openRace(entity: StrictEntity = fighter20()) {
 /** The section of the race: the list with a detail panel, or the block of the pick. */
 const raceSection = () => section("Race");
 
-const evaluate = () => {
-  const { entity, custom } = useCharacter.getState();
-  return engine().evaluate(entity!, characterContent(useHomebrew.getState().content, custom));
-};
+/** The paths of the picks of the race: the race, and what the character picks under it. */
 const race = () =>
-  evaluate()
-    .selections.filter((s) => s.actualPath[0] === "race")
-    .map((s) => [s.actualPath.join("/"), s.selected]);
-const save = (dialog: HTMLElement) => within(dialog).getByRole<HTMLButtonElement>("button", { name: "Save" });
-const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  engine2014()
+    .flattenOptions(useCharacter.getState().entity!)
+    .map(({ path }) => path.join("/"))
+    .filter((path) => path.startsWith("race/"));
+const swaps = () => evaluate().built.originSwaps.map(({ from, to }) => `${from} to ${to}`);
 const baseSelect = (dialog: HTMLElement) => within(dialog).getByRole("combobox", { name: "Base race" });
 
 /** Opens the dialog from the Custom Origin row of the race list, once its first control shows. */
@@ -76,15 +70,22 @@ const proficient = (sheet: HTMLElement, skill: string) => {
   return within(line).queryByRole("img", { name: "Proficient" }) !== null;
 };
 
-/** The Half-Orc copy that the first test saves: +2 Dexterity, +1 Wisdom, Dwarvish for Orc, Stealth for Intimidation. */
-async function movedHalfOrc() {
-  const base = (await srdRaceRecord("half-orc"))!;
-  let slots = originSlots(base);
-  slots = withPick(slots, 0, "ability:dex");
-  slots = withPick(slots, 1, "ability:wis");
-  slots = withPick(slots, 3, "language:Dwarvish");
-  slots = withPick(slots, 4, "skill:stealth");
-  return originRecord(base, slots, "half-orc", "Half-Orc");
+/** fighter-20 as a Half-Orc with +2 Dexterity, +1 Wisdom, Dwarvish for Orc and Stealth for Intimidation. */
+const movedHalfOrc = () =>
+  withPicks({ entity: fighter20() }, [
+    [["race"], "half-orc"],
+    [["race", "half-orc", "custom-origin-ability-str"], "dex"],
+    [["race", "half-orc", "custom-origin-ability-con"], "wis"],
+    [["race", "half-orc", "custom-origin-language-orc"], "dwarvish"],
+    [["race", "half-orc", "custom-origin-skill-intimidation"], "stealth"],
+  ]).entity;
+
+/** Opens the dialog from the button of the block of the race, once its sections show. */
+async function openEdit(name: string) {
+  fireEvent.click(within(raceSection()).getByRole("button", { name: `Edit custom origin ${name} (Custom Origin)` }));
+  const dialog = await screen.findByRole("dialog", { name: "Custom Origin" });
+  await within(dialog).findByRole("group", { name: "Ability bonuses" });
+  return dialog;
 }
 
 test("Custom Origin on the SRD Half-Orc with the bonuses moved, a language and a skill swapped: the sheet shows them, and Edit opens the earlier picks", async () => {
@@ -95,11 +96,7 @@ test("Custom Origin on the SRD Half-Orc with the bonuses moved, a language and a
   fireEvent.click(within(raceSection()).getByRole("button", { name: "Custom Origin" }));
   expect(raceSection()).toHaveTextContent("A custom origin is not saved to your homebrew content.");
   const dialog = await openEntry();
-  expect(race()).toEqual([
-    ["race", ["human"]],
-    ["race/human/subrace", ["illuskan"]],
-    ["race/human/variant", ["standard-human"]],
-  ]);
+  expect(race()).toEqual(["race/human", "race/human/subrace/illuskan", "race/human/variant/standard-human"]);
   expect(within(dialog).getByRole("note")).toHaveTextContent('Custom Origin follows the optional rule "Customizing Your Origin"');
   expect(save(dialog).disabled).toBe(true);
   expect(await optionNames(baseSelect(dialog))).toEqual(["Dragonborn", "Dwarf", "Elf", "Gnome", "Half-Elf", "Half-Orc", "Halfling", "Human", "Tiefling"]);
@@ -110,7 +107,7 @@ test("Custom Origin on the SRD Half-Orc with the bonuses moved, a language and a
   expect(dialog).toHaveTextContent("Nothing differs from Half-Orc yet. Change one value to save.");
   await waitFor(() =>
     expect(within(dialog).getAllByRole("note")[1]).toHaveTextContent(
-      "Save removes these picks of the character: Subrace (Illuskan), Variant (Standard Human), Languages (Draconic).",
+      "Save removes these picks of the character: Subrace (Illuskan), Variant (Standard Human), Languages (Common).",
     ),
   );
   // The +2 bonus can go on each ability but Constitution, which the +1 holds.
@@ -126,19 +123,14 @@ test("Custom Origin on the SRD Half-Orc with the bonuses moved, a language and a
   fireEvent.click(save(dialog));
   await closed();
 
-  // The copy replaces the Human, and the Human's subrace and variant go.
-  expect(race()).toEqual([["race", ["half-orc-custom-origin"]]]);
-  const copy = await movedHalfOrc();
-  expect(useCharacter.getState().custom).toEqual({
-    [TAGGED_RACES]: { "~:half-orc-custom-origin": { ...copy, "~:key": "~:half-orc-custom-origin", "~:option-pack": CUSTOM_PACK } },
-  });
-  let expected = withoutOption(fighter20(), ["race", "human", "subrace", "illuskan"]);
-  expected = withoutOption(expected, ["race", "human", "variant", "standard-human"]);
-  // The Half-Orc has no language choice, so the last pick at the top-level languages goes (ORC-356).
-  expected = withoutOption(expected, ["languages", "draconic"]);
-  expect(useCharacter.getState().entity).toEqual(remapOption(expected, ["race", "human"], "half-orc-custom-origin"));
+  // The Half-Orc replaces the Human, whose subrace and variant go. The character keeps no copy of a race.
+  expect(race()[0]).toBe("race/half-orc");
+  expect(swaps().sort()).toEqual(["con to wis", "intimidation to stealth", "orc to dwarvish", "str to dex"]);
+  expect(race().join()).not.toContain("human");
+  expect(useCharacter.getState().custom).toBeUndefined();
+  expect(useCharacter.getState().entity).toEqual(movedHalfOrc());
 
-  // The block names the copy, and its button opens the guided dialog, not the race form.
+  // The block names the custom origin, and its button opens the guided dialog, not the race form.
   expect(picksIn(raceSection())).toEqual(["Half-Orc (Custom Origin)"]);
   const edit = within(raceSection()).getByRole("button", { name: "Edit custom origin Half-Orc (Custom Origin)" });
   expect(edit).toHaveTextContent("Edit custom origin");
@@ -148,15 +140,9 @@ test("Custom Origin on the SRD Half-Orc with the bonuses moved, a language and a
   await withSheetPanel(async (sheet) => {
     await waitFor(() => expect(sheet).toHaveTextContent("Half-Orc (Custom Origin)"));
     const after = evaluate().built.abilities;
-    expect(evaluate().built["race-ability-increases"]).toEqual({ "orcpub.dnd.e5.character/dex": 2, "orcpub.dnd.e5.character/wis": 1 });
     // fighter-20's Dexterity had the Human's +1 and has +2 now; his Wisdom had +1 and has +1 now.
-    expect([
-      after["orcpub.dnd.e5.character/dex"] - before["orcpub.dnd.e5.character/dex"],
-      after["orcpub.dnd.e5.character/wis"] - before["orcpub.dnd.e5.character/wis"],
-    ]).toEqual([1, 0]);
-    expect(within(sheet).getByLabelText("DEX").textContent).toBe(
-      `${after["orcpub.dnd.e5.character/dex"]}+${Math.floor((after["orcpub.dnd.e5.character/dex"] - 10) / 2)}`,
-    );
+    expect([after.dex - before.dex, after.wis - before.wis]).toEqual([1, 0]);
+    expect(within(sheet).getByLabelText("DEX").textContent).toBe(`${after.dex}+${Math.floor((after.dex - 10) / 2)}`);
     expect(sheet).toHaveTextContent("Dwarvish");
     expect(sheet).not.toHaveTextContent(/\bOrc\b(?! \(Custom)/);
     expect([proficient(sheet, "Stealth"), proficient(sheet, "Intimidation")]).toEqual([true, false]);
@@ -173,55 +159,48 @@ test("Custom Origin on the SRD Half-Orc with the bonuses moved, a language and a
   expect(save(again).disabled).toBe(false);
 });
 
-test("Edit with a new base race resets the picks, and Save replaces the copy with one of the new name and key", async () => {
-  const { custom, entity } = await (async () => {
-    const item = await movedHalfOrc();
-    const e = engine();
-    const custom = { [TAGGED_RACES]: { "~:half-orc-custom-origin": { ...item, "~:key": "~:half-orc-custom-origin", "~:option-pack": CUSTOM_PACK } } };
-    return { custom, entity: remapOption(e.select(fighter20(), ["race"], "half-orc"), ["race", "half-orc"], "half-orc-custom-origin") };
-  })();
-  act(() => useCharacter.getState().load("custom-origin", entity, false, custom));
-  render(<Builder />);
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Race/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Edit custom origin Half-Orc (Custom Origin)" }));
-  const dialog = await screen.findByRole("dialog", { name: "Custom Origin" });
-  await within(dialog).findByRole("group", { name: "Ability bonuses" });
-
+test("Edit with a new base race has no swap, and Save replaces the race", async () => {
+  openRace(movedHalfOrc());
+  const dialog = await openEdit("Half-Orc");
   await chooseBase(dialog, "Elf");
   await waitFor(() => expect(within(dialog).getByRole("combobox", { name: "+2 bonus, Elf gives Dexterity" })).toHaveTextContent("Dexterity"));
   expect(save(dialog).disabled).toBe(true);
-  expect(within(dialog).getByRole("button", { name: "Change proficiency Perception" })).toBeTruthy();
-  // The Elf has one subrace, the High Elf, so the base record has its values: the +1 bonus is a slot. The dialog has no Subrace select.
+  // The Elf has one subrace, the High Elf, so its +1 bonus is a slot too. The dialog has no Subrace select.
   expect(within(dialog).getByRole("combobox", { name: "+1 bonus, Elf gives Intelligence" })).toHaveTextContent("Intelligence");
   expect(within(dialog).queryByRole("combobox", { name: "Subrace" })).toBeNull();
-  // The character is not an Elf, so it has no cantrip pick for the copy to hold.
-  expect(dialog).toHaveTextContent("The copy does not keep these choices of Elf: High Elf Cantrips Known.");
   await pickOption(within(dialog).getByRole("combobox", { name: "+2 bonus, Elf gives Dexterity" }), "Wisdom");
   fireEvent.click(save(dialog));
   await closed();
 
-  expect(race()).toEqual([["race", ["elf-custom-origin"]]]);
-  const elf = (await baseRace({ homebrew: undefined }, undefined, "elf", null))!;
-  expect(heldSubrace(elf.held)).toBe("high-elf");
-  const copy = originRecord(elf.record, withPick(originSlots(elf.record), 0, "ability:wis"), "elf", "Elf", elf.held);
-  expect(copy[CUSTOM_ORIGIN]).toBe("~:elf");
-  expect(copy[CUSTOM_ORIGIN_PICKS]).toEqual([["~:subrace", "~:high-elf"]]);
-  expect(useCharacter.getState().custom).toEqual({
-    [TAGGED_RACES]: { "~:elf-custom-origin": { ...copy, "~:key": "~:elf-custom-origin", "~:option-pack": CUSTOM_PACK } },
-  });
-  expect(useCharacter.getState().entity).toEqual(remapOption(entity, ["race", "half-orc-custom-origin"], "elf-custom-origin"));
-  expect(await withSheetPanel((sheet) => proficient(sheet, "Perception"))).toBe(true);
+  expect(race()).toEqual(["race/elf", "race/elf/subrace/high-elf", "race/elf/custom-origin-ability-dex/wis"]);
+  expect(picksIn(raceSection())).toEqual(["Elf (Custom Origin)"]);
+  // The cantrip choice of the High Elf is a choice of the character.
+  expect(evaluate().selections.some(({ actualPath }) => actualPath.join("/").startsWith("race/elf/subrace/high-elf/"))).toBe(true);
 });
 
-test("a Hill Dwarf with a tool pick: the +1 of the subrace and the tool are slots, Save names no pick, and Edit shows the same picks (ORC-249)", async () => {
-  const dwarf = engine().select(withHillDwarf(), ["race", "dwarf", "tool-proficiency"], "smiths-tools");
-  openRace(dwarf);
+test("Edit that puts each value back can save too: the race is the plain race again, with its Customize button", async () => {
+  const { entity } = withPicks({ entity: withHillDwarf() }, [[["race", "dwarf", "custom-origin-ability-con"], "cha"]]);
+  openRace(entity);
+  const dialog = await openEdit("Dwarf");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Put back +2 on Constitution" }));
+  expect(within(dialog).getByRole("combobox", { name: "+2 bonus, Dwarf gives Constitution" })).toHaveTextContent("Constitution");
+  expect(save(dialog).disabled).toBe(false);
+  fireEvent.click(save(dialog));
+  await closed();
+  expect(swaps()).toEqual([]);
+  expect(picksIn(raceSection())).toEqual(["Dwarf"]);
+  expect(within(raceSection()).getByRole("button", { name: "Customize Dwarf" })).toBeTruthy();
+});
+
+test("a Hill Dwarf with a tool pick: the +1 of the subrace is a slot, Save names no pick, and Edit shows the same swap (ORC-249)", async () => {
+  const { entity } = withPicks({ entity: withHillDwarf() }, [[["race", "dwarf", "tool-proficiency"], "smiths-tools"]]);
+  openRace(entity);
   const before = evaluate().built;
   const dialog = await openEntry();
   await chooseBase(dialog, "Dwarf");
-  // The Dwarf has one subrace, so the dialog has no Subrace select. The copy holds the subrace and the tool, so no line names a choice or a pick.
+  // The Dwarf has one subrace, so the dialog has no Subrace select. The race of the character keeps its picks.
   expect(within(dialog).queryByRole("combobox", { name: "Subrace" })).toBeNull();
-  expect(dialog).not.toHaveTextContent("The copy does not keep these choices");
+  // The tool that he picked is a slot too.
   expect(within(dialog).getByRole("button", { name: "Change proficiency Smith's Tools" })).toBeTruthy();
   await pickOption(within(dialog).getByRole("combobox", { name: "+1 bonus, Dwarf gives Wisdom" }), "Charisma");
   await waitFor(() => expect(save(dialog).disabled).toBe(false));
@@ -229,21 +208,16 @@ test("a Hill Dwarf with a tool pick: the +1 of the subrace and the tool are slot
   fireEvent.click(save(dialog));
   await closed();
 
-  expect(race()).toEqual([["race", ["dwarf-custom-origin"]]]);
+  expect(race()).toEqual(expect.arrayContaining(["race/dwarf", "race/dwarf/subrace/hill-dwarf", "race/dwarf/tool-proficiency/smiths-tools"]));
   const after = evaluate().built;
-  expect(after["max-hit-points"]).toBe(before["max-hit-points"]);
-  expect(Object.keys(after["tool-profs"] ?? {})).toEqual(["smiths-tools"]);
-  expect(after["race-ability-increases"]).toEqual({ "orcpub.dnd.e5.character/con": 2, "orcpub.dnd.e5.character/cha": 1 });
+  expect(swaps()).toEqual(["wis to cha"]);
+  expect(after.maxHitPoints).toBe(before.maxHitPoints);
+  expect(after.toolProficiencies).toEqual(["smiths-tools"]);
+  expect([after.abilities.wis, after.abilities.cha]).toEqual([before.abilities.wis - 1, before.abilities.cha + 1]);
 
-  // Edit reads the base record from the copy: the character does not have the subrace and the tool picks now.
-  fireEvent.click(screen.getByRole("button", { name: "Edit custom origin Dwarf (Custom Origin)" }));
-  const again = await screen.findByRole("dialog", { name: "Custom Origin" });
-  await within(again).findByRole("group", { name: "Ability bonuses" });
+  const again = await openEdit("Dwarf");
   expect(within(again).getByRole("combobox", { name: "+2 bonus, Dwarf gives Constitution" })).toHaveTextContent("Constitution");
   expect(within(again).getByRole("combobox", { name: "+1 bonus, Dwarf gives Wisdom" })).toHaveTextContent("Charisma");
-  expect(within(again).getByRole("button", { name: "Change proficiency Smith's Tools" })).toBeTruthy();
-  // The copy holds the picks of its base record, so the line names no choice in Edit too.
-  expect(again).not.toHaveTextContent("The copy does not keep these choices");
   expect(save(again).disabled).toBe(false);
 });
 
@@ -285,14 +259,15 @@ test("Human gives a bonus to each ability, so there is nothing to move; its one 
   );
   expect(within(dialog).queryByRole("combobox", { name: /bonus/ })).toBeNull();
   expect(within(dialog).getByRole("group", { name: "Proficiencies" })).toHaveTextContent("Human gives no skill, tool or weapon proficiency.");
-  // fighter-20 is a Human: the base record has the values of his subrace and variant picks, so no line names those choices. The select has the nine subraces of the Human.
-  expect(dialog).not.toHaveTextContent("The copy does not keep these choices");
+  // fighter-20 is a Human, so he keeps his picks, and no line names one but the language that the Human gives already.
   expect(within(dialog).getByRole("combobox", { name: "Subrace" })).toHaveTextContent("Illuskan");
   expect(within(dialog).queryAllByRole("note")).toHaveLength(1);
-  // Without the subrace, the copy does not hold the subrace pick, so the line names it.
+  // Without the subrace, the line names its pick.
   await pickOption(within(dialog).getByRole("combobox", { name: "Subrace" }), "No subrace");
   await waitFor(() => expect(within(dialog).getByRole("combobox", { name: "Subrace" })).toHaveTextContent("No subrace"));
-  await waitFor(() => expect(within(dialog).getAllByRole("note")[1]).toHaveTextContent("Save removes these picks of the character: Subrace (Illuskan)."));
+  await waitFor(() =>
+    expect(within(dialog).getAllByRole("note")[1]).toHaveTextContent("Save removes these picks of the character: Subrace (Illuskan), Languages (Common)."),
+  );
   await swap(dialog, "Change language Common", "Dwarvish");
   expect(save(dialog).disabled).toBe(false);
 });
@@ -334,24 +309,29 @@ test("closing with changes asks first; Close drops them and selects nothing", as
   fireEvent.keyDown(dialog, { key: "Escape" });
   fireEvent.click(await screen.findByRole("button", { name: "Close" }));
   await closed();
-  expect(race()[0]).toEqual(["race", ["human"]]);
+  expect(race()[0]).toBe("race/human");
   expect(useCharacter.getState().custom).toBeUndefined();
 });
 
-test("Edit of a copy whose base race is not in the race list now, as when its pack is off, opens with no base race and a line that says so", async () => {
-  const { "~:key": _key, "~:option-pack": _pack, ...sylvar } = SYLVAR;
-  const copy = originRecord(sylvar, withPick(originSlots(sylvar), 4, "weapon:battleaxe"), "sylvar", "Sylvar");
-  const custom = { [TAGGED_RACES]: { "~:sylvar-custom-origin": { ...copy, "~:key": "~:sylvar-custom-origin", "~:option-pack": CUSTOM_PACK } } };
-  // The pack of Sylvar is not loaded: the character builds with the copy alone.
-  const entity = remapOption(withSylvar(), ["race", "sylvar"], "sylvar-custom-origin");
-  act(() => useCharacter.getState().load("custom-origin", entity, false, custom));
-  render(<Builder />);
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Race/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Edit custom origin Sylvar (Custom Origin)" }));
-  const dialog = await screen.findByRole("dialog", { name: "Custom Origin" });
-  await within(dialog).findByRole("combobox", { name: "Base race" });
-  expect(within(dialog).getByRole("alert")).toHaveTextContent("The base race of this copy (sylvar) is not in the race list now. Choose a base race.");
-  expect(baseSelect(dialog)).toHaveTextContent("Choose a race…");
-  expect(within(dialog).queryByRole("group", { name: "Ability bonuses" })).toBeNull();
-  expect(save(dialog).disabled).toBe(true);
+test("a race that Customize made keeps Edit custom, with the race form, also one with the name and the mark of a custom origin", async () => {
+  const key = "~:half-orc-custom-origin";
+  const copy = {
+    "~:key": key,
+    "~:name": "Half-Orc (Custom Origin)",
+    "~:option-pack": "Custom",
+    "~:orcpub.dnd.e5/custom-origin": "~:half-orc",
+    "~:custom-origin": "~:half-orc",
+    "~:size": "~:medium",
+    "~:speed": 30,
+    "~:abilities": { "~:orcpub.dnd.e5.character/dex": 2, "~:orcpub.dnd.e5.character/wis": 1 },
+    "~:languages": { "~#set": ["Common", "Dwarvish"] },
+    "~:traits": [],
+  };
+  const human = fighter20();
+  const entity = { ...human, selections: human.selections.map((s) => (s.key === "race" ? { key: "race", option: { key: "half-orc-custom-origin" } } : s)) };
+  openRace(entity, { [TAGGED_RACES]: { [key]: copy } });
+  expect(picksIn(raceSection())).toEqual(["Half-Orc (Custom Origin)"]);
+  fireEvent.click(within(raceSection()).getByRole("button", { name: "Edit custom Half-Orc (Custom Origin)" }));
+  const dialog = await screen.findByRole("dialog", { name: "Edit custom race" });
+  expect(await within(dialog).findByRole<HTMLInputElement>("textbox", { name: "Name" })).toHaveValue("Half-Orc (Custom Origin)");
 });

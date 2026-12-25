@@ -1,134 +1,24 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "./engine.ts";
+import { evaluationOf, type PlayedEntity } from "./character-2014.ts";
+import { loadEngine } from "./engine.ts";
 import { characterFile, readCharacterFile } from "./import.ts";
-import { slotsChange } from "./play-change.ts";
 import { sheetOf } from "./sheet.ts";
-import { loadSpellContent, preparedSpells, type SlotGroup, setPrepared, spellLevelOf } from "./spells.ts";
-import { afterActions } from "./test-play.ts";
-
-const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
-const readJson = (file: string) => JSON.parse(readFileSync(join(charactersDir, file), "utf8"));
-const q = (key: string) => `~:orcpub.dnd.e5.character/${key}`;
-const BY_CLASS = q("prepared-spells-by-class");
-
-type StrictOption = { "~:orcpub.entity.strict/key": string; "~:orcpub.entity.strict/selections"?: StrictSelection[] };
-type StrictSelection = {
-  "~:orcpub.entity.strict/key": string;
-  "~:orcpub.entity.strict/option"?: StrictOption;
-  "~:orcpub.entity.strict/options"?: StrictOption[];
-};
-/** The option keys stored at a path of selection and option keys, in the entity's order. */
-function stored(entity: { "~:orcpub.entity.strict/selections"?: StrictSelection[] }, path: string[]): string[] {
-  let selections = entity["~:orcpub.entity.strict/selections"];
-  for (let i = 0; i < path.length; i += 2) {
-    const selection = selections?.find((s) => s["~:orcpub.entity.strict/key"] === `~:${path[i]}`);
-    const single = selection?.["~:orcpub.entity.strict/option"];
-    const options = selection?.["~:orcpub.entity.strict/options"] ?? (single ? [single] : []);
-    if (i + 1 === path.length) return options.map((o) => o["~:orcpub.entity.strict/key"].replace(/^~:/, ""));
-    selections = options.find((o) => o["~:orcpub.entity.strict/key"] === `~:${path[i + 1]}`)?.["~:orcpub.entity.strict/selections"];
-  }
-  return [];
-}
-/** The stored prepared spells, with each set sorted, to compare as sets. */
-const preparedOf = (entity: StrictEntity) =>
-  ((JSON.parse(JSON.stringify(entity))["~:orcpub.entity.strict/values"][BY_CLASS] ?? []) as Record<string, { "~#set": string[] }>[]).map((entry) => ({
-    ...entry,
-    [q("prepared-spells")]: { "~#set": [...entry[q("prepared-spells")]["~#set"]].sort() },
-  }));
+import { loadSpellContent, setPrepared, spellLevelOf } from "./spells.ts";
+import { buildCharacter, fromStrict, strictCharacter, strictEntity, withOldValues } from "./test-characters.ts";
+import { spendSlots, withPlay } from "./test-play.ts";
 
 beforeAll(() => loadEngine());
 
-test("wizard-20 by the builder's calls builds as the fixture, with its prepared spells", () => {
-  const e = engine();
-  const golden = readJson("wizard-20.strict.json");
-  let entity: StrictEntity = e.emptyCharacter();
-  const select = (path: string[], ...keys: string[]) => {
-    for (const key of keys) entity = e.select(entity, path, key);
-  };
-  const copy = (path: string[]) => select(path, ...stored(golden, path));
-
-  copy(["race"]);
-  copy(["race", "human", "subrace"]);
-  copy(["race", "human", "variant"]);
-  copy(["background"]);
-  copy(["background", "acolyte", "starting-equipment-holy-symbol"]);
-  copy(["background", "acolyte", "starting-equipment-prayer-book-wheel"]);
-  copy(["alignment"]);
-  // The fixture also picks Common, which the engine refuses: a human knows it.
-  select(["languages"], ...stored(golden, ["languages"]).filter((key) => key !== "common"));
-  const scores = golden["~:orcpub.entity.strict/selections"].find((s: StrictSelection) => s["~:orcpub.entity.strict/key"] === "~:ability-scores")[
-    "~:orcpub.entity.strict/option"
-  ];
-  entity = e.setField(entity, ["ability-scores", "standard-scores"], scores["~:orcpub.entity.strict/map-value"]);
-
-  const wizard = ["class", "wizard"];
-  entity = e.setClass(entity, 0, "wizard");
-  for (const key of [
-    "starting-equipment-melee-weapon",
-    "starting-equipment-equipment-pack",
-    "starting-equipment-spellcasting-equipment",
-    "skill-proficiency",
-  ]) {
-    copy([...wizard, key]);
-  }
-  for (let n = 2; n <= 20; n++) {
-    const level = [...wizard, "levels", `level-${n}`];
-    entity = e.addLevel(entity, "wizard");
-    // Every level after the first stores the average, 4.
-    entity = e.setField(entity, [...level, "hit-points", "average"], 4);
-    if (n === 2) copy([...level, "arcane-tradition"]);
-    const [asiOrFeat] = stored(golden, [...level, "asi-or-feat"]);
-    if (asiOrFeat !== undefined) {
-      select([...level, "asi-or-feat"], asiOrFeat);
-      for (const ability of stored(golden, [...level, "asi-or-feat", asiOrFeat, "asi"])) {
-        entity = e.increaseAbility(entity, [...level, "asi-or-feat", asiOrFeat, "asi"], ability.replace(/^orcpub\.dnd\.e5\.character\//, ""));
-      }
-    }
-  }
-  // The merged spell selections, then the level 18 and 20 picks, which take known spells.
-  copy([...wizard, "wizard-cantrips-known"]);
-  copy([...wizard, "wizard-spells-known"]);
-  copy([...wizard, "levels", "level-18", "spell-mastery-level-1-spell"]);
-  copy([...wizard, "levels", "level-18", "spell-mastery-level-2-spell"]);
-  copy([...wizard, "levels", "level-20", "signature-spells"]);
-  const values = golden["~:orcpub.entity.strict/values"] as Record<string, unknown>;
-  entity = e.setValue(entity, "character-name", values[q("character-name")]);
-  entity = e.setValue(entity, "xps", values[q("xps")]);
-  // The acolyte's 15 gp, changed to 1500 as the old builder did, without the starting-equipment flag.
-  const EQUIPMENT = "~:orcpub.dnd.e5.character.equipment/";
-  entity = e.setField(entity, ["treasure", "gp"], { [`${EQUIPMENT}equipped?`]: true, [`${EQUIPMENT}quantity`]: 1500 });
-  for (const key of preparedSpells(golden).Wizard!) entity = setPrepared(e, entity, "Wizard", key, true);
-
-  const built = JSON.parse(JSON.stringify(e.evaluate(entity).built));
-  const expected = readJson("wizard-20.expected.json");
-  expect(Object.keys(built).sort()).toEqual(Object.keys(expected).sort());
-  // Trait order follows the order of the entity's top-level selections; see classes.test.ts.
-  const byName = (traits: { name: string }[]) => [...traits].sort((a, b) => a.name.localeCompare(b.name));
-  expect(byName(built.traits)).toEqual(byName(expected.traits));
-  for (const key of Object.keys(expected)) {
-    if (key !== "traits") expect({ [key]: built[key] }).toEqual({ [key]: expected[key] });
-  }
-  expect(preparedOf(entity)).toEqual(preparedOf(golden));
-  // Alone it takes about 2 seconds; with the whole suite in parallel, longer.
-}, 20_000);
-
 test("a wizard 3 and cleric 2 has the slots of a level 5 caster", () => {
-  const e = engine();
-  let entity = e.setField(
-    e.emptyCharacter(),
-    ["ability-scores", "standard-scores"],
-    Object.fromEntries(Object.entries({ str: 8, dex: 14, con: 13, int: 15, wis: 13, cha: 10 }).map(([a, n]) => [q(a), n])),
+  const character = buildCharacter(
+    [
+      ["wizard", 3],
+      ["cleric", 2],
+    ],
+    [],
+    { str: 8, dex: 14, con: 13, int: 15, wis: 13, cha: 10 },
   );
-  entity = e.setClass(entity, 0, "wizard");
-  entity = e.addLevel(entity, "wizard");
-  entity = e.addLevel(entity, "wizard");
-  entity = e.addClass(entity, "cleric");
-  entity = e.addLevel(entity, "cleric");
-  const built = e.evaluate(entity).built;
-  expect(built["spell-slots"]).toEqual({ "1": 4, "2": 3, "3": 2 });
-  const spellcasting = sheetOf(entity).spellcasting!;
+  const spellcasting = sheetOf(character).spellcasting!;
   expect(spellcasting.slots).toEqual([
     { level: 1, count: 4, spent: 0 },
     { level: 2, count: 3, spent: 0 },
@@ -137,20 +27,20 @@ test("a wizard 3 and cleric 2 has the slots of a level 5 caster", () => {
   expect(spellcasting.knownModes).toMatchObject({ Cleric: "all" });
 });
 
-test("setPrepared adds and removes a spell, in the golden shape, for each class", () => {
-  const e = engine();
-  let entity: StrictEntity = e.emptyCharacter();
-  entity = setPrepared(e, entity, "Wizard", "alarm", true);
-  entity = setPrepared(e, entity, "Wizard", "charm-person", true);
-  entity = setPrepared(e, entity, "Cleric", "bless", true);
-  expect(preparedSpells(entity)).toEqual({ Wizard: new Set(["alarm", "charm-person"]), Cleric: new Set(["bless"]) });
-  const stored = JSON.parse(JSON.stringify(entity))["~:orcpub.entity.strict/values"][BY_CLASS];
-  expect(stored).toContainEqual({ [q("class-name")]: "Wizard", [q("prepared-spells")]: { "~#set": expect.arrayContaining(["~:alarm", "~:charm-person"]) } });
-
-  entity = setPrepared(e, entity, "Wizard", "alarm", false);
-  expect(preparedSpells(entity)).toEqual({ Wizard: new Set(["charm-person"]), Cleric: new Set(["bless"]) });
-  // The sheet reads them through preparedSpells.
-  expect(preparedSpells(readJson("wizard-20.strict.json")).Wizard!.size).toBe(25);
+test("setPrepared adds and removes a spell, by the key of the class, for each class", () => {
+  const start = buildCharacter([
+    ["wizard", 3],
+    ["cleric", 2],
+  ]).entity;
+  const prepare = (entity: typeof start, className: string, key: string, prepared: boolean) => setPrepared(evaluationOf(entity), className, key, prepared);
+  const wizard = prepare(prepare(start, "Wizard", "alarm", true), "Wizard", "charm-person", true);
+  const both = prepare(wizard, "Cleric", "bless", true);
+  expect(both.values?.preparedSpells).toEqual({ wizard: ["alarm", "charm-person"], cleric: ["bless"] });
+  // A spell that is prepared does not get in the list twice.
+  expect(prepare(both, "Cleric", "bless", true).values?.preparedSpells).toEqual(both.values?.preparedSpells);
+  expect(prepare(both, "Wizard", "alarm", false).values?.preparedSpells).toEqual({ wizard: ["charm-person"], cleric: ["bless"] });
+  // A class that the character does not have changes nothing.
+  expect(prepare(both, "Druid", "entangle", true)).toBe(both);
 });
 
 test("spellLevelOf reads the SRD level, else the name's prefix", async () => {
@@ -165,98 +55,59 @@ test("spellLevelOf reads the SRD level, else the name's prefix", async () => {
 
 // Spent spell slots (ORC-282, docs/design/spells-panel.md "The record").
 
-const SLOTS_USED = "orcpub.dnd.e5.spells/slots-used";
-const slotKey = (level: number) => `~:orcpub.dnd.e5.spells/slots-${level}`;
-const valuesOf = (entity: StrictEntity) => JSON.parse(JSON.stringify(entity))["~:orcpub.entity.strict/values"] as Record<string, unknown>;
-const storedSlots = (entity: StrictEntity) => valuesOf(entity)?.[`~:${SLOTS_USED}`];
-const legacyDir = join(import.meta.dirname, "../../../../fixtures/legacy");
-/** The spent slots of each level, as the sheet gives them. */
-const spentOf = (entity: StrictEntity) => sheetOf(entity).spellcasting!.slots.map(({ level, count, spent }) => [level, spent, count]);
-/** The entity with the spent slots of one group, as the sheet writes them. */
-const spend = (entity: StrictEntity, group: SlotGroup, spent: number) => afterActions(entity, [slotsChange(group, spent)]);
 /** The slot groups of the sheet. */
-const layoutOf = (entity: StrictEntity) => sheetOf(entity).spellcasting!;
-/** The whole stored entity, with these spent slots in its values and nothing else changed; no slots-used key without them. */
-const withSlots = (entity: StrictEntity, slotsUsed?: object) => {
-  const copy = JSON.parse(JSON.stringify(entity));
-  const values = copy["~:orcpub.entity.strict/values"];
-  delete values[`~:${SLOTS_USED}`];
-  if (slotsUsed) values[`~:${SLOTS_USED}`] = slotsUsed;
-  return copy;
-};
+const layoutOf = (character: PlayedEntity) => sheetOf(character).spellcasting!;
+/** The spent slots of each level, as the sheet gives them. */
+const spentOf = (character: PlayedEntity) => layoutOf(character).slots.map(({ level, count, spent }) => [level, spent, count]);
+const wizard5 = () => strictCharacter("wizard-5");
 
-test("wizard-5: a spent slot is written as a clean set for each level, read back, and {} removes the key", () => {
-  const wizard: StrictEntity = readJson("wizard-5.strict.json");
-  expect(storedSlots(wizard)).toBeUndefined();
+test("wizard-5: a spent slot is a count for each level, read back, and no spent slot has no entry", () => {
+  const wizard = wizard5();
+  expect(wizard.play.slotsSpent).toEqual({ regular: {}, pact: 0 });
   expect(spentOf(wizard)).toEqual([
     [1, 0, 4],
     [2, 0, 3],
     [3, 0, 2],
   ]);
-  let entity = spend(wizard, 1, 2);
-  entity = spend(entity, 3, 1);
-  // The whole record: the write changes only the spent slots.
-  expect(entity).toEqual(withSlots(wizard, { [slotKey(1)]: { "~#set": [0, 1] }, [slotKey(3)]: { "~#set": [0] } }));
-  expect(spentOf(entity)).toEqual([
+  const spent = spendSlots(wizard, [1, 2], [3, 1]);
+  // The whole character: the write changes only the spent slots.
+  expect(spent).toEqual(withPlay(wizard, { slotsSpent: { regular: { 1: 2, 3: 1 }, pact: 0 } }));
+  expect(spentOf(spent)).toEqual([
     [1, 2, 4],
     [2, 0, 3],
     [3, 1, 2],
   ]);
-  // One less: the last position goes. A level with none is not written.
-  entity = spend(entity, 1, 1);
-  entity = spend(entity, 3, 0);
-  expect(storedSlots(entity)).toEqual({ [slotKey(1)]: { "~#set": [0] } });
-  // No spent slot at all: the value {} removes the key.
-  entity = spend(entity, 1, 0);
-  expect(entity).toEqual(withSlots(wizard));
-  expect(Object.hasOwn(valuesOf(entity), `~:${SLOTS_USED}`)).toBe(false);
+  expect(spendSlots(spent, [1, 1], [3, 0]).play.slotsSpent.regular).toEqual({ 1: 1 });
+  expect(spendSlots(spent, [1, 0], [3, 0])).toEqual(wizard);
   // The number stays between 0 and the total.
-  expect(storedSlots(spend(wizard, 2, 7))).toEqual({ [slotKey(2)]: { "~#set": [0, 1, 2] } });
-  expect(storedSlots(spend(wizard, 2, -1))).toBeUndefined();
+  expect(spendSlots(wizard, [2, 7]).play.slotsSpent.regular).toEqual({ 2: 3 });
+  expect(spendSlots(wizard, [2, -1])).toEqual(wizard);
 });
 
-test("a stored position past the slot total does not show and is not counted, and a gap counts", () => {
-  const e = engine();
-  const wizard: StrictEntity = readJson("wizard-5.strict.json");
+test("a stored count past the slot total does not show, and stays until its own level changes", () => {
   // wizard-5 has 4, 3 and 2 slots, and no 9th-level slot.
-  const entity = e.setValue(wizard, SLOTS_USED, {
-    [slotKey(1)]: { "~#set": [0, 2] },
-    [slotKey(3)]: { "~#set": [1, 2, 7] },
-    [slotKey(9)]: { "~#set": [0] },
-  });
-  expect(spentOf(entity)).toEqual([
+  const wizard = withPlay(wizard5(), { slotsSpent: { regular: { 1: 2, 3: 5, 9: 1 }, pact: 0 } });
+  expect(spentOf(wizard)).toEqual([
     [1, 2, 4],
     [2, 0, 3],
-    [3, 1, 2],
+    [3, 2, 2],
   ]);
-  // The next change writes only its own level: what is past the totals stays.
-  expect(storedSlots(spend(entity, 2, 1))).toEqual({
-    [slotKey(1)]: { "~#set": [0, 2] },
-    [slotKey(2)]: { "~#set": [0] },
-    [slotKey(3)]: { "~#set": [1, 2, 7] },
-    [slotKey(9)]: { "~#set": [0] },
-  });
-  expect(storedSlots(spend(entity, 3, 2))).toMatchObject({ [slotKey(3)]: { "~#set": [0, 1] } });
+  expect(spendSlots(wizard, [2, 1]).play.slotsSpent.regular).toEqual({ 1: 2, 2: 1, 3: 5, 9: 1 });
+  expect(spendSlots(wizard, [3, 1]).play.slotsSpent.regular).toEqual({ 1: 2, 3: 1, 9: 1 });
 });
 
-test("r3-slots-used-vectors: the vectors read as spent slots, and the next change writes sets", () => {
-  const e = engine();
-  const r3: StrictEntity = JSON.parse(readFileSync(join(legacyDir, "r3-slots-used-vectors.strict.json"), "utf8"));
+test("the slots of an old record are positions: a gap counts, and the old vectors read too", () => {
+  const slots = (level: number, positions: number[]) => ({ [`~:orcpub.dnd.e5.spells/slots-${level}`]: { "~#set": positions } });
+  const old = withOldValues(strictEntity("wizard-5"), { "orcpub.dnd.e5.spells/slots-used": { ...slots(1, [0, 2]), ...slots(3, [1]) } });
+  expect(fromStrict(old).play.slotsSpent.regular).toEqual({ 1: 2, 3: 1 });
   // The fixture stores { "~i1": [1, 3], "~i2": [2] }: vectors, with integer level keys.
-  expect(storedSlots(r3)).toEqual({ "~i1": [1, 3], "~i2": [2] });
+  const r3 = strictCharacter("r3-slots-used-vectors");
   expect(spentOf(r3)).toEqual([
     [1, 2, 4],
     [2, 1, 3],
     [3, 0, 2],
   ]);
-  // The same after an import, which makes the vectors sets.
-  const imported = e.importCharacter(r3).entity;
-  expect(storedSlots(imported)).toEqual({ "~i1": { "~#set": [1, 3] }, "~i2": { "~#set": [2] } });
-  expect(spentOf(imported)).toEqual(spentOf(r3));
-
-  const changed = spend(r3, 1, 3);
-  expect(storedSlots(changed)).toEqual({ [slotKey(1)]: { "~#set": [0, 1, 2] }, [slotKey(2)]: { "~#set": [2] } });
-  expect(spentOf(changed)).toEqual([
+  expect(spentOf(spendSlots(r3, [1, 3]))).toEqual([
     [1, 3, 4],
     [2, 1, 3],
     [3, 0, 2],
@@ -264,14 +115,10 @@ test("r3-slots-used-vectors: the vectors read as spent slots, and the next chang
 });
 
 test("an export and an import keep the spent slots", () => {
-  const wizard: StrictEntity = readJson("wizard-5.strict.json");
-  const entity = spend(spend(wizard, 1, 3), 2, 1);
-  const text = JSON.stringify(characterFile({ name: "Wizard", entity }));
-  const [character] = readCharacterFile(text).characters;
-  // The whole strict values of the imported entity are those of the exported one.
-  expect(valuesOf(character!.entity)).toEqual(valuesOf(entity));
-  expect(storedSlots(character!.entity)).toEqual({ [slotKey(1)]: { "~#set": [0, 1, 2] }, [slotKey(2)]: { "~#set": [0] } });
-  expect(spentOf(character!.entity)).toEqual([
+  const wizard = spendSlots(wizard5(), [1, 3], [2, 1]);
+  const [character] = readCharacterFile(JSON.stringify(characterFile(wizard))).characters;
+  expect(character).toMatchObject(wizard);
+  expect(spentOf(character!)).toEqual([
     [1, 3, 4],
     [2, 1, 3],
     [3, 0, 2],
@@ -280,58 +127,10 @@ test("an export and an import keep the spent slots", () => {
 
 // Pact Magic slots (ORC-283, docs/design/spells-panel.md "Pact Magic slots").
 
-/** A character of these classes and levels, with Charisma 15 for the multiclass rule, built by the builder's calls. */
-function buildClasses(classes: [key: string, level: number][], picks: [path: string[], keys: string[]][] = []): StrictEntity {
-  const e = engine();
-  let entity = e.setField(
-    e.emptyCharacter(),
-    ["ability-scores", "standard-scores"],
-    Object.fromEntries(Object.entries({ str: 8, dex: 14, con: 13, int: 13, wis: 13, cha: 15 }).map(([a, n]) => [q(a), n])),
-  );
-  classes.forEach(([key, level], i) => {
-    entity = i === 0 ? e.setClass(entity, 0, key) : e.addClass(entity, key);
-    for (let n = 2; n <= level; n++) entity = e.addLevel(entity, key);
-  });
-  for (const [path, keys] of picks) for (const key of keys) entity = e.select(entity, path, key);
-  return entity;
-}
-
-/** A warlock 10 with sorcerer 9, with spells of each class, so that the sheet has a Spellcasting section. */
-const warlockSorcerer = () =>
-  buildClasses(
-    [
-      ["warlock", 10],
-      ["sorcerer", 9],
-    ],
-    [
-      [
-        ["class", "warlock", "warlock-cantrips-known"],
-        ["eldritch-blast", "minor-illusion"],
-      ],
-      [
-        ["class", "warlock", "warlock-spells-known"],
-        ["hellish-rebuke", "misty-step", "hold-monster"],
-      ],
-      [["class", "sorcerer", "sorcerer-cantrips-known"], ["fire-bolt"]],
-      [
-        ["class", "sorcerer", "sorcerer-spells-known"],
-        ["shield", "fireball", "cone-of-cold"],
-      ],
-    ],
-  );
-
-test("e2e/warlock-10-sorcerer-9.strict.json is this character, by the builder's calls, with a name", () => {
-  const file = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/warlock-10-sorcerer-9.strict.json"), "utf8"));
-  expect(file).toEqual(JSON.parse(JSON.stringify(engine().setValue(warlockSorcerer(), "character-name", "Vex Arden"))));
-}, 20_000);
+const warlockSorcerer = () => strictCharacter("warlock-10-sorcerer-9");
 
 test("a warlock 10 with sorcerer 9 has one other 5th-level slot and two pact slots", () => {
-  const entity = warlockSorcerer();
-  const built = engine().evaluate(entity).built;
-  expect(built["pact-magic?"]).toBe(true);
-  expect(built.levels.warlock!["class-level"]).toBe(10);
-  expect(built["spell-slots"]).toEqual({ "1": 4, "2": 3, "3": 3, "4": 3, "5": 3 });
-  const { slots, pact } = sheetOf(entity).spellcasting!;
+  const { slots, pact } = layoutOf(warlockSorcerer());
   expect(slots).toEqual([
     { level: 1, count: 4, spent: 0 },
     { level: 2, count: 3, spent: 0 },
@@ -340,58 +139,42 @@ test("a warlock 10 with sorcerer 9 has one other 5th-level slot and two pact slo
     { level: 5, count: 1, spent: 0 },
   ]);
   expect(pact).toEqual({ slotLevel: 5, count: 2, spent: 0 });
-}, 20_000);
+});
 
 test("a spent pact slot and a spent other slot of the same level are written apart, and read back apart", () => {
-  const entity = warlockSorcerer();
-  // One other 5th-level slot (position 0) and two pact slots (positions 1 and 2).
-  let changed = spend(entity, "pact", 1);
-  expect(storedSlots(changed)).toEqual({ [slotKey(5)]: { "~#set": [1] } });
-  changed = spend(changed, 5, 1);
-  changed = spend(changed, 2, 2);
-  // The whole record: the writes change only the spent slots.
-  const expected = JSON.parse(JSON.stringify(entity));
-  expected["~:orcpub.entity.strict/values"] = {
-    ...expected["~:orcpub.entity.strict/values"],
-    [`~:${SLOTS_USED}`]: { [slotKey(2)]: { "~#set": [0, 1] }, [slotKey(5)]: { "~#set": [0, 1] } },
-  };
-  expect(JSON.parse(JSON.stringify(changed))).toEqual(expected);
-  const { slots, pact } = layoutOf(changed);
+  const start = warlockSorcerer();
+  expect(spendSlots(start, ["pact", 1]).play.slotsSpent).toEqual({ regular: {}, pact: 1 });
+  const spent = spendSlots(start, ["pact", 1], [5, 1], [2, 2]);
+  // The whole character: the writes change only the spent slots.
+  expect(spent).toEqual(withPlay(start, { slotsSpent: { regular: { 2: 2, 5: 1 }, pact: 1 } }));
+  const { slots, pact } = layoutOf(spent);
   expect(slots.find((slot) => slot.level === 5)).toEqual({ level: 5, count: 1, spent: 1 });
   expect(pact).toEqual({ slotLevel: 5, count: 2, spent: 1 });
 
-  // The pact slots and the other slot change apart: positions 0 to k - 1 and n to n + j - 1.
-  expect(storedSlots(spend(changed, 5, 0))).toEqual({ [slotKey(2)]: { "~#set": [0, 1] }, [slotKey(5)]: { "~#set": [1] } });
-  expect(storedSlots(spend(changed, "pact", 2))).toEqual({ [slotKey(2)]: { "~#set": [0, 1] }, [slotKey(5)]: { "~#set": [0, 1, 2] } });
-  expect(storedSlots(spend(changed, "pact", 9))).toEqual({ [slotKey(2)]: { "~#set": [0, 1] }, [slotKey(5)]: { "~#set": [0, 1, 2] } });
-  const none = spend(spend(spend(changed, "pact", 0), 5, 0), 2, 0);
-  expect(storedSlots(none)).toBeUndefined();
-}, 20_000);
+  expect(spendSlots(spent, [5, 0]).play.slotsSpent).toEqual({ regular: { 2: 2 }, pact: 1 });
+  expect(spendSlots(spent, ["pact", 9]).play.slotsSpent).toEqual({ regular: { 2: 2, 5: 1 }, pact: 2 });
+  expect(spendSlots(spent, ["pact", 0], [5, 0], [2, 0])).toEqual(start);
+});
 
-test("the pact slots are read from their range only: a gap counts, and a position past the range does not", () => {
-  const e = engine();
-  const entity = warlockSorcerer();
+test("an old record has the pact slots after the other slots of their level; a position past them does not count", () => {
   const fifth = (positions: number[]) => {
-    const { slots, pact } = layoutOf(e.setValue(entity, SLOTS_USED, { [slotKey(5)]: { "~#set": positions } }));
-    return [slots.find((slot) => slot.level === 5)!.spent, pact!.spent];
+    const slots = { "orcpub.dnd.e5.spells/slots-used": { "~:orcpub.dnd.e5.spells/slots-5": { "~#set": positions } } };
+    const layout = layoutOf(fromStrict(withOldValues(strictEntity("warlock-10-sorcerer-9"), slots)));
+    return [layout.slots.find((slot) => slot.level === 5)!.spent, layout.pact!.spent];
   };
   // One other 5th-level slot (position 0) and two pact slots (positions 1 and 2).
   expect(fifth([2, 5])).toEqual([0, 1]);
   // A record from before the pact slots were apart has positions 0 to k - 1: the other slot first, then the pact slots.
   expect(fifth([0])).toEqual([1, 0]);
   expect(fifth([0, 1, 2])).toEqual([1, 2]);
-}, 20_000);
+});
 
-test("warlock-10-drow: its pact slots are positions 0 and 1 of the 5th level, as it has no other 5th-level slot", () => {
-  const warlock: StrictEntity = readJson("warlock-10-drow.strict.json");
-  const layout = layoutOf(warlock);
-  expect(layout.slots).toEqual([]);
-  expect(layout.pact).toEqual({ slotLevel: 5, count: 2, spent: 0 });
-  const changed = spend(warlock, "pact", 1);
-  const expected = JSON.parse(JSON.stringify(warlock));
-  expected["~:orcpub.entity.strict/values"] = { ...expected["~:orcpub.entity.strict/values"], [`~:${SLOTS_USED}`]: { [slotKey(5)]: { "~#set": [0] } } };
-  expect(JSON.parse(JSON.stringify(changed))).toEqual(expected);
-  expect(layoutOf(changed).pact).toEqual({ slotLevel: 5, count: 2, spent: 1 });
-  // A write of another group has none here: the pact slots stay.
-  expect(storedSlots(spend(changed, 5, 1))).toEqual({ [slotKey(5)]: { "~#set": [0] } });
+test("warlock-10-drow has pact slots only, and a write of another group has none here", () => {
+  const warlock = strictCharacter("warlock-10-drow");
+  expect(layoutOf(warlock).slots).toEqual([]);
+  expect(layoutOf(warlock).pact).toEqual({ slotLevel: 5, count: 2, spent: 0 });
+  const spent = spendSlots(warlock, ["pact", 1]);
+  expect(spent).toEqual(withPlay(warlock, { slotsSpent: { regular: {}, pact: 1 } }));
+  expect(layoutOf(spent).pact).toEqual({ slotLevel: 5, count: 2, spent: 1 });
+  expect(spendSlots(spent, [5, 1])).toEqual(spent);
 });

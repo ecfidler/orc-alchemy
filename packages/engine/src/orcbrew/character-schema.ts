@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { StrictOption, StrictSelection } from "../core/entity.ts";
 import { ItemUseCost } from "../format/srd51-schema.ts";
 import { isObject } from "../format/zod-issues.ts";
-import { CONDITION_KEYS, MAX_DEATH_SAVES, MAX_EXHAUSTION, type PlayState } from "../play/state.ts";
+import { CONDITION_KEYS, MAX_DEATH_SAVES, MAX_EXHAUSTION, type StoredPlay } from "../play/state.ts";
 import { CARRY_SIZE_FACTORS, type Entity2014, type Size2014 } from "../rules2014/built.ts";
 import { CharacterImportError } from "./import-error.ts";
 
@@ -100,7 +100,8 @@ const Entity = z.object({ selections: z.array(Selection), values: Values.optiona
 const Counts = z.record(z.string(), Count);
 
 const Play = z.object({
-  currentHp: Count,
+  /** Null for full hit points. */
+  currentHp: Count.nullable(),
   tempHp: Count,
   deathSaves: z.object({ successes: Count.max(MAX_DEATH_SAVES), failures: Count.max(MAX_DEATH_SAVES) }),
   hitDiceSpent: Counts,
@@ -123,12 +124,8 @@ function parsed<T>(schema: z.ZodType<T>, value: unknown, part: string): T {
 /** The entity of a file of version 3. Throws a CharacterImportError with the path of the part that is not valid. */
 export function parseEntity(value: unknown): Entity2014 {
   if (!isObject(value) || !Array.isArray(value.selections)) throw new CharacterImportError("not-a-character", "The file has no entity with selections.");
-  const entity = parsed(Entity, value, "entity") as Entity2014;
-  if (entity.selections.length === 0 && Object.keys(entity.values ?? {}).length === 0) {
-    throw new CharacterImportError("not-a-character", "The character of the file is empty.");
-  }
-  return entity;
+  return parsed(Entity, value, "entity") as Entity2014;
 }
 
 /** The play state of a file of version 3. Throws a CharacterImportError with the path of the part that is not valid. */
-export const parsePlay = (value: unknown): PlayState => parsed(Play, value, "play");
+export const parsePlay = (value: unknown): StoredPlay => parsed(Play, value, "play");

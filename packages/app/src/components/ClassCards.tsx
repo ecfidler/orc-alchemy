@@ -6,8 +6,7 @@ import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from
 import type { BuilderOption } from "../engine/builder.ts";
 import { type ClassNeeds, needsReason, needsText, unavailableClasses } from "../engine/class-block.ts";
 import { CLASS_TYPE } from "../engine/class-detail.ts";
-import { splitPack } from "../engine/content.ts";
-import { type Content, engine, type StrictEntity } from "../engine/engine.ts";
+import { classDisplayName, DEFAULT_PACK, splitPack } from "../engine/content.ts";
 import { ClassDetail } from "./ClassDetail.tsx";
 import { classIcon } from "./class-icons.ts";
 import { ChooseAction } from "./MainPick.tsx";
@@ -58,7 +57,7 @@ export function ClassCards({ options, action, needs, pending, focusAfterAction }
                 data-unavailable={need === undefined ? undefined : ""}
                 aria-haspopup="dialog"
                 // The full name, with the pack: "Rune Knight (Class Pack)".
-                aria-label={option.name}
+                aria-label={pack ? classDisplayName(name, pack) : name}
                 aria-describedby={need === undefined ? undefined : needId}
                 aria-busy={busy || undefined}
                 onClick={() => {
@@ -98,9 +97,6 @@ export function ClassCards({ options, action, needs, pending, focusAfterAction }
 }
 
 interface OtherClassCardsProps extends Pick<ClassCardsProps, "options" | "pending" | "focusAfterAction"> {
-  /** The character that gets the class, and what it builds against: they tell which classes it cannot take. */
-  entity: StrictEntity;
-  content: Content;
   /** The verb of the button of the modal: "Add {class}" or "Choose {class}". */
   verb: "Add" | "Choose";
   /** Gets the class key after the modal closes. */
@@ -112,10 +108,10 @@ interface OtherClassCardsProps extends Pick<ClassCardsProps, "options" | "pendin
  * popup. A class that the character cannot take is dimmed and shows what it needs, and its modal has the reason beside a
  * disabled button.
  */
-export function OtherClassCards({ options, pending, focusAfterAction, entity, content, verb, onChoose }: OtherClassCardsProps) {
+export function OtherClassCards({ options, pending, focusAfterAction, verb, onChoose }: OtherClassCardsProps) {
   const id = useId();
   const splitClass = useSplitClassName();
-  const needs = useMemo(() => unavailableClasses(engine(), entity, content, options), [entity, content, options]);
+  const needs = useMemo(() => unavailableClasses(options), [options]);
   return (
     <ClassCards
       options={options}
@@ -152,10 +148,13 @@ export function useClassName(option: BuilderOption): { name: string; pack?: stri
   return useSplitClassName()(option.name, option.key);
 }
 
-/** Splits a class name, by the class key, into the name without its pack and the pack (useClassName). */
+/** The function that gives a class name without its pack, and the pack, by the class key (useClassName). The default pack does not show. */
 export function useSplitClassName(): (name: string, key: string) => { name: string; pack?: string } {
   const packOf = useOptionPack(CLASS_TYPE);
-  return (name, key) => splitPack(name, packOf(key));
+  return (name, key) => {
+    const pack = packOf(key);
+    return { name: splitPack(name, pack).name, ...(pack !== undefined && pack !== DEFAULT_PACK && { pack }) };
+  };
 }
 
 /** The name of a class option without its pack (useClassName), as text, for a button such as "Choose Fighter". */

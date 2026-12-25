@@ -7,9 +7,11 @@ import { IDBFactory } from "fake-indexeddb";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { MI, magicItem } from "../compendium/test-magic-items.ts";
+import { evaluationOf } from "../engine/character-2014.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
+import { unresolvedChoices } from "../engine/unresolved.ts";
 import { useHomebrew } from "../state/homebrew.ts";
-import { listCharacters } from "../storage/characters.ts";
+import { type CharacterRecord, listCharacters } from "../storage/characters.ts";
 import type { PackRecord } from "../storage/packs.ts";
 import { ImportPage } from "./ImportPage.tsx";
 
@@ -448,8 +450,8 @@ test("Remap gives the option the chosen suggestion, saves the character, and lis
 
   await waitFor(() => expect(screen.queryByRole("list", { name: "Missing choices for Unit Seven" })).toBeNull());
   const record = (await listCharacters()).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).at(-1)!;
-  expect(JSON.stringify(record.entity)).toContain("~:ironwrought-v2");
-  expect(engine().reconcileMissingContent(record.entity, useHomebrew.getState().homebrew).hasMissing).toBe(false);
+  expect(JSON.stringify(record.entity)).toContain('"ironwrought-v2"');
+  expect(unresolvedChoices(evaluationOf((record as CharacterRecord).entity, { homebrew: useHomebrew.getState().homebrew }))).toEqual([]);
 });
 
 test("character-test-2 lists its content keys and its other options", async () => {

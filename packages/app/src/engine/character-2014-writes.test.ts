@@ -1,122 +1,105 @@
-// Tests of what an action leaves alone in the stored entity (character-2014.ts, ORC-543): a value that the read caps or
-// converts stays, unless the action changes it.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+// Tests of what an action leaves alone in the stored play state (character-2014.ts, ORC-543): a value that the read caps
+// stays, unless the action changes it.
 import { beforeAll, describe, expect, test } from "vitest";
-import { setUsesByHand } from "../items/item-changes.ts";
-import { characterOf, moveOldUses } from "./character-2014.ts";
+import { characterOf, type SavedCharacter } from "./character-2014.ts";
 import { conditionsChange } from "./conditions.ts";
-import { strictValues, untag } from "./content.ts";
-import { engine, loadEngine, type StrictEntity } from "./engine.ts";
+import { loadEngine } from "./engine.ts";
+import { engine2014, type StoredPlay } from "./engine-2014.ts";
 import { hitDiceChange } from "./hit-dice.ts";
 import { hitPointsChange } from "./hit-points.ts";
 import { inspirationChange, type PlayAction, slotsChange, usesChange } from "./play-change.ts";
 import { restChange } from "./rest.ts";
 import { sameJson } from "./same-json.ts";
-import { sheetOf } from "./sheet.ts";
-import { spentCounts } from "./spent.ts";
-import { VALUES } from "./strict.ts";
-import { afterActions, playOf, withStored } from "./test-play.ts";
+import { fromStrict, strictCharacter, strictEntity, withOldValues } from "./test-characters.ts";
+import { afterActions, playOf, withPlay } from "./test-play.ts";
 
-const readText = (name: string) => readFileSync(join(import.meta.dirname, "../../../../fixtures/characters", `${name}.strict.json`), "utf8");
-const strictOf = (name: string): StrictEntity => JSON.parse(readText(name));
+const having = withPlay;
 
-const HIT_POINTS = "orcpub.dnd.e5.character/current-hit-points";
-const EXHAUSTION = "orc-alchemy.play/exhaustion";
-const SPENT = "orc-alchemy.play/spent";
-const HIT_DICE = "orc-alchemy.play/hit-dice-spent";
-const SLOTS = "orcpub.dnd.e5.spells/slots-used";
-const slots = (level: number, ...positions: number[]) => ({ [`~:orcpub.dnd.e5.spells/slots-${level}`]: { "~#set": positions } });
-
-const changedBy = (entity: StrictEntity, ...actions: PlayAction[]) => afterActions(entity, actions) as StrictEntity;
-/**
- * What the actions change in the record: each changed value by its key, undefined for a key that goes. The rest of the
- * entity must be the same, so a write that damages another value shows here.
- */
-function changes(entity: StrictEntity, ...actions: PlayAction[]): Record<string, unknown> {
-  const after = changedBy(entity, ...actions);
-  const withoutValues = (record: StrictEntity) => Object.entries(record as object).filter(([key]) => key !== VALUES);
-  expect(withoutValues(after)).toEqual(withoutValues(entity));
-  const [old, now] = [strictValues(entity), strictValues(after)];
-  const keys = new Set([...Object.keys(old), ...Object.keys(now)]);
-  return Object.fromEntries([...keys].filter((key) => !sameJson(old[key], now[key])).map((key) => [untag(key), now[key]]));
+/** What the actions change in the stored play state: each changed part. The entity stays the same object. */
+function changes(character: SavedCharacter, ...actions: PlayAction[]): Partial<StoredPlay> {
+  const { entity, play } = afterActions(character, actions);
+  expect(entity).toBe(character.entity);
+  return Object.fromEntries(Object.entries(play).filter(([key, part]) => !sameJson(part, character.play[key as keyof StoredPlay])));
 }
-/** The entity with stored values, by their keys. */
-const having = (entity: StrictEntity, values: Record<string, unknown>) =>
-  Object.entries(values).reduce((next, [key, value]) => withStored(next, key, value) as StrictEntity, entity);
+
+/** A character of a fixture with keys changed in its text, as with packs that are off. */
+const renamed = (name: string, ...names: [from: string, to: string][]) =>
+  fromStrict(JSON.parse(names.reduce((text, [from, to]) => text.replaceAll(from, to), JSON.stringify(strictEntity(name)))));
 
 const exhaustion = (level: number): PlayAction => conditionsChange({ kind: "exhaustion", level });
 const damage = (amount: number): PlayAction => hitPointsChange({ kind: "damage", amount });
 const heal = (amount: number): PlayAction => hitPointsChange({ kind: "heal", amount });
 const setTo = (amount: number): PlayAction => hitPointsChange({ kind: "set", amount });
+const SURGE_ID = "class/fighter/action-surge";
 const LONG_REST: PlayAction = restChange({ kind: "long", ate: true, dawn: true, back: new Map() });
 
 beforeAll(() => loadEngine());
 
 describe("the hit points of a character with a missing class", () => {
   /** A Fighter 3 and Wizard 2 whose wizard, or each class, is in a pack that is off. */
-  const partial = () => JSON.parse(readText("fighter-3-wizard-2").replaceAll("~:wizard", "~:gone")) as StrictEntity;
-  const none = () => JSON.parse(readText("fighter-3-wizard-2").replaceAll("~:wizard", "~:gone").replaceAll("~:fighter", "~:lost")) as StrictEntity;
-  const maxOf = (entity: StrictEntity) => characterOf(entity).built.maxHitPoints;
+  const partial = () => renamed("fighter-3-wizard-2", ["~:wizard", "~:gone"]);
+  const none = () => renamed("fighter-3-wizard-2", ["~:wizard", "~:gone"], ["~:fighter", "~:lost"]);
+  const maxOf = (character: SavedCharacter) => characterOf(character).built.maxHitPoints;
 
   test("an exhaustion change writes them only when it halves the maximum", () => {
     const max = maxOf(partial());
     const half = Math.floor(max / 2);
-    const above = having(partial(), { [HIT_POINTS]: max + 7 });
-    expect(changes(above, exhaustion(1))).toEqual({ [EXHAUSTION]: 1 });
-    expect(changes(above, exhaustion(3))).toEqual({ [EXHAUSTION]: 3 });
-    expect(changes(above, exhaustion(4))).toEqual({ [EXHAUSTION]: 4, [HIT_POINTS]: half });
-    expect(changes(having(above, { [EXHAUSTION]: 1 }), exhaustion(0))).toEqual({ [EXHAUSTION]: undefined });
-    expect(changes(above, exhaustion(4), exhaustion(3))).toEqual({ [EXHAUSTION]: 3, [HIT_POINTS]: half });
-    expect(changes(partial(), exhaustion(1))).toEqual({ [EXHAUSTION]: 1 });
-    expect(changes(having(partial(), { [HIT_POINTS]: 3 }), exhaustion(4))).toEqual({ [EXHAUSTION]: 4 });
+    const above = having(partial(), { currentHp: max + 7 });
+    expect(changes(above, exhaustion(1))).toEqual({ exhaustion: 1 });
+    expect(changes(above, exhaustion(3))).toEqual({ exhaustion: 3 });
+    expect(changes(above, exhaustion(4))).toEqual({ exhaustion: 4, currentHp: half });
+    expect(changes(having(above, { exhaustion: 1 }), exhaustion(0))).toEqual({ exhaustion: 0 });
+    expect(changes(above, exhaustion(4), exhaustion(3))).toEqual({ exhaustion: 3, currentHp: half });
+    expect(changes(partial(), exhaustion(1))).toEqual({ exhaustion: 1 });
+    expect(changes(having(partial(), { currentHp: 3 }), exhaustion(4))).toEqual({ exhaustion: 4 });
   });
 
   test("damage and healing write the number, also at the maximum of the other classes", () => {
     const max = maxOf(partial());
-    const above = having(partial(), { [HIT_POINTS]: max + 7 });
-    expect(changes(above, damage(5))).toEqual({ [HIT_POINTS]: max - 5 });
+    const above = having(partial(), { currentHp: max + 7 });
+    expect(changes(above, damage(5))).toEqual({ currentHp: max - 5 });
     expect(changes(above, heal(5))).toEqual({});
-    expect(changes(above, damage(5), heal(9))).toEqual({ [HIT_POINTS]: max });
+    expect(changes(above, damage(5), heal(9))).toEqual({ currentHp: max });
   });
 
   test("a long rest gives the maximum as a number, and leaves a higher one", () => {
     const max = maxOf(partial());
-    expect(changes(having(partial(), { [HIT_POINTS]: 3 }), LONG_REST)).toEqual({ [HIT_POINTS]: max });
-    expect(changes(having(partial(), { [HIT_POINTS]: max + 7 }), LONG_REST)).toEqual({});
+    expect(changes(having(partial(), { currentHp: 3 }), LONG_REST)).toEqual({ currentHp: max });
+    expect(changes(having(partial(), { currentHp: max + 7 }), LONG_REST)).toEqual({});
   });
 
-  test("with no class at all, no action changes them, nor the concentration and the death saves", () => {
-    const entity = having(none(), { [HIT_POINTS]: 35, "orc-alchemy.play/concentration": "~:bless" });
+  test("with no class at all, no action changes them, nor the death saves; only a long rest ends the concentration", () => {
+    const entity = having(none(), { currentHp: 35, concentration: "bless" });
     expect(maxOf(entity)).toBe(0);
-    expect(changes(entity, exhaustion(1))).toEqual({ [EXHAUSTION]: 1 });
-    for (const action of [damage(5), heal(5), setTo(5), LONG_REST]) expect(changes(entity, action)).toEqual({});
+    expect(changes(entity, exhaustion(1))).toEqual({ exhaustion: 1 });
+    for (const action of [damage(5), heal(5), setTo(5)]) expect(changes(entity, action)).toEqual({});
+    expect(changes(entity, LONG_REST)).toEqual({ concentration: null });
   });
 });
 
 describe("the hit points of a character whose maximum went down in the builder", () => {
-  const above = () => having(strictOf("fighter-20"), { [HIT_POINTS]: 999 });
+  const above = () => having(strictCharacter("fighter-20"), { currentHp: 999 });
   const half = () => Math.floor(characterOf(above()).built.maxHitPoints / 2);
 
   test("stay at an exhaustion change that does not halve the maximum", () => {
-    expect(changes(above(), exhaustion(1), exhaustion(3))).toEqual({ [EXHAUSTION]: 3 });
+    expect(changes(above(), exhaustion(1), exhaustion(3))).toEqual({ exhaustion: 3 });
   });
 
   test("are the halved maximum from level 4, and stay there when the level goes down", () => {
-    expect(changes(above(), exhaustion(4))).toEqual({ [EXHAUSTION]: 4, [HIT_POINTS]: half() });
-    const atFour = having(above(), { [EXHAUSTION]: 4 });
-    expect(changes(atFour, exhaustion(5))).toEqual({ [EXHAUSTION]: 5 });
-    expect(changes(atFour, exhaustion(3))).toEqual({ [EXHAUSTION]: 3, [HIT_POINTS]: half() });
-    expect(changes(having(strictOf("fighter-20"), { [EXHAUSTION]: 4 }), exhaustion(3))).toEqual({ [EXHAUSTION]: 3, [HIT_POINTS]: half() });
+    expect(changes(above(), exhaustion(4))).toEqual({ exhaustion: 4, currentHp: half() });
+    const atFour = having(above(), { exhaustion: 4 });
+    expect(changes(atFour, exhaustion(5))).toEqual({ exhaustion: 5 });
+    expect(changes(atFour, exhaustion(3))).toEqual({ exhaustion: 3, currentHp: half() });
+    expect(changes(having(strictCharacter("fighter-20"), { exhaustion: 4 }), exhaustion(3))).toEqual({ exhaustion: 3, currentHp: half() });
   });
 
   test("are full after an action that sets them to the maximum", () => {
-    for (const action of [heal(1), setTo(999), LONG_REST]) expect(changes(above(), action)).toEqual({ [HIT_POINTS]: undefined });
-    expect(changes(above(), inspirationChange(true))).toEqual({ "orc-alchemy.play/inspiration": true });
+    for (const action of [heal(1), setTo(999), LONG_REST]) expect(changes(above(), action)).toEqual({ currentHp: null });
+    expect(changes(above(), inspirationChange(true))).toEqual({ inspiration: true });
   });
 
   test("a missing background does not change the maximum, so full hit points stay full", () => {
-    const entity = JSON.parse(readText("fighter-11").replaceAll('"~:acolyte"', '"~:gone"')) as StrictEntity;
+    const entity = renamed("fighter-11", ['"~:acolyte"', '"~:gone"']);
     expect(characterOf(entity).unresolved.map(({ kind }) => kind)).toContain("background");
     expect(changes(entity, damage(5), heal(5))).toEqual({});
   });
@@ -125,57 +108,66 @@ describe("the hit points of a character whose maximum went down in the builder",
 describe("a stored count above its amount", () => {
   const SECOND_WIND = "class/fighter/second-wind";
   const SURGE = "class/fighter/action-surge";
-  const fighter = () => having(strictOf("fighter-11"), { [SPENT]: { [SECOND_WIND]: 3 }, [HIT_DICE]: { "~i10": 2, "~i6": 1 } });
+  const fighter = () => having(strictCharacter("fighter-11"), { spent: { [SECOND_WIND]: 3 }, hitDiceSpent: { d10: 2, d6: 1 } });
 
   test("stays when another count changes, and goes when its own count comes back", () => {
-    expect(changes(fighter(), usesChange(SURGE, 1))).toEqual({ [SPENT]: { [SECOND_WIND]: 3, [SURGE]: 1 } });
-    expect(changes(fighter(), usesChange(SURGE, 1), usesChange(SECOND_WIND, 0))).toEqual({ [SPENT]: { [SURGE]: 1 } });
+    expect(changes(fighter(), usesChange(SURGE, 1))).toEqual({ spent: { [SECOND_WIND]: 3, [SURGE]: 1 } });
+    expect(changes(fighter(), usesChange(SURGE, 1), usesChange(SECOND_WIND, 0))).toEqual({ spent: { [SURGE]: 1 } });
   });
 
   test("stays for the hit dice of a class that is gone", () => {
-    expect(changes(fighter(), hitDiceChange({ kind: "regain", die: 10 }))).toEqual({ [HIT_DICE]: { "~i10": 1, "~i6": 1 } });
+    expect(changes(fighter(), hitDiceChange({ kind: "regain", die: 10 }))).toEqual({ hitDiceSpent: { d10: 1, d6: 1 } });
   });
 
   test("stays for the slots of a level that does not change", () => {
-    const wizard = having(strictOf("wizard-5"), { [SLOTS]: { ...slots(1, 0, 5), ...slots(9, 0) } });
-    expect(changes(wizard, slotsChange(2, 1))).toEqual({ [SLOTS]: { ...slots(1, 0, 5), ...slots(2, 0), ...slots(9, 0) } });
-    expect(changes(wizard, slotsChange(1, 2))).toEqual({ [SLOTS]: { ...slots(1, 0, 1), ...slots(9, 0) } });
+    const wizard = having(strictCharacter("wizard-5"), { slotsSpent: { regular: { 1: 6, 9: 1 }, pact: 0 } });
+    expect(changes(wizard, slotsChange(2, 1))).toEqual({ slotsSpent: { regular: { 1: 6, 2: 1, 9: 1 }, pact: 0 } });
+    expect(changes(wizard, slotsChange(1, 2))).toEqual({ slotsSpent: { regular: { 1: 2, 9: 1 }, pact: 0 } });
     // A long rest gives back every slot, also one that the character does not have now.
-    expect(changes(wizard, LONG_REST)).toEqual({ [SLOTS]: undefined });
-    expect(changes(strictOf("wizard-5"), LONG_REST)).toEqual({});
+    expect(changes(wizard, LONG_REST)).toEqual({ slotsSpent: { regular: {}, pact: 0 } });
+    expect(changes(strictCharacter("wizard-5"), LONG_REST)).toEqual({});
   });
 });
 
 describe("the uses set by hand on an item that the SRD 5.1 does not have", () => {
-  const DRIFTGLOBE = "other-magic-items/driftglobe";
-  const ID = `item/${DRIFTGLOBE}`;
-  const withGlobe = () => {
-    const held = engine().addInventoryItem(strictOf("fighter-11"), "other-magic-items", "driftglobe") as StrictEntity;
-    return setUsesByHand(engine(), held, DRIFTGLOBE, { uses: { amount: 3, recharge: "dawn" } });
+  const ID = "item/custom/driftglobe";
+  const FACTS = { "other-magic-items/driftglobe": { "~:uses": { "~:amount": 3, "~:recharge": "~:dawn" } } };
+  const HELD = { "~:orcpub.entity.strict/key": "~:other-magic-items", "~:orcpub.entity.strict/options": [{ "~:orcpub.entity.strict/key": "~:driftglobe" }] };
+  /** An old record that holds a driftglobe with uses, and these stored values. */
+  const oldGlobe = (values: Record<string, unknown> = {}) => {
+    const strict = withOldValues(strictEntity("fighter-11"), { "orc-alchemy.items/facts": FACTS, ...values });
+    const SELECTIONS = "~:orcpub.entity.strict/selections";
+    return fromStrict({ ...strict, [SELECTIONS]: [...(strict[SELECTIONS] as object[]), HELD] });
   };
-  const spentIn = (entity: StrictEntity) => Object.fromEntries(spentCounts(entity));
 
-  test("a click spends one under the id of the item in the record, and gives it back", () => {
-    const spent = changedBy(withGlobe(), usesChange(ID, 2));
-    expect(spentIn(spent)).toEqual({ [ID]: 2 });
-    expect(playOf(spent).spent).toEqual({ "item/custom/driftglobe": 2 });
-    expect(spentIn(changedBy(spent, usesChange(ID, 1)))).toEqual({ [ID]: 1 });
-    expect(spentIn(changedBy(spent, usesChange(ID, 0)))).toEqual({});
+  test("the item is a custom item with its uses, and a click spends one and gives it back", () => {
+    const globe = oldGlobe();
+    expect(globe.entity.values?.customItems).toMatchObject([{ id: "driftglobe", name: "Driftglobe" }]);
+    expect(changes(globe, usesChange(ID, 2))).toEqual({ spent: { [ID]: 2 } });
+    expect(changes(globe, usesChange(ID, 2), usesChange(ID, 0))).toEqual({});
   });
 
-  test("another count leaves it, and a rest gives it back", () => {
-    const spent = changedBy(withGlobe(), usesChange(ID, 2), usesChange("class/fighter/action-surge", 1));
-    expect(spentIn(spent)).toEqual({ [ID]: 2, "class/fighter/action-surge": 1 });
-    expect(sheetOf(spent).character!.play.spent["item/custom/driftglobe"]).toBe(2);
-    expect(spentIn(changedBy(spent, restChange({ kind: "dawn", back: new Map([["item/custom/driftglobe", 2]]) })))).toEqual({
-      "class/fighter/action-surge": 1,
+  test("the spent count of the old record moves to the id of the custom item", () => {
+    const spent = oldGlobe({ "orc-alchemy.play/spent": { "item/other-magic-items/driftglobe": 2 } });
+    expect(spent.play.spent).toEqual({ [ID]: 2 });
+    expect(playOf(spent).spent).toEqual({ [ID]: 2 });
+    expect(changes(spent, usesChange(SURGE_ID, 1), restChange({ kind: "dawn", back: new Map([[ID, 2]]) }))).toEqual({ spent: { [SURGE_ID]: 1 } });
+  });
+
+  test("the closed entries and the organization of the old record name the custom item", () => {
+    const OLD_ID = "item/other-magic-items/driftglobe";
+    const { entity } = oldGlobe({
+      "orc-alchemy.sheet/closed": [OLD_ID, "class/fighter/second-wind"],
+      "orc-alchemy.sheet/organization": { "~:orders": { race: [`${OLD_ID}/wish`] } },
+    });
+    expect(entity.values?.other).toEqual({
+      "orc-alchemy.sheet/closed": [ID, "class/fighter/second-wind"],
+      "orc-alchemy.sheet/organization": { orders: { race: [`${ID}/wish`] } },
     });
   });
+});
 
-  test("an import moves the uses of the old app to the id of the item in the record", () => {
-    const old = having(withGlobe(), {
-      "orcpub.dnd.e5.character/features-used": { "~:orcpub.dnd.e5.units/day": { "~#set": ["Driftglobe Emanation (daylight)-0"] } },
-    });
-    expect(spentIn(moveOldUses(engine(), old))).toEqual({ [ID]: 1 });
-  });
+test("an action on a new character changes only its part", () => {
+  const character = { entity: engine2014().emptyCharacter(), play: engine2014().NEW_PLAY };
+  expect(changes(character, inspirationChange(true))).toEqual({ inspiration: true });
 });

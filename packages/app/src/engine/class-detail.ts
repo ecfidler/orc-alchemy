@@ -1,23 +1,19 @@
-// What the modal of a class shows (ORC-349, docs/design/character-builder.md "The class cards"): the description, the
-// facts (the hit die, the saving throws, the armor and weapons, the skill picks, the subclass with its level) and the
-// features table by level.
-//
-// The engine's content list of the classes has only the key and the name of each class, and its template has the
-// choices but not the features. So the facts and the features come from a trial character: a new character with the
-// class, built with the character's content, at level 1 for the facts and at each level from 1 to 20 for the features.
-// The same rules thus give the text of an SRD class and of a pack class. The description of a pack class is the help of
-// its record; the engine has no description of an SRD class, so the app holds one sentence for each.
+// What the modal of a class and the dialog of a subclass show (ORC-349, ORC-350, docs/design/character-builder.md "The
+// class cards" and "Choices"): the description, the facts (the hit die, the saving throws, the armor and weapons, the
+// skill picks, the subclass with its level) and the features table by level. All of it comes from the records of the
+// engine, so an SRD class and a pack class have the same rules.
 
-import type { Built2014, TemplateOption, TemplateSelection } from "@pubdoor/dmv";
-import { levelOfKey, templateShape } from "./builder.ts";
-import type { Content, ContentType, Engine, StrictEntity } from "./engine.ts";
-import { addFirstClass, newCharacter } from "./new-character.ts";
+import type { ContentType } from "./engine.ts";
+import { type EvaluateOptions2014, engine2014 } from "./engine-2014.ts";
 import { countWord, type DetailFact, type OptionDetail } from "./origin-detail.ts";
 import { listText } from "./selection-control.ts";
-import { ABILITIES, ABILITY_NAMES, abilityOfKey, capitalized, keyToName, SKILLS } from "./sheet-text.ts";
+import { ABILITIES, ABILITY_NAMES, capitalized, keyToName, SKILLS } from "./sheet-text.ts";
 
 /** The content type of the classes. */
 export const CLASS_TYPE: ContentType = "orcpub.dnd.e5/classes";
+
+/** The content type of the subclasses. */
+export const SUBCLASS_TYPE: ContentType = "orcpub.dnd.e5/subclasses";
 
 /** One sentence about each SRD class, for the modal and the Compendium: the engine has no description of an SRD class. */
 export const SRD_CLASS_DESCRIPTIONS: Record<string, string> = {
@@ -51,35 +47,17 @@ const SRD_SUBCLASS_DESCRIPTIONS: Record<string, string> = {
   "school-of-evocation": "A wizard who studies the magic that makes elemental effects.",
 };
 
-/** The content type of the subclasses. */
-export const SUBCLASS_TYPE: ContentType = "orcpub.dnd.e5/subclasses";
-
 /** The features that a class gets at one level: the row of the features table. */
 export interface ClassFeatureRow {
   level: number;
   names: string[];
 }
 
-/** What the facts and the features read: the engine and the content that the character builds against. */
-export interface ClassInput {
-  engine: Engine;
-  content: Content;
-}
-
-/** The option of the class with the key in the template of the content, with its choices; undefined for no such class. */
-const templateClass = (key: string, content: Content): TemplateOption | undefined =>
-  templateShape(content)
-    .find((s) => s.key === "class")
-    ?.options.find((o) => o.key === key);
-
-/** The trial character: a new character with the class at level 1, with no race and no background. */
-const trial = ({ engine: e, content }: ClassInput, key: string): StrictEntity => addFirstClass(e, newCharacter(e), key, content);
-
 const ARMOR = ["light", "medium", "heavy"];
 const WEAPON_GROUPS = ["simple", "martial"];
 
 /**
- * The armor and weapons of a built character as one text: "All armor, shields; simple and martial weapons", "Light
+ * The armor and weapons as one text: "All armor, shields; simple and martial weapons", "Light
  * armor; simple weapons, Crossbow Hand, Longsword". "No armor" when it has none.
  */
 export function armorWeaponsText(armorProfs: string[], weaponProfs: string[]): string {
@@ -93,324 +71,119 @@ export function armorWeaponsText(armorProfs: string[], weaponProfs: string[]): s
   return capitalized([armorParts.length > 0 ? armorParts.join(", ") : "no armor", ...(weapons.length > 0 ? [weapons.join(", ")] : [])].join("; "));
 }
 
-/** The skill choice of a class option: "Two of Athletics, History", or "Three of your choice" when it has all the skills. Null with none. */
-function skillText(option: TemplateOption | undefined): string | null {
-  const selection = option?.selections?.find((s) => s.key === "skill-proficiency");
-  const n = selection?.max ?? selection?.min ?? 0;
-  if (selection === undefined || n <= 0) return null;
-  if (selection.options.length >= SKILLS.length) return `${countWord(n)} of your choice`;
-  return `${countWord(n)} of ${selection.options.map((o) => o.name).join(", ")}`;
+const classRecord = (key: string, options: EvaluateOptions2014) => engine2014().getRecord("classes", key, options);
+
+type ClassRecord = NonNullable<ReturnType<typeof classRecord>>;
+
+/** The skill choice of a class: "Two of Athletics, History", or "Three of your choice" when it has all the skills. Null with none. */
+function skillText({ skillChoices }: ClassRecord, options: EvaluateOptions2014): string | null {
+  if (skillChoices === undefined || skillChoices.choose <= 0) return null;
+  const { choose, from } = skillChoices;
+  if (from === undefined || from.length >= SKILLS.length) return `${countWord(choose)} of your choice`;
+  const names = from.map((key) => engine2014().getRecord("skills", key, options)?.name ?? keyToName(key));
+  return `${countWord(choose)} of ${names.sort((a, b) => a.localeCompare(b)).join(", ")}`;
 }
 
-/** The level options of a class option: "level-1" to "level-20". */
-const levelOptions = (option: TemplateOption | undefined): TemplateOption[] => option?.selections?.find((s) => s.key === "levels")?.options ?? [];
-
-/** The subclass selection of a class option and the level of its choice. Null when it has none. */
-function subclassOf(option: TemplateOption | undefined): { selection: TemplateSelection; level: number } | null {
-  for (const level of levelOptions(option)) {
-    const selection = level.selections?.find((s) => (s.tags ?? []).includes("subclass"));
-    const n = levelOfKey(level.key);
-    if (selection && n !== null) return { selection, level: Number(n) };
-  }
-  return null;
-}
-
-/** The subclass of a class option and the level of its choice: "Martial Archetype, at level 3". Null when it has none. */
-function subclassText(option: TemplateOption | undefined): string | null {
-  const subclass = subclassOf(option);
-  return subclass && `${subclass.selection.name}, at level ${subclass.level}`;
-}
+/** The subclass choice of a class and its level: "Martial Archetype, at level 3". Null when it has none. */
+const subclassText = ({ subclassTitle, subclassLevel }: ClassRecord) => (subclassTitle && subclassLevel ? `${subclassTitle}, at level ${subclassLevel}` : null);
 
 /**
- * The description and the facts of the class with the key, from a trial character at level 1 (one build): Hit die,
- * Saving throws, "Armor, weapons", Skills and Subclass, each only when the class gives it. `description` is the help
- * of the record of a pack class, or else the SRD sentence. The detail has no traits: the features table has them.
+ * The description and the facts of the class with the key: Hit die, Saving throws, "Armor, weapons", Skills and
+ * Subclass, each only when the class gives it. `description` is the help of the record of a pack class, or else the SRD
+ * sentence. The detail has no traits: the features table has them. Null when no content has the class.
  */
-export function classFacts(input: ClassInput, key: string, description?: string): OptionDetail {
-  const built = input.engine.evaluate(trial(input, key), input.content).built as Built2014;
-  const option = templateClass(key, input.content);
-  const facts: DetailFact[] = [];
-  const add = (label: string, value: string | null) => {
-    if (value !== null && value !== "") facts.push({ label, value });
-  };
-  const die = built.levels?.[key]?.["hit-die"];
-  add("Hit die", die ? `d${die}` : null);
-  const saves = new Set((built["saving-throws"] ?? []).map(abilityOfKey));
-  add(
-    "Saving throws",
-    ABILITIES.filter((a) => saves.has(a))
-      .map((a) => ABILITY_NAMES[a])
-      .join(", "),
-  );
-  add("Armor, weapons", armorWeaponsText(built["armor-profs"] ?? [], built["weapon-profs"] ?? []));
-  add("Skills", skillText(option));
-  add("Subclass", subclassText(option));
+export function classFacts(key: string, options: EvaluateOptions2014, description?: string): OptionDetail | null {
+  const record = classRecord(key, options);
+  if (record === undefined) return null;
+  const { hitDie, savingThrowProficiencies = [], armorProficiencies = [], weaponProficiencies = [], levelMechanics = [] } = record;
+  // A pack class can give its armor and weapons at level 1.
+  const first = levelMechanics.flatMap(({ level, mechanics }) => (level === 1 ? [mechanics] : []));
+  const armor = [...armorProficiencies, ...first.flatMap((mechanics) => mechanics.armorProficiencies ?? [])];
+  const weapons = [...weaponProficiencies, ...first.flatMap((mechanics) => mechanics.weaponProficiencies ?? [])];
+  const saves = ABILITIES.filter((a) => savingThrowProficiencies.includes(a)).map((a) => ABILITY_NAMES[a]);
+  const facts = [
+    { label: "Hit die", value: `d${hitDie}` },
+    { label: "Saving throws", value: saves.join(", ") },
+    { label: "Armor, weapons", value: armorWeaponsText(armor, weapons) },
+    { label: "Skills", value: skillText(record, options) },
+    { label: "Subclass", value: subclassText(record) },
+  ].filter((fact): fact is DetailFact => Boolean(fact.value));
   return { description: (description ?? SRD_CLASS_DESCRIPTIONS[key] ?? "").trim(), facts, traits: [] };
 }
 
-/**
- * Whether a choice of a class is a row of the features table. Not the hit points, the levels, the starting equipment,
- * a skill or tool choice (but an expertise choice is), or the spells known of each level.
- */
-function isFeatureChoice(selection: TemplateSelection): boolean {
-  const tags = selection.tags ?? [];
-  if (selection.key === "hit-points" || selection.key === "levels" || tags.includes("starting-equipment")) return false;
-  if (tags.includes("profs") && !tags.includes("expertise")) return false;
-  return !isSpellsKnown(selection.name);
-}
+/** The name of the choice of a class level with an Ability Score Improvement. The records have it as a feature at the first one only. */
+const IMPROVEMENT = { choice: "Ability Score Improvement or Feat", feature: "Ability Score Improvement" };
 
-/** True for the name of a choice of the spells known of a level, such as "Wizard Cantrips Known". */
-const isSpellsKnown = (name: string) => /(Cantrips|Spells) Known$/.test(name);
+type Named = { level: number; name: string };
 
 /**
- * The function that is true for a name that is part of a feature of `features`: the name of a choice that starts with
- * the name of the feature, such as "Mystic Arcanum: Spell Level 6".
+ * The rows of a features table: at each level the choices, and then the features. A choice whose name starts with the
+ * name of a feature, such as "Mystic Arcanum: Spell Level 6", is part of that feature. A name is once in a level.
  */
-const partOfFeature = (features: Set<string>) => (name: string) =>
-  [...features].some((feature) => name !== feature && (name.startsWith(`${feature} `) || name.startsWith(`${feature}:`)));
-
-/** The features of a built character, in the order traits, actions, bonus actions, reactions. */
-const builtFeatures = (built: Built2014) => [...built.traits, ...built.actions, ...built["bonus-actions"], ...built.reactions];
-const featureNames = (built: Built2014) => builtFeatures(built).map((f) => f.name);
-
-/** The trial character of the class, built at each level from 1 to 20. It ends at a level that the engine refuses. */
-function* trialLevels(input: ClassInput, key: string): Generator<Built2014> {
-  const { engine: e, content } = input;
-  let entity: StrictEntity | null = null;
-  for (let level = 1; level <= 20; level++) {
-    let built: Built2014;
-    try {
-      entity = entity === null ? trial(input, key) : (e.addLevel(entity, key, content) as StrictEntity);
-      built = e.evaluate(entity, content).built as Built2014;
-    } catch {
-      return;
-    }
-    yield built;
-  }
+function featureRows(choices: readonly Named[], features: readonly Named[]): ClassFeatureRow[] {
+  const partOfFeature = (name: string) => features.some((f) => name !== f.name && (name.startsWith(`${f.name} `) || name.startsWith(`${f.name}:`)));
+  const shown = [...choices.filter(({ name }) => !partOfFeature(name)), ...features];
+  const levels = [...new Set(shown.map(({ level }) => level))].sort((a, b) => a - b);
+  return levels.map((level) => ({ level, names: [...new Set(shown.filter((entry) => entry.level === level).map(({ name }) => name))] }));
 }
+
+/** A choice that a features table can have: not a skill or tool choice (but an expertise choice is one), and not the spells known of a level. */
+const isFeatureChoice = ({ name, tags = [] }: { name: string; tags?: readonly string[] }) =>
+  !(tags.includes("profs") && !tags.includes("expertise")) && !/(Cantrips|Spells) Known$/.test(name);
+
+type Row = Pick<ClassRecord, "choices" | "features" | "levelEffects">;
 
 /**
- * The features table of the class with the key, one step for each level from 1 to 20; each step builds the trial
- * character once. The value at the end is the rows, one for each level with a feature. A level has:
- *
- * * the choices of the level in the template (isFeatureChoice), and at level 1 the choices of the class, such as
- *   Fighting Style. A choice whose name starts with the name of a feature of the class, such as "Mystic Arcanum: Spell
- *   Level 6", is part of that feature;
- * * the features that the built character has first at the level: its traits, actions, bonus actions and reactions;
- * * "Spellcasting", or "Pact Magic", at the first level with spell slots;
- * * "Extra Attack" at each level where the number of attacks goes up, "Extra Attack (2)" for the third attack, when the
- *   level has no feature of that name.
- *
- * A name is once in a level. A trial character that the engine refuses gives the rows up to that level. `each` gets
- * the built character of each level, for the level table.
+ * The choices and the features of the record of a class or a subclass, with "Extra Attack (2)" at the level of a third
+ * attack. A choice has no name of the class in front: "Magical Secrets", not "Bard Magical Secrets".
  */
-export function* classFeatureSteps(input: ClassInput, key: string, each?: (built: Built2014) => void): Generator<void, ClassFeatureRow[]> {
-  const { content } = input;
-  const option = templateClass(key, content);
-  const levels = levelOptions(option);
-  const rows: { level: number; choices: string[]; features: string[] }[] = [];
-  const seen = new Set<string>();
-  let attacks = 1;
-  let casts = false;
-  for (const built of trialLevels(input, key)) {
-    const level = rows.length + 1;
-    each?.(built);
-    const choices = [...(level === 1 ? (option?.selections ?? []) : []), ...(levels[level - 1]?.selections ?? [])].filter(isFeatureChoice).map((s) => s.name);
-    const features = featureNames(built).filter((name) => !seen.has(name));
-    for (const name of features) seen.add(name);
-    if (!casts && Object.keys(built["spell-slots"] ?? {}).length > 0) {
-      casts = true;
-      features.push(built["pact-magic?"] ? "Pact Magic" : "Spellcasting");
-    }
-    const n = built["number-of-attacks"] ?? 1;
-    if (n > attacks && !features.some((name) => name.startsWith("Extra Attack"))) features.push(n === 2 ? "Extra Attack" : `Extra Attack (${n - 1})`);
-    attacks = Math.max(attacks, n);
-    rows.push({ level, choices, features });
-    yield;
-  }
-  const partOf = partOfFeature(seen);
-  const table = rows
-    .map(({ level, choices, features }) => ({ level, names: [...new Set([...choices.filter((c) => !partOf(c)), ...features])] }))
-    .filter((row) => row.names.length > 0);
-  const known = madeTables.get(content) ?? new Map<string, ClassFeatureRow[]>();
-  madeTables.set(content, known.set(key, table));
-  return table;
+function namesOf({ choices = [], features = [], levelEffects = [] }: Row, className: string): { choices: Named[]; features: Named[] } {
+  const attacks = levelEffects.flatMap(({ level, effects }) => {
+    const count = effects.attacksPerAction ?? 0;
+    return count < 2 ? [] : [{ level, name: count === 2 ? "Extra Attack" : `Extra Attack (${count - 1})` }];
+  });
+  const isKnown = ({ level, name }: Named) => features.some((feature) => feature.level === level && feature.name === name);
+  const shown = features.map(({ level, name }) => ({ level, name }));
+  // A choice that a feature of the level names in other words, such as "Skill Expertise" for Expertise, is that feature.
+  const isNamed = ({ level, name }: Named) => shown.some((f) => f.level === level && (f.name.includes(name) || name.includes(f.name)));
+  const named = choices
+    .filter(isFeatureChoice)
+    .map(({ level, name }) => ({ level, name: name.startsWith(`${className} `) ? name.slice(className.length + 1) : name }));
+  return { choices: named.filter((choice) => !isNamed(choice)), features: [...shown, ...attacks.filter((a) => !isKnown(a))] };
 }
 
-/** The features tables that classFeatureSteps made, by the content and the class key. */
-const madeTables = new WeakMap<Content, Map<string, ClassFeatureRow[]>>();
+/** The first level with spell slots of a class whose record does not say it. */
+const FIRST_SPELL_LEVEL = { full: 1, half: 2, third: 3, pact: 1 };
 
-/** The features table of the class with the key for the content, when classFeatureSteps made it already; else undefined. */
-export const knownClassFeatures = (content: Content, key: string): ClassFeatureRow[] | undefined => madeTables.get(content)?.get(key);
-
-/** The subclass selection of the class with the key in the template: its key and its level. Null when the class has none. */
-export function subclassChoice(classKey: string, content: Content): { key: string; level: number } | null {
-  const subclass = subclassOf(templateClass(classKey, content));
-  return subclass && { key: subclass.selection.key, level: subclass.level };
+/** The name of the spell feature of a class whose features do not have it, as in a pack. */
+function spellFeature({ spellcasting, features = [] }: ClassRecord): Named[] {
+  if (spellcasting === undefined || features.some(({ name }) => name === "Spellcasting" || name === "Pact Magic")) return [];
+  const { progression, startLevel = FIRST_SPELL_LEVEL[progression] } = spellcasting;
+  return [{ level: startLevel, name: progression === "pact" ? "Pact Magic" : "Spellcasting" }];
 }
 
-/** A heading of a level table. A `group` is the heading above some columns, such as "Spell slots per spell level". */
-export type LevelColumn = string | { heading: string; group: string };
-
-/** A level table: the columns, and a row for each level from 1 to 20 with a text for each column. A cell with no value is a dash. */
-export interface LevelTable {
-  columns: LevelColumn[];
-  rows: string[][];
+/** The features table of the class with the key: its choices, the subclass, the improvements and its features by level. [] when no content has the class. */
+export function classFeatures(key: string, options: EvaluateOptions2014): ClassFeatureRow[] {
+  const record = classRecord(key, options);
+  if (record === undefined) return [];
+  const { subclassTitle, subclassLevel, asiLevels = [] } = record;
+  const { choices, features } = namesOf(record, record.name);
+  return featureRows(
+    [
+      ...choices,
+      ...(subclassTitle && subclassLevel ? [{ level: subclassLevel, name: subclassTitle }] : []),
+      ...asiLevels.map((level) => ({ level, name: IMPROVEMENT.choice })),
+    ],
+    [...features.filter(({ name }) => name !== IMPROVEMENT.feature), ...spellFeature(record)],
+  );
 }
 
-/** A level selection of a pack class (`:level-selections`): the key of the selection, the level that gives it, and the count. */
-export interface LevelSelection {
-  key: string;
-  level: number;
-  num: number;
-}
-
-/** The group heading of the spell slot columns. */
-export const SLOTS_GROUP = "Spell slots per spell level";
-
-const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n > 3 ? 0 : n]}`;
-const countCell = (n: number | undefined) => (n ? String(n) : "—");
-
-/**
- * The level table of a pack class (ORC-397, docs/design/compendium.md "The level table"), one step for each level: the
- * steps of classFeatureSteps, with no other build. Null when the engine refuses a level. The columns, in order:
- *
- * * Level and Proficiency bonus;
- * * Features: the row of the features table;
- * * Cantrips known and Spells known, when the class has these choices: the sum up to the level;
- * * a column for each level selection, with the name of the selection: the sum up to the level;
- * * a column for each feature whose uses change between the levels. Uses that come from an ability score are the same
- *   at each level of the trial character, so they have no column;
- * * a column for each spell level that the class gets, under one group heading.
- */
-function* classTableSteps(input: ClassInput, key: string, selections: LevelSelection[]): Generator<void, LevelTable | null> {
-  const builds: Built2014[] = [];
-  const features = yield* classFeatureSteps(input, key, (built) => builds.push(built));
-  if (builds.length < 20) return null;
-  const choices = (level: number) =>
-    levelOptions(templateClass(key, input.content))
-      .slice(0, level)
-      .flatMap((option) => option.selections ?? []);
-  const columns: { column: LevelColumn; cell: (level: number) => string }[] = [
-    { column: "Level", cell: ordinal },
-    { column: "Proficiency bonus", cell: (level) => `+${builds[level - 1]["proficiency-bonus"]}` },
-    { column: "Features", cell: (level) => features.find((row) => row.level === level)?.names.join(", ") ?? "—" },
-  ];
-  const add = (column: LevelColumn, value: (level: number) => number | undefined) => columns.push({ column, cell: (level) => countCell(value(level)) });
-  for (const word of ["Cantrips", "Spells"]) {
-    const known = (level: number) =>
-      choices(level)
-        .filter((s) => s.name.endsWith(`${word} Known`))
-        .reduce((sum, s) => sum + (s.max ?? 0), 0);
-    if (known(20) > 0) add(`${word} known`, known);
-  }
-  for (const type of new Set(selections.map((s) => s.key))) {
-    const name = choices(20).find((s) => s.key === type)?.name ?? keyToName(type);
-    add(name, (level) => selections.filter((s) => s.key === type && s.level <= level).reduce((sum, s) => sum + s.num, 0));
-  }
-  const uses = (level: number, name: string) => builtFeatures(builds[level - 1]).find((f) => f.name === name)?.frequency?.amount;
-  for (const name of new Set(builds.flatMap((built) => builtFeatures(built).flatMap((f) => (f.frequency ? [f.name] : []))))) {
-    const amounts = new Set(builds.flatMap((_, i) => uses(i + 1, name) ?? []));
-    if (amounts.size > 1) add(name, (level) => uses(level, name));
-  }
-  const top = Math.max(0, ...builds.flatMap((built) => Object.keys(built["spell-slots"] ?? {}).map(Number)));
-  for (let slot = 1; slot <= top; slot++) add({ heading: ordinal(slot), group: SLOTS_GROUP }, (level) => builds[level - 1]["spell-slots"]?.[slot]);
-  return { columns: columns.map((c) => c.column), rows: builds.map((_, i) => columns.map((c) => c.cell(i + 1))) };
-}
-
-/** What the Compendium entry of a pack class takes from the engine: the proficiencies, and the level table. */
-export interface ClassEntryParts {
-  /** Saving throws, Armor and weapons, and Skills, each only when the class gives it. */
-  proficiencies: DetailFact[];
-  table: LevelTable | null;
-}
-
-/** The proficiencies of the Compendium entry, by the labels of classFacts. */
-const PROFICIENCY_LABELS: Record<string, string> = { "Saving throws": "Saving throws", "Armor, weapons": "Armor and weapons", Skills: "Skills" };
-
-const madeEntries = new WeakMap<Content, Map<string, ClassEntryParts>>();
-
-/** The parts that classEntrySteps made already for the content and the class key; else undefined. */
-export const knownClassEntry = (content: Content, key: string): ClassEntryParts | undefined => madeEntries.get(content)?.get(key);
-
-/**
- * The parts of the Compendium entry of a pack class that need the engine, in steps: the proficiencies from one trial
- * character, then the level table. A class that the engine cannot build has no proficiencies and no table. The parts are kept
- * for the content, so a second visit has no wait.
- */
-export function* classEntrySteps(input: ClassInput, key: string, selections: LevelSelection[]): Generator<void, ClassEntryParts> {
-  let proficiencies: DetailFact[] = [];
-  try {
-    proficiencies = classFacts(input, key).facts.flatMap(({ label, value }) =>
-      label in PROFICIENCY_LABELS && value !== "No armor" ? [{ label: PROFICIENCY_LABELS[label], value }] : [],
-    );
-  } catch {
-    // No proficiencies.
-  }
-  yield;
-  const parts = { proficiencies, table: yield* classTableSteps(input, key, selections) };
-  const known = madeEntries.get(input.content) ?? new Map<string, ClassEntryParts>();
-  madeEntries.set(input.content, known.set(key, parts));
-  return parts;
-}
-
-/** The features tables that subclassFeatureSteps made, by the content and "{class}/{subclass}". */
-const madeSubclassTables = new WeakMap<Content, Map<string, ClassFeatureRow[]>>();
-
-/** The features table of the subclass for the content, when subclassFeatureSteps made it already; else undefined. */
-export const knownSubclassFeatures = (content: Content, classKey: string, subclassKey: string): ClassFeatureRow[] | undefined =>
-  madeSubclassTables.get(content)?.get(`${classKey}/${subclassKey}`);
-
-/**
- * The features table of a subclass for the subclass dialog (ORC-350), one step for each build: first the features
- * table of the class (classFeatureSteps), when it is not made, and then a trial character with the class and the
- * subclass, at each level from the level of the subclass choice to 20. A level has the features that the trial
- * character has first at the level and that the class does not give (no name of the features table of the class), and
- * the choices that the subclass opens first at the level, such as Hunter's Prey. A choice whose name starts with the
- * name of a feature is part of it, as in the table of the class. A trial character that the engine refuses gives the
- * rows up to that level.
- */
-export function* subclassFeatureSteps(input: ClassInput, classKey: string, subclassKey: string): Generator<void, ClassFeatureRow[]> {
-  const { engine: e, content } = input;
-  const known = knownSubclassFeatures(content, classKey, subclassKey);
-  if (known !== undefined) return known;
-  const classTable = knownClassFeatures(content, classKey) ?? (yield* classFeatureSteps(input, classKey));
-  const classNames = new Set(classTable.flatMap((row) => row.names));
-  const choice = subclassChoice(classKey, content);
-  const rows: { level: number; choices: string[]; features: string[] }[] = [];
-  const seen = new Set<string>();
-  const seenChoices = new Set<string>();
-  if (choice !== null) {
-    let entity: StrictEntity | null = null;
-    for (let level = 1; level <= 20; level++) {
-      let result: ReturnType<Engine["evaluate"]>;
-      try {
-        entity = entity === null ? trial(input, classKey) : (e.addLevel(entity, classKey, content) as StrictEntity);
-        if (level < choice.level) continue;
-        if (level === choice.level)
-          entity = e.select(entity, ["class", classKey, "levels", `level-${level}`, choice.key], subclassKey, content) as StrictEntity;
-        result = e.evaluate(entity, content);
-      } catch {
-        break;
-      }
-      const under = ["class", classKey, "levels", `level-${choice.level}`, choice.key, subclassKey].join("/");
-      const choices = result.selections
-        .filter((s) => s.path.join("/").startsWith(`${under}/`) && !seenChoices.has(s.path.join("/")))
-        .filter((s) => s.key !== "hit-points" && !isSpellsKnown(s.name));
-      for (const s of choices) seenChoices.add(s.path.join("/"));
-      const features = featureNames(result.built as Built2014).filter((name) => !seen.has(name) && !classNames.has(name));
-      for (const name of features) seen.add(name);
-      rows.push({ level, choices: choices.map((s) => s.name), features });
-      yield;
-    }
-  }
-  const partOf = partOfFeature(seen);
-  const table = rows
-    .map(({ level, choices, features }) => ({ level, names: [...new Set([...choices.filter((c) => !partOf(c) && !seen.has(c)), ...features])] }))
-    .filter((row) => row.names.length > 0);
-  const made = madeSubclassTables.get(content) ?? new Map<string, ClassFeatureRow[]>();
-  madeSubclassTables.set(content, made.set(`${classKey}/${subclassKey}`, table));
-  return table;
+/** The features table of a subclass of a class: its choices and its features by level. [] when no content has the subclass. */
+export function subclassFeatures(classKey: string, subclassKey: string, options: EvaluateOptions2014): ClassFeatureRow[] {
+  const record = engine2014().getRecord("subclasses", subclassKey, options, classKey);
+  if (record === undefined) return [];
+  const { choices, features } = namesOf(record, classRecord(classKey, options)?.name ?? "");
+  return featureRows(choices, features);
 }
 
 /** The description of a subclass: the help of the record of a pack subclass, or else the SRD sentence, or "". */

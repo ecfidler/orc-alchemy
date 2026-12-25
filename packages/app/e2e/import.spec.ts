@@ -48,7 +48,7 @@ for (const [file, keys] of [
     await page.getByLabel("Import character file").setInputFiles(join(fixturesDir, file));
 
     const list = page.getByRole("list", { name: `Missing choices for ${name}` });
-    for (const key of keys) await expect(list.getByRole("listitem").filter({ hasText: new RegExp(`^${key}(?![\\w-])`) })).toHaveCount(1);
+    for (const key of keys) await expect(list.getByRole("listitem").filter({ hasText: new RegExp(`^${key}(?![a-z0-9-])`) })).toHaveCount(1);
     await expect(page).toHaveURL("/import");
   });
 }
@@ -174,6 +174,6 @@ test("a later file version is refused with its version", async ({ page }) => {
   await page.goto("/import");
   await page
     .getByLabel("Import character file")
-    .setInputFiles({ name: "later.json", mimeType: "application/json", buffer: Buffer.from('{"format":"dmv-character","version":3}') });
-  await expect(page.getByRole("alert")).toHaveText("Unsupported dmv-character version: 3");
+    .setInputFiles({ name: "later.json", mimeType: "application/json", buffer: Buffer.from('{"format":"dmv-character","version":4}') });
+  await expect(page.getByRole("alert")).toHaveText("Unsupported dmv-character version: 4");
 });

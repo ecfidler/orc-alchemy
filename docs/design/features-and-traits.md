@@ -1013,18 +1013,19 @@ the mode.
 
 # The record
 
-The new state is in the strict entity, under keys that the app owns, as
-[The record](sheet-interactivity.md#the-record) of the Sheet
-interactivity spec says. The same limits apply. The engine removes
-`null` and each empty collection. It does not keep the order of the keys
-of a map, and it removes an empty element of a vector. Thus each order
-is a vector of ids.[^orc-449]
+The spent counts are in the play state, and what the user changed in the
+view is in `values.other` of the entity, which no rule reads. All of it
+is plain JSON. The full record is in
+[2014 engine § The stored form of a character](2014-engine.md#the-stored-form-of-a-character).
+[Sheet interactivity § The record](sheet-interactivity.md#the-record) has
+the other parts of the play state. Each order is a list of
+ids.[^orc-449]
 
 | State | Key | Value | Empty state |
 |---|---|---|---|
-| Spent counts | `orc-alchemy.play/spent` | A map of id to count | No entry for an id with 0 spent |
-| Closed entries | `orc-alchemy.sheet/closed` | A vector of ids | No key |
-| The organization | `orc-alchemy.sheet/organization` | A map, see below | No key |
+| Spent counts | `spent` of the play state | A map of id to count | No entry for an id with 0 spent |
+| Closed entries | `values.other["orc-alchemy.sheet/closed"]` | A list of ids | No key |
+| The organization | `values.other["orc-alchemy.sheet/organization"]` | A map, see below | No key |
 
 The ids are the ids of features, of resources and of pick groups. The
 spent count of a shared count is under `shared/<key>`, with the key
@@ -1044,22 +1045,21 @@ feature has now, and it keeps that id in the record.
 
 | Key of the map | Value |
 |---|---|
-| `tab-row` | A vector of tab ids, after the first move of a tab |
-| `hidden` | A vector of the ids of the hidden app tabs |
-| `user-tabs` | A vector of maps: the id of the tab, its name, and a vector of the ids of its tab items |
-| `orders` | A map of tab id to a vector of the ids of its tab items, for each app tab that the user changed |
-| `option-orders` | A map of group id to a vector of feature ids, for each group that the user changed |
-| `next-tab` | The number of the next user tab, while the map holds other parts |
+| `tabRow` | A list of tab ids, after the first move of a tab |
+| `hidden` | A list of the ids of the hidden app tabs |
+| `userTabs` | A list of maps: the `id` of the tab, its `name`, and `items`, a list of the ids of its tab items |
+| `orders` | A map of tab id to a list of the ids of its tab items, for each app tab that the user changed |
+| `optionOrders` | A map of group id to a list of feature ids, for each group that the user changed |
+| `nextTab` | The number of the next user tab, while the map holds other parts |
 
 * The tab ids are `class/<class key>`, `race`, `background`, `feats`,
   `other` and `user/<n>`. The number of a user tab is never used again
   for this character.
-* A user tab with no entry has only its id and its name, because the
-  engine removes the empty vector.
+* A user tab with no entry has only its id and its name.
 * The tab item of a pick is always its pick group, also when the group
   shows as one plain entry. The tab item of an option is its resource.
   Thus a place stays when a second pick comes.
-* A tab that is not in `tab-row` goes by the rules of
+* A tab that is not in `tabRow` goes by the rules of
   [What the user can change](#what-the-user-can-change).
 * The map has room for a heading that the user makes in a tab. The
   first version does not have it.
@@ -1067,26 +1067,24 @@ feature has now, and it keeps that id in the record.
 
 ## Spent uses move to the id
 
-Today the record keeps spent uses under `orc-alchemy.play/uses-spent`,
-by the recharge group and the name. The owner decided that each entry
-gets its own count, under its id.[^orc-459]
+A record from before ORC-467 has its spent uses under
+`orc-alchemy.play/uses-spent`, by the recharge group and the name. Each
+entry gets its own count, under its id.[^orc-459]
 
-* **The read.** The reader takes the count of an id from
-  `orc-alchemy.play/spent`. When the record has no such key, the reader
-  takes the count from the old key, by the unit and the name of the
-  feature. For an SRD resource, it takes the old count of the engine
+* **The read.** The conversion of an older record
+  ([2014 engine § The stored form of a character](2014-engine.md#the-stored-form-of-a-character))
+  takes the count of an id from the old key, by the unit and the name of
+  the feature. For an SRD resource, it takes the old count of the engine
   feature that the resource replaces.
-* **The move.** The first write of a spent count writes the new key. It
-  holds the count of each feature and resource that the character has
-  now. The same write removes the old key. The app does not write the
-  record when the sheet only opens.
+* **The move.** The first save of the character writes the counts by id.
+  The app does not write the record when the sheet only opens.
 * A count of the old key for a feature that the character does not have
   now does not move.
 * The count of Bardic Inspiration stays at level 5, because the id has
   no recharge in it.
 * The import of an old record
   ([Feature uses](sheet-interactivity.md#feature-uses), "Old records")
-  writes the counts by id under `orc-alchemy.play/spent`.
+  writes the counts by id too.
 * Two features with the same name in two classes now have two counts.
   The Channel Divinity of a cleric and paladin keeps one count, through
   the shared count of the SRD data.
@@ -1282,8 +1280,7 @@ The build tickets make the changes below with the code.
 
 **[Sheet interactivity spec](sheet-interactivity.md)**
 
-* **The record:** the spent counts are under `orc-alchemy.play/spent`,
-  by id. The row of `uses-spent` says that the key is the old key.
+* **The record:** the spent counts are in `spent`, by id.
 * **Feature uses:** the count is of the id, not of the name and the
   recharge group. The line on the engine gaps of ORC-307 goes.
 * **Rests:** the rows of a resource, and the rest rules.

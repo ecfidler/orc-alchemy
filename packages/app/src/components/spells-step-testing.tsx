@@ -1,30 +1,18 @@
 // The helpers of the tests of the Spells step (Spells.test.tsx and SpellsPopup.test.tsx).
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { engine, type StrictEntity } from "../engine/engine.ts";
+import type { PlayedEntity, SavedCharacter } from "../engine/character-2014.ts";
+import { sheetOf } from "../engine/sheet.ts";
+import { buildCharacter } from "../engine/test-characters.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 
-export const q = (ability: string) => `~:orcpub.dnd.e5.character/${ability}`;
-
 /** A character of the class at the level (1 by default), with Int 10 and Wis 13, as stored before the Spells step. */
-export function caster(klass: string, levels = 1): StrictEntity {
-  const e = engine();
-  const scores = { str: 8, dex: 14, con: 13, int: 10, wis: 13, cha: 15 };
-  let entity = e.setField(e.emptyCharacter(), ["ability-scores", "standard-scores"], Object.fromEntries(Object.entries(scores).map(([a, n]) => [q(a), n])));
-  entity = e.setClass(entity, 0, klass);
-  for (let n = 1; n < levels; n++) entity = e.addLevel(entity, klass);
-  return entity;
-}
+export const caster = (klass: string, levels = 1): SavedCharacter =>
+  buildCharacter([[klass, levels]], [], { str: 8, dex: 14, con: 13, int: 10, wis: 13, cha: 15 });
 
-/** A character of the fixtures of the fork. */
-export const fixtureStrict = (name: string): StrictEntity =>
-  JSON.parse(readFileSync(join(import.meta.dirname, `../../../../fixtures/characters/${name}.strict.json`), "utf8"));
-
-/** Opens the entity in the builder, on the Spells step. */
-export function open(id: string, entity: StrictEntity) {
-  useCharacter.getState().load(id, entity);
+/** Opens the character in the builder, on the Spells step. */
+export function open(id: string, character: PlayedEntity) {
+  useCharacter.getState().load(id, character);
   render(<Builder />);
   fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Spells/ }));
 }
@@ -55,4 +43,4 @@ export const chosen = (name: string) =>
     .queryAllByRole("button", { hidden: true })
     .map((b) => b.textContent);
 /** The number of known spells of the level in the built character. */
-export const known = (level: number) => engine().evaluate(entity()).built["spells-known"]?.[String(level)]?.__entries.length ?? 0;
+export const known = (level: number) => sheetOf({ entity: entity() })?.spellcasting?.byLevel.find((group) => group.level === level)?.spells.length ?? 0;

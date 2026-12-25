@@ -232,7 +232,7 @@ test("a character with two classes shows a block for each", async ({ page }) => 
   // About opens the modal with no Choose button.
   await block(page, "Wizard").getByRole("button", { name: "About Wizard" }).click();
   const modal = page.getByRole("dialog", { name: "Wizard", exact: true });
-  await expect(modal.getByRole("row").nth(1)).toHaveText("1Arcane Recovery, Spellcasting");
+  await expect(modal.getByRole("row").nth(1)).toHaveText("1Spellcasting, Arcane Recovery");
   await expect(modal.getByRole("button", { name: /^Choose/ })).toHaveCount(0);
 });
 
@@ -315,7 +315,8 @@ test("the subclass dialog has the names, the detail of the selected subclass, an
   await expect(dialog.locator(".ui-list-panel").getByRole("button", { name: "Champion", exact: true })).toBeVisible();
   await expect(dialog.getByText("Raw physical power, made deadly by training.")).toBeVisible();
   await expect(dialog.getByRole("columnheader")).toHaveText(["Level", "Features"], { timeout: 15_000 });
-  await expect(dialog.getByRole("row").nth(1)).toHaveText("7Remarkable Athlete");
+  await expect(dialog.getByRole("row").nth(1)).toHaveText("3Improved Critical");
+  await expect(dialog.getByRole("row").nth(2)).toHaveText("7Remarkable Athlete");
   await dialog.getByRole("button", { name: "Choose Champion" }).click();
   await expect(dialog).toHaveCount(0);
   // The row closes on the pick, and its head, which shows the pick, has the focus (ORC-488).
@@ -421,10 +422,10 @@ test("Add a class: the cards in a dialog, a class that the character cannot take
   await expect(dialog.locator("[data-class-card]")).toHaveCount(10);
   const monk = classCard(dialog, "Monk");
   await expect(monk).toHaveAttribute("data-unavailable", "");
-  await expect(monk).toContainText("Needs Wis 13 and Dex 13");
+  await expect(monk).toContainText("Needs Dex 13 and Wis 13");
   await monk.click();
   const modal = page.getByRole("dialog", { name: "Monk", exact: true });
-  await expect(modal.getByText("Not available. It needs Wis 13 and Dex 13.")).toBeVisible();
+  await expect(modal.getByText("Not available. It needs Dex 13 and Wis 13.")).toBeVisible();
   await expect(modal.getByRole("button", { name: "Add Monk" })).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(modal).toHaveCount(0);

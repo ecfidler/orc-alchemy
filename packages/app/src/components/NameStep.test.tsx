@@ -3,8 +3,8 @@ import "fake-indexeddb/auto";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { storedValue } from "../engine/description.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
-import { newCharacter } from "../engine/new-character.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { summaryCard } from "./test-sheet-panel.ts";
@@ -16,11 +16,11 @@ const rail = () => within(screen.getByRole("navigation", { name: "Steps" }));
 const builder = () => within(screen.getByRole("region", { name: "Builder" }));
 const title = () => builder().getByRole("heading", { level: 2 });
 const field = () => builder().getByRole("textbox", { name: "Character name" }) as HTMLInputElement;
-const stored = () => storedValue(useCharacter.getState().entity!, "character-name");
+const stored = () => storedValue(useCharacter.getState().entity!, "name");
 
 /** A new character in the builder, at the step, as `/build/{id}#name` opens it. */
 function open(id: string, step?: string) {
-  useCharacter.getState().load(id, newCharacter(engine()));
+  useCharacter.getState().load(id, { entity: engine2014().emptyCharacter() });
   render(<Builder step={step} />);
 }
 

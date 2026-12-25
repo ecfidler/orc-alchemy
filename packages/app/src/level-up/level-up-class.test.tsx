@@ -112,7 +112,7 @@ test("given a new class that is picked, when the user ends the popup, then the c
   openSummary();
   press("Level up");
   await popupClosed();
-  expect(built().levels).toMatchObject({ bard: { "class-level": 2 }, rogue: { "class-level": 1 } });
+  expect(built().classLevels).toEqual({ bard: 2, rogue: 1 });
 });
 
 test("given a College of Lore pick, when the user clicks the card of the Rogue, then the question shows with a solid Cancel; Cancel keeps the pick, and Change the class starts the level again", async () => {
@@ -307,7 +307,7 @@ test("given the popup in the builder, when the user clicks Open the character bu
   await popupClosed();
   expect(router.state.location).toMatchObject({ pathname: `/build/${id}`, hash: "#background" });
   await waitFor(() => expect(document.activeElement?.textContent).toBe("Background"));
-  expect(built().levels.bard["class-level"]).toBe(2);
+  expect(built().classLevels.bard).toBe(2);
 });
 
 test("given a character at level 20, when the pointer is on Level up of a class block, then the tooltip gives the reason, and a click opens nothing", async () => {

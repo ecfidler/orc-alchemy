@@ -5,7 +5,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { usePendingMutation } from "../components/use-mutation.ts";
 import { defaultClass, levelUpRefusal } from "../engine/class-block.ts";
 import { characterContent } from "../engine/custom.ts";
-import { engine } from "../engine/engine.ts";
 import { type LevelUpPageId, levelUpState } from "../engine/level-up.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { useBuilderCharacterStore } from "../state/builder-character.tsx";
@@ -47,11 +46,11 @@ export function LevelUpButton({ classKey, page, reason, onOpen, onCover, onEnd, 
   const character = useBuilderCharacterStore();
   const { pending, whileBusy } = usePendingMutation();
   const open = () => {
-    const { entity, custom } = character.getState();
-    if (classKey === null || entity === null) return;
+    const { entity, play, custom } = character.getState();
+    if (classKey === null || entity === null || play === null) return;
     onOpen?.();
     const content = characterContent(useHomebrew.getState().content, custom);
-    setOpening({ before: levelUpState(engine(), entity, content), custom, content, classKey, page });
+    setOpening({ before: levelUpState({ entity, play }, content), custom, classKey, page });
   };
   return (
     <>

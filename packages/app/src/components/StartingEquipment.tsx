@@ -2,7 +2,6 @@
 import { SectionRule } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
-import { engine } from "../engine/engine.ts";
 import { hasGoneItem, removedPicks } from "../items/removed-mark.ts";
 import { useBuilderCharacter, useBuilderContent } from "../state/builder-character.tsx";
 import { SectionGroupProvider } from "./builder-context.tsx";
@@ -14,7 +13,7 @@ const NO_PICKS: ReadonlySet<string> = new Set();
  * The picks with the mark "Removed". They need some builds of the engine, thus they come after the paint of a change, and
  * only for a character with a removed item. The control of each pick keeps the place of its mark, so nothing moves.
  */
-function useRemovedMarks(picks: BuilderSelection[]): ReadonlySet<string> {
+function useRemovedMarks(): ReadonlySet<string> {
   const entity = useBuilderCharacter((state) => state.entity);
   const content = useBuilderContent();
   const some = useMemo(() => entity !== null && hasGoneItem(entity), [entity]);
@@ -25,11 +24,11 @@ function useRemovedMarks(picks: BuilderSelection[]): ReadonlySet<string> {
       return;
     }
     let live = true;
-    afterPaint(() => live && setMarks(removedPicks({ engine: engine(), entity, content }, picks)));
+    afterPaint(() => live && setMarks(removedPicks(entity, content)));
     return () => {
       live = false;
     };
-  }, [entity, content, picks, some]);
+  }, [entity, content, some]);
   return some ? marks : NO_PICKS;
 }
 
@@ -50,7 +49,7 @@ export const startingPicksOf = (selections: BuilderSelection[]) => selections.fi
 export function StartingEquipment({ selections, section }: { selections: BuilderSelection[]; section: (selection: BuilderSelection) => ReactNode }) {
   const id = useId();
   const picks = useMemo(() => startingPicksOf(selections), [selections]);
-  const removed = useRemovedMarks(picks);
+  const removed = useRemovedMarks();
   return (
     <div role="group" aria-labelledby={id} data-starting-equipment="" className="@container/starting space-y-3 pt-2">
       <div id={id}>

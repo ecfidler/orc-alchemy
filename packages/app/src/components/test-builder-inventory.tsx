@@ -3,7 +3,7 @@
 import { pickOption } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect } from "vitest";
-import type { StrictEntity } from "../engine/engine.ts";
+import type { SavedCharacter, UnbuiltCharacter } from "../engine/character-2014.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { inRouter } from "./test-inventory.tsx";
@@ -13,16 +13,16 @@ export const itemPanel = () => within(document.querySelector<HTMLElement>("[data
 /** The names of the rows of the list to add from. */
 export const addRowNames = () => [...document.querySelectorAll("[data-add-row]")].map((row) => row.getAttribute("aria-label")!);
 
-/** Opens the entity in the builder, on the step, in a router: the item panel has links. */
-export function openBuilder(entity: StrictEntity, step: string) {
-  useCharacter.getState().load("builder-items", entity);
+/** Opens the character in the builder, on the step, in a router: the item panel has links. */
+export function openBuilder(character: UnbuiltCharacter & Pick<SavedCharacter, "custom">, step: string) {
+  useCharacter.getState().load("builder-items", character);
   inRouter(<Builder />);
   fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: new RegExp(`^${step}`) }));
 }
 
-/** Opens the entity on the Equipment step, and waits for its Inventory. */
-export async function openEquipment(entity: StrictEntity) {
-  openBuilder(entity, "Equipment");
+/** Opens the character on the Equipment step, and waits for its Inventory. */
+export async function openEquipment(character: UnbuiltCharacter) {
+  openBuilder(character, "Equipment");
   await waitFor(() => expect(inventoryPart().getByRole("textbox", { name: "Search items" })).toBeTruthy(), { timeout: 5000 });
 }
 

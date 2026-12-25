@@ -4,12 +4,12 @@ import "fake-indexeddb/auto";
 import { pickOption } from "@orc-alchemy/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import type { PlayedEntity } from "../engine/character-2014.ts";
 import { CUSTOM_PACK } from "../engine/custom.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { setConcentration, setCurrentHitPoints } from "../engine/play.ts";
-import { slotsChange } from "../engine/play-change.ts";
-import { character, pick } from "../engine/test-level-up.ts";
-import { afterActions } from "../engine/test-play.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { character, pick, played } from "../engine/test-level-up.ts";
+import { withPlay } from "../engine/test-play.ts";
 import { flushAutosave, useCharacter } from "../state/character.ts";
 import {
   bard2,
@@ -42,7 +42,10 @@ const LEVEL_3 = "Wren Calloway is now level 3.";
 const note = () => screen.getByRole("status", { name: /note$/ }).textContent;
 const status = () => document.querySelector("[data-toast-status]")!.textContent;
 const undoButton = () => screen.getByRole("button", { name: "Undo the level" });
-const open = () => useCharacter.getState().entity!;
+const open = () => {
+  const { entity, play } = useCharacter.getState();
+  return { entity: entity!, play: play! };
+};
 
 /** From the page Hit points to the end of the popup. */
 async function finish() {
@@ -52,7 +55,7 @@ async function finish() {
 }
 
 /** Levels up the character on its sheet. `inDraft` changes the draft before the end. `saved` is the record before the level. */
-async function levelOnSheet(entity: StrictEntity, inDraft?: () => void) {
+async function levelOnSheet(entity: Entity2014 | PlayedEntity, inDraft?: () => void) {
   const page = await openPage(entity);
   const saved = (await page.record())!;
   await openHitPoints();
@@ -163,7 +166,7 @@ test("given the note, when the user opens the Level up popup and closes it with 
 });
 
 test("given the concentration note, when a level is done, then the note of the level is in its place, and its X does not bring the other one back", async () => {
-  await openPage(setConcentration(engine(), wren(), "bane") as StrictEntity);
+  await openPage(withPlay(played(wren()), { concentration: "bane" }));
   await damage("2");
   await waitFor(() => expect(note()).toBe("Concentration on Bane: Constitution save, DC 10."));
   await openHitPoints();
@@ -178,21 +181,18 @@ test("when the user clicks the X of the note, then the note goes away and the ch
   const level3 = open();
   fireEvent.click(screen.getByRole("button", { name: "Dismiss the level up note" }));
   expect([note(), status()]).toEqual(["", ""]);
-  expect(open()).toBe(level3);
+  expect(open().entity).toBe(level3.entity);
 });
 
 // Undo.
 
 test("given a level with Sleep replaced by Shatter, when the user clicks Undo, then the character is as before, the toast says so, and the record has it", async () => {
-  const e = engine();
-  let before = pick(wren(), { [KNOWN]: ["sleep"] });
-  before = afterActions(before, [slotsChange(1, 2)]) as StrictEntity;
-  before = setCurrentHitPoints(e, before, 6) as StrictEntity;
+  const before = withPlay(played(pick(wren(), { [KNOWN]: ["sleep"] })), { currentHp: 6, slotsSpent: { regular: { 1: 2 }, pact: 0 } });
   const { record, saved } = await levelOnSheet(before, () =>
     act(() =>
       lastDraft()
         .getState()
-        .update((entity) => pick(e.deselect(entity, KNOWN.split("/"), "sleep") as StrictEntity, { [KNOWN]: ["shatter"] })),
+        .update((entity) => pick(engine2014().deselect(entity, KNOWN.split("/"), "sleep"), { [KNOWN]: ["shatter"] })),
     ),
   );
   expect(JSON.stringify(open())).toContain("shatter");
@@ -212,7 +212,7 @@ test("given a feat that the player customized in the popup, when the user clicks
     act(() =>
       lastDraft()
         .getState()
-        .updateWithCustom(pack, (entity) => entity),
+        .updateWithCustom(pack, () => ({})),
     ),
   );
   expect(useCharacter.getState().custom).toEqual(pack);
@@ -229,7 +229,7 @@ test("given the note of level 3, when the user levels up to 4, then the note say
   await finish();
   expect(note()).toBe("Wren Calloway is now level 4.");
   fireEvent.click(undoButton());
-  expect(open()).toBe(level3);
+  expect(open()).toEqual(level3);
   expect(note()).toBe("");
 });
 
@@ -256,7 +256,7 @@ test("given the note in the builder, when the user clicks Undo, then the level i
   await waitFor(() => expect(document.activeElement).toBe(blockButton("Rogue")));
   act(() => undoButton().focus());
   fireEvent.click(undoButton());
-  expect(open()).toEqual(entity);
+  expect(open()).toEqual(played(entity));
   expect(status()).toBe("Level up undone.");
   expect(document.activeElement).toBe(blockButton("Rogue"));
 });

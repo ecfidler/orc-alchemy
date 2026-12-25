@@ -107,6 +107,31 @@ export function resolveMagicItemWeight2014(content: Content2014, record: MagicIt
   return undefined;
 }
 
+/** The name of a magic item without its base item, and the name of the base item. */
+export interface MagicItemFamily2014 {
+  /** "Flame Tongue" for "Flame Tongue, Greatsword", and "Weapon, +1" for "Longsword +1". */
+  name: string;
+  /** The name of the weapon, armor or ammunition that the item is made of. None for an item with no base. */
+  base?: string;
+}
+
+/** The item that the book lists for a record. The content has one record for each base item of a magic weapon or armor. */
+export function magicItemFamily2014(content: Content2014, record: MagicItemRecord2014): MagicItemFamily2014 {
+  const { baseArmor, baseWeapon, baseKey } = record;
+  const armor = baseArmor && findRecord2014(content, "armor", baseArmor);
+  const weaponKey = baseWeapon ?? baseKey;
+  const weapon = weaponKey && findRecord2014(content, "weapons", weaponKey);
+  const ammunition = weaponKey && findRecord2014(content, "equipment", weaponKey);
+  const base = (armor || weapon || ammunition || undefined)?.name;
+  if (base === undefined) return { name: record.name };
+  if (record.name.endsWith(`, ${base}`)) return { name: record.name.slice(0, -base.length - 2), base };
+  const bonus = record.name.startsWith(`${base} +`) ? record.name.slice(base.length + 1) : undefined;
+  // Only the built-in items have the bonus after the name of the base. The book lists the magic shields as an item of their own.
+  if (bonus === undefined || (armor && armor.category === "shield") || layerOf2014(content, record.key, "magicItems").layer !== "built-in")
+    return { name: record.name, base };
+  return { name: `${armor ? "Armor" : weapon ? "Weapon" : "Ammunition"}, ${bonus}`, base };
+}
+
 function attunementGate(record: MagicItemRecord2014): { deps: readonly "attunedItems"[]; when?: (q: Reader<Built2014>) => boolean } {
   if (!record.attunement) return { deps: [] };
   return { deps: ["attunedItems"], when: (q) => q("attunedItems").includes(record.key) };

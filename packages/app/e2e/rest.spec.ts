@@ -3,7 +3,7 @@
 // "Rests").
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { openWithValues, statusLine, storedValues } from "./play-helpers.ts";
+import { openWithValues, statusLine, storedPlay } from "./play-helpers.ts";
 
 /** Cleric 6 / paladin 3 / rogue 1 / wizard 1: 3 d10, 7 d8 and 1 d6, Constitution +1, 91 hit points; Channel Divinity (rest); wizard 1, so Arcane Recovery gives back 1 slot level. */
 const MULTICLASS = join(import.meta.dirname, "cleric-6-paladin-3-rogue-1-wizard-1.strict.json");
@@ -33,7 +33,7 @@ const TIRED = {
   "~:orcpub.dnd.e5.spells/slots-used": { "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0, 1] }, "~:orcpub.dnd.e5.spells/slots-2": { "~#set": [0] } },
 };
 
-/** The play state of a test: hit points, spent hit dice, spent uses and spent slots, in the keys of the record. The spent uses are in the old key, as the app saved them before ORC-467. */
+/** The play state of a test: hit points, spent hit dice, spent uses and spent slots, in the keys of an older record. The spent uses are in the key that the app used before ORC-467. */
 const PLAY = {
   "~:orcpub.dnd.e5.character/current-hit-points": 50,
   "~:orc-alchemy.play/hit-dice-spent": { "~i8": 1 },
@@ -154,7 +154,7 @@ test("the list says what the rest will change, with signed counts and an arrow f
 test("Finish writes all the changes at once and the status toast says so; Cancel changes nothing", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openWithValues(page, MULTICLASS, PLAY);
-  const before = await storedValues(page);
+  const before = await storedPlay(page);
   await openShortRest(page);
   await spend(page, "d10", "7");
   await dialog(page).getByRole("button", { name: "One more 1st-level slot" }).click();
@@ -167,7 +167,7 @@ test("Finish writes all the changes at once and the status toast says so; Cancel
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
   await page.waitForTimeout(800);
-  expect(await storedValues(page)).toEqual(before);
+  expect(await storedPlay(page)).toEqual(before);
   await expect(page.getByRole("button", { name: "Hit points, 50 of 91" })).toBeVisible();
 
   await openShortRest(page);
@@ -179,17 +179,15 @@ test("Finish writes all the changes at once and the status toast says so; Cancel
   await expect(statusLine(page)).toHaveText("Short rest finished.");
   await expect(page.getByRole("button", { name: "Hit points, 62 of 91" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Hit dice, / })).toHaveAccessibleName("Hit dice, 2 of 3 d10, 5 of 7 d8, 1 of 1 d6");
-  // The whole stored record of the play state, after the save. The rest moves the spent uses of the old key to the
-  // counts by id (ORC-467).
-  const { "~:orc-alchemy.play/uses-spent": _, ...moved } = before;
+  // The whole stored play state, after the save.
   await expect
-    .poll(() => storedValues(page))
+    .poll(() => storedPlay(page))
     .toEqual({
-      ...moved,
-      "~:orcpub.dnd.e5.character/current-hit-points": 62,
-      "~:orc-alchemy.play/hit-dice-spent": { "~i10": 1, "~i8": 2 },
-      "~:orc-alchemy.play/spent": { "class/wizard/arcane-recovery": 1 },
-      "~:orcpub.dnd.e5.spells/slots-used": { "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0] } },
+      ...before,
+      currentHp: 62,
+      hitDiceSpent: { d10: 1, d8: 2 },
+      spent: { "class/wizard/arcane-recovery": 1 },
+      slotsSpent: { regular: { 1: 1 }, pact: 0 },
     });
   // Arcane Recovery is spent: the next Short rest has no section for it.
   await openShortRest(page);
@@ -206,7 +204,7 @@ test("the pact slots come back; with full hit points the dice controls stay in p
   await expect(dialog(page).getByRole("region", { name: "Arcane Recovery" })).toContainText("No slot that it can give back is spent.");
   await dialog(page).getByRole("button", { name: "Finish" }).click();
   await expect(statusLine(page)).toHaveText("Short rest finished.");
-  await expect.poll(async () => (await storedValues(page))["~:orcpub.dnd.e5.spells/slots-used"]).toBeUndefined();
+  await expect.poll(async () => (await storedPlay(page)).slotsSpent).toEqual({ regular: {}, pact: 0 });
   await openShortRest(page);
   await expect(changes(page)).toHaveText(["Arcane RecoveryNo change"]);
   // A fighter with no die left and no spent use: the list says that nothing will change, and Finish works.
@@ -340,10 +338,20 @@ test("the menu has Dawn only when the character has a feature with Dawn uses; wi
 
 const longChanges = (page: Page) => dialog(page, "Long rest").getByRole("region", { name: "This rest will change" }).getByRole("listitem");
 
+/** The play state that a long rest always writes for the wizard with `TIRED`: full hit points, no spent slot, 2 of 4 dice back. */
+const LONG_RESTED = {
+  currentHp: null,
+  tempHp: 0,
+  deathSaves: { successes: 0, failures: 0 },
+  concentration: null,
+  slotsSpent: { regular: {}, pact: 0 },
+  hitDiceSpent: { d6: 2 },
+};
+
 test("Long rest lists its changes, writes them at once, and keeps inspiration and the conditions after a reload", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openWithValues(page, WIZARD, TIRED);
-  const before = await storedValues(page);
+  const before = await storedPlay(page);
   await openRest(page, "Long rest");
   await expect(longChanges(page)).toHaveText([
     "Hit points9 → 32 / 32",
@@ -362,27 +370,18 @@ test("Long rest lists its changes, writes them at once, and keeps inspiration an
   await expect(dialog(page, "Long rest")).toHaveCount(0);
   await expect(statusLine(page)).toHaveText("Long rest finished.");
   await expect(restButton(page)).toBeFocused();
-  const expected: Record<string, unknown> = { ...before, "~:orc-alchemy.play/exhaustion": 1, "~:orc-alchemy.play/hit-dice-spent": { "~i6": 2 } };
-  for (const key of [
-    "~:orcpub.dnd.e5.character/current-hit-points",
-    "~:orc-alchemy.play/temp-hit-points",
-    "~:orc-alchemy.play/death-saves",
-    "~:orc-alchemy.play/concentration",
-    "~:orc-alchemy.play/uses-spent",
-    "~:orcpub.dnd.e5.spells/slots-used",
-  ])
-    delete expected[key];
-  // The whole stored record of the play state, after the save and after a reload.
-  await expect.poll(() => storedValues(page)).toEqual(expected);
+  const expected = { ...before, ...LONG_RESTED, exhaustion: 1, spent: {} };
+  // The whole stored play state, after the save and after a reload.
+  await expect.poll(() => storedPlay(page)).toEqual(expected);
   await page.reload();
   await expect(page.getByRole("button", { name: "Hit points, 32 of 32" })).toBeVisible();
-  expect(await storedValues(page)).toEqual(expected);
+  expect(await storedPlay(page)).toEqual(expected);
 });
 
 test("Long rest with both checkboxes off keeps the exhaustion level and the Dawn uses; the Dawn list stays in its place, disabled", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openWithValues(page, WIZARD, TIRED);
-  const before = await storedValues(page);
+  const before = await storedPlay(page);
   await openRest(page, "Long rest");
   await dialog(page, "Long rest").getByRole("checkbox", { name: "Ate and drank" }).click();
   await expect(longChanges(page).last()).toHaveText("ExhaustionNo change");
@@ -391,21 +390,10 @@ test("Long rest with both checkboxes off keeps the exhaustion level and the Dawn
   await dialog(page, "Long rest").getByRole("button", { name: "Finish" }).click();
   await expect(statusLine(page)).toHaveText("Long rest finished.");
   await expect
-    .poll(() => storedValues(page))
+    .poll(() => storedPlay(page))
     .toEqual({
-      ...Object.fromEntries(
-        Object.entries(before).filter(
-          ([key]) =>
-            ![
-              "~:orcpub.dnd.e5.character/current-hit-points",
-              "~:orc-alchemy.play/temp-hit-points",
-              "~:orc-alchemy.play/death-saves",
-              "~:orc-alchemy.play/concentration",
-              "~:orcpub.dnd.e5.spells/slots-used",
-            ].includes(key),
-        ),
-      ),
-      "~:orc-alchemy.play/hit-dice-spent": { "~i6": 2 },
+      ...before,
+      ...LONG_RESTED,
     });
 });
 
@@ -438,7 +426,7 @@ for (const [width, height] of [
 test("Dawn gives back the number in each field, and a field at 0 says that nothing will change; the record keeps it after a reload", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openWithValues(page, WIZARD, TIRED);
-  const before = await storedValues(page);
+  const before = await storedPlay(page);
   await openRest(page, "Dawn recharge");
   const field = dialog(page, "Dawn recharge").getByRole("textbox", { name: "Regain: Arcane Recovery" });
   await expect(field).toHaveValue("1");
@@ -451,12 +439,12 @@ test("Dawn gives back the number in each field, and a field at 0 says that nothi
   await dialog(page, "Dawn recharge").getByRole("button", { name: "Finish" }).click();
   await expect(statusLine(page)).toHaveText("Dawn recharge finished.");
   await page.waitForTimeout(800);
-  expect(await storedValues(page)).toEqual(before);
+  expect(await storedPlay(page)).toEqual(before);
   await openRest(page, "Dawn recharge");
   await dialog(page, "Dawn recharge").getByRole("button", { name: "Finish" }).click();
-  const { "~:orc-alchemy.play/uses-spent": _, ...rest } = before;
-  await expect.poll(() => storedValues(page)).toEqual(rest);
+  const rest = { ...before, spent: {} };
+  await expect.poll(() => storedPlay(page)).toEqual(rest);
   await page.reload();
   await expect(restButton(page)).toBeVisible();
-  expect(await storedValues(page)).toEqual(rest);
+  expect(await storedPlay(page)).toEqual(rest);
 });

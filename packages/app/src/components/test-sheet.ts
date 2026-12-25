@@ -5,11 +5,12 @@ import { join } from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeAll, vi } from "vitest";
+import type { PlayedEntity } from "../engine/character-2014.ts";
 import { NO_DISADVANTAGE } from "../engine/conditions.ts";
 import { engine, type Homebrew, loadEngine } from "../engine/engine.ts";
+import type { AcPick } from "../engine/play.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { loadSpellContent } from "../engine/spells.ts";
-import { VALUES } from "../engine/strict.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 
 /** Adds the hooks of a sheet test file: the SRD spells load first, and each test ends with a clean page and state. */
@@ -146,21 +147,18 @@ export const sheet: Sheet = {
 };
 
 const fixtureText = (file: string) => readFileSync(join(import.meta.dirname, "../../../../fixtures", file), "utf8");
-/** A character fixture of the oracle, from `fixtures/characters/`. */
-const fixture = (file: string) => JSON.parse(fixtureText(`characters/${file}`));
 /** The homebrew of a pack fixture. Call loadEngine first. */
 export const orcbrewOf = (name: string): Homebrew => engine().parseOrcbrew(fixtureText(`orcbrew/${name}.orcbrew`), { name }).data!;
-export const expectedOf = (name: string) => fixture(`${name}.expected.json`);
-export const strictOf = (name: string) => fixture(`${name}.strict.json`);
+/** What the old engine builds from a character fixture. strictCharacter (engine/test-characters.ts) gives the character. */
+export const expectedOf = (name: string) => JSON.parse(fixtureText(`characters/${name}.expected.json`));
 
 /**
- * The entity with no worn pair stored, and with the stored AC pick `pick` of a character saved before ORC-557; undefined
+ * The character with no worn pair stored, and with the AC pick `acPick` of a character saved before ORC-557; undefined
  * for no pick.
  */
-export function withAcPick(entity: Record<string, object>, pick?: unknown): object {
-  const values: Record<string, unknown> = { ...entity[VALUES], ...(pick === undefined ? {} : { "~:orc-alchemy.play/ac-pick": pick }) };
-  for (const key of ["worn-armor", "wielded-shield"]) delete values[`~:orcpub.dnd.e5.character/${key}`];
-  return { ...entity, [VALUES]: values };
+export function withAcPick<T extends PlayedEntity>({ entity, ...character }: T, acPick?: AcPick): T {
+  const { wornArmor: _armor, wieldedShield: _shield, ...values } = entity.values ?? {};
+  return { ...character, entity: { ...entity, values: { ...values, ...(acPick && { acPick }) } } } as unknown as T;
 }
 
 /** The play handlers of the sheet page, as mocks. */
