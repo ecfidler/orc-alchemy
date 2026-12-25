@@ -1,8 +1,9 @@
 // 2014 mutation and class lifecycle wrappers around `core/mutations.ts`
 // (ORC-539, docs/design/2014-engine.md § Entity lifecycle and tree mutations).
 
-import { build, canChoose } from "../core/build.ts";
-import { type OptionValue, optionsAt, type Path, removeOption, type StrictEntity, type StrictOption } from "../core/entity.ts";
+import { autofill as fillOpenSelections, seededRandom, shuffled } from "../core/autofill.ts";
+import { availableSelections, build, canChoose } from "../core/build.ts";
+import { chosenPaths, flattenOptions, type OptionValue, optionsAt, type Path, removeOption, type StrictEntity, type StrictOption } from "../core/entity.ts";
 import * as core from "../core/mutations.ts";
 import { MutationError, type PreviewResult } from "../core/mutations.ts";
 import type { Template } from "../core/template.ts";
@@ -49,6 +50,37 @@ export function select2014(
 /** Removes `optionKey` and its nested choices from the selection at `path`. */
 export function deselect2014(entity: Entity2014, path: Path, optionKey: string, options: MutationOptions2014 = DEFAULT_OPTIONS_2014): Entity2014 {
   return mutate(entity, options, (template, current) => core.deselect(template, current, path, optionKey));
+}
+
+interface AutofillOptions2014 extends MutationOptions2014 {
+  /** A 32-bit integer. The same seed and the same entity give the same result. */
+  seed: number;
+}
+
+/** The selections that a random character has a choice in, although the rules let each one stay empty. */
+const RANDOM_CHARACTER_KEYS = ["race", "class", "background", "alignment"];
+
+/** Chooses a random option in each selection of RANDOM_CHARACTER_KEYS that has none. */
+function chooseOrigins(template: Template<Built2014>, entity: StrictEntity<Built2014>, random: () => number): StrictEntity<Built2014> {
+  const keep = chosenPaths(flattenOptions(entity));
+  return RANDOM_CHARACTER_KEYS.reduce((current, key) => {
+    if (optionsAt(current, [key]).length > 0) return current;
+    const built = build(current, template);
+    const options = availableSelections(current, built, template).find((selection) => selection.key === key && selection.path.length === 1)?.options ?? [];
+    const [option] = shuffled(options, random).filter((candidate) => canChoose(candidate, built));
+    return option ? core.select(template, current, [key], option.key, undefined, keep) : current;
+  }, entity);
+}
+
+/**
+ * Completes the character at random: a race, a class, a background and an alignment when it has none, and then each open
+ * selection. It stores the fixed starting equipment of a class and a background that it chooses. It never changes a
+ * choice that the entity has.
+ */
+export function autofill2014(entity: Entity2014, options: AutofillOptions2014): Entity2014 {
+  return mutate(entity, options, (template, current) =>
+    fillOpenSelections(template, chooseOrigins(template, current, seededRandom(options.seed)), { seed: options.seed }),
+  );
 }
 
 /** Sets or clears a free value on a 2014 character entity. */

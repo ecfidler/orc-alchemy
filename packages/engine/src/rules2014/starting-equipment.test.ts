@@ -3,9 +3,9 @@
 
 import { emptyCharacter as emptyDmv, select as selectDmv, setClass as setClassDmv } from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
-import { transitToEntity2014 } from "../../scripts/diff-transit.ts";
 import { chosenOptions, optionsAt } from "../core/entity.ts";
 import { MutationError } from "../core/mutations.ts";
+import { transitToEntity2014 } from "../orcbrew/strict-entity.ts";
 import {
   addClass2014,
   deselect2014,

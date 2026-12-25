@@ -34,12 +34,13 @@ export function customIdentity2014(id: string): string {
   return itemIdentity2014("custom", id);
 }
 
-const countIdOf = (identity: string) => `item/${identity}`;
-const optionCountIdOf = (identity: string, optionName: string) => `${countIdOf(identity)}/${nameToKey(optionName)}`;
+/** Stable spent-count ID for an item by its identity: `item/<identity>`. */
+export const itemCountId2014 = (identity: string) => `item/${identity}`;
+const optionCountIdOf = (identity: string, optionName: string) => `${itemCountId2014(identity)}/${nameToKey(optionName)}`;
 
 /** Stable spent-count ID for an item: `item/<list>/<key>`. The list of a custom item is "custom", and its key is its id. */
 export function itemSpentId(list: string, key: string): string {
-  return countIdOf(itemIdentity2014(list, key));
+  return itemCountId2014(itemIdentity2014(list, key));
 }
 
 /** Stable spent-count ID for one named item action/option: `item/<list>/<key>/<option>`. */
@@ -180,7 +181,7 @@ export function resolveItemUses(inventory: readonly InventoryItem2014[], facts: 
     seen.add(identity);
 
     entries.push({
-      id: countIdOf(identity),
+      id: itemCountId2014(identity),
       list: item.list,
       key: item.key,
       name: item.name,

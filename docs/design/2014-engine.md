@@ -464,11 +464,12 @@ ORC-542 provides pure, edition-aware play-state transition functions in `package
 
 `packages/engine` owns the typed `PlayState` schema:
 
-- `currentHp`, `tempHp`, `deathSaves` (`{ successes, failures }`), `hitDiceSpent`.
+- `currentHp`, `tempHp`, `deathSaves` (`{ successes, failures }`), `hitDiceSpent` (keyed by die, such as `"d10"`).
 - `spent` (keyed by feature, resource, or item ID with no Transit `escapeKey`).
-- `slotsSpent` (regular spell slots and Pact Magic slots stored separately).
-- `preparedSpells`, `concentration`, `conditions`, `exhaustion` (`0` to `6`), `inspiration`.
-- `acPick`, `carryingSizeOverride`, `variantEncumbrance`, `coins`, `itemOverrides`.
+- `slotsSpent` (`{ regular, pact }`: the regular spell slots by level, and the Pact Magic slots apart from them).
+- `concentration`, `conditions`, `exhaustion` (`0` to `6`), `inspiration`.
+
+The entity keeps what a build reads: the coins (items of the treasure list), and in `values` the prepared spells, the item facts, the size, the variant encumbrance and the worn pair. `PlayState` does not repeat them. The type and `initialPlayState` are in `src/play/state.ts` (ORC-242), and the transitions come with ORC-542.
 
 Scenarios:
 
@@ -672,18 +673,30 @@ Scenarios:
 
 ORC-242 implements legacy character and magic-item import and export plus 2014 `autofill`:
 
-- `importCharacter` and `exportCharacter` handle old-app strict entities, `dmv-character` envelopes, and server EDN (`readServerEdn` for `dmv-export.json` and bookmarklet E2E).
-- Legacy magic-item import reads server EDN through `readServerEdn` and validates each item with `validate.magicItem`.
+- `importCharacter(input, { packs })` reads one character: an old-app strict entity, a `dmv-character` envelope of version 1, 2 or 3, or server EDN (`readServerEdn` for `dmv-export.json` and bookmarklet E2E). It returns `{ entity, play, custom, legacyId, name, unresolved, issues }`. `issues` holds codes and data, and the app writes the texts:
+  - `custom-content` and `custom-does-not-build`: custom content that was left out.
+  - `converted-item`: an old item that became a custom item.
+  - `unknown-feature-uses`: spent uses of a feature that the character does not have. They stay as stored in `values.other`.
+  - `homebrew-selection`: a selection in which the old app let the player pick beyond the rules. The engine has no such switch, so the extra picks stay and count as too many.
+  - `custom-item-fields`: fields of a custom item that the engine does not know or cannot read.
+- The texts and numbers that the player writes on the sheet go to `values.details` under typed names. A value that the engine does not know stays in `values.other` under its stored key, so an import loses nothing silently.
+- `exportCharacter({ entity, play, custom, legacyId })` writes version 3 of the `dmv-character` file: plain JSON with the entity and the play state, and `custom` in its stored form. `importCharacter` checks each part of a version 3 file and gives the same character back.
+- The play state of an import has the ids of this engine. The older ids by name (`class/fighter/Second Wind`) change to ids by key. No count is above its limit, unless a race, a class or a feat of the character is missing: then the limits are not known, and the counts stay. Negative current hit points read as 0.
+- An old item outside the SRD 5.1 becomes a custom item (`convertRemovedItems`), as [Magic item charges, uses, and attunement](#magic-item-charges-uses-and-attunement) says.
+- Legacy magic-item import reads server EDN through `readServerEdn` and validates each item with `validate.magicItem`. `convertMagicItems(items)` gives a content pack with the items for `packs`. An item with the key of an SRD item is left out with an issue, because the SRD item wins.
+- `validate` has one check for each of the 14 record types of the old engine, with the same problems.
 - `importCharacter` preserves all compatibility quirks R1 through R10 from [01: The compatibility contract](../plan/01-compatibility-contract.md).[^compat]
-- `importCharacter` throws a validation error for a non-character object instead of an empty character. This replaces `packages/app/src/engine/import.ts` lines 398 to 402.
+- `importCharacter` throws a `CharacterImportError` with a code for a non-character object instead of an empty character, and with the line and the column for a syntax error in EDN. This replaces `packages/app/src/engine/import.ts` lines 398 to 402.
 - `importCharacter` runs legacy play-state migrations: `importOldUsesSpent` (old `features-used`), R3 `slotPositions` (vectors and integer keys), and removal of Transit `escapeKey`.
 - `checkCustom` runs strict validation on untrusted custom content on a character with consistent `KEYED_BY_NAME` lookup (ORC-402).
-- `autofill(entity, { rules: "2014", seed, packs })` fills all open selections deterministically from a seed.
+- `autofill(entity, { rules: "2014", seed, packs })` fills all open selections deterministically from a seed. It also gives a race, a class, a background and an alignment to a character that has none, although the rules let these selections stay empty. It changes no choice that the entity has. When going back does not give a selection an option to choose, it stays open and the others fill. An example is a second feat when the content has one feat.
 
 Scenarios:
 
 * **Given** the 11 legacy fixtures (`fixtures/legacy/`) for R1 through R10, **when** `importCharacter` runs, **then** each character imports cleanly and keeps its sheet values and play state.
 * **Given** `fixtures/magic-items/custom-items.edn`, **when** `readServerEdn` parses it and `validate.magicItem` checks each entry, **then** every legacy magic item imports and validates cleanly.
+* **Given** a saved character with `driftglobe` in its magic items and no pack that has it, **when** `importCharacter` runs, **then** the character has a custom item Driftglobe with the same quantity, notes and spent count, and `issues` names it.
+* **Given** an imported character, **when** `exportCharacter` writes it and `importCharacter` reads the file, **then** the entity, the play state and the custom content are the same.
 * **Given** a non-character JSON object `{ "hello": "world" }`, **when** `importCharacter` runs, **then** it throws a validation error.
 * **Given** a legacy character with `features-used` and vector R3 `slotPositions`, **when** `importCharacter` runs, **then** `PlayState` has unescaped `spent` keys and separated `slotsSpent`.
 * **Given** a seed and `emptyCharacter("2014")`, **when** `autofill` runs twice with the same seed and packs, **then** both calls produce identical entities with zero open selections.

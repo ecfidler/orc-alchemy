@@ -5,7 +5,6 @@
 
 import * as dmv from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
-import { transitToEntity2014 } from "../../../scripts/diff-transit.ts";
 import { emptyCharacter, evaluate, select } from "../../facade.ts";
 import type { Pack2014, RecordType2014 } from "../../format/srd51-schema.ts";
 import { pruneCharacterCustom2014 } from "../../rules2014/content.ts";
@@ -15,6 +14,7 @@ import { knownSrd51 } from "../known-srd51.ts";
 import { pruneStoredCustom } from "../prune.ts";
 import { checkHomebrew } from "../references.ts";
 import type { Homebrew, StoredMap } from "../stored.ts";
+import { transitToEntity2014 } from "../strict-entity.ts";
 import { FIXTURES } from "../testing.ts";
 import { characters, convert, load, newFacts, oldFacts, onBothEngines, packsOf, type Step, trees } from "./testing.ts";
 
