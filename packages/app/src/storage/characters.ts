@@ -1,8 +1,8 @@
 // Local-first character storage (doc 03 §Storage): one IndexedDB record per
 // character holding its dmv-character envelope, a summaries index for the
 // list page, and drafts of unsaved changes. A record or a draft of version 1
-// or 2 is read as it is, and the first save of its new form keeps the old
-// record in a store of its own (state/character.ts). The same database holds the
+// or 2 is read as it is, and the old one is kept in a store of its own: the
+// record at the first save of its new form, and the draft when the character opens (state/character.ts). The same database holds the
 // homebrew packs and custom magic items (packs.ts). When IndexedDB is unavailable or
 // fails, as in some private windows, storage moves to memory for the rest of
 // the session and useStorage says so. A request that fails after that is
@@ -73,7 +73,10 @@ export interface Draft extends SavedCharacter {
   updatedAt: string;
 }
 
-export type StoredDraft = Draft | (OldCharacter & { id: string; updatedAt: string });
+/** A draft of version 1 or 2. */
+export type OldDraft = OldCharacter & { id: string; updatedAt: string };
+
+export type StoredDraft = Draft | OldDraft;
 
 /** outdated: another tab upgraded the database, so this tab can no longer use it until it reloads. */
 export const useStorage = create<{ inMemory: boolean; failed: boolean; outdated: boolean }>(() => ({
@@ -152,9 +155,23 @@ export function getCharacter(id: string): Promise<StoredRecord | undefined> {
   return run((db) => db.get("characters", id) as Promise<StoredRecord | undefined>);
 }
 
-/** The record of version 1 or 2 that a character had before its first save in the form of version 3. */
-export function getOldCharacter(id: string): Promise<OldCharacterRecord | undefined> {
-  return run((db) => db.get(OLD_CHARACTERS, id) as Promise<OldCharacterRecord | undefined>);
+/** What a character had before the form of version 3: its record, and its draft when that was of version 1 or 2. */
+export type KeptCharacter = StoredRecord & { draft?: OldDraft };
+
+/** The entry of a character in the store of the old records. */
+export function getOldCharacter(id: string): Promise<KeptCharacter | undefined> {
+  return run((db) => db.get(OLD_CHARACTERS, id) as Promise<KeptCharacter | undefined>);
+}
+
+/**
+ * Keeps a draft of version 1 or 2, before a new one takes its place, in the entry of its record. The entry has the
+ * record as it is now when there is none. A draft that the entry has already stays.
+ */
+export async function keepOldDraft(record: StoredRecord, draft: OldDraft): Promise<void> {
+  const entry = await getOldCharacter(record.id);
+  if (entry?.draft !== undefined) return;
+  const kept: KeptCharacter = { ...(entry ?? record), draft };
+  await write([{ store: OLD_CHARACTERS, put: kept }]);
 }
 
 /** Deletes a character's record, summary, draft and old record. */

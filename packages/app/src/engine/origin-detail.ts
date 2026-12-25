@@ -242,15 +242,6 @@ function spellsTrait(spells: readonly Spell[], traits: readonly DetailTrait[], n
 const unnamedSpells = (spells: readonly Spell[], traits: readonly DetailTrait[], nameOf: NameOf) =>
   spells.filter(({ spell }) => !saysIn(traits, nameOf("spell", spell)));
 
-/** The dice of a breath weapon by level, when its record has none. */
-const BREATH_DICE = [
-  { from: 1, value: 2 },
-  { from: 6, value: 3 },
-  { from: 11, value: 4 },
-  { from: 16, value: 5 },
-];
-const BREATH_WEAPON = "Breath Weapon";
-
 /**
  * The text of a breath weapon, in our own words: the area, the saving throw and the damage type, and the damage by
  * level. For a string, the pick of the choice with that name gives the first three.
@@ -258,10 +249,11 @@ const BREATH_WEAPON = "Breath Weapon";
 function breathWeaponText(weapon: BreathWeapon | string): string {
   const spec = typeof weapon === "string" ? undefined : weapon;
   if (spec?.text) return spec.text;
-  const [first, ...later] = (spec?.tiers ?? BREATH_DICE).map(({ from, value }) => ({ level: from, dice: `${value}d${spec?.die ?? 6}` }));
+  const { name, dcAbility, die, tiers } = engine2014().breathWeaponOf(spec);
+  const [first, ...later] = tiers.map(({ from, value }) => ({ level: from, dice: `${value}d${die}` }));
   const scale = later.length > 0 ? ` The damage is ${listText(later.map(({ level, dice }) => `${dice} at level ${level}`))}.` : "";
-  const dc = `DC 8 + your ${(spec?.dcAbility ?? "con").toUpperCase()} modifier + your proficiency bonus`;
-  const use = `The ${spec?.name ?? BREATH_WEAPON} takes an action. You can use it again after a short or long rest.`;
+  const dc = `DC 8 + your ${dcAbility.toUpperCase()} modifier + your proficiency bonus`;
+  const use = `The ${name} takes an action. You can use it again after a short or long rest.`;
   if (spec === undefined)
     return (
       `Each creature in the area makes a saving throw, ${dc}. It takes ${first.dice} damage on a failed save, and half on a success.${scale} ` +
@@ -280,11 +272,12 @@ type Origin = Pick<RaceRecord | SubraceRecord, "features" | "traits" | "breathWe
 
 /** The breath weapon of the origins: the one of a record, or that of a choice whose each option gives one. */
 function breathWeapons(origins: readonly Origin[]): DetailTrait[] {
-  const own = origins.flatMap(({ breathWeapon }) => (breathWeapon ? [{ name: breathWeapon.name ?? BREATH_WEAPON, text: breathWeaponText(breathWeapon) }] : []));
+  const { breathWeaponOf } = engine2014();
+  const own = origins.flatMap(({ breathWeapon }) => (breathWeapon ? [{ name: breathWeaponOf(breathWeapon).name, text: breathWeaponText(breathWeapon) }] : []));
   const chosen = origins
     .flatMap(({ choices = [] }) => choices)
     .filter(({ options = [] }) => options.length > 0 && options.every(({ breathWeapon }) => breathWeapon));
-  return [...own, ...chosen.map(({ name }) => ({ name: BREATH_WEAPON, text: breathWeaponText(name) }))];
+  return [...own, ...chosen.map(({ name }) => ({ name: breathWeaponOf().name, text: breathWeaponText(name) }))];
 }
 
 /**

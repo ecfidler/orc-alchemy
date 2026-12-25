@@ -58,7 +58,7 @@ function buildInvocationPrereqs(ctx: RecordPoolContext2014, record: InvocationRe
     prereqs.push({
       label,
       canChoose: (b) => (b.classLevels[ctx.classKey] ?? 0) >= minLevel,
-      failure: { code: "class-level", label, minimum: minLevel },
+      failure: { code: "class-level", names: [ctx.sourceName], minimum: minLevel },
     });
   }
   if (req.pactBoon !== undefined) {
@@ -68,7 +68,7 @@ function buildInvocationPrereqs(ctx: RecordPoolContext2014, record: InvocationRe
     prereqs.push({
       label,
       canChoose: (b) => b.pactBoon === boonKey,
-      failure: { code: "pact-boon", label, required: boonKey },
+      failure: { code: "pact-boon", required: boonKey, names: [boonName] },
     });
   }
   if (req.cantrip !== undefined) {
@@ -78,7 +78,7 @@ function buildInvocationPrereqs(ctx: RecordPoolContext2014, record: InvocationRe
     prereqs.push({
       label,
       canChoose: (b) => knowsSpellOrCantrip2014(b, spellKey),
-      failure: { code: "spell-known", label, required: spellKey },
+      failure: { code: "spell-known", required: spellKey, names: [spellName] },
     });
   }
   return prereqs;

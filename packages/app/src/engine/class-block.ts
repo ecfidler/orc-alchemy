@@ -10,20 +10,11 @@ import { type Entity2014, type EvaluateOptions2014, engine2014, type PrereqFailu
 import { type OtherStepLine, otherStepLines, stepMark } from "./other-steps.ts";
 import { listText } from "./selection-control.ts";
 
-/** The highest character level: the sum of the levels of the classes. */
-export const MAX_CHARACTER_LEVEL = 20;
+/** The highest character level, the sum of the levels of the classes. It is also the highest level of a class. */
+export const maxLevel = () => engine2014().MAX_CHARACTER_LEVEL;
 
-/** The highest level of a class. */
-export const MAX_CLASS_LEVEL = 20;
-
-/** The text of the status toast for a class level that is not from 1 to MAX_CLASS_LEVEL. */
-const CLASS_LEVEL_TEXT = `A class level is from 1 to ${MAX_CLASS_LEVEL}.`;
-
-/** The text of the status toast for a level that makes the character level more than MAX_CHARACTER_LEVEL. */
-const CHARACTER_LEVEL_TEXT = `A character has ${MAX_CHARACTER_LEVEL} levels at most.`;
-
-/** True when the character can have one more class: its level is below MAX_CHARACTER_LEVEL. "Add a class" is disabled else. */
-export const canAddClass = (characterLevel: number) => characterLevel < MAX_CHARACTER_LEVEL;
+/** True when the character can have one more class: its level is below maxLevel. "Add a class" is disabled else. */
+export const canAddClass = (characterLevel: number) => characterLevel < maxLevel();
 
 /** The class selection of the builder steps of a character. */
 export const classSelection = (steps: BuilderStep[]) => steps.find(({ name }) => name === "Class")?.selections.find(({ key }) => key === "class");
@@ -46,14 +37,14 @@ export const characterLevel = (options: BuilderOption[]) => options.reduce((sum,
 /**
  * Why the class `classKey` of the picked class options cannot have the level, as the text of the status toast; null
  * when it can. A class level is from 1 to 20, and a higher level cannot make the character level more than 20. The
- * engine checks only the level of the one class. A lower level is always possible, also for an imported character
+ * engine refuses the same levels, and this gives the reason in words. A lower level is always possible, also for an imported character
  * with more than 20 levels.
  */
 export function levelRefusal(options: BuilderOption[], classKey: string, level: number): string | null {
-  if (!Number.isInteger(level) || level < 1 || level > MAX_CLASS_LEVEL) return CLASS_LEVEL_TEXT;
+  if (!Number.isInteger(level) || level < 1 || level > maxLevel()) return `A class level is from 1 to ${maxLevel()}.`;
   const option = options.find((o) => o.key === classKey);
   const now = option === undefined ? 0 : classLevel(option);
-  if (level > now && characterLevel(options) - now + level > MAX_CHARACTER_LEVEL) return CHARACTER_LEVEL_TEXT;
+  if (level > now && characterLevel(options) - now + level > maxLevel()) return `A character has ${maxLevel()} levels at most.`;
   return null;
 }
 
@@ -69,7 +60,7 @@ export function defaultClass(classes: { key: string; level: number }[]): string 
  * the class that would get the level, null with none (defaultClass).
  */
 export function levelUpRefusal(totalLevel: number, classKey: string | null): string | null {
-  if (totalLevel >= MAX_CHARACTER_LEVEL) return `You cannot level up: level ${MAX_CHARACTER_LEVEL} is the highest level.`;
+  if (totalLevel >= maxLevel()) return `You cannot level up: level ${maxLevel()} is the highest level.`;
   return classKey === null ? "You cannot level up: choose a class in the character builder first." : null;
 }
 
@@ -92,8 +83,7 @@ export function addAClass(entity: Entity2014, classKey: string, options: Evaluat
 
 /** The entity with the class `from` replaced by the class `to` at level 1, in its place, with the average hit points as addAClass gives them. */
 export function replaceClass(entity: Entity2014, from: string, to: string, options: EvaluateOptions2014): Entity2014 {
-  const { replaceClass, setClassLevel } = engine2014();
-  return withAverageHitPoints(setClassLevel(replaceClass(entity, from, to, options), to, 1, options), to, options);
+  return withAverageHitPoints(engine2014().replaceClass(entity, from, to, options, 1), to, options);
 }
 
 /**

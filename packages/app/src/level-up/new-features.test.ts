@@ -1,10 +1,10 @@
 // The new features of a level with their texts (ORC-609, docs/design/level-up.md "New features"), on the real engine.
 import { beforeAll, expect, test } from "vitest";
-import { subclassChoice } from "../compendium/class-steps.ts";
 import { type LevelTexts, loadLevelTexts, type OptionText } from "../compendium/option-text.ts";
 import { blocksText, plainName, SRD_CLASS_KEYS } from "../compendium/srd-text.ts";
 import { setBaseScores } from "../engine/abilities.ts";
 import { treeNodes } from "../engine/builder.ts";
+import { subclassChoice } from "../engine/class-steps.ts";
 import { type Content, type Homebrew, loadEngine } from "../engine/engine.ts";
 import type { Entity2014 } from "../engine/engine-2014.ts";
 import { type LevelUpState, levelUpChoices, levelUpClass, startLevelUp } from "../engine/level-up.ts";

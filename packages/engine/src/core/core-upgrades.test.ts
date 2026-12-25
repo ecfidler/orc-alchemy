@@ -8,7 +8,7 @@ import { availableSelections, build, buildWithContributions } from "./build.ts";
 import { pruneCharacterCustom, resolveByPrecedence } from "./custom.ts";
 import { optionsAt, picksUnder, remapOption, removeOption, restoreOption, type StrictEntity } from "./entity.ts";
 import { modifiersFor } from "./modifiers.ts";
-import { cascadeCleanup, deselect, previewChange, select } from "./mutations.ts";
+import { cascadeCleanup, cleanupStart, deselect, previewChange, select } from "./mutations.ts";
 import { option, type Prereq, selection, type Template } from "./template.ts";
 
 interface Ship {
@@ -392,7 +392,7 @@ describe("cascadeCleanup and previewChange", () => {
     nested = select(cascadeTemplate, nested, ["doctrine", "nested-bundle", "sub-option"], "anchor");
     expect(optionsAt(select(cascadeTemplate, nested, ["frame"], "cutter"), ["doctrine"]).map((o) => o.key)).toEqual(["nested-bundle"]);
 
-    // buildWithContributions stays pure on raw duplicate picks; direct cascadeCleanup clears them.
+    // A build keeps raw duplicate picks. cascadeCleanup clears them only when the change made them.
     const rawDuplicate: StrictEntity<Ship> = {
       selections: [
         { key: "frame", option: { key: "cutter" } },
@@ -400,8 +400,9 @@ describe("cascadeCleanup and previewChange", () => {
       ],
     };
     expect(buildWithContributions(rawDuplicate, cascadeTemplate).contributions.crew).toHaveLength(2);
-    expect(optionsAt(rawDuplicate, ["crew-picks"]).map((o) => o.key)).toEqual(["lookout"]);
-    expect(optionsAt(cascadeCleanup(cascadeTemplate, rawDuplicate, rawDuplicate, ["frame", "cutter"]), ["crew-picks"])).toEqual([]);
+    const cleaned = (before: StrictEntity<Ship>) => cascadeCleanup(cascadeTemplate, cleanupStart(cascadeTemplate, before), rawDuplicate, ["frame", "cutter"]);
+    expect(optionsAt(cleaned({ selections: rawDuplicate.selections.slice(1) }), ["crew-picks"])).toEqual([]);
+    expect(cleaned(rawDuplicate)).toEqual(rawDuplicate);
   });
 
   it("previewChange reports removed nested and cascaded picks in one pass and returns empty when none removed", () => {

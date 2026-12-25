@@ -16,7 +16,7 @@ import { withSpent } from "../engine/test-play.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { Builder } from "./Builder.tsx";
-import { COPY_OF, closed, dialogNamed, evaluate, field, picksAt, save } from "./test-customize-dialog.ts";
+import { COPY_OF, COPY_OF_PACK, closed, dialogNamed, evaluate, field, picksAt, save } from "./test-customize-dialog.ts";
 import { withFacts, withQuantity } from "./test-inventory.tsx";
 import { withSheetPanel } from "./test-sheet-panel.ts";
 
@@ -76,7 +76,14 @@ test("Customize on a pack background makes '<Name> (Custom)', selects it by the 
   expect(background()).toEqual(["sage-custom-"]);
   expect(useCharacter.getState().custom).toEqual({
     [TAGGED_BACKGROUNDS]: {
-      "~:sage-custom-": { ...SAGE, "~:key": "~:sage-custom-", "~:name": "Sage (Custom)", "~:option-pack": CUSTOM_PACK, [COPY_OF]: "~:sage" },
+      "~:sage-custom-": {
+        ...SAGE,
+        "~:key": "~:sage-custom-",
+        "~:name": "Sage (Custom)",
+        "~:option-pack": CUSTOM_PACK,
+        [COPY_OF]: "~:sage",
+        [COPY_OF_PACK]: BACKGROUND_PACK,
+      },
     },
   });
   // The artisan's tool chosen under Sage stays under the copy.
@@ -131,9 +138,9 @@ test("Customize on the SRD background opens a form with its name and description
   expect(useCharacter.getState().custom).toMatchObject({
     [TAGGED_BACKGROUNDS]: { "~:acolyte-custom-": { "~:key": "~:acolyte-custom-", "~:option-pack": CUSTOM_PACK, [COPY_OF]: "~:acolyte" } },
   });
-  // The picks of the equipment choices of the Acolyte stay under the copy, and nothing is left unresolved. Only his pick
-  // of Common goes, which the Human gives him already.
-  expect(useCharacter.getState().entity).toEqual(withCopy(engine2014().removeOption(fighter20(), ["languages"], "common"), "acolyte-custom-"));
+  // The picks of the equipment choices of the Acolyte stay under the copy, and nothing is left unresolved. So does his
+  // pick of Common, which the Human gives him already.
+  expect(useCharacter.getState().entity).toEqual(withCopy(fighter20(), "acolyte-custom-"));
   expect(evaluate().unresolved).toEqual([]);
 });
 
@@ -176,7 +183,14 @@ test("Customize on a pack background whose stored key is not the key of its name
   expect(background()).toEqual(["sage-custom-"]);
   expect(useCharacter.getState().custom).toEqual({
     [TAGGED_BACKGROUNDS]: {
-      "~:sage-custom-": { ...SAGE, "~:key": "~:sage-custom-", "~:name": "Sage (Custom)", "~:option-pack": CUSTOM_PACK, [COPY_OF]: "~:sage" },
+      "~:sage-custom-": {
+        ...SAGE,
+        "~:key": "~:sage-custom-",
+        "~:name": "Sage (Custom)",
+        "~:option-pack": CUSTOM_PACK,
+        [COPY_OF]: "~:sage",
+        [COPY_OF_PACK]: BACKGROUND_PACK,
+      },
     },
   });
   expect(evaluate().built.skillProficiencies).toContain("arcana");
@@ -239,6 +253,7 @@ test("Edit custom of a background copy: new gold gives the copy's starting equip
         "~:treasure": { "~:gp": 25 },
         "~:option-pack": CUSTOM_PACK,
         [COPY_OF]: "~:sage",
+        [COPY_OF_PACK]: BACKGROUND_PACK,
       },
     },
   });

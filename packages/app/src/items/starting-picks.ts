@@ -9,11 +9,10 @@
 //   record. A fixed starting item is a stored item with a starting mark: the engine takes it away with all its facts.
 // * A build takes time, so it is made only when the character has a change that can go.
 import type { BuilderSelection } from "../engine/builder.ts";
-import { type CharacterBuild, evaluationOf, type UnbuiltCharacter } from "../engine/character-2014.ts";
+import { type CharacterBuild, evaluationOf, optionsOf, type UnbuiltCharacter } from "../engine/character-2014.ts";
 import type { Content } from "../engine/engine.ts";
 import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
 import { customItems, storedItem, storedItems } from "../engine/equipment.ts";
-import type { AcPick } from "../engine/play.ts";
 import { sameJson } from "../engine/same-json.ts";
 import { itemNameOf } from "../engine/sheet-records.ts";
 import { capitalized, UNNAMED_ITEM } from "../engine/sheet-text.ts";
@@ -227,31 +226,6 @@ function withoutSpent(play: Character["play"], identities: readonly string[]): C
 }
 
 /**
- * The worn pair after the lost armor and shield: a name of an item that is gone would show no worn row, and would equip
- * the item when it comes back. A new armor or shield of the change takes the slot, as it does with no stored pair; with
- * none, the slot is empty.
- */
-function withoutLostWorn(before: Character, character: Character, lost: ReadonlySet<string>): Entity2014 {
-  const { entity } = character;
-  const { wornArmor, wieldedShield } = before.entity.values ?? {};
-  const isLost = (key: string | null | undefined) => key != null && (lost.has(itemIdentity("armor", key)) || lost.has(itemIdentity("magic-armor", key)));
-  const slots = [...(isLost(wornArmor) ? (["armor"] as const) : []), ...(isLost(wieldedShield) ? (["shield"] as const) : [])];
-  if (slots.length === 0) return entity;
-  const { built } = buildOf(character);
-  const had = heldItems(before);
-  const isNew = (key: string | null) =>
-    key !== null && !had.has(itemIdentity("armor", key)) && built.inventory.some((row) => row.identity === itemIdentity("armor", key));
-  const stored = (key: string | null | undefined) => (isLost(key) ? null : (key ?? null));
-  const pair: AcPick = { armor: stored(entity.values?.wornArmor), shield: stored(entity.values?.wieldedShield) };
-  for (const slot of slots) {
-    const other = slot === "armor" ? "shield" : "armor";
-    const fit = built.armorClassOptions.filter((row) => isNew(row[slot]) && row[other] === pair[other]);
-    pair[slot] = fit.reduce<(typeof fit)[number] | null>((best, row) => (best === null || row.ac > best.ac ? row : best), null)?.[slot] ?? null;
-  }
-  return engine2014().setWornPair(entity, pair);
-}
-
-/**
  * The character after the change without what the lost items leave: the picked facts, the uses and Consumable by hand and
  * the spent uses, also for an item that the question did not name, and the spent uses of the `fixed` items. A name of a
  * lost item goes out of the worn pair and the attunement. The caller writes the entity and the play state together.
@@ -266,10 +240,11 @@ export function withoutLostItems(change: Change, fixed: readonly FixedItem[] = [
   if (picked.length === 0 && !gone.some((identity) => changed.has(identity))) return result(after);
   // An item that the new class gives too is still there, so its name in the worn pair stays.
   const still = heldItems(afterChange(change));
-  const { changeItemFacts, forgetLostItems } = engine2014();
+  const { changeItemFacts, forgetLostItems, forgetLostWorn } = engine2014();
   const cleaned = picked
     .filter((identity) => still.has(identity) && allItemFacts(after)[identity])
     .reduce((entity, identity) => changeItemFacts(entity, identity, { picked: undefined, uses: undefined, consumable: undefined }), after);
   const lost = gone.filter((identity) => !still.has(identity));
-  return result(withoutLostWorn(before, afterChange(change, forgetLostItems(cleaned, lost)), new Set(lost)));
+  const { entity, content } = afterChange(change, forgetLostItems(cleaned, lost));
+  return result(forgetLostWorn(entity, { before: before.entity, held: heldItems(before), lost: new Set(lost) }, optionsOf(content)));
 }

@@ -73,6 +73,7 @@ test("newCopy opens with the pack item or the stored form of the SRD record, wit
   expect(newCopy({ homebrew: PACKS }, FEAT_TYPE, "skill-expert", "Skill Expert")).toEqual({
     ...formRecord(SKILL_EXPERT),
     "~:name": "Skill Expert (Custom)",
+    "~:orc-alchemy.content/copy-of-pack": FEAT_PACK,
     [COPY_OF]: "~:skill-expert",
   });
   const grappler = newCopy(SRD, FEAT_TYPE, "grappler", "Grappler")!;

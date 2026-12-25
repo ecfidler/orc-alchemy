@@ -21,6 +21,7 @@ import {
   optionOrigin,
   type SavedCopy,
   saveCopy,
+  withCopiedIds,
 } from "../engine/custom.ts";
 import { addedHeldElsewhere } from "../engine/held-elsewhere.ts";
 import { withoutLostItems } from "../items/starting-picks.ts";
@@ -384,7 +385,7 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
     // A starting equipment pick that the copy does not offer goes with the changes of its items from the Inventory (ORC-565).
     const { entity, play, custom: oldCustom } = character.getState();
     if (entity === null || play === null) return;
-    const before = { entity, play, content: characterContent(useHomebrew.getState().content, oldCustom) };
+    const before = { entity, play: withCopiedIds(play, next.idOf), content: characterContent(useHomebrew.getState().content, oldCustom) };
     const after = withoutLostItems({ before, after: next.entity, afterContent: next.content });
     // The Undo of the toast would write the old facts of those items back.
     if (after.entity !== next.entity) say("");

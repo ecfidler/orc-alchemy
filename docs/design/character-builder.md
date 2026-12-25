@@ -81,10 +81,11 @@ In this document:
 
 # Scope
 
-* This document is for a 2014 character, which the engine `@pubdoor/dmv`
-  builds. [What a 2024 builder changes](#what-a-2024-builder-changes)
+* This document is for a 2014 character, which `packages/engine` builds
+  ([2014 engine spec](2014-engine.md)). [What a 2024 builder changes](#what-a-2024-builder-changes)
   lists the parts that a later 2024 builder replaces.
-* The engine does not change.
+* The rules are in the engine. The builder shows what the engine offers
+  and asks before a change removes picks.
 * The route stays `/build/{id}`.
 * The Customize dialog and the Custom Origin dialog of the
   [Homebrew forms spec](homebrew-forms.md#customize) do not change. Only
@@ -163,9 +164,9 @@ A change that removes picks asks first.[^orc-333] [^orc-335]
 * The buttons are Cancel and the action. The table below gives the
   action of each change.
 * A change that removes no pick asks nothing.
-* After the action, the builder removes those picks from the entity
-  before it gives the new pick to the engine. The step that had a
-  removed pick shows its new count.
+* The engine removes those picks as a part of the change, and the
+  question lists what it removed. The step that had a removed pick shows
+  its new count.
 * There is no undo and no toast for the change.
 
 These changes ask:
@@ -190,7 +191,10 @@ picks that the old option accounts for:[^orc-354]
 
 * After the change, a selection keeps as many picks as its max. The last
   picks over the max go, but only as many as the change adds over the
-  max.
+  max. A pick of a language or a proficiency that the character also has
+  as fixed goes before the others.
+* A pick that the selection did not offer before the change, such as a
+  spell of a pack that is off, stays.
 * A selection that the change closes, because no source of it stays,
   loses each of its picks, also when it had more picks than its max
   before the change. The engine then does not give the selection, or
@@ -211,9 +215,10 @@ picks that the old option accounts for:[^orc-354]
 
 The last row is the way out of the dead end of the research:[^orc-329]
 a Cleric that has Insight and Religion, and then takes Acolyte. The
-engine must never get the two picks together. The builder finds the
-picks that go from the fixed proficiencies of the new option, before the
-engine gets the change.
+engine takes the new pick, and removes each pick that repeats a fixed
+proficiency of the new option in the same change. The builder makes the
+change on the side, and asks with the picks that went. A pick that
+repeated a fixed proficiency before the change stays.
 
 ## A pick that the character cannot take
 

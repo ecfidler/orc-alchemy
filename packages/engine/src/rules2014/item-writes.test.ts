@@ -16,6 +16,7 @@ import {
   equipWornPair,
   evaluate2014,
   forgetLostItems,
+  forgetLostWorn2014,
   getRecord2014,
   itemFactsOf2014,
   listRecords2014,
@@ -243,6 +244,19 @@ it("forgets what a lost item leaves, but not its notes", () => {
     itemFacts: { [MAIL]: { notes: "Heavy" }, "armor/hide": { consumable: true } },
   });
   expect(forgetLostItems(entity, ["armor/leather"]).values).toEqual(entity.values);
+});
+
+it("gives the slot of a lost armor or shield to the best new one, and keeps the other slot", () => {
+  const before = holding({ armor: { "chain-mail": 1, shield: 1 } }, { wornArmor: "chain-mail", wieldedShield: "shield" });
+  const change = { before, held: new Set([MAIL, "armor/shield"]), lost: new Set([MAIL]) };
+  const after = holding({ armor: { leather: 1, "scale-mail": 1, shield: 1 } }, { wornArmor: "chain-mail", wieldedShield: "shield" });
+  expect(forgetLostWorn2014(after, change).values).toMatchObject({ wornArmor: "scale-mail", wieldedShield: "shield" });
+  // An armor that the character had already does not take the slot.
+  const hadScale = { ...change, held: new Set([...change.held, "armor/scale-mail"]) };
+  expect(forgetLostWorn2014(after, hadScale).values).toMatchObject({ wornArmor: "leather", wieldedShield: "shield" });
+  const none = holding({ armor: { shield: 1 } }, after.values);
+  expect(forgetLostWorn2014(none, change).values).toMatchObject({ wornArmor: null, wieldedShield: "shield" });
+  expect(forgetLostWorn2014(after, { ...change, lost: new Set(["armor/leather"]) })).toBe(after);
 });
 
 it("reads an identity", () => {

@@ -2,8 +2,20 @@
 // (docs/design/2014-engine.md § Custom Origin and editable built-in records).
 
 import { activeSelections, actualPath } from "../core/build.ts";
-import { chosenPaths, flattenOptions, type Path, pathKey, picksUnder, remapOption, removeOption, type StrictEntity, startsWithPath } from "../core/entity.ts";
-import { cascadeCleanup, collectRefPaths } from "../core/mutations.ts";
+import {
+  chosenPaths,
+  flattenOptions,
+  type Path,
+  pathKey,
+  picksUnder,
+  remapOption,
+  removedPicks,
+  removeOption,
+  type StrictEntity,
+  startsWithPath,
+  topPicks,
+} from "../core/entity.ts";
+import { cascadeCleanup, cleanupStart } from "../core/mutations.ts";
 import type { Template } from "../core/template.ts";
 import type { Built2014, Entity2014 } from "./built.ts";
 import { type MutationOptions2014, prepareBuild2014 } from "./evaluate.ts";
@@ -18,39 +30,62 @@ export interface CopiedPick2014 {
   removed: string[][];
 }
 
-/** The entity without the picks under `path` that the template does not offer there. */
-function withoutUnoffered(template: Template<Built2014>, entity: StrictEntity<Built2014>, path: Path): StrictEntity<Built2014> {
+type Prepared = { template: Template<Built2014>; buildEntity: StrictEntity<Built2014> };
+
+/** The picks under `path`, below it, that the template does not offer there. */
+function unofferedPicks({ template, buildEntity }: Prepared, path: Path): Path[] {
   const offered = new Set(
-    activeSelections(template, chosenPaths(flattenOptions(entity)))
+    activeSelections(template, chosenPaths(flattenOptions(buildEntity)))
       .filter((selection) => startsWithPath(actualPath(selection), path))
       .flatMap((selection) => selection.options.map((option) => pathKey([...actualPath(selection), option.key]))),
   );
-  return picksUnder(entity, path)
-    .filter((pick) => pick.path.length > path.length && !offered.has(pathKey(pick.path)))
-    .reduce((next, pick) => removeOption(next, pick.path.slice(0, -1), pick.path.at(-1) ?? ""), entity);
+  return picksUnder(buildEntity, path).flatMap((pick) => (pick.path.length > path.length && !offered.has(pathKey(pick.path)) ? [pick.path] : []));
+}
+
+/** The starts of the ids of a record's features and counts, by the selection that picks it. Each has the key of the record after it. */
+const ID_KINDS: Readonly<Record<string, readonly string[]>> = {
+  race: ["race", "subrace", "innate", "attack"],
+  background: ["background", "innate", "attack"],
+  feats: ["feat", "innate", "attack"],
+};
+
+/**
+ * The id that a feature, a count of spent uses or an entry of the option at `path` has when the copy with the key takes
+ * its place: `race/elf/trance` is `race/elf-custom/trance`. Another id stays.
+ */
+export function copiedId2014(path: Path, copyKey: string): (id: string) => string {
+  const kinds = ID_KINDS[path.at(-2) ?? ""] ?? [];
+  return (id) => {
+    const [kind, owner, ...rest] = id.split("/");
+    return kinds.includes(kind) && owner === path.at(-1) ? [kind, copyKey, ...rest].join("/") : id;
+  };
 }
 
 const isItem = ([list]: Path) => (ITEM_LISTS_2014 as readonly string[]).includes(list);
 
 /**
  * Gives the chosen option at `path` the key of its copy. The picks under it stay. A pick that the copy does not offer
- * goes, and so does a pick of a shared pool, such as the languages, that has no place left. For a background whose copy
+ * goes, and so does a pick of a shared pool, such as the languages, that has no place left. A pick that was not offered
+ * before the copy stays. For a background whose copy
  * gives other items or coins, the starting equipment is that of the copy. `before` are the options of the content
  * without the copy, and `after` those with it. The same key is for a copy that changed.
  */
 export function pickCopy2014(entity: Entity2014, path: Path, copyKey: string, before: MutationOptions2014, after: MutationOptions2014): CopiedPick2014 {
   const at = path.length - 1;
   const copyPath = [...path.slice(0, at), copyKey];
+  const renamed = (from: Path, to: Path) => (pick: Path) => (startsWithPath(pick, from) ? [...to, ...pick.slice(from.length)] : [...pick]);
+  const toCopy = renamed(path, copyPath);
   const old = prepareBuild2014(entity, contentFor2014(before), templateFor2014(before));
   const remapped = remapOption(entity, path.slice(0, at), path[at], copyKey);
   const content = contentFor2014(after);
   const { buildEntity, template } = prepareBuild2014(remapped, content, templateFor2014(after));
-  const offered = withoutUnoffered(template, buildEntity, copyPath);
-  const cleaned = cascadeCleanup(template, buildEntity, offered, copyPath, undefined, collectRefPaths(old.template, old.buildEntity));
+  const wereUnoffered = new Set(unofferedPicks(old, path).map((pick) => pathKey(toCopy(pick))));
+  const offered = unofferedPicks({ template, buildEntity }, copyPath)
+    .filter((pick) => !wereUnoffered.has(pathKey(pick)))
+    .reduce((next, pick) => removeOption(next, pick.slice(0, -1), pick.at(-1) ?? ""), buildEntity);
+  const cleaned = cascadeCleanup(template, cleanupStart(old.template, old.buildEntity, { entity: remapped, path: toCopy }), offered, copyPath);
   const next = moveCopiedEquipment2014({ entity, content: contentFor2014(before) }, { entity: { ...remapped, selections: cleaned.selections }, content });
 
-  const kept = chosenPaths(flattenOptions(cleaned));
-  const isLost = (pick: Path) => !isItem(pick) && !kept.has(pathKey(startsWithPath(pick, path) ? [...copyPath, ...pick.slice(copyPath.length)] : pick));
-  const lost = flattenOptions(entity).flatMap((pick) => (isLost(pick.path) ? [[...pick.path]] : []));
-  return { entity: next, removed: lost.filter((pick) => !lost.some((other) => other.length < pick.length && startsWithPath(pick, other))) };
+  const lost = removedPicks(remapped, cleaned).filter((pick) => !isItem(pick));
+  return { entity: next, removed: topPicks(lost).map(renamed(copyPath, path)) };
 }

@@ -63,7 +63,6 @@ const rulesOf = (rules: typeof Rules) => ({
   select: rules.select2014,
   deselect: rules.deselect2014,
   clearChoice: rules.clearChoice2014,
-  previewChange: rules.previewChange2014,
   addClass: rules.addClass2014,
   removeClass: rules.removeClass2014,
   replaceClass: rules.replaceClass2014,
@@ -74,17 +73,24 @@ const rulesOf = (rules: typeof Rules) => ({
   pointCost: rules.pointCost2014,
   POINT_BUDGET: rules.POINT_BUDGET_2014,
   POINT_COSTS: rules.POINT_COSTS_2014,
+  MAX_CHARACTER_LEVEL: rules.MAX_CHARACTER_LEVEL_2014,
+  spellcastingStartLevel: rules.spellcastingStartLevel2014,
+  breathWeaponOf: rules.breathWeaponOf2014,
+  // The slots of Custom Origin.
+  CUSTOM_ORIGIN_TAG: rules.CUSTOM_ORIGIN_TAG_2014,
+  isOriginSlotKey: rules.isOriginSlotKey2014,
+  originValueOf: rules.originValueOf2014,
   setValue: rules.setValue2014,
-  setOptionValue: rules.setOptionValue2014,
   setChosenOption: rules.setChosenOption,
   // The tree of the choices.
   optionsAt: rules.optionsAt,
-  flattenOptions: rules.flattenOptions,
-  picksUnder: rules.picksUnder,
   remapOption: rules.remapOption,
+  removedPicks: rules.removedPicks,
   removeOption: rules.removeOption,
   restoreOption: rules.restoreOption,
+  topPicks: rules.topPicks,
   pickCopy: rules.pickCopy2014,
+  copiedId: rules.copiedId2014,
   // The prepared spells.
   getPreparedSpells: rules.getPreparedSpells,
   setPreparedSpells: rules.setPreparedSpells,
@@ -99,12 +105,12 @@ const rulesOf = (rules: typeof Rules) => ({
   removeInventoryItem: rules.removeInventoryItem,
   restoreInventoryItem: rules.restoreInventoryItem,
   forgetLostItems: rules.forgetLostItems,
+  forgetLostWorn: rules.forgetLostWorn2014,
   addCustomItem: rules.addCustomItem,
   changeCustomItem: rules.changeCustomItem,
   setWornPair: rules.setWornPair,
   equipWornPair: rules.equipWornPair,
   setInventoryEquipped: rules.setInventoryEquipped,
-  setItemQuantity: rules.setItemQuantity,
   magicItemFamily: rules.magicItemFamily2014,
   resolveMagicItemWeight: rules.resolveMagicItemWeight2014,
   MAX_ATTUNED_ITEMS: rules.MAX_ATTUNED_ITEMS_2014,
@@ -114,13 +120,13 @@ const rulesOf = (rules: typeof Rules) => ({
   computeCoinWeight: rules.computeCoinWeight,
   addCoins: rules.addCoins,
   subtractCoins: rules.subtractCoins,
-  setCoins: rules.setCoins,
 });
 
 /** The readers and the writers of the stored forms. */
 type StoredForms = Pick<
   typeof Orcbrew,
   | "COPY_OF"
+  | "COPY_OF_PACK"
   | "CharacterImportError"
   | "characterLimits"
   | "characterOptions"
@@ -128,6 +134,7 @@ type StoredForms = Pick<
   | "exportCharacter"
   | "featureIdOf"
   | "importCharacter"
+  | "placeMarkedFeats"
   | "pruneStoredCustom"
   | "readServerEdn"
   | "readStoredPlay"
@@ -154,6 +161,7 @@ async function load(): Promise<Engine2014> {
 
 const storedFormsOf = (orcbrew: typeof Orcbrew): StoredForms => ({
   COPY_OF: orcbrew.COPY_OF,
+  COPY_OF_PACK: orcbrew.COPY_OF_PACK,
   CharacterImportError: orcbrew.CharacterImportError,
   characterLimits: orcbrew.characterLimits,
   characterOptions: orcbrew.characterOptions,
@@ -161,6 +169,7 @@ const storedFormsOf = (orcbrew: typeof Orcbrew): StoredForms => ({
   exportCharacter: orcbrew.exportCharacter,
   featureIdOf: orcbrew.featureIdOf,
   importCharacter: orcbrew.importCharacter,
+  placeMarkedFeats: orcbrew.placeMarkedFeats,
   pruneStoredCustom: orcbrew.pruneStoredCustom,
   readServerEdn: orcbrew.readServerEdn,
   readStoredPlay: orcbrew.readStoredPlay,

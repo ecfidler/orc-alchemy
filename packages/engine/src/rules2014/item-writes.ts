@@ -9,6 +9,7 @@ import { MutationError } from "../core/mutations.ts";
 import { MAGIC_ITEM_LISTS_2014 } from "../format/srd51-schema.ts";
 import type { Built2014, Entity2014, EntityValues2014 } from "./built.ts";
 import { type Content2014, findRecord2014 } from "./content.ts";
+import { evaluate2014 } from "./evaluate.ts";
 import { customIdentity2014, customItemRows2014, identityOf, itemIdentity2014, readItemValue2014, readItemValues2014 } from "./item-facts.ts";
 import {
   type CustomItemInput2014,
@@ -20,6 +21,7 @@ import {
   type ItemList2014,
   type WornPair2014,
 } from "./item-types.ts";
+import type { EvaluateOptions2014 } from "./options.ts";
 import { putItemQuantity } from "./starting-equipment.ts";
 import { setWornPair } from "./worn-pair.ts";
 
@@ -296,6 +298,38 @@ export function forgetLostItems(entity: Entity2014, identities: readonly string[
     const item = parseItemIdentity2014(identity);
     return item && "list" in item ? withoutUse(current, item.list, item.key) : current;
   }, next);
+}
+
+/** What a change of the starting equipment takes away: the character and its items before the change, and the lost ones. */
+export interface LostItems2014 {
+  before: Entity2014;
+  /** The identities of the items that the character had before the change. */
+  held: { has(identity: string): boolean };
+  lost: ReadonlySet<string>;
+}
+
+/**
+ * The entity after a change of the starting equipment with no lost armor and shield in the worn pair. The name of an item
+ * that is gone would show no worn row, and would equip the item when it comes back. An armor or a shield that the
+ * change gives takes the slot of the lost one: the one with the best Armor Class. With none, the slot is empty.
+ */
+export function forgetLostWorn2014(entity: Entity2014, { before, held, lost }: LostItems2014, options: EvaluateOptions2014 = {}): Entity2014 {
+  const isLost = (key: string | null | undefined) =>
+    key != null && (lost.has(itemIdentity2014("armor", key)) || lost.has(itemIdentity2014("magic-armor", key)));
+  const { wornArmor, wieldedShield } = before.values ?? {};
+  const slots = [...(isLost(wornArmor) ? (["armor"] as const) : []), ...(isLost(wieldedShield) ? (["shield"] as const) : [])];
+  if (slots.length === 0) return entity;
+  const { inventory, armorClassOptions } = evaluate2014(entity, options).built;
+  const isNew = (key: string | null) =>
+    key !== null && !held.has(itemIdentity2014("armor", key)) && rowOf(inventory, itemIdentity2014("armor", key)) !== undefined;
+  const stored = (key: string | null | undefined) => (isLost(key) ? null : (key ?? null));
+  const pair: WornPair2014 = { armor: stored(entity.values?.wornArmor), shield: stored(entity.values?.wieldedShield) };
+  for (const slot of slots) {
+    const other = slot === "armor" ? "shield" : "armor";
+    const fit = armorClassOptions.filter((row) => isNew(row[slot]) && row[other] === pair[other]);
+    pair[slot] = fit.reduce<(typeof fit)[number] | null>((best, row) => (best === null || row.ac > best.ac ? row : best), null)?.[slot] ?? null;
+  }
+  return setWornPair(entity, pair);
 }
 
 // Equip and attune.

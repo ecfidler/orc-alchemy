@@ -2,7 +2,7 @@
 // them, and grouped into the ten steps of the step rail (ORC-339, docs/design/character-builder.md).
 
 import { useMemo } from "react";
-import type { AvailableOption, AvailableSelection, PrereqFailure } from "./engine-2014.ts";
+import { type AvailableOption, type AvailableSelection, engine2014, type PrereqFailure } from "./engine-2014.ts";
 import type { Spellcasting } from "./sheet.ts";
 
 export interface BuilderOption {
@@ -181,9 +181,6 @@ export const isSource = (selection: BuilderSelection) =>
 // sections (class, background, race, feat).
 const SOURCE_ORDER = ["class", "background", "race", "feats"];
 
-/** The tag of the slots of Custom Origin (CUSTOM_ORIGIN_TAG_2014 of the engine): only the dialog of Custom Origin shows them. */
-const CUSTOM_ORIGIN_TAG = "custom-origin";
-
 const pathId = (path: string[]) => path.join("/");
 
 /** Remaining picks as the engine counts them: up to min, or down to max. */
@@ -277,7 +274,7 @@ interface Position {
 
 /** False for a selection that no step shows: an inventory list, a slot of the Custom Origin dialog, and feats at the root with no pick. */
 function isShown({ key, tags, actualPath, selected }: AvailableSelection): boolean {
-  if (tags.includes(CUSTOM_ORIGIN_TAG)) return false;
+  if (tags.includes(engine2014().CUSTOM_ORIGIN_TAG)) return false;
   if (actualPath.length > 1) return true;
   return key === "feats" ? selected.length > 0 : TOP_LEVEL_STEP[key] !== undefined || movedStep(tags) !== undefined;
 }

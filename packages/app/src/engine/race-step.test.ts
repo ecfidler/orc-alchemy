@@ -1,10 +1,11 @@
 // The Race step (ORC-348, docs/design/character-builder.md "The Background and Race steps"): the subrace rule, the
 // section Choices of the block of a race, and the lines to other steps. origin-detail.test.ts has the detail panel.
+import { flattenOptions } from "@orc-alchemy/engine/2014";
 import { beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, builderSteps, treeNodes } from "./builder.ts";
 import { evaluationOf, optionsOf } from "./character-2014.ts";
 import { type Homebrew, loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import type { Entity2014 } from "./engine-2014.ts";
 import { lineKind, otherStepLines } from "./other-steps.ts";
 import { choiceSelections, isSubraceFact, soleSubraceOf, subracesOf } from "./race-step.ts";
 import { planChange } from "./removed-picks.ts";
@@ -18,8 +19,7 @@ const fighter = () => buildCharacter([["fighter", 1]]).entity;
 const select = (entity: Entity2014, path: string[], key: string) => withPicks({ entity }, [[path, key]]).entity;
 /** The paths of the picks under the race. */
 const picksOf = (entity: Entity2014, race: string) =>
-  engine2014()
-    .flattenOptions(entity)
+  flattenOptions(entity)
     .map(({ path }) => [...path])
     .filter((path) => path.length > 2 && path[0] === "race" && path[1] === race);
 

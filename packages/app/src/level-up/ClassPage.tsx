@@ -6,7 +6,6 @@ import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "rea
 import { OtherClassCards, useSplitClassName } from "../components/ClassCards.tsx";
 import { classIcon } from "../components/class-icons.ts";
 import { characterClasses, classLevel, classSelection } from "../engine/class-block.ts";
-import { shownOptions } from "../engine/selection-control.ts";
 import type { LevelUpOpening } from "./run.ts";
 
 export interface ClassPageProps {
@@ -25,7 +24,7 @@ export function ClassPage({ opening, classKey, pending, onPick }: ClassPageProps
   const { before } = opening;
   const splitClass = useSplitClassName();
   const own = useMemo(() => characterClasses(before.steps), [before]);
-  const others = useMemo(() => shownOptions(classSelection(before.steps)!).filter(({ selected }) => !selected), [before]);
+  const others = useMemo(() => classSelection(before.steps)!.options.filter(({ selected }) => !selected), [before]);
   const page = useRef<HTMLDivElement>(null);
   /** The picked card, for the focus after the modal of a new class and its question. */
   const picked = useMemo<RefObject<HTMLElement | null>>(

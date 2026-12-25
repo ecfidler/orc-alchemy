@@ -4,7 +4,7 @@ import type { Content } from "../engine/engine.ts";
 /**
  * The value that `steps` makes for the content, in short parts between the frames, as a features table that takes a
  * build at each level: `known` while it is made already, else null until the steps end. `id` names what the steps
- * make: a new content or a new id starts new steps. The steps keep what they make for the content (class-steps.ts),
+ * make: a new content or a new id starts new steps. The steps keep what they make for the content (../engine/class-steps.ts),
  * and `known` reads it.
  */
 export function useMadeInParts<T>(content: Content, id: string, known: T | undefined, steps: () => Generator<void, T>): T | null {

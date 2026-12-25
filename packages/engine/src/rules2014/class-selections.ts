@@ -399,7 +399,7 @@ export function buildStartingEquipmentChoice2014(
                 : reqWeapon
                   ? isProficient2014(reqWeapon, b.weaponProficiencies)
                   : b.weaponProficiencies.includes(req.key),
-            failure: { code: "proficiency", label: `Proficiency with ${titleFromKey2014(req.key)}`, required: req.key },
+            failure: { code: "proficiency", required: req.key, names: [titleFromKey2014(req.key)] },
           },
         ]
       : [];
@@ -448,8 +448,9 @@ export interface PoolContext2014 {
   recordType: string;
 }
 
-function needProfPrereq(label: string, required: string, check: (built: Built2014) => boolean): Prereq<Built2014> {
-  return { label, canChoose: check, failure: { code: "proficiency", label, required } };
+/** An expertise needs the proficiency that it doubles. */
+function needProfPrereq(name: string, required: string, check: (built: Built2014) => boolean): Prereq<Built2014> {
+  return { label: `Proficiency in ${name}`, canChoose: check, failure: { code: "expertise-proficiency", required, names: [name] } };
 }
 
 function buildExpertiseOptions(ctx: PoolContext2014, pool: Extract<ClassOptionPool2014, { kind: "expertise" }>): Option<Built2014>[] {
@@ -468,12 +469,12 @@ function buildExpertiseOptions(ctx: PoolContext2014, pool: Extract<ClassOptionPo
         m2014.push("expertise", skill, { ...ctx.gate, name: ctx.choice.name }),
       ],
       prereqs: [
-        ...(pool.withProficiency ? [] : [needProfPrereq(`Proficiency in ${name}`, skill, (b) => b.skillProficiencies.includes(skill))]),
+        ...(pool.withProficiency ? [] : [needProfPrereq(name, skill, (b) => b.skillProficiencies.includes(skill))]),
         {
           label: `Not already expert in ${name}`,
           canChoose: (b) => !b.expertise.includes(skill),
           stillValid: (b) => b.expertise.filter((s) => s === skill).length <= 1,
-          failure: { code: "already-taken", label: `Already has expertise in ${name}`, required: skill },
+          failure: { code: "already-expert", required: skill, names: [name] },
         },
       ],
     });
@@ -498,7 +499,7 @@ function buildExpertiseOptions(ctx: PoolContext2014, pool: Extract<ClassOptionPo
           m2014.push("pendingFeatures", feat, { ...ctx.gate, name: feat.name }),
           addUnique2014("toolExpertise", "thieves-tools", { ...ctx.gate, name: feat.name }),
         ],
-        prereqs: [needProfPrereq("Proficiency in Thieves' Tools", "thieves-tools", (b) => b.toolProficiencies.includes("thieves-tools"))],
+        prereqs: [needProfPrereq("Thieves' Tools", "thieves-tools", (b) => b.toolProficiencies.includes("thieves-tools"))],
       }),
     );
   }

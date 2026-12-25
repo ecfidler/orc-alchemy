@@ -24,7 +24,7 @@ export {
   withItem,
   withoutItem,
 } from "./content.ts";
-export { COPY_OF } from "./convert/context.ts";
+export { COPY_OF, COPY_OF_PACK } from "./convert/context.ts";
 export { type ConvertedHomebrew, type ConvertOptions, convertHomebrew, type OrcbrewPack2014 } from "./convert/index.ts";
 export type { ConvertIssue } from "./convert/item.ts";
 export { type ConvertedMagicItems, convertMagicItems } from "./convert/magic-items.ts";
@@ -88,6 +88,7 @@ export {
   untag,
 } from "./stored.ts";
 export { type StoredRecordTypes, storedRecordOf } from "./stored-record.ts";
+export { placeMarkedFeats, type UNPLACED_FEATS } from "./strict-feats.ts";
 export type {
   ConflictSource,
   ExternalConflict,

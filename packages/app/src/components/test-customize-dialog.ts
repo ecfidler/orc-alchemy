@@ -10,6 +10,8 @@ import { useHomebrew } from "../state/homebrew.ts";
 
 /** The key of a copy that names its original. */
 export const COPY_OF = "~:orc-alchemy.content/copy-of";
+/** The key of a copy that names the pack of its original. */
+export const COPY_OF_PACK = "~:orc-alchemy.content/copy-of-pack";
 
 /** The loaded homebrew with the custom content of the open character. */
 export const contentNow = () => characterContent(useHomebrew.getState().content, useCharacter.getState().custom);

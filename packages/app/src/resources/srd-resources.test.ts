@@ -3,8 +3,8 @@
 // fact of a sheet differs from the SRD values of the tables below, and when the names and the costs of the options differ
 // from the SRD resource data of the homebrew forms.
 import { beforeAll, describe, expect, test } from "vitest";
-import { subclassChoice } from "../compendium/class-steps.ts";
 import { loadSrdClass, SRD_CLASS_KEYS } from "../compendium/srd-text.ts";
+import { subclassChoice } from "../engine/class-steps.ts";
 import { loadEngine } from "../engine/engine.ts";
 import { type Sheet, type SheetFeature, sheetOf } from "../engine/sheet.ts";
 import { buildCharacter, withClasses, withPicks } from "../engine/test-characters.ts";

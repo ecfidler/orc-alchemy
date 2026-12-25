@@ -9,6 +9,8 @@ interface PrereqFailureSpec {
   ability?: string;
   minimum?: number;
   required?: string | readonly string[];
+  /** The names of `required`, for the sentence that a user reads. */
+  names?: readonly string[];
   maxLevel?: number;
   [key: string]: unknown;
 }
@@ -62,6 +64,16 @@ export interface Option<S> {
   autofillValue?: (random: () => number) => OptionValue;
 }
 
+/** The one value of a record that a pick in a selection swaps for another value. */
+export interface SelectionSlot {
+  /** The kind of the value, such as "ability" or "language". */
+  kind: string;
+  /** The key of the value. */
+  value: string;
+  /** The amount of an ability increase. */
+  amount?: number;
+}
+
 export interface Selection<S> {
   key: string;
   name: string;
@@ -69,6 +81,8 @@ export interface Selection<S> {
   order?: number;
   /** Semantic selection kind (e.g. "skill", "language", "spell", "feat"). */
   kind?: string;
+  /** Set when a pick swaps a value: a slot of Custom Origin. */
+  slot?: SelectionSlot;
   options: readonly Option<S>[];
   min: number;
   /** null for no maximum. */

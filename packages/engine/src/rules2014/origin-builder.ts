@@ -229,7 +229,7 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
     prereqs.push({
       label,
       canChoose: (b) => b.spellcasterSources.length > 0,
-      failure: { code: "spellcaster", label },
+      failure: { code: "spellcaster" },
     });
   }
   if (req.armorProficiency) {
@@ -238,7 +238,7 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
       prereqs.push({
         label,
         canChoose: (b) => b.armorProficiencies.includes(armor),
-        failure: { code: "proficiency", label, required: armor },
+        failure: { code: "proficiency", required: armor, names: [`${titleFromKey2014(armor).toLowerCase()} armor`] },
       });
     }
   }
@@ -248,7 +248,7 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
     prereqs.push({
       label,
       canChoose: (b) => b.race !== null && races.includes(b.race),
-      failure: { code: "race", label, required: races },
+      failure: { code: "race", required: races, names: races.map(titleFromKey2014) },
     });
   }
   if (req.class?.length) {
@@ -257,7 +257,7 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
     prereqs.push({
       label,
       canChoose: (b) => classes.some((c) => b.classes.includes(c)),
-      failure: { code: "class", label, required: classes },
+      failure: { code: "class", required: classes, names: classes.map(titleFromKey2014) },
     });
   }
   if (req.minLevel !== undefined) {
@@ -266,7 +266,7 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
     prereqs.push({
       label,
       canChoose: (b) => b.totalLevel >= minLevel,
-      failure: { code: "level", label, minimum: minLevel },
+      failure: { code: "level", minimum: minLevel },
     });
   }
   return prereqs;

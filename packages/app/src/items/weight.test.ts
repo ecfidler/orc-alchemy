@@ -1,5 +1,6 @@
 // Tests of the total weight, the capacity and the mark (ORC-556, ORC-564, docs/design/inventory.md "The total
 // weight", "The carrying capacity", "The mark" and "The weight popup"), from the build of the engine.
+import { setCoins } from "@orc-alchemy/engine/2014";
 import { expect, test } from "vitest";
 import { inventoryTestHooks } from "../components/test-inventory.tsx";
 import { evaluationOf } from "../engine/character-2014.ts";
@@ -19,7 +20,7 @@ interface Load {
 
 /** The weight of a character that has only this custom items: the lb of one and the quantity. */
 function weigh(items: { weight?: number; quantity: number }[], { strength, size = "medium", variant = false, coins }: Load): InventoryWeight {
-  const { addCustomItem, emptyCharacter, setAbilityScores, setCoins } = engine2014();
+  const { addCustomItem, emptyCharacter, setAbilityScores } = engine2014();
   const scores = { str: strength, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
   let entity: Entity2014 = setCoins(setAbilityScores(emptyCharacter(), scores, "manual-entry"), { ...NO_COINS, ...coins });
   entity = setVariantEncumbrance(setItemSize(entity, size), variant);

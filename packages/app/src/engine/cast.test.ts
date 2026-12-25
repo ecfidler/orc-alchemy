@@ -1,3 +1,4 @@
+import { flattenOptions } from "@orc-alchemy/engine/2014";
 import { beforeAll, expect, test } from "vitest";
 import { asksFirst, type CastAction, type CastSpell, castChoices, castStatus, concentrationQuestion } from "./cast.ts";
 import { optionsOf, type UnbuiltCharacter } from "./character-2014.ts";
@@ -265,7 +266,7 @@ const INVOCATION_SPELLS = {
 };
 
 test.each(Object.entries(INVOCATION_SPELLS))("with only the invocation %s, only its spell spends a use and a pact slot", (invocation, key) => {
-  const { flattenOptions, removeOption, select } = engine2014();
+  const { removeOption, select } = engine2014();
   const { entity } = warlock20();
   const chosen = flattenOptions(entity).filter(({ path }) => path.at(-2) === "eldritch-invocations");
   const selection = chosen[0]!.path.slice(0, -1);

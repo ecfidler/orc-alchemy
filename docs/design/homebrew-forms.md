@@ -1643,7 +1643,8 @@ section says so.
     and its language choice and skill choice.
 * The copy names its original in the key
   `:orc-alchemy.content/copy-of`, for example `:dwarf`. A copy of a copy
-  names the first original.
+  names the first original. A copy of a pack option also names the pack,
+  in `:orc-alchemy.content/copy-of-pack`.
 * The form cannot hold each part of an SRD option. The engine gives the
   copy the other parts from the original that it names: the tool choice
   of the Dwarf, the ability picks of the Half-Elf, the variant of the
@@ -1667,7 +1668,7 @@ section says so.
 
 Scenarios:
 
-* **Given** a Hill Dwarf with Smith's Tools, **when** the user saves a copy with no edits, **then** the character is still a Hill Dwarf with Smith's Tools, and the sheet changes only the name of the race.
+* **Given** a Hill Dwarf with Smith's Tools, **when** the user saves a copy with no edits, **then** the character stays a Hill Dwarf with Smith's Tools, and the sheet changes only the name of the race.
 * **Given** a red Dragonborn, **when** the user saves a copy with no edits, **then** the character keeps its ancestry, its Breath Weapon and its resistance to fire damage.
 * **Given** a copy of the Elf, **when** the user removes the language Elvish from the form and saves, **then** the character does not get Elvish from the race.
 
@@ -1713,8 +1714,9 @@ them together:
    this step also removes the picks that cannot stay in the selection,
    by the rule of
    [A change that removes picks](character-builder.md#a-change-that-removes-picks)
-   (ORC-356). A pick in such a selection that the character has from a
-   fixed value too goes also, for example the pick of Common for a Human.
+   (ORC-356). A pick that repeats a fixed value goes only when the copy
+   makes the repeat. For example, a copy of the Elf with the added
+   language Draconic removes a pick of Draconic.
 5. For a background, compare the items, the equipment choices and the gold
    of the copy with those of the background before the save. If they
    changed, replace the character's background starting equipment with
@@ -1854,7 +1856,7 @@ pick. The list closes on a pick, and the focus goes back to the token.
 A language or a proficiency that the character has from any source is not
 offered (ORC-245): the race, the class, the background, a feat or a pick.
 The engine builds the weapons of a class as "simple" and "martial", so
-one weapon of such a group is still offered. A muted line under the
+one weapon of such a group is offered too. A muted line under the
 sections says that the lists leave these values out. The race's own value
 stays in its list, and shows "{Race} gives this". A list of more than 20
 options has a search field. A changed token is marked, and its X, "Put

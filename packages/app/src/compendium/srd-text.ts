@@ -1,7 +1,7 @@
 // The SRD text of the Compendium entries (ORC-392, docs/design/compendium.md "The SRD text in the app"): the shape of
 // the items in the text files of srd/, and the loader of each file. A file loads only when an entry needs it.
 
-import type { LevelTable } from "./class-steps.ts";
+import type { LevelTable } from "../engine/class-steps.ts";
 
 /**
  * A marked link, `[[<type word>:<key>|<text>]]`, with the three as its groups. The entry text reader draws the marks;

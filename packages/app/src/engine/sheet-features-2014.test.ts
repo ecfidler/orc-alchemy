@@ -4,9 +4,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
-import { subclassChoice } from "../compendium/class-steps.ts";
 import { loadSrdClass, SRD_CLASS_KEYS } from "../compendium/srd-text.ts";
 import { optionsOf } from "./character-2014.ts";
+import { subclassChoice } from "./class-steps.ts";
 import { CUSTOM_PACK, characterContent, newCopy } from "./custom.ts";
 import { engine, loadEngine } from "./engine.ts";
 import { engine2014 } from "./engine-2014.ts";

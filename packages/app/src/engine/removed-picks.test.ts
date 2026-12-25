@@ -1,5 +1,6 @@
 // The picks that a change removes, and the question before it (ORC-344, docs/design/character-builder.md "A change
 // that removes picks"): the five changes of the spec's table, a change in two rows, and a change that removes no pick.
+import { flattenOptions } from "@orc-alchemy/engine/2014";
 import { beforeAll, expect, test } from "vitest";
 import { evaluationOf, optionsOf } from "./character-2014.ts";
 import { withAverageHitPoints } from "./classes.ts";
@@ -7,7 +8,7 @@ import { type Content, type Homebrew, loadEngine } from "./engine.ts";
 import { type AvailableSelection, type Entity2014, engine2014 } from "./engine-2014.ts";
 import { type PickChange, planChange } from "./removed-picks.ts";
 import { SAGE_PACKS } from "./test-backgrounds.ts";
-import { buildCharacter, withClasses, withPicks } from "./test-characters.ts";
+import { buildCharacter, strictCharacter, withClasses, withPicks } from "./test-characters.ts";
 import { FEAT_PACK, SKILL_EXPERT } from "./test-feats.ts";
 import { WOOD_KIN_PACKS } from "./test-races.ts";
 
@@ -431,4 +432,30 @@ test("a new option that opens the same top-level selection keeps the pick of the
   expect(question?.rows ?? []).not.toContainEqual(expect.objectContaining({ selection: "Languages" }));
   const languages = selections(apply().entity).filter((s) => s.actualPath.join("/") === "languages");
   expect(languages.map(({ selected, max }) => [selected, max])).toEqual([[["halfling"], 1]]);
+});
+
+test("a character whose pack is off: no question names a spell of the pack, and the change keeps each one", () => {
+  const { entity } = strictCharacter("warlock-10-drow");
+  const paths = (character: Entity2014) => flattenOptions(character).map(({ path }) => path.join("/"));
+  const alignment = plan(entity, { kind: "pick", path: ["alignment"], to: "lawful-good" });
+  expect([alignment.question, alignment.removed]).toEqual([null, []]);
+  expect(paths(alignment.apply().entity)).toEqual(paths(entity).map((path) => path.replace("chaotic-neutral", "lawful-good")));
+
+  // Level 9 has one cantrip less, so the last cantrip goes, and no spell of the pack.
+  const lower = plan(entity, { kind: "lower-level", classKey: "warlock", level: 9 });
+  expect(lower.question?.rows.flatMap(({ picks }) => picks)).toEqual(["Eldritch Blast"]);
+  const kept = paths(lower.apply().entity);
+  for (const spell of ["sleep", "dominate-person", "crown-of-madness", "faerie-fire"]) expect(kept).toContain(`class/warlock/warlock-spells-known/${spell}`);
+});
+
+test("a character with more languages than its max: a change that does not lower the max asks nothing", () => {
+  const { setChosenOption } = engine2014();
+  const human = character("fighter", [
+    [["race"], "human"],
+    [["alignment"], "lawful-good"],
+  ]);
+  const over = ["elvish", "orc", "giant"].reduce((entity, key) => setChosenOption(entity, ["languages"], { key }, true), human);
+  const { question, apply } = plan(over, { kind: "pick", path: ["alignment"], to: "lawful-evil" });
+  expect(question).toBeNull();
+  expect(one(apply().entity, "languages").selected).toEqual(["elvish", "orc", "giant"]);
 });

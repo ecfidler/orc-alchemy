@@ -3,7 +3,7 @@ import type { Pack2014 } from "../format/srd51-schema.ts";
 import { getBuiltIn2014 } from "../rules2014/built-in.ts";
 import { evaluate2014, getRecord2014, type MutationOptions2014 } from "../rules2014/evaluate.ts";
 import { emptyCharacter2014, optionsAt, pickCopy2014, select2014 } from "../rules2014/index.ts";
-import { COPY_OF } from "./convert/context.ts";
+import { COPY_OF, COPY_OF_PACK } from "./convert/context.ts";
 import { convertHomebrew } from "./convert/index.ts";
 import type { StoredMap, StoredPlugin } from "./stored.ts";
 import { type StoredRecordTypes, storedRecordOf } from "./stored-record.ts";
@@ -119,6 +119,14 @@ describe("a stored copy", () => {
     expect(lost?.features).toHaveLength(3);
   });
 
+  test("a copy of a pack race takes nothing from the SRD race with the key when its pack is off", () => {
+    const edit = (): StoredMap => ({ "~:name": "Copy", "~:speed": 40, [COPY_OF]: "~:elf", [COPY_OF_PACK]: "Pack 0" });
+    const record = getRecord2014("races", "copy", withCopy("races", "elf", "copy", edit));
+    expect(record).toMatchObject({ copyOf: "elf", speed: 40 });
+    expect(record).not.toHaveProperty("saveAdvantages");
+    expect(record).not.toHaveProperty("immunities");
+  });
+
   test("a copy of a pack race offers the subraces of the race, and takes no SRD values", () => {
     const pack = {
       ...plugin("races", "elf", { "~:name": "Elf", "~:speed": 40 }),
@@ -163,6 +171,22 @@ describe("pickCopy2014", () => {
     const { entity: next, removed } = pickCopy2014(entity, ["race", "half-elf"], "copy", plain, options);
     expect(removed.map((path) => path.join("/")).sort()).toEqual(["languages/draconic", "race/half-elf/skill-proficiency/stealth"]);
     expect(optionsAt(next, ["race", "copy", "asi"]).map(({ key }) => key)).toEqual(["str"]);
+  });
+
+  test("a pick that was invalid before the copy, or over the maximum, stays", () => {
+    const race = {
+      key: "race",
+      option: {
+        key: "half-elf",
+        selections: [
+          { key: "asi", options: [{ key: "str" }] },
+          { key: "lost-choice", option: { key: "lost" } },
+        ],
+      },
+    };
+    const languages = { key: "languages", options: [{ key: "draconic" }, { key: "lost-tongue" }] };
+    const copied = pickCopy2014({ selections: [race, languages] }, ["race", "half-elf"], "copy", plain, withCopy("races", "half-elf", "copy"));
+    expect(copied).toEqual({ entity: { selections: [{ ...race, option: { ...race.option, key: "copy" } }, languages] }, removed: [] });
   });
 
   test("the starting equipment of a background changes only with the items or the coins of its copy", () => {

@@ -233,3 +233,21 @@ export function startsWithPath(path: Path, prefix: Path): boolean {
 export function picksUnder(entity: ChoiceTree, prefixPath: Path): FlatOption[] {
   return flattenOptions(entity).filter((option) => startsWithPath(option.path, prefixPath));
 }
+
+/**
+ * The paths of the picks that `before` has and `after` does not, in the order of `before`. A pick that `before` has two
+ * times is there two times when both go, and one time when one goes.
+ */
+export function removedPicks(before: ChoiceTree, after: ChoiceTree): string[][] {
+  const left = new Map<string, number>();
+  for (const { path } of flattenOptions(after)) left.set(pathKey(path), (left.get(pathKey(path)) ?? 0) + 1);
+  return flattenOptions(before).flatMap(({ path }) => {
+    const count = left.get(pathKey(path)) ?? 0;
+    left.set(pathKey(path), count - 1);
+    return count > 0 ? [] : [path];
+  });
+}
+
+/** The paths without those under another path of the list: a pick stands for the picks under it. */
+export const topPicks = (paths: readonly string[][]): string[][] =>
+  paths.filter((path) => !paths.some((other) => other.length < path.length && startsWithPath(path, other)));

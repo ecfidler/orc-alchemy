@@ -10,7 +10,7 @@ import { RACE_TYPE } from "../engine/custom-origin.ts";
 import type { ContentType } from "../engine/engine.ts";
 import { type OtherStepLine, otherStepLines, stepMark } from "../engine/other-steps.ts";
 import { soleSubraceName } from "../engine/race-step.ts";
-import { hasSearch, notAvailableText, shownOptions } from "../engine/selection-control.ts";
+import { hasSearch, notAvailableText } from "../engine/selection-control.ts";
 import { useSectionName, useStepFrame } from "./builder-context.tsx";
 import { type Customizable, CustomizeButton, type GuidedEdit, useCustomize } from "./CustomizeDialog.tsx";
 import { BackgroundDetail, type DetailProps, RaceDetail, useOptionPack } from "./OptionDetail.tsx";
@@ -75,7 +75,7 @@ export interface MainPickProps {
  */
 export function MainPick({ selection, noun, contentType, detail, customizable, guided, fixedRow, choices }: MainPickProps) {
   const name = useSectionName(selection);
-  const options = shownOptions(selection);
+  const options = selection.options;
   const picked = options.find((option) => option.selected) ?? null;
   const [changing, setChanging] = useState(false);
   const listShows = picked === null || changing;

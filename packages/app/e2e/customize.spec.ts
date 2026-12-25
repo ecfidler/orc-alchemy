@@ -182,9 +182,8 @@ test("Customize the SRD race: the note shows, the subrace stays, and a new featu
   const dialog = page.getByRole("dialog", { name: "Customize Human" });
   await expect(dialog.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Human (Custom)");
   await expect(dialog.getByRole("note").first()).toContainText("Tasha's Cauldron of Everything (page 8)");
-  // The copy keeps the subrace and the variant. The line names only the pick of Common, which the Human gives already.
-  await expect(dialog.getByRole("note")).toHaveCount(2);
-  await expect(dialog.getByRole("note").nth(1)).toHaveText("Save removes these picks of the character: Languages (Common).");
+  // The copy keeps the subrace, the variant and every pick, so no line names a removed pick.
+  await expect(dialog.getByRole("note")).toHaveCount(1);
 
   // The proficiencies that the note names are in the "+ Add a modifier" list, which opens over the dialog.
   await dialog.getByRole("button", { name: "Add a modifier" }).click();
