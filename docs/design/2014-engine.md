@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T00:26:19Z }
+generated: { by: claude-code/agent, at: 2026-12-25T04:49:28Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -458,18 +458,18 @@ Scenarios:
 
 # Play-state rules
 
-ORC-542 provides pure, edition-aware play-state transition functions in `packages/engine/src/play/` for `"2014"` and `"2024"`. UI copy, layout, and toast strings stay in [Sheet interactivity spec](sheet-interactivity.md), [Spells panel spec](spells-panel.md), and [Features and traits spec](features-and-traits.md).
+`packages/engine/src/play/` has pure, edition-aware play-state functions for `"2014"` and `"2024"` (ORC-542). A transition, such as `damage` or `castSpell`, takes the play state and gives the next one, with the facts that the app needs for its texts: an outcome, a DC, a reason. A query, such as `playValues` or `castEligibility`, gives facts and changes nothing. Both take the character (`{ rules, built }`) when a rule needs it. No function gives a user-facing text. UI copy, layout, and toast strings stay in [Sheet interactivity spec](sheet-interactivity.md), [Spells panel spec](spells-panel.md), and [Features and traits spec](features-and-traits.md).
 
 ## Play-state schema
 
 `packages/engine` owns the typed `PlayState` schema:
 
 - `currentHp`, `tempHp`, `deathSaves` (`{ successes, failures }`), `hitDiceSpent` (keyed by die, such as `"d10"`).
-- `spent` (keyed by feature, resource, or item ID with no Transit `escapeKey`).
+- `spent` (keyed by feature, resource, item, or spell ID with no Transit `escapeKey`). A spell with uses of its own has the ID `class/<class>/<source>/<spell>`, `innate/<source>/<spell>`, or in 2024 `spell/<source>/<spell>`. The use of an invocation is under the ID of its feature. `playCounts` lists each count with its amount and what each rest gives back.
 - `slotsSpent` (`{ regular, pact }`: the regular spell slots by level, and the Pact Magic slots apart from them).
 - `concentration`, `conditions`, `exhaustion` (`0` to `6`), `inspiration`.
 
-The entity keeps what a build reads: the coins (items of the treasure list), and in `values` the prepared spells, the item facts, the size, the variant encumbrance and the worn pair. `PlayState` does not repeat them. The type and `initialPlayState` are in `src/play/state.ts` (ORC-242), and the transitions come with ORC-542.
+The entity keeps what a build reads: the coins (items of the treasure list), and in `values` the prepared spells, the item facts, the size, the variant encumbrance and the worn pair. `PlayState` does not repeat them. The type and `initialPlayState` are in `src/play/state.ts` (ORC-242).
 
 Scenarios:
 
@@ -487,15 +487,20 @@ Exhaustion and condition rules branch on `rules: "2014" | "2024"`:
   - Level 4 halves max HP (`Math.floor(max / 2)`), and clamps and stores `currentHp` when exhaustion moves from `< 4` to `>= 4`.
   - Level 5 sets speed to `0`, and level 6 causes death.
 - `"2024"` exhaustion: each level applies `-2 * level` to D20 Tests (ability checks, attack rolls, saving throws) and `-5 * level` ft. to speed. Level 6 causes death.
-- `SPEED_ZERO` conditions are `grappled`, `paralyzed`, `petrified`, `restrained`, `stunned`, and `unconscious`.
+- In both editions, level 6 ends concentration, and it changes no hit points and no death saves.
+- `SPEED_ZERO` conditions are `grappled`, `paralyzed`, `petrified`, `restrained`, and `unconscious`, and in `"2014"` also `stunned`. SRD 5.2.1 does not set the speed of a Stunned creature to 0.
 - `INCAPACITATING` conditions are `incapacitated`, `paralyzed`, `petrified`, `stunned`, and `unconscious`.
 - `currentHp === 0` applies Unconscious automatically unless the character is dead (`deathSaves.failures === 3` or `exhaustion === 6`).
 - `Built.conditionImmunities` marks immune conditions with the `"immune"` note in the condition menu, and still lets the user add them. The API also derives active roll disadvantages.
+- `playValues` gives the speeds with the cause of their change. The lowest result wins. Of two causes with the same result, death comes first, then the conditions in the order of the menu, then exhaustion.
 
 Scenarios:
 
 * **Given** a `"2014"` character (`maxHitPoints: 35`, `currentHp: 30`) at exhaustion `3`, **when** exhaustion rises to `4`, **then** effective max HP is `17` and `currentHp` clamps to `17`.
 * **Given** a `"2024"` character with speed `30` at exhaustion `3`, **when** derived play values compute, **then** D20 Tests take `-6`, speed is `15` ft., and max HP stays unchanged.
+* **Given** a character with speed `30` and the condition `stunned`, **when** derived play values compute, **then** speed is `0` in `"2014"` and `30` in `"2024"`.
+* **Given** a character with active `concentration`, **when** exhaustion rises to `6`, **then** `concentration` clears to `null`, and `currentHp` and `deathSaves` do not change.
+* **Given** a `"2014"` character with speed `30` at exhaustion `5` and the condition `grappled`, **when** derived play values compute, **then** speed is `0` with the cause `grappled`.
 * **Given** a character with `"poisoned"` in `Built.conditionImmunities`, **when** the condition menu builds, **then** Poisoned has the `"immune"` note and can still be added.
 * **Given** a character with `currentHp: 0` and `deathSaves.failures: 3`, **when** derived conditions compute, **then** the character is Dead and does not gain automatic Unconscious.
 
@@ -506,7 +511,7 @@ Concentration save DC branches by edition:
 - `"2014"`: `Math.max(10, Math.floor(damage / 2))` (uncapped).
 - `"2024"`: `Math.min(30, Math.max(10, Math.floor(damage / 2)))`.
 
-Concentration ends automatically at `0` HP, when an `INCAPACITATING` condition is added, or on Long Rest. When a character casts a new concentration spell, the cast helper reports a conflict before replacement.
+Concentration ends automatically at `0` HP, when an `INCAPACITATING` condition is added, at exhaustion level 6, or on Long Rest. When a character casts a new concentration spell, the cast helper reports a conflict before replacement.
 
 Scenarios:
 
@@ -523,24 +528,26 @@ Scenarios:
 - Damage taken at `0` HP adds `1` death-save failure (`2` on a critical hit) and clears Stable.
 - Healing caps at effective max HP, clears `deathSaves`, and works even from Dead.
 - Set HP caps at effective max HP and clears `deathSaves` when the new HP is above `0`. Set `tempHp` replaces the current value, and `0` clears it.
-- Hit Die healing adds `Math.max(0, roll + conModifier)`. A Hit Die spend heals and increments `hitDiceSpent`. A Hit Die regain decrements `hitDiceSpent` and leaves HP unchanged.
+- Hit Die healing adds `Math.max(0, roll + conModifier)` in `"2014"`, and `Math.max(1, roll + conModifier)` in `"2024"`. A Hit Die spend heals and increments `hitDiceSpent`. A Hit Die regain decrements `hitDiceSpent` and leaves HP unchanged.
 
 Scenarios:
 
 * **Given** a character with `currentHp: 10`, `tempHp: 5`, and effective max HP `20`, **when** `12` damage applies, **then** `tempHp` becomes `0` and `currentHp` becomes `3`.
 * **Given** a `"2014"` character at exhaustion `4` (`maxHitPoints: 20`, effective max `10`, `currentHp: 4`), **when** `14` damage applies, **then** `currentHp` is `0` and `deathSaves.failures` is `3`.
 * **Given** a character at `0` HP with `1` failure, **when** a critical hit deals damage, **then** `deathSaves.failures` becomes `3`.
-* **Given** a character with Constitution modifier `-2`, **when** `spendHitDie` runs on a d6 with roll `1`, **then** healing is `0` and `hitDiceSpent` increments by `1`.
+* **Given** a character with Constitution modifier `-2`, **when** `spendHitDie` runs on a d6 with roll `1`, **then** healing is `0` in `"2014"` and `1` in `"2024"`, and `hitDiceSpent` increments by `1`.
 
 ## Short Rest, Long Rest, and Dawn
 
-- **Short Rest**: supports optional Hit Dice spend, restores Pact Magic slots, and restores short-rest features and resources. It also supports structured class recovery from metadata on `Built` rather than feature-name checks. Arcane Recovery (Wizard) restores up to `Math.ceil(wizardLevel / 2)` non-pact slot levels up to 5th level, and Natural Recovery supports Circle of the Land Druid.
-- **Long Rest**: restores `currentHp` to effective max HP, clears `tempHp`, `deathSaves`, and `concentration`, and restores all regular and pact slots. It restores short-rest and long-rest features and resources (with short-rest rules as fallback) and restores dawn items when the Dawn flag is true. Hit Dice regain branches by edition: `"2014"` regains `Math.max(1, Math.floor(total / 2))` largest die first, and `"2024"` regains all Hit Point Dice. `exhaustion` drops by `1` when the food-and-water flag is true, while conditions and Inspiration stay unchanged.
+- **Short Rest**: supports optional Hit Dice spend, restores Pact Magic slots, and restores short-rest features and resources. It also supports structured class recovery from `Built.shortRestRecoveries` rather than feature-name checks: each entry names the class, and the feature whose use the recovery spends. In `"2014"` the entry comes from the `shortRestRecovery` effect of the feature, and in `"2024"` from the hook `slot-recovery` ([2024 content format § Hooks](2024-content-format.md#hooks)). Arcane Recovery (Wizard) restores up to `Math.ceil(wizardLevel / 2)` non-pact slot levels up to 5th level, and Natural Recovery (Circle of the Land Druid) has the same limits.
+- **Long Rest**: restores `currentHp` to effective max HP, clears `tempHp`, `deathSaves`, and `concentration`, and restores all regular and pact slots. It restores short-rest and long-rest features and resources (a count with a rule for both rests uses the one that gives back more) and restores dawn items when the Dawn flag is true. Hit Dice regain branches by edition: `"2014"` regains `Math.max(1, Math.floor(total / 2))` largest die first, and `"2024"` regains all Hit Point Dice. `exhaustion` drops by `1` when the food-and-water flag is true, while conditions and Inspiration stay unchanged.
 - **Dawn**: restores dawn features, dawn resources, and dawn magic items with fixed amounts, `"all"`, or roll amounts from the user.
 
 Scenarios:
 
 * **Given** a level 5 Wizard with spent slots, **when** Short Rest runs Arcane Recovery, **then** it recovers up to `3` non-pact slot levels and refuses 6th-level or pact slots.
+* **Given** a level 6 Circle of the Land Druid with a spent slot, **when** Short Rest runs Natural Recovery, **then** the slot comes back and the feature is spent until a Long Rest, in both editions.
+* **Given** a `"2024"` level 1 Fighter with 2 spent uses of Second Wind, **when** Short Rest runs, **then** 1 use comes back, and **when** Long Rest runs, **then** all come back.
 * **Given** a `"2014"` Fighter 3 (d10) / Wizard 2 (d6) with 5 Hit Dice spent, **when** Long Rest runs, **then** it regains `2` d10 Hit Dice first.
 * **Given** a `"2024"` character with 5 spent Hit Point Dice, **when** Long Rest runs, **then** it regains all 5 Hit Point Dice.
 * **Given** a Wand of Magic Missiles (`4` of `7` charges spent), **when** Dawn runs with roll `3`, **then** spent charges drop to `1`.
@@ -548,22 +555,31 @@ Scenarios:
 ## Spell casting, preparation, and upcasting
 
 - Cast eligibility checks regular slots, Pact Magic slots, innate uses, feature uses, invocation spells, Mystic Arcanum, ritual-only spells, and at-will spells. Each cast consumes the chosen slot or use and returns a single-step undo snapshot. Slot-cost features (Divine Smite, Primeval Awareness) spend slots through the same API.
+- Each Mystic Arcanum spell has a use of its own, as in SRD 5.1. The old app had one count for the feature. The import gives that count to the arcanum spells, the lowest level first.
+- In `"2014"`, a spell that a race gives with uses casts only with its use. In `"2024"`, a granted spell with uses can cast with a slot too.
+- In `"2024"`, a prepared Ritual spell, and a Ritual spell in a spellbook, can cast with no slot. A `"2014"` character has the ritual cast only for its ritual-only spells: `Built2014` does not say which classes have Ritual Casting, and the sheet has no ritual cast ([Sheet interactivity § Out of scope](sheet-interactivity.md#out-of-scope)).
 - Prepared-spell classification tags each spell as `"can-change"`, `"always"`, `"known"`, or `"cantrip"`. It reports prepared count status as `"under"`, `"at"`, `"over"`, or `"no-limit"`.
-- Upcasting computes scaled dice, target counts, hit points, or Challenge Rating from structured `higherLevels` data. When a spell has non-numeric scale text, upcasting falls back to that text.
+- Upcasting computes scaled dice, target counts, hit points, or Challenge Rating from the higher-level text of the spell, in the words of either edition ("for each slot level above 2nd", "for each spell slot level above 2"). A homebrew spell and some SRD 5.2.1 spells have that text at the end of the description. When the text does not give one amount for each slot level, upcasting falls back to the text.
 
 Scenarios:
 
 * **Given** a Wizard with Fireball and a 5th-level slot, **when** `castSpell` runs, **then** it spends the slot, reports `10d6` damage, and returns an undo snapshot.
 * **Given** a Cleric with 4 prepared slots and 5 changeable spells, **when** prepared status runs, **then** Domain spells have tag `"always"` and status is `"over"`.
+* **Given** a level 13 Warlock, **when** `castSpell` casts the 6th-level arcanum, **then** its use is spent, no slot is spent, and the 7th-level arcanum still has its use.
+* **Given** an old record with 1 spent use of Mystic Arcanum, **when** the character imports, **then** the use of the lowest-level arcanum is spent.
+* **Given** an invocation spell that needs a Pact Magic slot and no Pact Magic slot left, **when** `castEligibility` runs, **then** it disallows the cast with the reason `"no-pact-slot"`.
+* **Given** a `"2014"` Tiefling Cleric with open 2nd-level slots and a spent use of Hellish Rebuke, **when** `castEligibility` checks Hellish Rebuke, **then** it disallows the cast with the reason `"no-uses"`.
+* **Given** a `"2024"` character that casts Cure Wounds with a 2nd-level slot, **when** `upcast` runs, **then** it adds `2d8`.
 * **Given** a character with zero slots of level 3 or higher, **when** `castEligibility` checks Fireball, **then** it disallows the cast with an explicit no-slot reason.
 
-## AC pick
+## The Show AC for menu
 
-`setAcPick` selects an option from `Built.armorClassOptions` and leaves equipped gear unchanged.
+There is no separate pick of an AC ([Inventory § Equipped](inventory.md#equipped)). `setWornPair` equips the armor and the shield of an option in `Built2014.armorClassOptions`. It writes `wornArmor` and `wieldedShield` in the entity, removes the old `acPick`, and sets the equipped flag of each stored magic armor to its equipped state. The items stay in the inventory. The menu is for a 2014 character only.
 
 Scenarios:
 
-* **Given** a Barbarian with Chain Shirt and Unarmored Defense in `armorClassOptions`, **when** `setAcPick` picks Unarmored Defense, **then** `acPick` updates and Chain Shirt stays in `inventory`.
+* **Given** a Barbarian with Chain Shirt and Unarmored Defense in `armorClassOptions`, **when** `setWornPair` takes Unarmored Defense, **then** `wornArmor` is `null`, the Armor Class is the one of the option, and Chain Shirt stays in `inventory`.
+* **Given** a character with a magic shield equipped, **when** `setWornPair` takes an option with another shield, **then** the magic shield is not equipped.
 
 # Content
 

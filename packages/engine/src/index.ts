@@ -63,6 +63,7 @@ export {
   setOptionValue,
   setPreparedSpells,
   setValue,
+  setWornPair,
   spellSlots2014,
   srd51Catalogs,
   subtractCoins,
@@ -126,7 +127,7 @@ export {
   settledBy,
   validateForExport,
 } from "./orcbrew/index.ts";
-export { CONDITION_KEYS, type DeathSaves, initialPlayState, type PlayState, type SlotsSpent } from "./play/state.ts";
+export * from "./play/index.ts";
 export {
   type AbilityScoreMethod2014,
   type AmountNumbers2014,

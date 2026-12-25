@@ -186,6 +186,18 @@ export interface GrantedSpell extends SpellMarks, SpellNumbers {
 }
 
 /**
+ * A feature that gives back spell slots once per Long Rest, when the
+ * character finishes a Short Rest: a combined level of up to half the class
+ * level, rounded up, and no slot of level 6 or higher (SRD 5.2.1 p46, p78).
+ */
+export interface SlotRecoveryFeature {
+  /** The key of the feature, for example `srd52:wizard/arcane-recovery`. */
+  featureId: string;
+  /** The reference of the class whose level sets the limit. */
+  classKey: string;
+}
+
+/**
  * The Beast Shapes row of Wild Shape at the class level (SRD 5.2.1 p42):
  * how many Beast forms the character knows, the highest Challenge Rating of
  * a form, whether a form can have a Fly Speed, and the known Beast form
@@ -358,6 +370,8 @@ export interface Built2024 {
    * and attack bonus.
    */
   spellcastingBlocked: boolean;
+  /** The features that give back spell slots at a Short Rest: Arcane Recovery and Natural Recovery. */
+  shortRestRecoveries: readonly SlotRecoveryFeature[];
   /** The Beast Shapes row of Wild Shape, or null without Wild Shape. */
   wildShape: WildShape | null;
   /** The references of the Metamagic options that the character knows (SRD 5.2.1 p66). */

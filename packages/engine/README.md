@@ -47,8 +47,18 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   - The main entry point exports the pipeline alone. The subpath
     `./2014/orcbrew` also exports the import and export of characters and
     magic items, the two checks, and the helpers for the stored form.
-- `play/` is the play state of a 2014 character: `state.ts` has its shape and
-  its first value, and `limits.ts` limits each count to what the character has.
+- `play/` is the play state of a character and its rules, for both editions
+  (ORC-542). A transition takes the play state and gives the next one, and a
+  query gives facts. Both take the character, `{ rules, built }`, when a rule
+  needs it.
+  - `state.ts` has the shape and the first value, `character.ts` the type of
+    the character, and `numbers.ts` the helpers for the counts. `limits.ts`
+    limits a 2014 import to what the character has.
+  - `conditions.ts`, `concentration.ts`, `hit-points.ts`, and `hit-dice.ts`
+    have the rules of the conditions, exhaustion, damage, and healing.
+  - `counts.ts` lists each count that can be spent, `slots.ts` the spell
+    slots, and `rest.ts` what a rest gives back.
+  - `cast.ts`, `upcast.ts`, and `prepare.ts` have the rules of the spells.
 - `format/` is the content format for both editions:
   - `schema.ts` (Zod 4) and `load.ts` validate and upgrade 2024 packs;
     `keys.ts` is the 2024 reference key scheme. The spec is

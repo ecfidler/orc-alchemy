@@ -58,6 +58,7 @@ export const SHEET_VALUES = {
   spellAttackBonus: "number",
   spellSaveDcBonus: "number",
   spellcastingBlocked: "boolean",
+  shortRestRecoveries: "list",
   wildShape: "nullable",
   metamagic: "list",
   invocations: "list",
