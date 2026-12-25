@@ -18,6 +18,9 @@ function hitPointsAfter(before: Character2014, after: Character2014): number {
   const { maxHitPointsAt, playValues } = engine2014();
   const { maxHitPoints: from, currentHitPoints: current } = playValues(before.play, before);
   const to = maxHitPointsAt(after, before.play.exhaustion);
+  // With a missing class the record can have more hit points than the maximum that shows, and the level adds to them.
+  const { currentHp: stored } = before.storedPlay;
+  if (!before.hasLimits && stored > from && from > 0) return stored + to - from;
   // Full stays full at the new maximum. At 0 the character stays there: a level is not healing. A level gives at least
   // 1 hit point, so the maximum does not fall.
   if (current >= from) return to;
@@ -38,7 +41,7 @@ export function levelUpEnd(e: Engine, { entity: beforeEntity }: LevelUpState, { 
   // Positions that change their meaning go before the write, also those that the slots of the draft do not show.
   const start = isSame ? draft : (clearSpentSlots(e, draft) as StrictEntity);
   const after = characterOf(start, content);
-  return withPlay(e, start, { ...after.play, currentHp: hitPointsAfter(before, after), slotsSpent }, after);
+  return withPlay(e, start, { ...after.play, currentHp: hitPointsAfter(before, after), slotsSpent }, after, true);
 }
 
 /** What the level changes on the sheet: from the sheet of the character before it to the sheet that levelUpEnd gives. `replaced` has the replacements of the level (replacedPicks). */

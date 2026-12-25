@@ -12,12 +12,12 @@ import {
   EXHAUSTION,
   EXHAUSTION_NAME,
   exhaustionEffects,
-  exhaustionLimit,
   exhaustionValueText,
   isIncapacitating,
   statusTokens,
 } from "../engine/conditions.ts";
 import type { ConditionKey } from "../engine/engine-2014.ts";
+import { EXHAUSTION_LIMIT } from "../engine/play.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { useMarkName } from "../state/spell-records.ts";
 
@@ -169,7 +169,7 @@ function ExhaustionToken({ level, narrow, open, onOpenChange, popupWidthOf, onAc
     >
       <SlotCircles
         label={EXHAUSTION_NAME}
-        count={exhaustionLimit()}
+        count={EXHAUSTION_LIMIT}
         marked={level}
         valueText={exhaustionValueText}
         onChange={onAction ? (next) => onAction({ kind: "exhaustion", level: next }) : undefined}

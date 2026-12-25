@@ -11,8 +11,8 @@ a test can check belongs in that check, not here.
   The pickers are in `picker-fields.tsx` and the feature list is in
   `feature-fields.tsx`, next to it.
 - **In the app, engine code lives in `packages/app/src/engine`.** Only
-  that folder of the app imports an engine; a test file can import a type
-  or test data from one. There are two: `@orc-alchemy/engine` builds the
+  that folder of the app imports an engine; a test file can import
+  one too. There are two: `@orc-alchemy/engine` builds the
   sheet and its play state for both editions, and `@pubdoor/dmv` serves
   the 2014 builder, the Inventory, the Compendium and the homebrew forms
   until the cutover ends (ORC-543). Code that reads or computes engine

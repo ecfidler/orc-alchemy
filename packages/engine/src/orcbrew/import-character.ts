@@ -48,7 +48,7 @@ export interface ImportedCharacter {
   play: PlayState;
   /** The play state with the counts and the hit points as the record has them, also above their limits. The ids are the ones of `play`. */
   storedPlay: PlayState;
-  /** False when a class, a race or a feat of the character is missing: the limits are not known, and `play` can be above those of the build. */
+  /** False when a class, a subclass, a race, a subrace or a feat of the character is missing: the limits are not known, and `play` can be above those of the build. */
   hasLimits: boolean;
   /** The checked custom content that the entity uses, in its stored form. Give it to evaluate as `characterCustom`. */
   custom: StoredPlugin | undefined;
@@ -204,8 +204,8 @@ function entityOf(source: CharacterSource, packs: EvaluateOptions2014["packs"], 
  * envelope of version 1, 2 or 3, each as an object or as JSON text, or the EDN text of the old server with one character.
  *
  * The entity and the play state are plain JSON. The play state has the ids of this engine, and no count above its
- * limit. When a class, a race or a feat of the character is missing, the limits are not known, and the counts stay as
- * they are. An old item that the SRD 5.1 does not have becomes a custom item (convertRemovedItems). Throws a
+ * limit. When a class, a subclass, a race, a subrace or a feat of the character is missing, the limits are not known,
+ * and the counts stay as they are. An old item that the SRD 5.1 does not have becomes a custom item (convertRemovedItems). Throws a
  * CharacterImportError for an input that is not a character, or that the engine cannot build. In the browser, await
  * loadSrd51() before the call.
  */
@@ -217,7 +217,7 @@ export function importCharacter(input: unknown, { packs }: ImportCharacterOption
   const { built } = evaluation;
 
   const missing = new Set(unresolvedOf(oldEntity, evaluation).map(({ kind }) => kind));
-  const hasLimits = [...missing].every((kind) => kind === "item" || kind === "option");
+  const hasLimits = [...missing].every((kind) => kind === "item" || kind === "option" || kind === "background");
   const hasClasses = !missing.has("class") && !missing.has("subclass");
   const items = new Set([...storedItemFlags2014(oldEntity).keys()].map((identity) => itemCountId2014(identity)));
   const counts = spentCountsOf(built, contentFor2014(options), items);

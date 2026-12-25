@@ -400,8 +400,9 @@ that shows.
 * The app writes `null` (full) only at the engine value. At a halved
   maximum, Heal, Set HP and a rest write the number, so that the hit
   points do not come back when the level goes down.[^orc-323]
-* When a class of the character is missing, for example because its pack
-  is off, the maximum is too low. The app then never writes `null`.
+* When a class, a subclass, a race, a subrace or a feat of the character
+  is missing, for example because its pack is off, the maximum can be too
+  low. The app then never writes `null`.
   With no class at all the maximum is 0, and no action changes the hit
   points.
 

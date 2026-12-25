@@ -2,7 +2,7 @@
 // (ResourceGroup, ResourceOption), and the cost buttons (CostButton, CostMenu).
 import { useState } from "react";
 import { CostButton, CostMenu, type CostUnit, ResourceGroup, ResourceOption } from "../../Resource.tsx";
-import { UseBubble } from "../../UseBubble.tsx";
+import { FactLine, UseBubble } from "../../UseBubble.tsx";
 import { Example, Examples, type GallerySection, Said } from "../parts.tsx";
 
 const POINT: CostUnit = { one: "steam point", many: "steam points" };
@@ -102,7 +102,7 @@ const FACTS = [
   { label: "Lasts", value: "2 hours" },
 ];
 
-/** The resource parts of UseBubble: a mark, a unit, a tag of two rules, a die and facts. */
+/** The resource parts of UseBubble: a mark, a unit, a tag of two rules, a die and facts, and the facts alone. */
 function BubblePartExamples() {
   const [steam, setSteam] = useState(5);
   const [encore, setEncore] = useState(1);
@@ -123,6 +123,9 @@ function BubblePartExamples() {
         <UseBubble title="Shape change" mark="Slow" tag="Short break" uses={2} spent={shape} onSpentChange={setShape} facts={FACTS}>
           Take the shape of an animal that you have seen.
         </UseBubble>
+      </Example>
+      <Example label="Facts alone, for an entry with no bubble" className="w-full max-w-xl">
+        <FactLine facts={FACTS} />
       </Example>
       <Example label="Unlimited in place of the count" className="w-full max-w-xl">
         <UseBubble title="Hum" tag="At will" unlimited>
@@ -244,7 +247,7 @@ function CostExamples() {
 }
 
 export const RESOURCE_SECTIONS: readonly GallerySection[] = [
-  { id: "use-bubble-parts", title: "Use bubble: resource parts", shows: ["UseBubble"], Body: BubblePartExamples },
+  { id: "use-bubble-parts", title: "Use bubble: resource parts", shows: ["UseBubble", "FactLine"], Body: BubblePartExamples },
   { id: "resource-group", title: "Resource group", shows: ["ResourceGroup", "ResourceOption"], Body: GroupExamples },
   { id: "cost-button", title: "Cost button", shows: ["CostButton", "CostMenu"], Body: CostExamples },
 ];

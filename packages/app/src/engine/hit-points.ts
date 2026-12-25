@@ -50,10 +50,14 @@ export const hitPointsChange =
         return { play: result.play, status, ...(note && { note }) };
       }
       case "heal":
-        return { play: engine.heal(play, amount, character), status: `${amount} healed.` };
+        return { play: engine.heal(play, amount, character), status: `${amount} healed.`, setsHitPoints: amount > 0 && character.hasLimits };
       case "set": {
         const next = engine.setHitPoints(play, amount, character);
-        return { play: next, status: `Hit points set to ${next.currentHp}.${concentrationEnded(play, next, character, markName)}` };
+        return {
+          play: next,
+          status: `Hit points set to ${next.currentHp}.${concentrationEnded(play, next, character, markName)}`,
+          setsHitPoints: character.hasLimits,
+        };
       }
       default:
         return {

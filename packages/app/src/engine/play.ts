@@ -10,9 +10,15 @@
 // also in a nested map. It keeps 0 and false.
 import { asSet, intKey, isMap, strictValues, tag, untag } from "./content.ts";
 import type { Engine, StrictEntity } from "./engine.ts";
-import { type ConditionKey, type DeathSaves, engine2014 } from "./engine-2014.ts";
+import type { ConditionKey, DeathSaves, Engine2014 } from "./engine-2014.ts";
 
 /** The keys, as setValue takes them: with the full namespace and without "~:". */
+// The limits are the ones of the engine, and the type checks it. A 2024 sheet shows them with no 2014 engine loaded.
+/** The highest count of successes and of failures of the death saves. */
+export const DEATH_SAVE_LIMIT: Engine2014["MAX_DEATH_SAVES"] = 3;
+/** The highest exhaustion level: death. */
+export const EXHAUSTION_LIMIT: Engine2014["MAX_EXHAUSTION"] = 6;
+
 const CURRENT_HIT_POINTS = "orcpub.dnd.e5.character/current-hit-points";
 const TEMP_HIT_POINTS = "orc-alchemy.play/temp-hit-points";
 const DEATH_SAVES = "orc-alchemy.play/death-saves";
@@ -50,12 +56,13 @@ export const unescapeKey = (key: string) => (/^~[~^`]/.test(key) ? key.slice(1) 
 /**
  * Writes the current hit points. null means full hit points and removes the
  * key. A number below 0 is written as 0, and a fraction is cut to an
- * integer. The caller gives null at the maximum of the engine. At the
+ * integer. A number that the entity has already gives the same entity. The caller gives null at the maximum of the engine. At the
  * maximum that exhaustion level 4 halves, it gives the number, so that the
  * hit points do not come back when the level goes down (spec, "Exhaustion").
  */
 export function setCurrentHitPoints(e: Engine, entity: StrictEntity, hitPoints: number | null) {
-  return e.setValue(entity, CURRENT_HIT_POINTS, hitPoints === null || Number.isNaN(hitPoints) ? null : Math.max(0, Math.trunc(hitPoints)));
+  const value = hitPoints === null || Number.isNaN(hitPoints) ? null : Math.max(0, Math.trunc(hitPoints));
+  return (strictValues(entity)[tag(CURRENT_HIT_POINTS)] ?? null) === value ? entity : e.setValue(entity, CURRENT_HIT_POINTS, value);
 }
 
 /** Writes the temporary hit points. 0 or less removes the key. A fraction is cut to an integer. */
@@ -68,9 +75,8 @@ export function setTempHitPoints(e: Engine, entity: StrictEntity, hitPoints: num
 
 /** Writes the death saves, each count kept from 0 to 3. Two counts of 0 remove the key. */
 export function setDeathSaves(e: Engine, entity: StrictEntity, saves: DeathSaves) {
-  const { MAX_DEATH_SAVES } = engine2014();
-  const successes = count(Math.trunc(saves.successes), MAX_DEATH_SAVES);
-  const failures = count(Math.trunc(saves.failures), MAX_DEATH_SAVES);
+  const successes = count(Math.trunc(saves.successes), DEATH_SAVE_LIMIT);
+  const failures = count(Math.trunc(saves.failures), DEATH_SAVE_LIMIT);
   return e.setValue(entity, DEATH_SAVES, successes === 0 && failures === 0 ? null : { [SUCCESSES]: successes, [FAILURES]: failures });
 }
 
@@ -114,7 +120,7 @@ export const setConditions = (e: Engine, entity: StrictEntity, keys: readonly Co
 
 /** Writes the exhaustion level, kept from 0 to 6. Level 0 removes the key. */
 export function setExhaustion(e: Engine, entity: StrictEntity, level: number) {
-  const value = count(Math.trunc(level), engine2014().MAX_EXHAUSTION);
+  const value = count(Math.trunc(level), EXHAUSTION_LIMIT);
   return e.setValue(entity, EXHAUSTION, value > 0 ? value : null);
 }
 

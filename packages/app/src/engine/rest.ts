@@ -360,4 +360,9 @@ function afterRest(play: PlayState, character: Character2014, action: RestAction
 /** A rest that the user finished, with all its changes together. */
 export const restChange =
   (action: RestAction): PlayAction =>
-  (play, character) => ({ play: afterRest(play, character, action), status: `${REST_NAMES[action.kind]} finished.`, clearsSlots: action.kind === "long" });
+  (play, character) => ({
+    play: afterRest(play, character, action),
+    status: `${REST_NAMES[action.kind]} finished.`,
+    clearsSlots: action.kind === "long",
+    setsHitPoints: action.kind === "long" && character.hasLimits,
+  });

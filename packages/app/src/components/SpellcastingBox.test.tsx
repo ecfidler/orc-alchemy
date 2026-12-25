@@ -492,8 +492,6 @@ test("until the SRD spells load, the section shows its levels and slots and no s
   // A new page load: the spell chunk is not loaded yet.
   vi.resetModules();
   const { CharacterSheet: FreshSheet } = await import("./CharacterSheet.tsx");
-  // EngineGate loads the engine before a sheet shows.
-  await (await import("../engine/engine.ts")).loadEngine();
   render(<FreshSheet sheet={sheetOf(strictOf("wizard-1"))} />);
   const section = screen.getByRole("group", { name: "Spellcasting" });
   expect(

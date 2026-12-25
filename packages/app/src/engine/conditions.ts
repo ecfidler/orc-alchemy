@@ -3,6 +3,7 @@
 // causes, the texts, and the actions of the box. The engine has the rules, and its content has the rule texts.
 import type { Character2014 } from "./character-2014.ts";
 import { type ActiveCondition, type ConditionKey, engine2014, type PlayCause, type PlayState } from "./engine-2014.ts";
+import { EXHAUSTION_LIMIT } from "./play.ts";
 import type { PlayAction } from "./play-change.ts";
 import type { Ability, Sheet } from "./sheet.ts";
 import { spellNameOf } from "./sheet-records.ts";
@@ -20,14 +21,8 @@ export const conditionRules = (condition: ConditionKey): readonly string[] => ru
 /** The rules of the death saves, one sentence each. */
 export const deathSaveRules = (): readonly string[] => ruleTexts().deathSaveRules;
 
-/** The highest count of successes and of failures of the death saves. */
-export const deathSaveLimit = (): number => engine2014().MAX_DEATH_SAVES;
-
-/** The highest exhaustion level: death. */
-export const exhaustionLimit = (): number => engine2014().MAX_EXHAUSTION;
-
 /** True for a character that is dead of exhaustion, whatever its death saves are. */
-export const isDeadOfExhaustion = ({ exhaustion }: Pick<Sheet, "exhaustion">): boolean => exhaustion >= exhaustionLimit();
+export const isDeadOfExhaustion = ({ exhaustion }: Pick<Sheet, "exhaustion">): boolean => exhaustion >= EXHAUSTION_LIMIT;
 
 /** True for a condition that makes a character incapacitated. Its token has a 2px border (ORC-486). */
 export const isIncapacitating = (condition: ConditionKey): boolean => engine2014().INCAPACITATING.has(condition);
