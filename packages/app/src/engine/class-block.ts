@@ -83,7 +83,7 @@ export function addAClass(entity: Entity2014, classKey: string, options: Evaluat
 
 /** The entity with the class `from` replaced by the class `to` at level 1, in its place, with the average hit points as addAClass gives them. */
 export function replaceClass(entity: Entity2014, from: string, to: string, options: EvaluateOptions2014): Entity2014 {
-  return withAverageHitPoints(engine2014().replaceClass(entity, from, to, options, 1), to, options);
+  return withAverageHitPoints(engine2014().replaceClass(entity, from, to, { ...options, level: 1 }), to, options);
 }
 
 /**

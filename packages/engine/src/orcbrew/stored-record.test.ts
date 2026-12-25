@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
+import type { StrictSelection } from "../core/entity.ts";
 import type { Pack2014 } from "../format/srd51-schema.ts";
+import type { Entity2014 } from "../rules2014/built.ts";
 import { getBuiltIn2014 } from "../rules2014/built-in.ts";
 import { evaluate2014, getRecord2014, type MutationOptions2014 } from "../rules2014/evaluate.ts";
 import { emptyCharacter2014, optionsAt, pickCopy2014, select2014 } from "../rules2014/index.ts";
@@ -143,6 +145,7 @@ describe("pickCopy2014", () => {
   const choose = (picks: [path: string[], key: string][], options?: MutationOptions2014) =>
     picks.reduce((entity, [path, key]) => select2014(entity, path, key, options), emptyCharacter2014());
   const plain: MutationOptions2014 = { rules: "2014" };
+  const remapped = (selection: StrictSelection, key: string): StrictSelection => ({ ...selection, option: { ...selection.option, key } });
 
   test("the picks under the original stay, also a swap of Custom Origin, and the sheet is the same", () => {
     const entity = choose([
@@ -171,6 +174,57 @@ describe("pickCopy2014", () => {
     const { entity: next, removed } = pickCopy2014(entity, ["race", "half-elf"], "copy", plain, options);
     expect(removed.map((path) => path.join("/")).sort()).toEqual(["languages/draconic", "race/half-elf/skill-proficiency/stealth"]);
     expect(optionsAt(next, ["race", "copy", "asi"]).map(({ key }) => key)).toEqual(["str"]);
+  });
+
+  const skills = ["race", "half-elf", "skill-proficiency"];
+  const skilled = () =>
+    choose([
+      [["race"], "half-elf"],
+      [skills, "stealth"],
+      [skills, "perception"],
+    ]);
+
+  test("a copy of the Half-Elf with no edits keeps the two skills", () => {
+    const { entity: next, removed } = pickCopy2014(skilled(), ["race", "half-elf"], "copy", plain, withCopy("races", "half-elf", "copy"));
+    expect(removed).toEqual([]);
+    expect(optionsAt(next, ["race", "copy", "skill-proficiency"]).map(({ key }) => key)).toEqual(["stealth", "perception"]);
+  });
+
+  test("a copy of the Half-Elf with one skill less keeps the first skill", () => {
+    const options = withCopy("races", "half-elf", "copy", (item) => {
+      const profs = item["~:profs"] as StoredMap;
+      return { ...item, "~:profs": { ...profs, "~:skill-options": { ...(profs["~:skill-options"] as StoredMap), "~:choose": 1 } } };
+    });
+    expect(pickCopy2014(skilled(), ["race", "half-elf"], "copy", plain, options).removed).toEqual([[...skills, "perception"]]);
+  });
+
+  /** The entity with each choice that is open filled, except the class and the origins that it does not have. */
+  function filled(start: Entity2014): Entity2014 {
+    const origins = ["race", "class", "background", "alignment"];
+    const next = (entity: Entity2014): Entity2014 | null => {
+      for (const { path, key, actualPath, min, options } of evaluate2014(entity).selections) {
+        if (path.length === 1 && origins.includes(key)) continue;
+        const chosen = optionsAt(entity, actualPath).map((option) => option.key);
+        const open = options.find((option) => option.available && !chosen.includes(option.key));
+        if (open && chosen.length < min) return select2014(entity, actualPath, open.key);
+      }
+      return null;
+    };
+    let entity = start;
+    for (let more = next(entity); more; more = next(entity)) entity = more;
+    return entity;
+  }
+
+  const races = srd.races.flatMap(({ key }) => {
+    const subraces = (srd.subraces ?? []).filter(({ raceKey }) => raceKey === key);
+    return subraces.length > 0 ? subraces.map((subrace) => [key, subrace.key]) : [[key, null]];
+  });
+  const origins = [...races.map(([key, subrace]) => ["race", key, subrace]), ...srd.backgrounds.map(({ key }) => ["background", key, null])];
+  test.each(origins as [string, string, string | null][])("a copy with no edits keeps every pick: %s %s %s", (list, key, subrace) => {
+    const entity = filled(choose([[[list], key], ...(subrace ? [[[list, key, "subrace"], subrace] as [string[], string]] : [])]));
+    const { entity: next, removed } = pickCopy2014(entity, [list, key], "copy", plain, withCopy(list === "race" ? "races" : "backgrounds", key, "copy"));
+    expect(removed).toEqual([]);
+    expect(next.selections).toEqual(entity.selections.map((selection) => (selection.key === list ? remapped(selection, "copy") : selection)));
   });
 
   test("a pick that was invalid before the copy, or over the maximum, stays", () => {

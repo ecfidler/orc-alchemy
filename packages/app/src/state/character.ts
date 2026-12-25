@@ -165,7 +165,7 @@ export function useCharacterBuild(entity: Entity2014 | null, content: Content, p
 }
 
 /** True for a character that the engine must change when the app reads it (currentForm): one of version 1 or 2, or one with feats that its conversion could not place. */
-const isConverted = (stored: SavedCharacter | OldCharacter) => isOldCharacter(stored) || hasUnplacedFeats(stored.entity);
+const needsEngine = (stored: SavedCharacter | OldCharacter) => isOldCharacter(stored) || hasUnplacedFeats(stored.entity);
 
 /**
  * The character of a record or of a draft in the form of the app: one of
@@ -173,12 +173,12 @@ const isConverted = (stored: SavedCharacter | OldCharacter) => isOldCharacter(st
  * as it is until the next save. A feat that the conversion could not place,
  * because the pack of a class was off, goes to its place when each class has
  * its record (placeMarkedFeats). Throws when it does not convert. Needs the
- * engine loaded, but not for a character with nothing to change (isConverted).
+ * engine loaded, but not for a character with nothing to change (needsEngine).
  */
 function currentForm(stored: SavedCharacter | OldCharacter): SavedCharacter {
   if (isOldCharacter(stored)) return convertOldCharacter(stored, useHomebrew.getState().content);
   const { play, custom } = stored;
-  const entity = isConverted(stored)
+  const entity = needsEngine(stored)
     ? engine2014().placeMarkedFeats(stored.entity, optionsOf(characterContent(useHomebrew.getState().content, custom)))
     : stored.entity;
   return { entity, play, ...(custom && { custom }) };
@@ -308,7 +308,7 @@ export async function readCharacter(id: string): Promise<{ character: SavedChara
   const [record, draft] = await Promise.all([getCharacter(id), getDraft(id)]);
   if (record === undefined) return null;
   const stored = draft ?? record;
-  if (isConverted(stored)) await Promise.all([loadEngine(), restorePacks()]);
+  if (needsEngine(stored)) await Promise.all([loadEngine(), restorePacks()]);
   const character = currentForm(stored);
   if (draft && isOldCharacter(draft)) await keepOldDraft(record, draft);
   return { character, dirty: draft !== undefined };

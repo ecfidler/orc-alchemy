@@ -31,7 +31,7 @@ describe("SRD 5.1 Eldritch Invocations and Pact Boons", () => {
     expect(thirsting.available).toBe(false);
     expect(thirsting.unmetPrereqs).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ code: "class-level", minimum: 5, names: ["Warlock"] }),
+        expect.objectContaining({ code: "class-level", required: "warlock", minimum: 5, names: ["Warlock"] }),
         expect.objectContaining({ code: "pact-boon", required: "pact-of-the-blade", names: ["Pact of the Blade"] }),
       ]),
     );

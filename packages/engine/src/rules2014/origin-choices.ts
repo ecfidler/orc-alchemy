@@ -37,6 +37,7 @@ import {
   raceAbilityGrantKey2014,
   unlessSwapped2014,
 } from "./custom-origin.ts";
+import { ID_KIND } from "./id-kinds.ts";
 import { bonusMechanics2014 } from "./origin-bonuses.ts";
 import {
   addUnique2014,
@@ -153,7 +154,7 @@ export function buildBreathWeaponModifiers2014(raceKey: string, spec: BreathWeap
   const featureMod = m2014.push(
     "pendingFeatures",
     {
-      id: `race/${raceKey}/${key}`,
+      id: `${ID_KIND.race}/${raceKey}/${key}`,
       name,
       text,
       source: raceKey,

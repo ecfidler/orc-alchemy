@@ -108,7 +108,6 @@ const rulesOf = (rules: typeof Rules) => ({
   forgetLostWorn: rules.forgetLostWorn2014,
   addCustomItem: rules.addCustomItem,
   changeCustomItem: rules.changeCustomItem,
-  setWornPair: rules.setWornPair,
   equipWornPair: rules.equipWornPair,
   setInventoryEquipped: rules.setInventoryEquipped,
   magicItemFamily: rules.magicItemFamily2014,

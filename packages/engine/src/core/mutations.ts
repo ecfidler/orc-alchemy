@@ -125,16 +125,28 @@ export interface CleanupStart {
   repeats: ReadonlySet<string>;
 }
 
-/**
- * The start of a cleanup: the entity before the change. For a change that also gives an option another key, `renamed`
- * has the entity with that key, and the path that a path of `entity` then has.
- */
+interface CleanupStartOptions<S> {
+  /** For a change that also gives an option another key: the entity with that key, and the path that a path of the entity then has. */
+  renamed?: { entity: ChoiceTree; path: (path: Path) => Path };
+  /** The build of the entity, when the caller has it. */
+  build?: ReturnType<typeof buildWithContributions<S>>;
+}
+
+/** What each step of a cleanup reads. */
+interface CleanupContext {
+  start: CleanupStart;
+  keep: KeptPicks;
+  /** The picks that repeat a fixed grant after the change, by their path key. */
+  repeats: ReadonlyMap<string, Path>;
+}
+
+/** The start of a cleanup: the entity before the change. */
 export function cleanupStart<S>(
   template: Template<S>,
   entity: StrictEntity<NoInfer<S>>,
-  renamed: { entity: ChoiceTree; path: (path: Path) => Path } = { entity, path: (path) => path },
-  { built, contributions } = buildWithContributions(entity, template),
+  { renamed = { entity, path: (path) => path }, build: applied = buildWithContributions(entity, template) }: CleanupStartOptions<NoInfer<S>> = {},
 ): CleanupStart {
+  const { built, contributions } = applied;
   const pools = availableSelections(entity, built, template).flatMap(({ ref, max, options }) => {
     if (!ref || max === 0) return [];
     const path = renamed.path(ref);
@@ -147,14 +159,7 @@ export function cleanupStart<S>(
  * The picks of a pool without those that the change made invalid, and without as many as it put over the maximum: first
  * those that repeat a fixed grant (`repeats`), because they give nothing, and then the last ones.
  */
-function trimRefPool<S, E extends ChoiceTree>(
-  current: E,
-  path: Path,
-  pool: ActiveSelection<S>,
-  start: CleanupStart,
-  keep: KeptPicks,
-  repeats: ReadonlySet<string>,
-): E {
+function trimRefPool<S, E extends ChoiceTree>(current: E, path: Path, pool: ActiveSelection<S>, { start, keep, repeats }: CleanupContext): E {
   const earlier = start.pools.get(pathKey(path));
   const earlierPicks = optionsAt(start.entity, path).map(({ key }) => key);
   const isKept = (key: string) => keep.has(pathKey([...path, key]));
@@ -189,22 +194,22 @@ function trimRefPool<S, E extends ChoiceTree>(
 
 /**
  * Trims each shared pool. A pool that the change closed, because no source of it stays, loses each of its picks. A pool
- * that was closed before the change keeps them.
+ * that was closed before the change keeps them. A pool is open when a selection at its path is offered, also one of a
+ * single source with no `ref`, as a copy of a record can have in its place.
  */
 function cleanRefPools<S, E extends ChoiceTree>(
   current: E,
   offered: readonly ActiveSelection<S>[],
   knownRefs: ReadonlyMap<string, Path>,
-  start: CleanupStart,
-  keep: KeptPicks,
-  repeats: ReadonlySet<string>,
+  context: CleanupContext,
 ): E {
-  const offeredByRef = new Map(offered.flatMap((selection) => (selection.ref ? [[pathKey(selection.ref), selection] as const] : [])));
+  const { start, keep } = context;
+  const offeredByPath = new Map(offered.map((selection) => [pathKey(actualPath(selection)), selection]));
   let next = current;
   for (const [refKey, path] of knownRefs) {
-    const pool = offeredByRef.get(refKey);
+    const pool = offeredByPath.get(refKey);
     if (pool && pool.max !== 0) {
-      next = trimRefPool(next, path, pool, start, keep, repeats);
+      next = trimRefPool(next, path, pool, context);
       continue;
     }
     if (!start.pools.has(refKey)) continue;
@@ -226,10 +231,9 @@ function repeatedPicks<S>(contributions: Contributions<S>): string[][] {
 }
 
 /** The entity without the picks that the change made a repeat of a fixed grant. A pick with choices under it stays. */
-function cleanGrantCollisions<E extends ChoiceTree>(current: E, repeats: readonly Path[], start: CleanupStart, keep: KeptPicks, protectedOptionPath?: Path): E {
+function cleanGrantCollisions<E extends ChoiceTree>(current: E, { start, keep, repeats }: CleanupContext, protectedOptionPath?: Path): E {
   let next = current;
-  for (const path of repeats) {
-    const key = pathKey(path);
+  for (const [key, path] of repeats) {
     if (start.repeats.has(key) || keep.has(key) || (protectedOptionPath && samePath(path, protectedOptionPath))) continue;
     if (picksUnder(next, path).length > 1) continue;
     next = removeOption(next, path.slice(0, -1), path[path.length - 1]);
@@ -254,16 +258,17 @@ export function cascadeCleanup<S, E extends StrictEntity<NoInfer<S>>>(
   let current = afterEntity;
   for (let i = 0; i < MAX_CASCADE_ITERATIONS; i += 1) {
     const { built, contributions } = buildWithContributions(current, template);
-    const repeats = repeatedPicks(contributions);
+    const repeats = new Map(repeatedPicks(contributions).map((path) => [pathKey(path), path] as const));
+    const context: CleanupContext = { start, keep, repeats };
     // A pick that repeats a fixed grant goes before the picks over the maximum are counted, so that a pool loses no other pick for it.
-    const afterCollisions = cleanGrantCollisions(current, repeats, start, keep, protectedOptionPath);
+    const afterCollisions = cleanGrantCollisions(current, context, protectedOptionPath);
     if (afterCollisions !== current) {
       current = afterCollisions;
       continue;
     }
     const offered = availableSelections(current, built, template);
     for (const { ref } of offered) if (ref) knownRefs.set(pathKey(ref), ref);
-    const afterRefs = cleanRefPools(current, offered, knownRefs, start, keep, new Set(repeats.map(pathKey)));
+    const afterRefs = cleanRefPools(current, offered, knownRefs, context);
     if (afterRefs === current) break;
     current = afterRefs;
   }
@@ -313,7 +318,7 @@ export function select<S, E extends StrictEntity<NoInfer<S>>>(
   }
   const added: StrictOption = value === undefined ? { key: optionKey } : { key: optionKey, value };
   const protectedPath = [...path, optionKey];
-  const start = cleanupStart(template, entity, undefined, applied);
+  const start = cleanupStart(template, entity, { build: applied });
   if (!selection.multiselect) {
     const next = withOptionsAt(entity, path, (options) => [added, ...options.slice(1)], false);
     return cascadeCleanup(template, start, next, protectedPath, keep);
