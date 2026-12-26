@@ -1,5 +1,6 @@
 // The detail panel of the Background and Race steps (ORC-347, ORC-348, docs/design/character-builder.md "The list and
 // the panel"): the description, the facts, the features or traits, and the subrace table.
+import { ABILITY_CHOICE } from "@orc-alchemy/engine/2014/stored";
 import { beforeAll, expect, test } from "vitest";
 import { optionsOf } from "./character-2014.ts";
 import { type Homebrew, loadEngine2014, type StoredMap } from "./engine-2014.ts";
@@ -145,6 +146,12 @@ test("Dragonborn: the Breath Weapon has a text that needs no ancestry, because t
     },
     { name: "Damage Resistance", text: "You have resistance to the damage type associated with your draconic ancestry." },
   ]);
+});
+
+test("a pack race with an ability score choice: the facts name the choice (ORC-623)", () => {
+  const scores = (choice: StoredMap) => facts(race("sylvar", packOf(TAGGED_RACES, { ...SYLVAR, ...{ [ABILITY_CHOICE]: choice } })))[0];
+  expect(scores({ "~:points": 1 })).toBe("Ability scores: Wisdom +2, Dexterity +1; +1 to one of your choice");
+  expect(scores({ "~:points": 3, "~:each": 2 })).toBe("Ability scores: Wisdom +2, Dexterity +1; 3 points of your choice, up to +2 on one ability");
 });
 
 test("a pack race: the languages of its set show in the order of the alphabet, and each trait has its text", () => {

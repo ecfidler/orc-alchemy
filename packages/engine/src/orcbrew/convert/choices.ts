@@ -6,8 +6,9 @@
 
 import { nameToKey } from "../../core/template.ts";
 import type { OriginChoiceSpec2014, OriginOptionPool2014 } from "../../format/srd51-schema.ts";
-import type { Ability2014, Skill2014 } from "../../rules2014/constants.ts";
-import { asKey, asSkill, countAt, keysAt, mapAt, type PackItem } from "./item.ts";
+import { ABILITIES_2014, type Ability2014, type Skill2014 } from "../../rules2014/constants.ts";
+import { ABILITY_CHOICE, collectionItems } from "../stored.ts";
+import { asAbility, asKey, asSkill, countAt, intFrom, keysAt, mapAt, type PackItem, readAt, readValue } from "./item.ts";
 
 type InnatePool = Extract<OriginOptionPool2014, { kind: "innate-spells" }>;
 
@@ -72,6 +73,25 @@ export const abilityChoice = (from: Ability2014[], savingThrow: boolean): Origin
   tags: ["ability-scores"],
   optionPool: { kind: "asi", from, ...(savingThrow ? { savingThrow } : {}) },
 });
+
+/**
+ * The increases of +1 that the player places. `:points` is their number, `:each` is the most for one ability (1 without
+ * a value), and `:from` is the abilities (each one that the item does not increase, without a value).
+ */
+export function placedIncreases(item: PackItem, fixed: readonly Ability2014[]): OriginChoiceSpec2014[] {
+  const points = readAt(item, [ABILITY_CHOICE, "~:points"], "a number of increases", intFrom(1));
+  if (points === undefined) return [];
+  const each = readAt(item, [ABILITY_CHOICE, "~:each"], "a number of increases", intFrom(1)) ?? 1;
+  const named = (readAt(item, [ABILITY_CHOICE, "~:from"], "a set", collectionItems) ?? []).flatMap(
+    (entry, i) => readValue(item, [ABILITY_CHOICE, "~:from", i], entry, "an ability", asAbility) ?? [],
+  );
+  const from = named.length > 0 ? [...new Set(named)] : ABILITIES_2014.filter((ability) => !fixed.includes(ability));
+  // It asks for no more increases than the abilities can take.
+  const count = Math.min(points, each * from.length);
+  if (count === 0) return [];
+  const choice = { ...abilityChoice(from, false), min: count, max: count };
+  return each === 1 ? [choice] : [{ ...choice, allowDuplicates: true, optionPool: { kind: "asi", from, each } }];
+}
 
 /** One choice of a skill or a tool. `index` starts at 1. */
 export const skillOrToolChoice = (index: number): OriginChoiceSpec2014 => ({

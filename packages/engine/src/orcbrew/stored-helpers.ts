@@ -22,6 +22,7 @@ export {
   withoutItem,
 } from "./content.ts";
 export {
+  ABILITY_CHOICE,
   anyItems,
   asSet,
   type Homebrew,

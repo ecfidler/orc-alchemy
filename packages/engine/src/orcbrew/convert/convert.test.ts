@@ -164,7 +164,7 @@ describe("a value that the converter cannot read", () => {
     ...["hit-points", "armor-class", "challenge", "type", "alignment", "skills", "saving-throws", "legendary-actions", "options"],
     ...["class", "hit-die", "subclass-level", "subclass-title", "ability-increase-levels", "spellcasting", "level-modifiers", "level-selections"],
     ...["cleric-spells", "paladin-spells", "warlock-spells", "weapon-choices", "weapons", "armor"],
-    ...["resources", "cost", "pick-costs", "amount"].map((name) => `orc-alchemy.content/${name}`),
+    ...["resources", "cost", "pick-costs", "amount", "ability-choice"].map((name) => `orc-alchemy.content/${name}`),
   ];
   const TYPES = [
     "races",
@@ -240,6 +240,68 @@ it("asks for no more weapons than the choice of a race has, and offers only the 
   expect(others).toEqual([]);
   expect(weapons).toMatchObject({ min: 1, max: 1 });
   expect(weapons.options.map(({ key }) => key)).toEqual(["longsword"]);
+});
+
+describe("the ability score choice of a race (ORC-623)", () => {
+  const TWO_CON = { "~:orcpub.dnd.e5.character/con": 2 };
+  const shaper = (choice: StoredValue, more: StoredMap = {}) => race("Shaper", { "~:orc-alchemy.content/ability-choice": choice, ...more });
+  const optionsOf = (item: StoredMap, subraces: StoredMap = {}) => ({
+    rules: "2014" as const,
+    packs: packsOf({ P: { [RACES]: { "~:shaper": item }, [SUBRACES]: subraces } }),
+  });
+  /** A character of the race with the picks, and the total of each ability that the race increases. */
+  const picked = (item: StoredMap, abilities: string[]) => {
+    const options = optionsOf(item);
+    const start = select(emptyCharacter("2014"), ["race"], "shaper", options);
+    const entity = abilities.reduce((current, ability) => select(current, ["race", "shaper", "asi"], ability, options), start);
+    const { built, selections } = evaluate(entity, options);
+    const totals: Record<string, number> = {};
+    for (const { ability, amount } of built.abilityIncreases) totals[ability] = (totals[ability] ?? 0) + amount;
+    const choice = selections.find(({ key }) => key === "asi");
+    return { totals, choice, open: choice?.options.filter(({ available }) => available).map(({ key }) => key) };
+  };
+
+  it("offers one +1 for each ability that the race does not increase", () => {
+    const item = shaper({ "~:points": 1 }, { "~:abilities": TWO_CON });
+    expect(picked(item, [])).toMatchObject({ choice: { min: 1, max: 1, remaining: 1 }, open: ["str", "dex", "int", "wis", "cha"] });
+    expect(picked(item, ["dex"]).totals).toEqual({ con: 2, dex: 1 });
+    expect(() => picked(item, ["dex", "str"])).toThrow("maximum of 1");
+  });
+
+  it("takes +2 and +1, or three +1, and not +3", () => {
+    const item = shaper({ "~:points": 3, "~:each": 2 });
+    expect(picked(item, ["str", "dex", "str"]).totals).toEqual({ str: 2, dex: 1 });
+    expect(picked(item, ["str", "dex", "wis"]).totals).toEqual({ str: 1, dex: 1, wis: 1 });
+    expect(picked(item, ["str", "str"]).open).toEqual(["dex", "con", "int", "wis", "cha"]);
+    expect(() => picked(item, ["str", "str", "str"])).toThrow("Fewer than 2 increases of Strength");
+  });
+
+  it("offers the abilities of :from, and asks for no more than they can take", () => {
+    const item = shaper({ "~:points": 5, "~:each": 2, "~:from": { "~#set": ["~:str", "~:orcpub.dnd.e5.character/dex"] } });
+    expect(picked(item, [])).toMatchObject({ choice: { min: 4, max: 4 }, open: ["str", "dex"] });
+  });
+
+  it("offers the choice of a subrace below the subrace", () => {
+    const sub = { "~:name": "Tall", "~:race": "~:shaper", "~:orc-alchemy.content/ability-choice": { "~:points": 1 } };
+    const options = optionsOf(race("Shaper"), { "~:tall": sub });
+    const entity = select(select(emptyCharacter("2014"), ["race"], "shaper", options), ["race", "shaper", "subrace"], "tall", options);
+    const { selections } = evaluate(entity, options);
+    expect(selections.find(({ key }) => key === "asi")?.actualPath).toEqual(["race", "shaper", "subrace", "tall", "asi"]);
+  });
+
+  it("gives no choice, with an issue, for a number that it cannot read", () => {
+    const { packs, issues } = convert({ P: { [RACES]: { "~:shaper": shaper({ "~:points": "three" }) } } });
+    expect(packs[0].races[0].choices).toBeUndefined();
+    expect(issues).toHaveLength(1);
+  });
+
+  it("does not offer an ability that an increase moved to with Custom Origin", () => {
+    const options = optionsOf(shaper({ "~:points": 1 }, { "~:abilities": TWO_CON }));
+    const start = select(emptyCharacter("2014"), ["race"], "shaper", options);
+    const moved = select(start, ["race", "shaper", "custom-origin-ability-con"], "dex", options);
+    const choice = evaluate(moved, options).selections.find(({ key }) => key === "asi");
+    expect(choice?.options.find(({ key }) => key === "dex")?.available).toBe(false);
+  });
 });
 
 const CONVERTED = ["spells", "monsters", "backgrounds", "races", "subraces", "invocations", "boons", "feats", "languages", "classes", "subclasses"] as const;

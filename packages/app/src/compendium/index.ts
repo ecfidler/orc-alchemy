@@ -6,7 +6,7 @@
 // only the packs that are on, without their items that are off. The homebrew magic items come from the store's
 // `magicItemsOn`, which holds the items that are on (ORC-567). The index needs no build of a character.
 
-import { CONTENT_TYPES, disabledInFile, isStoredMap, itemsAt, optionKeyOf, setItems, tag, untag } from "@orc-alchemy/engine/2014/stored";
+import { ABILITY_CHOICE, CONTENT_TYPES, disabledInFile, isStoredMap, itemsAt, optionKeyOf, setItems, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { once, srdCatalogs } from "../engine/catalogs.ts";
 import { mapOf, plainText } from "../engine/content.ts";
 import {
@@ -19,7 +19,7 @@ import {
   type StoredPlugin,
   type SubraceRecord2014,
 } from "../engine/engine-2014.ts";
-import { countWord } from "../engine/origin-detail.ts";
+import { countWord, pointsText } from "../engine/origin-detail.ts";
 import { ABILITIES, abilityOfKey, capitalized, featPrereqText } from "../engine/sheet-text.ts";
 import { packSpellRecord, type SpellRecord } from "../engine/spells.ts";
 import { ITEM_WORDS, type ItemWord } from "../items/compendium-items.ts";
@@ -147,15 +147,21 @@ type AbilityScores = Pick<RaceRecord2014, "abilityIncreases" | "choices">;
 const increases = (abilityIncreases: AbilityScores["abilityIncreases"] = []) =>
   abilityIncreases.map(({ ability, amount }) => `${capitalized(ability)} +${amount}`);
 
+/** The increases that the player places, after the fixed ones: "two others +1", "one other +1", "three +1", or "3 points, up to +2 on one ability". */
+function placedText({ points, each = 1, amount = 1 }: { points: number; each?: number; amount?: number }, fixed: readonly string[]): string {
+  if (each > 1) return pointsText(points, each);
+  const others = fixed.length === 0 ? "" : points === 1 ? " other" : " others";
+  return `${countWord(points).toLowerCase()}${others} +${amount}`;
+}
+
 /** The ability increases of an SRD race or subrace as short text: "Str +2, Cha +1", "Cha +2, two others +1", or "All +1". */
 function srdAbilityText({ abilityIncreases, choices = [] }: AbilityScores): string | undefined {
   // The human has the increases in the option that the character has unless the player picks another.
   const standard = choices.find(({ selectionKey }) => selectionKey === "variant")?.options?.[0]?.abilityIncreases;
   if (standard?.length === ABILITIES.length) return `All +${standard[0].amount}`;
-  const picks = choices.flatMap(({ max, optionPool }) =>
-    optionPool?.kind === "asi" ? [`${countWord(max ?? 0).toLowerCase()} others +${optionPool.amount ?? 1}`] : [],
-  );
-  const parts = [...increases(abilityIncreases), ...picks];
+  const fixed = increases(abilityIncreases);
+  const picks = choices.flatMap(({ max, optionPool }) => (optionPool?.kind === "asi" ? [placedText({ ...optionPool, points: max ?? 0 }, fixed)] : []));
+  const parts = [...fixed, ...picks];
   return parts.length === 0 ? undefined : parts.join(", ");
 }
 
@@ -209,14 +215,16 @@ export function loadSrd(): Promise<SrdContent> {
   return loading;
 }
 
-/** The ability increases of a pack race or subrace as short text: "Wis +2, Dex +1". Absent without any. */
-function abilityText(abilities: unknown): string | undefined {
-  if (!isStoredMap(abilities)) return undefined;
-  const parts = Object.entries(abilities).flatMap(([key, value]) => {
+/** The ability increases of a pack race or subrace as short text: "Wis +2, Dex +1", or "Wis +2, one other +1" with a choice. Absent without any. */
+function abilityText(abilities: unknown, choice: unknown): string | undefined {
+  const fixed = Object.entries(isStoredMap(abilities) ? abilities : {}).flatMap(([key, value]) => {
     const ability = abilityOfKey(key);
     if (ability === null || typeof value !== "number") return [];
     return [`${capitalized(ability)} ${value < 0 ? value : `+${value}`}`];
   });
+  const { [tag("points")]: points, [tag("each")]: each } = isStoredMap(choice) ? choice : {};
+  const placed = typeof points === "number" && points > 0 ? [placedText({ points, each: typeof each === "number" ? each : 1 }, fixed)] : [];
+  const parts = [...fixed, ...placed];
   return parts.length === 0 ? undefined : parts.join(", ");
 }
 
@@ -246,7 +254,7 @@ function packFields(type: TypeWord, record: StoredMap, raceName: (key: string) =
   const fields: ListFields = {};
   if (type === "subclasses") fields.class = keyword("class");
   if (type === "subraces") fields.race = keyword("race");
-  if (type === "races" || type === "subraces") fields.abilityScores = abilityText(field("abilities"));
+  if (type === "races" || type === "subraces") fields.abilityScores = abilityText(field("abilities"), record[ABILITY_CHOICE]);
   if (type === "races") {
     fields.size = sizeText(record);
     fields.speed = feetText(field("speed"));

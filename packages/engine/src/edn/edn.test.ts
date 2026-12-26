@@ -151,6 +151,9 @@ describe("EDN syntax features and constructors", () => {
     expect(parseEdn("12.5M")).toBe(12.5);
     expect(parseEdn("42M")).toBe(42);
 
+    // JSON has none of these numbers.
+    expect(parseEdn("[##NaN ##Inf ##-Inf 1]")).toEqual(ednVector([null, null, null, 1]));
+
     expect(parseEdn('"hello\\nworld\\r\\t\\b\\f\\\\\\"\\u03BB"')).toBe('hello\nworld\r\t\b\f\\"\u03BB');
     expect(parseEdn('"Drift 05 – Unicode’s “quotes”… ©™"')).toBe("Drift 05 – Unicode’s “quotes”… ©™");
 
@@ -303,6 +306,7 @@ describe("EDN error reporting (exact 1-indexed line, column, code, log)", () => 
 
     expectParseError("#", "invalid-dispatch", 1, 1);
     expectParseError("#9", "invalid-dispatch", 1, 1);
+    expectParseError("[1 ##Nan]", "invalid-dispatch", 1, 4);
     expectParseError("#/", "invalid-dispatch", 1, 1);
     expectParseError("#: {:a 1}", "invalid-dispatch", 1, 1);
     expectParseError("#:a/b{:x 1}", "invalid-dispatch", 1, 1);

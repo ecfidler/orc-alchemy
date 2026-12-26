@@ -201,9 +201,13 @@ function abilityTexts(increases: RaceRecord["abilityIncreases"] = []): string[] 
     .map(({ ability, amount }) => `${ABILITY_NAMES[ability]} ${amount > 0 ? "+" : ""}${amount}`);
 }
 
+/** Increases of +1 of which one ability can take more than one: "3 points of your choice, up to +2 on one ability". */
+export const pointsText = (points: number, each: number, ofChoice = "") => `${points} points${ofChoice}, up to +${each} on one ability`;
+
 /** An increase that the player places: "+1 to two of your choice". */
 function increaseChoiceText({ optionPool: pool, max, min }: Choice): string {
-  const amount = pool?.kind === "asi" ? (pool.amount ?? 1) : 1;
+  const { amount = 1, each = 1 } = pool?.kind === "asi" ? pool : {};
+  if (each > 1) return pointsText(max ?? min ?? 1, each, " of your choice");
   return `+${amount} to ${countWord(max ?? min ?? 1).toLowerCase()} of your choice`;
 }
 
