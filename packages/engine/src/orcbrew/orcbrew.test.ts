@@ -56,6 +56,12 @@ describe("a file that does not load", () => {
     }
   });
 
+  it("loads a monster whose skill bonus is ##NaN, without the bonus (ORC-623)", () => {
+    const { success, data } = parseOrcbrew(`{"A" {${E5}monsters {:m {:name "M" :skills {:stealth ##NaN}}}}}`);
+    expect(success).toBe(true);
+    expect(data).toEqual({ A: { "~:orcpub.dnd.e5/monsters": { "~:m": { "~:name": "M", "~:skills": { "~:stealth": null } } } } });
+  });
+
   // The compiled engine puts all of the packs into one pack, "Imported Content", where nothing finds them.
   it("keeps the packs of a file apart when an item has no option pack", () => {
     const { data, packs } = parseOrcbrew(`{"A" {${E5}feats {:f {:name "F"}}} "B" {}}`);

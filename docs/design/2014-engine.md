@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-26T21:25:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -761,21 +761,21 @@ Scenarios:
 
 ### Ability score choice of a stored race
 
-A race or a subrace of a pack has its fixed increases in `:abilities`. The key `:orc-alchemy.content/ability-choice` (`ABILITY_CHOICE`) gives the increases that the player places (ORC-623), for example `{:points 3 :each 2 :from #{:str :dex}}`:
+A race or a subrace of a pack has its fixed increases in `:abilities`. The key `:orc-alchemy.content/ability-choice` (`ABILITY_CHOICE`) gives the increases that the player places (ORC-623), for example `{:points 3 :each 2}`:
 
 - `:points` is the number of `+1` increases.
 - `:each` is the most of them that one ability can take. Without it, the number is 1. Thus `{:points 3 :each 2}` is "+2 to one ability and +1 to another, or +1 to three", in one choice.
-- `:from` is the set of abilities. Without it, the set is each ability that the item itself does not increase.
+- The choice offers each ability that the item itself does not increase. The converter lowers `:points` to what these abilities can take.
 
-The choice has the selection key `asi`, as that of the built-in Half-Elf, so the builder shows it with the same control. It never asks for more increases than its abilities can take. The race and subrace forms have no control for the key, and they keep it.
+`readAbilityChoice` in `packages/engine/src/orcbrew/ability-choice.ts` reads the key for the converter and for the Compendium list, so both show the same choice. The choice has the selection key `asi`, as that of the built-in Half-Elf, so the builder shows it with the same control. The race and subrace forms have no control for it, and they keep the key when a user saves the item.
 
 Scenarios:
 
 * **Given** a race with `+2` Constitution and `{:points 1}`, **when** the player opens the choice, **then** it offers each ability but Constitution, one time.
 * **Given** a race with `{:points 3 :each 2}`, **when** the player picks Strength two times, **then** Strength is not available for the last increase.
-* **Given** a race with `{:points 3 :each 2}`, **when** the player reads the facts of the race, **then** they say "3 points of your choice, up to +2 on one ability".
+* **Given** a race and its subrace, each with `{:points 3 :each 2}`, **when** the player picks Strength two times for the race, **then** Strength is still available for the subrace.
 * **Given** a race with `+2` Constitution moved to Dexterity by Custom Origin and `{:points 1}`, **when** the player opens the choice, **then** Dexterity is not available in it.
-* **Given** a race with `:points` that is not a number above 0, **when** conversion runs, **then** the race has no choice and the converter reports an issue.
+* **Given** a race whose choice has no `:points`, or a `:points` or `:each` that is not a whole number above 0, **when** conversion runs, **then** the race has no choice and the converter reports an issue.
 
 ## The homebrew store
 

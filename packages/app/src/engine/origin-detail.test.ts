@@ -154,6 +154,13 @@ test("a pack race with an ability score choice: the facts name the choice (ORC-6
   expect(scores({ "~:points": 3, "~:each": 2 })).toBe("Ability scores: Wisdom +2, Dexterity +1; 3 points of your choice, up to +2 on one ability");
 });
 
+test("a pack subrace with an ability score choice: its row and its facts name the choice (ORC-623)", () => {
+  const packs = packOf(TAGGED_SUBRACES, { ...ASH_DWARF, ...{ "~:abilities": {}, [ABILITY_CHOICE]: { "~:points": 2 } } });
+  const row = race("dwarf", packs).subraces?.find(({ key }) => key === "ash-dwarf");
+  expect(row?.abilities).toEqual(["+1 to two of your choice"]);
+  expect(facts(subrace("dwarf", "ash-dwarf", packs)!)[0]).toBe("Ability scores: +1 to two of your choice");
+});
+
 test("a pack race: the languages of its set show in the order of the alphabet, and each trait has its text", () => {
   expect(race("sylvar", packOf(TAGGED_RACES, SYLVAR))).toEqual({
     description: "Tall wood folk who move without a sound.",

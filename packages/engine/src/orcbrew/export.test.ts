@@ -178,6 +178,14 @@ it("keeps the orc-alchemy.content keys through the import, a rename and the expo
   for (const key of ["resources", "cost", "pick-costs", "amount"]) expect(text.split(`:orc-alchemy.content/${key} `)).toHaveLength(3);
 });
 
+it("keeps the ability score choice of a race through the import and the export (ORC-623)", () => {
+  const choice = ":orc-alchemy.content/ability-choice {:points 3 :each 2}";
+  const homebrew = load(`{:orcpub.dnd.e5/races {:r {:option-pack "P" :key :r :name "R" ${choice}}}}`);
+  const text = textOf(exportOrcbrew(homebrew, { pack: "P" }));
+  expect(text).toContain(choice);
+  expect(load(text)).toEqual(homebrew);
+});
+
 // Only counts and booleans can appear in a failure.
 it.skipIf(!HAS_PRIVATE)("checks and exports a private export, which reads back the same", { timeout: 60_000 }, () => {
   const homebrew = load(read(PRIVATE));

@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-26T21:25:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -890,7 +890,9 @@ The main pick of each step is a list with a detail panel.[^orc-332]
   race gives it. Cantrip is a cantrip choice, such as that of the High
   Elf, and Spells is another spell choice.[^orc-355] A
   choice of the player shows after the fixed part: "Charisma +2; +1 to
-  two of your choice". The ability scores show the largest first.
+  two of your choice". When one ability can take more than one point, it
+  is "3 points of your choice, up to +2 on one ability".[^orc-623] The
+  ability scores show the largest first.
   Darkvision is the first trait.[^orc-348] [^orc-355]
 * The pick of a race with one subrace also picks the subrace. The engine's
   Custom subrace does not count. The Subrace fact shows the name of the
@@ -1640,4 +1642,5 @@ one depends only on parts of the frame.
 [^orc-585]: Where the Level up button is, and how it works beside the plus button of the builder, <https://linear.app/orc-alchemy/issue/ORC-585>
 [^orc-572]: Builder: make the count labels specific ("Choose 2", "15 options"), <https://linear.app/orc-alchemy/issue/ORC-572>
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
+[^orc-623]: Let a homebrew race offer an ability score choice, and read ##NaN in a pack file, <https://linear.app/orc-alchemy/issue/ORC-623>
 [^orc-595]: The step rail of the builder shows a vertical scrollbar when the browser shows scrollbars, <https://linear.app/orc-alchemy/issue/ORC-595>

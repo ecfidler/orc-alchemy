@@ -249,9 +249,10 @@ export function applyOriginMechanics2014(ctx: OriginContext2014, mech: OriginMec
   return mods;
 }
 
-/** One ability takes no more than `each` picks of the choice that gives the increases of `source`. */
-function pickLimitPrereq(ability: Ability2014, source: string, each: number): Prereq<Built2014> {
-  const picksOf = (built: Built2014) => built.abilityIncreases.filter((inc) => inc.ability === ability && inc.source === source).length;
+/** One ability takes no more than `each` picks of the choice. `pickPath` is the path of the ability in the choice. */
+function pickLimitPrereq(ability: Ability2014, pickPath: readonly string[], each: number): Prereq<Built2014> {
+  const path = pickPath.join("/");
+  const picksOf = (built: Built2014) => built.abilityIncreases.filter(({ grant }) => grant?.choicePath.join("/") === path).length;
   return {
     label: `Fewer than ${each} increases of ${ABILITY_NAMES_2014[ability]} from this choice`,
     canChoose: (built) => picksOf(built) < each,
@@ -285,16 +286,15 @@ function buildOriginPoolOptions(
     return (pool.from ?? ABILITIES_2014).map((ability: Ability2014) => {
       const baseGrant = grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, choice.name, { parentKey: ctx.parentKey, grantMode: "picked" });
       const fullGrant = { ...baseGrant, choicePath: [...selPath, ability] };
-      const source = `${ctx.sourceKey}/${choice.selectionKey}`;
       return option<Built2014>({
         key: ability,
         name: ABILITY_NAMES_2014[ability],
         grant: baseGrant,
-        prereqs: pool.each === undefined ? [] : [pickLimitPrereq(ability, source, pool.each)],
+        prereqs: pool.each === undefined ? [] : [pickLimitPrereq(ability, fullGrant.choicePath, pool.each)],
         modifiers: [
           m2014.push(
             "abilityIncreases",
-            { ability, amount, max, source, grant: fullGrant },
+            { ability, amount, max, source: `${ctx.sourceKey}/${choice.selectionKey}`, grant: fullGrant },
             { name: `${ABILITY_NAMES_2014[ability]} +${amount}`, grant: fullGrant },
           ),
           ...(pool.savingThrow ? [addUnique2014("savingThrowProficiencies", ability, { name: ctx.sourceName })] : []),

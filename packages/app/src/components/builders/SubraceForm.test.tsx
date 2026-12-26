@@ -188,6 +188,7 @@ test("an imported subrace opens with each modifier that holds a value, and a sav
     "~:key": "~:sea-elf",
     "~:option-pack": "Reef",
     "~:race": "~:elf",
+    "~:orc-alchemy.content/ability-choice": { "~:points": 1 },
     "~:props": {
       "~:max-hp-bonus": 1,
       "~:weapon-prof": { "~:trident": false, "~:net": false },

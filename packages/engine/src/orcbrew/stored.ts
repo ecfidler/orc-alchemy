@@ -38,9 +38,6 @@ export const tag = (name: string): string => `~:${name}`;
 /** The name of a stored keyword, without its "~:": the reverse of tag. "" for no value. */
 export const untag = (value: unknown): string => String(value ?? "").replace(/^~:/, "");
 
-/** The key of a race or subrace with an ability score choice: `{:points 3 :each 2 :from #{:str :dex}}`. No form writes it. */
-export const ABILITY_CHOICE = tag("orc-alchemy.content/ability-choice");
-
 /** True for a stored keyword. */
 export const isStoredKeyword = (value: unknown): value is string => typeof value === "string" && value.startsWith("~:");
 

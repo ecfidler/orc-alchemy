@@ -201,14 +201,23 @@ function abilityTexts(increases: RaceRecord["abilityIncreases"] = []): string[] 
     .map(({ ability, amount }) => `${ABILITY_NAMES[ability]} ${amount > 0 ? "+" : ""}${amount}`);
 }
 
-/** Increases of +1 of which one ability can take more than one: "3 points of your choice, up to +2 on one ability". */
-export const pointsText = (points: number, each: number, ofChoice = "") => `${points} points${ofChoice}, up to +${each} on one ability`;
+type AbilityPool = Extract<NonNullable<Choice["optionPool"]>, { kind: "asi" }>;
 
-/** An increase that the player places: "+1 to two of your choice". */
-function increaseChoiceText({ optionPool: pool, max, min }: Choice): string {
-  const { amount = 1, each = 1 } = pool?.kind === "asi" ? pool : {};
-  if (each > 1) return pointsText(max ?? min ?? 1, each, " of your choice");
-  return `+${amount} to ${countWord(max ?? min ?? 1).toLowerCase()} of your choice`;
+/** The increases that the player places: "+1 to two of your choice", or "3 points of your choice, up to +2 on one ability". */
+function increaseChoiceTexts(choices: readonly Choice[] = []): string[] {
+  return choices.flatMap(({ optionPool: pool, max, min }) => {
+    if (pool?.kind !== "asi") return [];
+    const { amount = 1, each = 1 } = pool;
+    const count = max ?? min ?? 1;
+    return each > 1 ? `${count} points of your choice, up to +${each} on one ability` : `+${amount} to ${countWord(count).toLowerCase()} of your choice`;
+  });
+}
+
+/** The same as short text, for a list: "two others +1" when the choice does not offer each ability, "three +1", or "3 points, up to +2 on one ability". */
+export function shortIncreaseChoice(count: number, { amount = 1, each = 1, from = [...ABILITIES] }: Omit<AbilityPool, "kind">): string {
+  if (each > 1) return `${count} points, up to +${each} on one ability`;
+  const others = from.length === ABILITIES.length ? "" : count === 1 ? " other" : " others";
+  return `${countWord(count).toLowerCase()}${others} +${amount}`;
 }
 
 /** True when the text has the words as a whole word, in any case: "Fire Bolt" in "cast fire bolt", not "Shield" in "shielding". */
@@ -345,7 +354,7 @@ function subraceRows(race: string, options: EvaluateOptions2014, nameOf: NameOf)
       return {
         key: record.key,
         name: record.name,
-        abilities: abilityTexts(record.abilityIncreases),
+        abilities: [...abilityTexts(record.abilityIncreases), ...increaseChoiceTexts(record.choices)],
         traits: [
           ...traits.map(({ name }) => name),
           ...(hasUnnamedHitPoints(record, traits) ? ["Hit Points"] : []),
@@ -370,7 +379,7 @@ export function subraceDetail(race: string, key: string, options: EvaluateOption
   return {
     description: descriptionOf(record),
     facts: factsOf([
-      ["Ability scores", fixed(abilityTexts(record.abilityIncreases))],
+      ["Ability scores", [...fixed(abilityTexts(record.abilityIncreases)), ...increaseChoiceTexts(record.choices)]],
       ["Speed", feet(record.speed)],
       ["Darkvision", feet(record.darkvision)],
     ]),
@@ -411,10 +420,7 @@ export function raceDetail(key: string, options: EvaluateOptions2014): OptionDet
   return {
     description: descriptionOf(record),
     facts: factsOf([
-      [
-        "Ability scores",
-        [...fixed(abilityTexts(record.abilityIncreases)), ...choices.filter(({ optionPool }) => optionPool?.kind === "asi").map(increaseChoiceText)],
-      ],
+      ["Ability scores", [...fixed(abilityTexts(record.abilityIncreases)), ...increaseChoiceTexts(choices)]],
       ["Size, speed", fixed([...(size ? [keyToName(size)] : []), ...feet(speed)])],
       [
         "Languages",

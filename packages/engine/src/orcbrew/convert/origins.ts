@@ -104,22 +104,14 @@ function raceLanguages(item: PackItem): string[] {
   return (names ?? []).flatMap((name, i) => readValue(item, ["~:languages", i], name, "a language", languageKey) ?? []);
 }
 
-const increasedBy = ({ abilityIncreases = [] }: OriginMechanics2014) => abilityIncreases.map(({ ability }) => ability);
-
 /** A race. Its subraces are records of their own. */
 export function convertRace(item: PackItem, context: ConvertContext): RaceRecord2014 {
-  const mechanics = originMechanics(item, context);
   return {
     key: item.key,
     name: item.name,
     ...given("description", asText(item.data["~:help"])),
-    ...mergeMechanics({ ...given("languages", raceLanguages(item)) }, mechanics),
-    ...given("choices", [
-      ...placedIncreases(item, increasedBy(mechanics)),
-      ...skillChoices(item, "on"),
-      ...languageChoices(item),
-      ...weaponChoices(item, context),
-    ]),
+    ...mergeMechanics({ ...given("languages", raceLanguages(item)) }, originMechanics(item, context)),
+    ...given("choices", [...placedIncreases(item), ...skillChoices(item, "on"), ...languageChoices(item), ...weaponChoices(item, context)]),
     selectionOrder: RACE_CHOICE_ORDER,
   };
 }
@@ -131,14 +123,13 @@ export function convertSubrace(item: PackItem, context: ConvertContext): Subrace
     report(item, ["~:race"], "names no race, so it is left out");
     return undefined;
   }
-  const mechanics = originMechanics(item, context);
   return {
     key: item.key,
     name: item.name,
     raceKey,
     ...given("description", asText(item.data["~:help"])),
-    ...mechanics,
-    ...given("choices", [...placedIncreases(item, increasedBy(mechanics)), ...skillChoices(item, "on")]),
+    ...originMechanics(item, context),
+    ...given("choices", [...placedIncreases(item), ...skillChoices(item, "on")]),
   };
 }
 

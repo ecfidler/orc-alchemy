@@ -178,7 +178,9 @@ describe("a pack item", () => {
     expect(scores(con, { "~:points": 2 })).toBe("Con +2, two others +1");
     expect(scores({}, { "~:points": 3 })).toBe("three +1");
     expect(scores({}, { "~:points": 3, "~:each": 2 })).toBe("3 points, up to +2 on one ability");
-    expect(scores({}, {})).toBeUndefined();
+    expect(scores(con, { "~:points": 9 })).toBe("Con +2, five others +1");
+    expect(scores({}, { "~:points": 1, "~:each": 2 })).toBe("one +1");
+    expect(scores({}, { "~:points": 2.5 })).toBeUndefined();
   });
 
   test("a feat gives its prerequisite in the words of the feat form, with the name of the race that a character gets", () => {
