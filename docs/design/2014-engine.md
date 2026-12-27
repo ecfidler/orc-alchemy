@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-19T16:15:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T00:26:19Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -234,14 +234,14 @@ Scenarios:
 
 | Group | Fields |
 |---|---|
-| Identity | `name`, `race`, `subrace`, `size`, `creatureType`, `background`, `alignment`, `speed`, `speeds`, `darkvision`. |
+| Identity | `name`, `race`, `subrace`, `size`, `creatureType`, `background`, `alignment`, `speed`, `speeds`, `darkvision`, and `originSwaps`, the Custom Origin picks. |
 | Abilities | `baseAbilities`, `abilityIncreases` (with provenance), `abilityMinimums`, `abilityMinimumBoosts`, `abilities`, `abilityModifiers`. Constants: `STANDARD_ARRAY` `[15, 14, 13, 12, 10, 8]`, 27-point buy (8 to 15), 4d6-drop-lowest, ASI cap 20, manual bounds 1 to 30. |
 | Classes, HP, and Hit Dice | `classes`, `classLevels`, `subclasses`, `totalLevel`, `proficiencyBonus`, `hitPointsPerLevel`, `classHitPoints`, `maxHitPoints`, `hitPointDice`. |
 | Proficiencies and defenses | `savingThrowProficiencies`, `saveBonuses`, `skillProficiencies`, `expertise`, `skillBonuses`, `passivePerception`, `toolProficiencies`, `weaponProficiencies`, `armorProficiencies`, `languages`, `resistances`, `immunities`, `vulnerabilities`, `conditionImmunities`. |
 | Armor Class and attacks | `wornArmor`, `shield`, `armorClassOptions`, `armorClassFormula`, `baseArmorClass`, `armorClass` (with natural-armor formulas such as Lizardfolk `13 + DEX` and Tortle `17`), `initiative`, `attacksPerAction`, `weaponAttacks` (damage dice, versatile dice, off-hand/dual-wield, damage type, display name), `cantripAttacks`, `specialAttacks` (typed melee, ranged, and area geometry). |
 | Features and resources | `features` (`id`, `source`, `level`, `pickGroup`, `section`: `"action" | "bonus-action" | "reaction" | "trait"`, evaluated scaled `uses`); `resources` (7 SRD class resources, pack resources, shared pools, option costs, and slot-cost features). |
 | Spellcasting | `spellcasting` (ability, `saveDc`, `attackBonus`, `knownMode`: `"schedule" | "all" | "acquire"`, cantrips, known/spellbook/prepared spells, `alwaysPrepared`, `ritualOnly`, `atWill`, `invocationCost`, `castNote`); `innateSpells` (race and feat spells with `saveDc`, `attackBonus`, structured uses, cast notes); separate `spellSlots` (9 levels) and `pactSlots`. |
-| Equipment, weight, and magic items | `inventory`, `magicItems`, `attunedItems` (capped at 3), `itemUses`, `coins` (`cp`, `sp`, `ep`, `gp`, `pp`), `totalGoldValue`, `totalWeight`, `carryingCapacity`, `encumbranceStatus`. |
+| Equipment, weight, and magic items | `inventory`, `magicItems`, `attunedItems` (no cap; the app marks more than 3), `itemUses`, `coins` (`cp`, `sp`, `ep`, `gp`, `pp`), `totalGoldValue`, `totalWeight`, `carryingCapacity`, `encumbranceStatus`. |
 
 # 2014 rules
 
@@ -256,13 +256,18 @@ ORC-539 implements the 2014 core character calculations:
 - Proficiency bonus is `2 + Math.floor((totalLevel - 1) / 4)`.
 - Hit points grant the maximum hit die at character level 1 and use `averageHitPoints(die) = die / 2 + 1` in average HP mode. The engine reconciles per-level and per-class HP and aggregates `hitPointDice` by die size.
 - Armor Class computes all valid formulas into `armorClassOptions` and picks the highest default for `baseArmorClass` and `armorClass`. Natural-armor formulas include Lizardfolk (`13 + DEX`) and Tortle (`17`), and Tortle wins when both apply.
-- `weaponAttacks` computes attack bonuses, damage dice, versatile dice, off-hand/dual-wield lines, magic bonuses, damage types, and display names. `specialAttacks` emits typed melee, ranged, and area attack geometry.
+- The worn armor and shield follow [Inventory § How the app reads a saved character](inventory.md#how-the-app-reads-a-saved-character): the stored pair, else the old AC pick when it names an option, else the option with the highest AC. On a tie, an option with armor wins.
+- `weaponAttacks` computes attack bonuses, damage dice, versatile dice, off-hand/dual-wield lines, magic bonuses, damage types, and display names. It lists only the equipped weapons ([Inventory § Equipped](inventory.md#equipped)).
+- There are no weapon hands. The entity keeps a stored main-hand and off-hand weapon, and no rule reads them. Only a light weapon has an off-hand line. Dueling gives its `+2` damage to each melee weapon that is not two-handed, and not to the versatile damage.
+- `specialAttacks` emits typed melee, ranged, and area attack geometry.
 
 Scenarios:
 
 * **Given** a level 5 Fighter with 16 Constitution on average HP (d10), **when** `evaluate()` runs, **then** `proficiencyBonus` is `3` and `maxHitPoints` is `10 + 4 * 6 + 5 * 3 = 49`.
 * **Given** a character with Lizardfolk (`13 + DEX`) and Tortle (`17`) natural armor and Dexterity 14, **when** `evaluate()` runs, **then** `armorClassOptions` lists both and Tortle `17` wins.
-* **Given** a Longsword and an off-hand Dagger (no Two-Weapon Fighting), **when** `evaluate()` runs, **then** `weaponAttacks` lists versatile `1d10` on Longsword and omits the modifier on Dagger damage.
+* **Given** a Longsword and a Dagger (no Two-Weapon Fighting), **when** `evaluate()` runs, **then** `weaponAttacks` lists versatile `1d10` on Longsword, and the Dagger has the modifier in its damage and not in its off-hand damage.
+* **Given** a Fighter with Dueling, a Longsword, and a Shield, **when** `evaluate()` runs, **then** the Longsword damage has `+2` and its versatile damage does not, with no stored hands and with an old stored off-hand weapon.
+* **Given** Leather armor and Plate in the inventory and no stored worn pair, **when** `evaluate()` runs, **then** the character wears the Plate.
 * **When** `setAbilityScores` receives a manual Strength score of `31`, **then** it throws `MutationError`.
 * **Given** an imported entity with Strength `0`, **when** `evaluate()` runs, **then** it clamps Strength to `1` and reports a problem.
 
@@ -326,20 +331,24 @@ Scenarios:
 
 ORC-539 implements the magic-item rules settled in ORC-527[^orc-527] and reuses the attunement rules from ORC-258.[^engine-2024]
 
-- Attunement caps at 3 items (`MAX_ATTUNED_ITEMS = 3`). An item with `attunement: true` gates its effects, traits, and prerequisites on attunement.
+- Attunement follows [Inventory § Attuned](inventory.md#attuned). It has no cap: the effects of each attuned item apply. `MAX_ATTUNED_ITEMS_2014 = 3` is the number that the app compares with the count for its mark.
+- An item with `attunement: true` applies its effects and traits only while it is attuned. It is attuned when its stored flag is on, also when the attunement list does not name it. With the flag off it is not attuned. With no flag, the list decides.
+- A prerequisite of an attuned item, such as a class, that the character does not meet is a problem in `problems`. The effects still apply.
+- A magic item that is not equipped has no effects. It stays in `inventory` with its weight and its uses.
 - Item uses on SRD magic items and gear have five fields:
   - `unit`: the use unit, such as `"charge"`.
   - `amount`: uses per copy (a roll takes the highest result).
   - `recharge`: `"short-rest" | "long-rest" | "dawn" | "turn" | "none"` or short text such as `"7 days"`.
   - `recover`: `"all"`, a number, or a roll such as `"1d6 + 1"`.
   - `options`: named actions, each with a fixed cost, a chosen cost, or its own uses.
+- An item can have uses with only `options`, and an amount or a `recover` of `0`. A stored cost of `"choice"` reads as `"chosen"`.
 - A separate `consumed: boolean` ("used up") flag marks 49 single-use magic items and 17 mundane gear items:
   - Acid, Alchemist's fire, Antitoxin, Arrow, Blowgun needle, Crossbow bolt
   - Sling bullet, Firearm bullet, Ball bearings, Caltrops, Candle, Holy water
   - Oil, Basic poison, Potion of healing, Rations, Torch
 - Healer's kit has `10` uses and `recharge: "none"`. Together with the 17 consumed items, this gives 18 gear records total.
 - Item uses resolve in strict four-level precedence:
-  1. Character manual override in `orc-alchemy.items/facts`.
+  1. The uses by hand in `orc-alchemy.items/facts`, which replace the uses of the source as a whole.
   2. Custom item fields.
   3. Keys on a homebrew magic item (`orc-alchemy.items/uses`).
   4. Built-in SRD data in `srd51.json` (and `srd52.json` for 2024).
@@ -355,8 +364,10 @@ ORC-539 implements the magic-item rules settled in ORC-527[^orc-527] and reuses 
   - Cloak of Arachnida: fixed spelling.
   - Staff of Charming: fixed text.
   - 10 Dragon Scale Mails: distinct feature IDs.
-- Non-SRD items (Driftglobe, Sending Stones, Rod of the Pact Keeper `+1` to `+3`, Cloak of Invisibility) stay out of `srd51.json` under the SRD license. Saved characters that name them report an unresolved item unless a user pack supplies them, and the app keeps migration notes for those keys.
-- Spent counts use stable IDs `item/<list>/<key>` and `item/<list>/<key>/<option>`.
+- Non-SRD items (Driftglobe, Sending Stones, Rod of the Pact Keeper `+1` to `+3`, Cloak of Invisibility) stay out of `srd51.json` under the SRD license. When the app converts a saved character or imports an old character file, each of them turns into a custom item with the name, quantity, notes and spent count of the old one, unless a user pack supplies the key (decided 2026-12-25; ORC-242 and ORC-543 build it). An entity that still names one without a conversion reports an unresolved item.
+- The identities and the keys of the record are those of [Inventory § The identity of an item](inventory.md#the-identity-of-an-item) and [§ The record](inventory.md#the-record). Spent counts use the IDs `item/<identity>` and `item/<identity>/<option key>`.
+- `inventory` has one row for each identity. The `picked` facts change the quantity or the equipped state of an item from a starting equipment pick, or remove it. For an item that is both stored and picked, `picked.quantity` sets the quantity of the row, and the stored flag stays. The contents of a stored pack add to the row of the same item, so 3 torches and an Explorer's Pack give 13.
+- An item that needs attunement is in use only when it is attuned: until then its row is not equipped, a weapon has no attack row, and an armor is not worn.
 
 Four data checks from ORC-527 verify `srd51.json` item uses:
 
@@ -367,7 +378,10 @@ Four data checks from ORC-527 verify `srd51.json` item uses:
 
 Scenarios:
 
-* **Given** a character attuned to 3 items, **when** the player attunes a 4th item, **then** `evaluate()` reports an attunement-limit problem and skips its gated effects.
+* **Given** a character attuned to 3 items, **when** the player attunes a 4th item, **then** `attunedItems` has 4 keys, the effects of the 4th item apply, and `evaluate()` reports no problem about the limit.
+* **Given** a Ring of Protection with its stored flag on and an empty attunement list, **when** `evaluate()` runs, **then** the ring is attuned and gives `+1` AC.
+* **Given** an Armor of Resistance with its flag off, **when** `evaluate()` runs, **then** the character has no resistance from it and the armor stays in `inventory`.
+* **Given** a Fighter attuned to an item that needs a Wizard, **when** `evaluate()` runs, **then** the effects apply and `problems` names the prerequisite.
 * **Given** Eyes of Charming with a 5-charge override in `orc-alchemy.items/facts`, **when** `evaluate()` runs, **then** `itemUses` uses `5` instead of the SRD value `3`.
 * **Given** a Staff of the Magi, **when** `evaluate()` runs, **then** `itemUses` holds its charges and options, and Spell Absorption stays uncounted in `features`.
 * **Given** a Potion of healing and a Healer's kit, **when** `evaluate()` runs, **then** Potion of healing has `consumed: true` and Healer's kit has `10` uses (`recharge: "none"`).
@@ -377,7 +391,7 @@ Scenarios:
 
 ORC-539 implements the weight, carrying capacity, and coinage rules settled in ORC-528.[^orc-528]
 
-- `totalWeight` sums `weight * quantity` across every item in `inventory` (equipped or not, custom items, and starting equipment picks) plus coin weight.
+- `totalWeight` sums `weight * quantity` across every item in `inventory` (equipped or not, custom items, and starting equipment picks) plus coin weight. A changed quantity of a pick counts, and a removed one does not.
 - Per-unit ammunition weight equals bundle weight divided by bundle count. For example, 1 Arrow weighs `0.05` lb.
 - A pack counts the weight of its contents once. When a pack expands into item rows, the container row adds `0`.
 - Items with no weight add `0` and display a dash. SRD and homebrew items have no manual weight override; only custom items have a weight field. Homebrew magic weapons and armor inherit their base item weight.
@@ -403,7 +417,10 @@ ORC-139 implements Custom Origin and lookup of editable built-in records nativel
 
 - Custom Origin acts as a first-class overlay on any 2014 SRD or homebrew race. A player can move racial ability bonuses (with no stack on one ability and no move of negative penalties). A player can also swap languages, skills, tools, and weapons (for weapons or tools).
 - The overlay applies as selections and modifiers. It does not clone the race and does not drop subrace or ancestry choices. All Custom Origin labels use original text rather than Tasha's text.
-- The facade returns any built-in SRD race, subrace, background, or feat in the exact editable record schema of `characterCustom`. This removes `srdRaceCopy`, `custom-subrace.ts`, `custom-background.ts`, `race-gives.ts`, and template reads in the app.
+- Each value that can change is a **slot**: one optional selection with the tag `custom-origin` and the key `custom-origin-<kind>-<value>`, for example `custom-origin-ability-dex`, under the race or the subrace that gives the value. A second increase of one record on the same ability adds `-2` to the key. The options have the key of the new value, and a tool in the slot of a weapon has the key `tool:<key>`. There is no switch for the overlay: a race with no pick in its slots is the plain race. A pick takes the place of the race's value, and `Built2014.originSwaps` lists it. Removing the pick puts the value back. When another slot had moved to that value, that slot goes back too.
+- A pick from a list that does not offer every value of its kind has a slot under the pick. Thus the tool of a Dwarf can become any tool, as in the dialog that the app has today. A pick in a pool that sources share has no slot, because it can belong to another source.
+- In a slot, an ability that another increase of the race or subrace holds, a penalty included, is not available. A language or proficiency that the character has from any source is not available either. In the same way, a value that a slot holds is not available in a pool of abilities, languages, skills or tools. An option that a race lists by itself stays available, and a pick of it puts the slot back.
+- `editableRecord(type, key, options, as?)` in the facade returns any race, subrace, background, or feat in the exact editable record schema of `characterCustom`, as a deep copy. Under the same key, the copy takes the place of the original and every pick stays. With a new key and name in `as`, a race copy names its original in `copyOf`, so that it offers the same subraces with their choices. A copy of a copy names the first race, because the copy between them can leave the character. It does not offer the subraces that only that copy has. This removes `srdRaceCopy`, `custom-subrace.ts`, `custom-background.ts`, `race-gives.ts`, and template reads in the app.
 
 Scenarios:
 
@@ -411,6 +428,11 @@ Scenarios:
 * **Given** a race with `+2` Strength and `+1` Constitution under Custom Origin, **when** the first bonus goes to Strength, **then** the second bonus cannot pick Strength.
 * **Given** a homebrew race with a `-2` Intelligence penalty under Custom Origin, **when** `evaluate()` builds Custom Origin options, **then** the negative penalty cannot move.
 * **When** the caller requests an editable copy of built-in `"elf"`, **then** the engine returns a valid `characterCustom` record with all traits, proficiencies, and choices intact.
+* **Given** a Half-Orc with `+2` Strength moved to Dexterity and `+1` Constitution moved to Strength, **when** the player removes the pick for Strength, **then** both increases are back in their own place.
+* **Given** an Elf with a class or background that gives Insight, **when** `evaluate()` builds the slot of Perception, **then** Insight is not available in it.
+* **Given** a Half-Elf with Elvish moved to Draconic, **when** `evaluate()` builds the Languages choice, **then** Draconic is not available in it.
+* **Given** a Dwarf with smith's tools, **when** the player opens the slot of that pick, **then** every other tool that the character does not have is available.
+* **Given** a copy of the Dwarf with a new key in `characterCustom`, **when** the character selects it, **then** Hill Dwarf is an option of its Subrace selection.
 
 # Play-state rules
 
@@ -698,6 +720,7 @@ CI fails when any character fails to import or evaluate. Changed sheet values pr
 - Magic-item fixes from ORC-527.
 - Weight fixes from ORC-528.
 - Tie breaks by first use.
+- Dueling with no weapon hands, and the weight of a custom item from its facts, from ORC-571.
 
 Scenarios:
 

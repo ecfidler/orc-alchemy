@@ -375,3 +375,6 @@ export const FEAT_PREREQUISITES_2014: Records2014["featPrerequisites"][] = [
   { key: "medium", name: "Proficiency with medium armor" },
   { key: "heavy", name: "Proficiency with heavy armor" },
 ];
+
+/** Corrected names of equipment whose name in @pubdoor/dmv is misspelled. The key stays, because saved characters have it. */
+export const SRD51_EQUIPMENT_NAMES: Readonly<Record<string, string>> = { vestements: "Vestments" };

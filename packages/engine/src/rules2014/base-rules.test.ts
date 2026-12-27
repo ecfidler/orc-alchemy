@@ -264,10 +264,10 @@ describe("rules2014 base rules, HP, AC, and attacks", () => {
     expect(built.armorClassOptions.some((o) => o.armor === "chain-mail" && o.shield === null && o.ac === 17)).toBe(true);
     expect(built.armorClassOptions.some((o) => o.armor === "chain-mail" && o.shield === "shield" && o.ac === 19)).toBe(true);
 
-    // values.wornArmor overrides selected armor option.
+    // values.wornArmor alone is the full worn pair: the missing shield is no shield.
     const overridden = setValue2014(entity, "wornArmor", "hide");
     expect(evaluate2014(overridden).built.wornArmor).toBe("hide");
-    expect(evaluate2014(overridden).built.armorClass).toBe(17);
+    expect(evaluate2014(overridden).built.armorClass).toBe(15);
 
     // values.wornArmor: null and values.wieldedShield: null unequip selected armor/shield.
     const unequipped = setValue2014(setValue2014(entity, "wornArmor", null), "wieldedShield", null);
@@ -278,7 +278,7 @@ describe("rules2014 base rules, HP, AC, and attacks", () => {
     expect(unequippedBuilt.armorClass).toBe(13);
   });
 
-  it("computes Longsword versatile 1d10 and off-hand Dagger omitting positive ability modifier unless Two-Weapon Fighting applies", () => {
+  it("computes Longsword versatile 1d10 and the off-hand line of a Dagger, and stored hands change no damage", () => {
     let entity: Entity2014 = { selections: [], values: { mainHandWeapon: "longsword", offHandWeapon: "dagger" } };
     entity = setAbilityScores(entity, { str: 16, dex: 14, con: 10, int: 10, wis: 10, cha: 10 }, "manual-entry");
     entity = addClass2014(entity, "fighter", { rules: "2014", packs: [TEST_CLASSES_PACK] });
@@ -306,8 +306,8 @@ describe("rules2014 base rules, HP, AC, and attacks", () => {
       name: "Dagger",
       attackBonus: 5,
       damageDice: "1d4",
-      damageModifier: 0,
-      damage: "1d4",
+      damageModifier: 3,
+      damage: "1d4+3",
       offHandDamage: "1d4",
       offHandDamageModifier: 0,
       damageType: "piercing",

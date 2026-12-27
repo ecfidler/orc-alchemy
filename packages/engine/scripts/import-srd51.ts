@@ -36,6 +36,7 @@ import {
   MAGIC_ITEM_TYPES_2014_CATALOG,
   SIZES_2014,
   SKILLS_2014,
+  SRD51_EQUIPMENT_NAMES,
   TOOL_CATEGORY_BY_KEY,
   TOOLS_2014,
   WEAPON_PROPERTIES_2014,
@@ -225,7 +226,7 @@ function convertEquipment(rawList: RawRecord[]): EquipmentRecord2014[] {
       weight = roundWeight(weight / bundleQty);
     }
     const cost = parseDmvCost(raw.cost) ?? SRD51_MISSING_EQUIPMENT_COSTS[key];
-    const record: EquipmentRecord2014 = { key, name: String(raw.name), category };
+    const record: EquipmentRecord2014 = { key, name: SRD51_EQUIPMENT_NAMES[key] ?? String(raw.name), category };
     if (weight !== undefined) record.weight = weight;
     if (bundleQty !== undefined) record.bundleQuantity = bundleQty;
     if (cost !== undefined) record.cost = cost;

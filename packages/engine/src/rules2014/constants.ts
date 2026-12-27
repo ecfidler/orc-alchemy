@@ -67,7 +67,7 @@ export const MAX_ABILITY_SCORE = 30;
 /** Maximum total character level in 2014 rules. */
 export const MAX_CHARACTER_LEVEL_2014 = 20;
 
-/** Maximum attuned magic items allowed at once (SRD 5.1 / ORC-527). */
+/** The attunement limit of SRD 5.1. The engine does not apply it: the app marks a count above it (ORC-571). */
 export const MAX_ATTUNED_ITEMS_2014 = 3;
 
 /** The 8 SRD 5.1 spellcasting class keys. */

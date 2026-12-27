@@ -18,14 +18,8 @@ import {
 import { evaluate, loadSrd51 } from "../src/facade.ts";
 import type { Entity2014 } from "../src/rules2014/built.ts";
 import type { Evaluation2014 } from "../src/rules2014/evaluate.ts";
-import {
-  compareBuiltSheets,
-  type FieldDiff,
-  KNOWN_DIFFERENCE_DESCRIPTIONS,
-  type KnownDifferenceCode,
-  type SheetGroup,
-  TRACKED_SHEET_FIELDS,
-} from "./diff-compare.ts";
+import { KNOWN_DIFFERENCE_DESCRIPTIONS, type KnownDifferenceCode } from "./diff-classify.ts";
+import { compareBuiltSheets, type FieldDiff, type SheetGroup, TRACKED_SHEET_FIELDS } from "./diff-compare.ts";
 import { transitToEntity2014 } from "./diff-transit.ts";
 import { DEFAULT_ORCBREW_DIR, loadOrcbrewPacks, REPO_ROOT, requireNextArg } from "./generate-corpus.ts";
 

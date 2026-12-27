@@ -1,9 +1,9 @@
-// 2014 magic items, attunement gating, modifier conversion, and 4-level item
-// uses resolution (ORC-539, ORC-527).
+// 2014 magic items, attunement gating, and modifier conversion (ORC-539,
+// ORC-527).
 
-import type { GrantSource, Modifier, OptionModifier, Reader } from "../core/modifiers.ts";
-import { nameToKey, type Option, option, type Prereq, selection } from "../core/template.ts";
-import type { ItemUses, MAGIC_ITEM_LISTS_2014, MagicItemModifier2014, MagicItemPrerequisite2014, MagicItemRecord2014 } from "../format/srd51-schema.ts";
+import type { GrantSource, Modifier, Reader } from "../core/modifiers.ts";
+import { type Option, option, type Prereq, selection } from "../core/template.ts";
+import type { MagicItemModifier2014, MagicItemPrerequisite2014, MagicItemRecord2014 } from "../format/srd51-schema.ts";
 import {
   ABILITIES_2014,
   ABILITY_CAP_2014,
@@ -12,12 +12,8 @@ import {
   BELT_OF_GIANT_STRENGTH_KEYS,
   type Built2014,
   type Feature2014,
-  type InventoryItem2014,
-  type ItemFactOverride2014,
-  type ItemUsesEntry2014,
-  type ItemUsesSource2014,
   MAX_ABILITY_SCORE,
-  MAX_ATTUNED_ITEMS_2014,
+  type MagicItemList2014,
   m2014,
   SKILLS_2014,
   type Skill2014,
@@ -25,28 +21,11 @@ import {
   type WeaponStats2014,
 } from "./built.ts";
 import { type Content2014, findRecord2014, grantFor2014, layerOf2014, recordsOf2014 } from "./content.ts";
-import { parseQuantity } from "./equipment.ts";
-
-export type MagicItemList2014 = (typeof MAGIC_ITEM_LISTS_2014)[number];
-
-/** Stable spent-count ID for an item: `item/<list>/<key>`. */
-export function itemSpentId(list: string, key: string): string {
-  return `item/${list}/${key}`;
-}
-
-/** Stable spent-count ID for one named item action/option: `item/<list>/<key>/<option>`. */
-export function itemOptionSpentId(list: string, key: string, optionName: string): string {
-  return `item/${list}/${key}/${nameToKey(optionName)}`;
-}
+import { readItemValue2014 } from "./item-facts.ts";
 
 const BELT_OF_GIANT_STRENGTH_SET: ReadonlySet<string> = new Set(BELT_OF_GIANT_STRENGTH_KEYS);
 
 const SPELLCASTER_CLASS_SET_2014: ReadonlySet<string> = new Set(SPELLCASTER_CLASSES_2014);
-
-/** Built fields read when evaluating structured magic-item prerequisites. */
-export const ITEM_PREREQ_DEPS_2014 = ["classes", "spellcasterSources", "alignment", "race"] as const;
-
-type PrereqSubject = Pick<Built2014, (typeof ITEM_PREREQ_DEPS_2014)[number]> & Partial<Pick<Built2014, "spellcasting" | "innateSpells">>;
 
 function matchesAlignmentToken(alignment: string, token: string): boolean {
   if (alignment === token) return true;
@@ -62,15 +41,15 @@ function matchesAlignmentToken(alignment: string, token: string): boolean {
   return false;
 }
 
-function testItemPrereq(prereq: MagicItemPrerequisite2014, subject: PrereqSubject): boolean {
+function testItemPrereq(prereq: MagicItemPrerequisite2014, subject: Built2014): boolean {
   switch (prereq.kind) {
     case "class":
       return prereq.classes.some((cls) => subject.classes.includes(cls));
     case "spellcaster":
       return (
         subject.spellcasterSources.length > 0 ||
-        (subject.spellcasting?.length ?? 0) > 0 ||
-        (subject.innateSpells?.length ?? 0) > 0 ||
+        subject.spellcasting.length > 0 ||
+        subject.innateSpells.length > 0 ||
         subject.classes.some((cls) => SPELLCASTER_CLASS_SET_2014.has(cls))
       );
     case "alignment":
@@ -80,18 +59,6 @@ function testItemPrereq(prereq: MagicItemPrerequisite2014, subject: PrereqSubjec
     case "custom":
       return true;
   }
-}
-
-/** Returns true when `q` satisfies every structured prerequisite on `record`. */
-export function meetsItemPrereqs2014(record: MagicItemRecord2014, q: Reader<Built2014>): boolean {
-  if (!record.prerequisites?.length) return true;
-  const subject: PrereqSubject = {
-    classes: q("classes"),
-    spellcasterSources: q("spellcasterSources"),
-    alignment: q("alignment"),
-    race: q("race"),
-  };
-  return record.prerequisites.every((prereq) => testItemPrereq(prereq, subject));
 }
 
 /** Returns the structured prerequisites on `record` that `built` fails to satisfy. */
@@ -325,7 +292,7 @@ function convertOneModifier(
 function magicWeaponModifiers(record: MagicItemRecord2014): Modifier<Built2014>[] {
   if (!record.weapon) return [];
   const w = record.weapon;
-  const buildStats = (active: boolean): WeaponStats2014 => ({
+  const stats: WeaponStats2014 = {
     key: record.key,
     name: record.name,
     category: w.category ?? "simple",
@@ -338,49 +305,39 @@ function magicWeaponModifiers(record: MagicItemRecord2014): Modifier<Built2014>[
     ...(w.thrownRange ? { thrownRange: w.thrownRange } : {}),
     ...(w.subtype ? { subtype: w.subtype } : {}),
     ...(record.baseWeapon ? { baseWeapon: record.baseWeapon } : {}),
-    ...(active && record.magicalAttackBonus !== undefined ? { magicalAttackBonus: record.magicalAttackBonus } : {}),
-    ...(active && record.magicalDamageBonus !== undefined ? { magicalDamageBonus: record.magicalDamageBonus } : {}),
-    ...(active && record.magicalDamageType !== undefined ? { magicalDamageType: record.magicalDamageType } : {}),
-    ...(active && record.magicalFinesse !== undefined ? { magicalFinesse: record.magicalFinesse } : {}),
-  });
-  return [
-    m2014.push("weapons", (q) => buildStats(!record.attunement || q("attunedItems").includes(record.key)), {
-      deps: record.attunement ? ["attunedItems"] : [],
-      name: record.name,
-    }),
-  ];
+    ...(record.magicalAttackBonus !== undefined ? { magicalAttackBonus: record.magicalAttackBonus } : {}),
+    ...(record.magicalDamageBonus !== undefined ? { magicalDamageBonus: record.magicalDamageBonus } : {}),
+    ...(record.magicalDamageType !== undefined ? { magicalDamageType: record.magicalDamageType } : {}),
+    ...(record.magicalFinesse !== undefined ? { magicalFinesse: record.magicalFinesse } : {}),
+  };
+  return [m2014.push("weapons", stats, { name: record.name })];
 }
 
-/** Builds `ArmorStats2014` for a magic armor/shield record, gating `magicalAcBonus` on `active`. */
-export function magicArmorStats2014(record: MagicItemRecord2014, active: boolean): ArmorStats2014 {
-  const a = record.armor as NonNullable<MagicItemRecord2014["armor"]>;
-  return {
+/**
+ * Carries a magic armor or shield. One that is not in use, because its flag is off or because it needs attunement and is
+ * not attuned, stays an AC option with the AC that it gives when the character wears it. `unlessCarried` is for an item
+ * that only the stored worn pair names.
+ */
+export function carryMagicArmor2014(record: MagicItemRecord2014, { unequipped = false, unlessCarried = false } = {}): Modifier<Built2014>[] {
+  if (!record.armor) return [];
+  const { category, baseAc, dexLimit, strength, stealthDisadvantage } = record.armor;
+  const stats: ArmorStats2014 = {
     key: record.key,
     name: record.name,
-    category: a.category,
-    baseAc: a.baseAc,
-    dexLimit: a.dexLimit,
-    ...(a.strength !== undefined ? { strength: a.strength } : {}),
-    ...(a.stealthDisadvantage !== undefined ? { stealthDisadvantage: a.stealthDisadvantage } : {}),
-    ...(active && record.magicalAcBonus !== undefined ? { magicalAcBonus: record.magicalAcBonus } : {}),
+    category,
+    baseAc,
+    dexLimit,
+    ...(strength !== undefined ? { strength } : {}),
+    ...(stealthDisadvantage !== undefined ? { stealthDisadvantage } : {}),
+    ...(record.magicalAcBonus !== undefined ? { magicalAcBonus: record.magicalAcBonus } : {}),
   };
-}
-
-function magicArmorModifiers(record: MagicItemRecord2014): Modifier<Built2014>[] {
-  if (!record.armor) return [];
-  const deps = record.attunement ? (["attunedItems"] as const) : ([] as const);
-  const stats = (q: Reader<Built2014>) => magicArmorStats2014(record, !record.attunement || q("attunedItems").includes(record.key));
-  if (record.armor.category === "shield") {
-    return [
-      m2014.set("shield", record.key, { name: record.name }),
-      m2014.set("shieldStats", stats, { deps, name: record.name }),
-      m2014.push("carriedArmors", stats, { deps, name: record.name }),
-    ];
-  }
+  const { deps, when: attuned = () => true } = attunementGate(record);
   return [
-    m2014.set("wornArmor", record.key, { name: record.name }),
-    m2014.set("wornArmorStats", stats, { deps, name: record.name }),
-    m2014.push("carriedArmors", stats, { deps, name: record.name }),
+    m2014.push("carriedArmors", (q) => (!unequipped && attuned(q) ? stats : { ...stats, equipped: false }), {
+      deps,
+      ...(unlessCarried ? { when: (q) => !q("carriedArmors").some((armor) => armor.key === record.key), order: ADD_ORDER_2014 } : {}),
+      name: record.name,
+    }),
   ];
 }
 
@@ -400,13 +357,9 @@ function magicTraitModifiers(record: MagicItemRecord2014, gate: ReturnType<typeo
   return [m2014.update("features", (current) => [...current, ...traits], { deps: gate.deps, when: gate.when, name: record.name })];
 }
 
-function attunementLimitPrereq(key: string): Prereq<Built2014> {
-  return {
-    label: `at most ${MAX_ATTUNED_ITEMS_2014} attuned magic items`,
-    canChoose: (built) => built.attunedItems.length < MAX_ATTUNED_ITEMS_2014,
-    stillValid: (built) => built.attunedItems.includes(key) || !built.attunedRequests.includes(key),
-    failure: { code: "attunement-limit" },
-  };
+/** Adds the item to the attuned items, one time. */
+export function attuneModifier2014(record: Pick<MagicItemRecord2014, "key" | "name">): Modifier<Built2014> {
+  return m2014.push("attunedItems", record.key, { when: (q) => !q("attunedItems").includes(record.key), name: record.name });
 }
 
 /** Converts one `MagicItemRecord2014` into a 2014 template option. */
@@ -420,39 +373,41 @@ export function magicItemOption2014(content: Content2014, record: MagicItemRecor
   const grantSource: GrantSource = { ...optionGrant, choicePath: [record.list, record.key] };
   const itemPrereqs = (record.prerequisites ?? []).map(toCoreItemPrereq);
 
-  const modifiers: OptionModifier<Built2014>[] = [
-    m2014.push("magicItems", record.key, { name: record.name }),
-    m2014.deferred(
-      (value) =>
-        m2014.push("inventory", {
-          key: record.key,
-          name: record.name,
-          list: record.list,
-          quantity: parseQuantity(value),
-          ...(weight !== undefined ? { weight } : {}),
-          ...(uses ? { uses } : {}),
-          ...(consumed !== undefined ? { consumed } : {}),
-          equipped: true,
-          layer,
-        }),
-      1,
-    ),
-    ...magicWeaponModifiers(record),
-    ...magicArmorModifiers(record),
+  const inUse: Modifier<Built2014>[] = [
+    m2014.push("magicItems", record.key, { deps: gate.deps, when: gate.when, name: record.name }),
     ...(!record.armor && record.magicalAcBonus
       ? [m2014.push("acBonuses", { value: record.magicalAcBonus, source: record.key }, { deps: gate.deps, when: gate.when, name: record.name })]
       : []),
     ...(record.modifiers ?? []).flatMap((mod) => convertOneModifier(record, mod, gate, grantSource)),
     ...magicTraitModifiers(record, gate),
   ];
-
-  const attunedRequestModifier = record.prerequisites?.length
-    ? m2014.push("attunedRequests", record.key, {
-        deps: ITEM_PREREQ_DEPS_2014,
-        when: (q) => meetsItemPrereqs2014(record, q),
-        name: record.name,
-      })
-    : m2014.push("attunedRequests", record.key, { name: record.name });
+  // The stored flag decides: off gives the row alone, and on attunes an item that needs attunement. With no flag, such an
+  // item is in use when the attunement list or its nested selection has it.
+  const itemModifiers = (value: unknown): Modifier<Built2014>[] => {
+    const { quantity, equipped } = readItemValue2014(value);
+    const unequipped = equipped === false;
+    return [
+      m2014.push(
+        "inventory",
+        (q) => ({
+          key: record.key,
+          name: record.name,
+          list: record.list,
+          quantity,
+          ...(weight !== undefined ? { weight } : {}),
+          ...(uses ? { uses } : {}),
+          ...(consumed !== undefined ? { consumed } : {}),
+          equipped: !unequipped && (!gate.when || gate.when(q)),
+          layer,
+        }),
+        { deps: gate.deps },
+      ),
+      ...magicWeaponModifiers(record),
+      ...carryMagicArmor2014(record, { unequipped }),
+      ...(record.attunement && equipped ? [attuneModifier2014(record)] : []),
+      ...(unequipped ? [] : inUse),
+    ];
+  };
 
   const selections = record.attunement
     ? [
@@ -465,8 +420,8 @@ export function magicItemOption2014(content: Content2014, record: MagicItemRecor
             option<Built2014>({
               key: "yes",
               name: "Attuned",
-              modifiers: [attunedRequestModifier],
-              prereqs: [attunementLimitPrereq(record.key), ...itemPrereqs],
+              modifiers: [attuneModifier2014(record)],
+              prereqs: itemPrereqs,
             }),
           ],
         }),
@@ -478,7 +433,7 @@ export function magicItemOption2014(content: Content2014, record: MagicItemRecor
     name: record.name,
     ...(record.description ? { help: record.description } : {}),
     grant: optionGrant,
-    modifiers,
+    modifiers: [m2014.deferred(itemModifiers, 1)],
     selections,
     prereqs: record.attunement ? [] : itemPrereqs,
   });
@@ -489,69 +444,4 @@ export function magicItemOptionsForList2014(content: Content2014, list: MagicIte
   return recordsOf2014(content, "magicItems")
     .filter(({ record }) => record.list === list)
     .map(({ record }) => magicItemOption2014(content, record));
-}
-
-// 4-level item-uses precedence resolution (ORC-527).
-
-function lookupManualFact(facts: Readonly<Record<string, ItemFactOverride2014>> | undefined, list: string, key: string): ItemFactOverride2014 | undefined {
-  if (!facts) return undefined;
-  return facts[itemSpentId(list, key)] ?? facts[`${list}/${key}`] ?? facts[key];
-}
-
-function mergeUsesOverride(base: ItemUses | undefined, override: ItemFactOverride2014["uses"]): ItemUses | undefined {
-  if (override === null) return undefined;
-  if (override === undefined) return base;
-  return {
-    unit: override.unit ?? base?.unit ?? "charge",
-    amount: override.amount ?? base?.amount ?? 1,
-    recharge: override.recharge ?? base?.recharge ?? "dawn",
-    recover: override.recover ?? base?.recover ?? "all",
-    ...(override.options !== undefined ? { options: override.options } : base?.options ? { options: base.options } : {}),
-  };
-}
-
-function baseUsesSource(item: InventoryItem2014): ItemUsesSource2014 {
-  if (item.custom) return "custom";
-  if (item.layer && item.layer !== "built-in") return "homebrew";
-  return "srd";
-}
-
-/**
- * Resolves `ItemUsesEntry2014` rows across all inventory items using the strict
- * 4-level precedence settled in ORC-527:
- * 1. Character manual override (`orc-alchemy.items/facts` / `itemFacts`)
- * 2. Custom item fields
- * 3. Homebrew magic item keys (`orc-alchemy.items/uses` / record uses)
- * 4. Built-in SRD 5.1 data
- */
-export function resolveItemUses(inventory: readonly InventoryItem2014[], manualFacts?: Readonly<Record<string, ItemFactOverride2014>>): ItemUsesEntry2014[] {
-  const entries: ItemUsesEntry2014[] = [];
-  const seen = new Set<string>();
-
-  for (const item of inventory) {
-    const id = itemSpentId(item.list, item.key);
-    if (seen.has(id)) continue;
-
-    const manual = lookupManualFact(manualFacts, item.list, item.key);
-    const hasManual = manual !== undefined && (manual.uses !== undefined || manual.consumed !== undefined);
-    const uses = hasManual ? mergeUsesOverride(item.uses, manual.uses) : item.uses;
-    const consumed = hasManual && manual.consumed !== undefined ? manual.consumed : (item.consumed ?? false);
-
-    if (uses === undefined && !consumed) continue;
-    seen.add(id);
-
-    const optionIds = (uses?.options ?? []).map((opt) => itemOptionSpentId(item.list, item.key, opt.name));
-    entries.push({
-      id,
-      list: item.list,
-      key: item.key,
-      name: item.name,
-      ...(uses !== undefined ? { uses } : {}),
-      consumed,
-      source: hasManual ? "manual" : baseUsesSource(item),
-      optionIds,
-    });
-  }
-
-  return entries;
 }

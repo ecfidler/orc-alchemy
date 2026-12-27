@@ -11,14 +11,30 @@ import { normalizeCoins } from "./base-rules.ts";
 import { type Ability2014, type Built2014, COIN_KEYS, m2014, type Skill2014 } from "./built.ts";
 import { ABILITY_NAMES_2014, buildStartingEquipmentChoice2014, equipmentGrantModifiers2014, type FeatOptionBuilder2014 } from "./class-selections.ts";
 import { type Content2014, grantFor2014, recordsOf2014 } from "./content.ts";
+import { nestedOriginContext2014, type OriginSlotScope2014, originSlotSelections2014 } from "./custom-origin.ts";
 import { proseBlocksToText2014 } from "./invocation-builder.ts";
 import { applyOriginMechanics2014, buildBreathWeaponModifiers2014, buildOriginChoiceSelection2014, type OriginContext2014 } from "./origin-choices.ts";
 import { orderSelectionsByKeys2014, skillPoolOptions2014, titleFromKey2014 } from "./pool-helpers.ts";
+import { moveRefs2014 } from "./record-refs.ts";
 import type { PendingFeature2014 } from "./resources.ts";
 
 export { buildBreathWeaponModifiers2014 };
 
-function buildSubraceOption(content: Content2014, raceKey: string, record: SubraceRecord2014, buildFeatOption: FeatOptionBuilder2014): Option<Built2014> {
+/** The subrace as it is under the race `raceKey`. Under a renamed copy of its race, its `ref` paths start at the copy. */
+function subraceUnder(raceKey: string, record: SubraceRecord2014): SubraceRecord2014 {
+  if (record.raceKey === raceKey) return record;
+  const copy = structuredClone(record);
+  moveRefs2014(copy, ["race", record.raceKey], ["race", raceKey]);
+  return copy;
+}
+
+function buildSubraceOption(
+  content: Content2014,
+  raceKey: string,
+  record: SubraceRecord2014,
+  slots: OriginSlotScope2014 | undefined,
+  buildFeatOption: FeatOptionBuilder2014,
+): Option<Built2014> {
   const ctx: OriginContext2014 = {
     content,
     recordKey: record.key,
@@ -27,16 +43,18 @@ function buildSubraceOption(content: Content2014, raceKey: string, record: Subra
     sourceName: record.name,
     idPrefix: `subrace/${raceKey}/${record.key}`,
     choicePath: ["race", raceKey, "subrace", record.key],
+    slots,
   };
   const desc = record.description ?? proseBlocksToText2014(record.blocks);
-  const selections = (record.choices ?? []).map((choice) => buildOriginChoiceSelection2014(ctx, choice, buildFeatOption));
+  const choiceCtx = nestedOriginContext2014(ctx, record);
+  const selections = (record.choices ?? []).map((choice) => buildOriginChoiceSelection2014(choiceCtx, choice, buildFeatOption));
   return option<Built2014>({
     key: record.key,
     name: record.name,
     ...(desc ? { help: desc } : {}),
     grant: grantFor2014(content, record.key, "subraces"),
     modifiers: [m2014.set("subrace", record.key, { name: record.name }), ...applyOriginMechanics2014(ctx, record)],
-    selections: orderSelectionsByKeys2014(selections, record.selectionOrder),
+    selections: [...orderSelectionsByKeys2014(selections, record.selectionOrder), ...originSlotSelections2014(ctx, record)],
   });
 }
 
@@ -50,9 +68,11 @@ export function buildRaceOption2014(content: Content2014, record: RaceRecord2014
     sourceName: record.name,
     idPrefix: `race/${record.key}`,
     choicePath: ["race", record.key],
+    slots: { heldAbilities: [] },
   };
   const desc = record.description ?? proseBlocksToText2014(record.blocks);
-  const subraces = recordsOf2014(content, "subraces").filter(({ record: sub }) => sub.raceKey === record.key);
+  const subraces = recordsOf2014(content, "subraces").filter(({ record: sub }) => sub.raceKey === record.key || sub.raceKey === record.copyOf);
+  const nestedCtx = nestedOriginContext2014(ctx, record);
   const selections: Selection<Built2014>[] = [];
   if (subraces.length > 0) {
     selections.push(
@@ -63,11 +83,11 @@ export function buildRaceOption2014(content: Content2014, record: RaceRecord2014
         tags: ["subrace"],
         min: record.subraceOptional ? 0 : 1,
         max: 1,
-        options: subraces.map(({ record: sub }) => buildSubraceOption(content, record.key, sub, buildFeatOption)),
+        options: subraces.map(({ record: sub }) => buildSubraceOption(content, record.key, subraceUnder(record.key, sub), nestedCtx.slots, buildFeatOption)),
       }),
     );
   }
-  for (const choice of record.choices ?? []) selections.push(buildOriginChoiceSelection2014(ctx, choice, buildFeatOption));
+  for (const choice of record.choices ?? []) selections.push(buildOriginChoiceSelection2014(nestedCtx, choice, buildFeatOption));
 
   return option<Built2014>({
     key: record.key,
@@ -75,7 +95,7 @@ export function buildRaceOption2014(content: Content2014, record: RaceRecord2014
     ...(desc ? { help: desc } : {}),
     grant: grantFor2014(content, record.key, "races"),
     modifiers: [m2014.set("race", record.key, { name: record.name }), ...applyOriginMechanics2014(ctx, record)],
-    selections: orderSelectionsByKeys2014(selections, record.selectionOrder),
+    selections: [...orderSelectionsByKeys2014(selections, record.selectionOrder), ...originSlotSelections2014(ctx, record)],
   });
 }
 

@@ -17,11 +17,7 @@ import {
   type WeaponStats2014,
 } from "./built.ts";
 import { type Content2014, findRecord2014, grantFor2014, layerOf2014, recordsOf2014 } from "./content.ts";
-
-/** Parses a positive integer option value quantity, defaulting to 1. */
-export function parseQuantity(value: unknown): number {
-  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 1;
-}
+import { readItemValue2014 } from "./item-facts.ts";
 
 /** Converts an `ArmorRecord2014` into `ArmorStats2014`. */
 export function armorStatsOf2014(record: ArmorRecord2014): ArmorStats2014 {
@@ -58,16 +54,11 @@ export function armorOptions2014(content: Content2014): Option<Built2014>[] {
   return recordsOf2014(content, "armor").map(({ key, record }) => {
     const stats = armorStatsOf2014(record);
     const { layer } = layerOf2014(content, key, "armor");
-    const equipMods =
-      record.category === "shield"
-        ? [m2014.set("shield", key), m2014.set("shieldStats", stats)]
-        : [m2014.set("wornArmor", key), m2014.set("wornArmorStats", stats)];
     return option<Built2014>({
       key,
       name: record.name,
       grant: grantFor2014(content, key, "armor"),
       modifiers: [
-        ...equipMods,
         m2014.push("carriedArmors", stats),
         m2014.deferred(
           (value) =>
@@ -75,7 +66,7 @@ export function armorOptions2014(content: Content2014): Option<Built2014>[] {
               key,
               name: record.name,
               list: "armor",
-              quantity: parseQuantity(value),
+              quantity: readItemValue2014(value).quantity,
               ...(record.weight !== undefined ? { weight: record.weight } : {}),
               equipped: true,
               layer,
@@ -104,9 +95,9 @@ export function weaponOptions2014(content: Content2014): Option<Built2014>[] {
               key,
               name: record.name,
               list: "weapons",
-              quantity: parseQuantity(value),
               ...(record.weight !== undefined ? { weight: record.weight } : {}),
               equipped: true,
+              ...readItemValue2014(value),
               layer,
             }),
           1,
@@ -165,7 +156,7 @@ export function equipmentOptions2014(content: Content2014): Option<Built2014>[] 
       grant: grantFor2014(content, key, "equipment"),
       modifiers: [
         m2014.deferred((value) => {
-          const quantity = parseQuantity(value);
+          const quantity = readItemValue2014(value).quantity;
           if (record.category === "pack" && record.contents) {
             const rows = expandPackRows2014(content, record, quantity, layer);
             return m2014.update("inventory", (items) => [...items, ...rows]);
@@ -204,7 +195,7 @@ export function treasureOptions2014(content: Content2014): Option<Built2014>[] {
             (value) =>
               m2014.update("coins", (current) => {
                 const coins = normalizeCoins(current);
-                return { ...coins, [key]: coins[key] + parseQuantity(value) };
+                return { ...coins, [key]: coins[key] + readItemValue2014(value).quantity };
               }),
             1,
           ),
@@ -222,7 +213,7 @@ export function treasureOptions2014(content: Content2014): Option<Built2014>[] {
               key,
               name: record.name,
               list: "treasure",
-              quantity: parseQuantity(value),
+              quantity: readItemValue2014(value).quantity,
               weight: 0,
               layer,
             }),

@@ -11,6 +11,7 @@ import { addClass, emptyCharacter, evaluate, getRecord, listRecords, select, set
 import { CURRENT_VERSION, FORMAT } from "../format/schema.ts";
 import { type Pack2014, RECORD_TYPES_2014 } from "../format/srd51-schema.ts";
 import type { AbilityScores2014, Built2014, Entity2014 } from "./built.ts";
+import { CUSTOM_ORIGIN_TAG_2014 } from "./custom-origin.ts";
 import { templateFor2014 } from "./evaluate.ts";
 import { setAbilityScores } from "./template.ts";
 
@@ -66,14 +67,16 @@ function compareOptionTrees(dSel: BaselineSelection, eSel: Selection<Built2014>,
   }
 }
 
+// The Custom Origin slots (ORC-139) are not in the DMV template, so the comparison leaves them out.
 function compareSelectionTrees(
   dmvSels: readonly BaselineSelection[],
-  engSels: readonly Selection<Built2014>[],
+  allEngSels: readonly Selection<Built2014>[],
   path: string,
   diffs: string[],
   seenRefDivergences: Set<string>,
 ): void {
   const dKeys = dmvSels.map((s) => s.key);
+  const engSels = allEngSels.filter((s) => !s.tags.includes(CUSTOM_ORIGIN_TAG_2014));
   const eKeys = engSels.map((s) => s.key);
   if (dKeys.length !== eKeys.length || dKeys.some((k, i) => k !== eKeys[i])) {
     diffs.push(`selection order mismatch at ${path || "/"}: dmv=[${dKeys.join(",")}] eng=[${eKeys.join(",")}]`);

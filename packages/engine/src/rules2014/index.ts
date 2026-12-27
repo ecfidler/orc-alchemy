@@ -45,6 +45,7 @@ export {
   type CoinType,
   type ConditionalSpeedBonus2014,
   type CustomItemInput2014,
+  type CustomItemType2014,
   clampAbilityScore,
   DEFAULT_CANTRIP_TIERS_2014,
   type EncumbranceStatus2014,
@@ -62,19 +63,27 @@ export {
   type InnateSpell2014,
   type InventoryItem2014,
   type InvocationSpellCost2014,
-  type ItemFactOverride2014,
+  type ItemFacts2014,
+  type ItemFactsMap2014,
+  type ItemList2014,
   type ItemUsesEntry2014,
+  type ItemUsesFacts2014,
   type ItemUsesSource2014,
+  type ItemValue2014,
   type KnownMode2014,
   MAX_ABILITY_SCORE,
   MAX_ATTUNED_ITEMS_2014,
   MAX_CHARACTER_LEVEL_2014,
+  type MagicItemList2014,
   type MeleeSpecialAttack2014,
   MIN_ABILITY_SCORE,
   m2014,
   NATURAL_ARMOR_LIZARDFOLK,
   NATURAL_ARMOR_TORTLE,
+  type OriginSlotKind2014,
+  type OriginSwap2014,
   type PactSlots2014,
+  type PickedFacts2014,
   POINT_BUDGET_2014,
   POINT_COSTS_2014,
   pointCost2014,
@@ -105,6 +114,7 @@ export {
   type UnarmedAttackEntry2014,
   type WeaponAttack2014,
   type WeaponStats2014,
+  type WornPair2014,
 } from "./built.ts";
 export {
   getBuiltIn2014,
@@ -156,6 +166,7 @@ export {
   isMonkWeapon2014,
   isProficient2014,
   shieldValue2014,
+  type WornChoice2014,
 } from "./combat.ts";
 export {
   type Content2014,
@@ -169,6 +180,8 @@ export {
   type Srd51Catalogs,
   srd51Catalogs,
 } from "./content.ts";
+export { CUSTOM_ORIGIN_TAG_2014 } from "./custom-origin.ts";
+export { type EditableRecordIdentity2014, type EditableRecordType2014, editableRecord2014 } from "./editable-record.ts";
 export {
   addCoins,
   armorOptions2014,
@@ -199,6 +212,7 @@ export {
   proseBlocksToText2014,
   type RecordPoolContext2014,
 } from "./invocation-builder.ts";
+export { itemOptionSpentId, itemSpentId, readItemValue2014, resolveItemUses } from "./item-facts.ts";
 export { type SuggestedItemUses, suggestItemUses } from "./item-uses-suggestions.ts";
 export {
   addClass2014,
@@ -213,12 +227,8 @@ export {
   setValue2014,
 } from "./lifecycle.ts";
 export {
-  itemOptionSpentId,
-  itemSpentId,
-  type MagicItemList2014,
   magicItemOption2014,
   magicItemOptionsForList2014,
-  resolveItemUses,
   resolveMagicItemWeight2014,
 } from "./magic-items.ts";
 export {
