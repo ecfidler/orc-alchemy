@@ -4,7 +4,7 @@ title: Compatibility with Dungeon Master's Vault
 description: What Alchemy 5e accepts from Dungeon Master's Vault - the forms of old .orcbrew packs and old characters, the content keys that never change, where the data comes from, and the dmv-export file.
 tags: [compatibility, homebrew, characters, import]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-27T21:15:00Z }
+generated: { by: claude-code/agent, at: 2026-12-27T21:12:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-629/retire-the-two-original-plan-sets-and-move-what-is-still-in-use
 sources:
   - id: engine-2014
@@ -50,7 +50,7 @@ The app accepts each `.orcbrew` file that the old importer accepts. Real files h
 | 3 | An `:option-pack` that is empty or `nil`, or a pack with the name `""` | "Unnamed Content" |
 | 4 | Trailing commas | Removed |
 | 5 | Smart quotes, long dashes, non-breaking and zero-width spaces | Plain ASCII |
-| 6 | A trait or an option of a selection with no `:name`, or two options with one name | A placeholder name. Two options that are the same become one, and different ones get a number |
+| 6 | A trait or an option of a selection with no `:name`, or two options of one selection inside an item with the same name | A placeholder name. Two options that are the same become one, and different ones get a number. A record of the type `:orcpub.dnd.e5/selections` keeps both |
 | 7 | An item with no `:name`, or a spell with no `:level` or `:school` | A placeholder name, level 0, school "unknown" |
 | 8 | One pack at the top level, or a map of packs | Both load |
 | 9 | `:size` as `"Medium"` or as `:medium` | Both read the same |
@@ -58,6 +58,14 @@ The app accepts each `.orcbrew` file that the old importer accepts. Real files h
 | 11 | A skill choice with options and no `:choose` | `:choose 1`, the value that the old form shows |
 
 Real exports also have a UTF-8 byte-order mark, keys that conflict inside one file, pack names that differ from `:option-pack`, and subclasses of classes that are not loaded. None of these stops the import.
+
+A user can import a pack again over itself, and that is not a conflict. A conflict is an item with the same type and key in a loaded pack of another name.
+
+Scenarios:
+
+* **Given** a class with `:skill-options` and no `:choose`, **when** the user imports it, **then** the player picks one skill.
+* **Given** each of the `drift-01` to `drift-12` fixtures, **when** the user imports it, **then** its items load.
+* **Given** a loaded pack, **when** the user imports the same file again, **then** the import reports no key conflict.
 
 ## Bare ability keys
 
@@ -72,27 +80,32 @@ When an item has both forms of a key, the qualified one wins. Monsters keep thei
 
 A character that uses such a pack therefore has other values than in the old app. This is intended.
 
+Scenario:
+
+* **Given** a pack with a race that has `{:con 2}`, **when** the user imports it, **then** the race gives +2 Constitution, and the import log has the change of the key.
+
 ## The export of packs
 
-An export is an `.orcbrew` file, with one pack or with all of them. The export refuses a pack with an item that has no value in a required field, such as its name. It also refuses an item that a new import would change (`validateForExport`):
+An export is an `.orcbrew` file, with one pack or with all of them. The old app must be able to import the file without a change to it.
+
+The export refuses a pack whose structure is not valid, and a pack with an item that has no value in a required field, such as its name. It also refuses an item that a new import would change (`validateForExport`):
 
 - its `:key` is not its key in the pack
 - its `:option-pack` is blank
 - it has a `nil` that the import would remove or replace
 
-The user can export anyway, and the export then repairs each of these.
+The user can export anyway. The export then gives the missing fields a placeholder and repairs the three problems of the list. It does not repair a structure that is not valid.
 
 Magic items are not a content type of `.orcbrew`. They travel in the [`dmv-export` file](#the-dmv-export-file).
 
 Scenarios:
 
-* **Given** a pack with a race that has `{:con 2}`, **when** the user imports it, **then** the race gives +2 Constitution, and the import log has the change of the key.
-* **Given** a class with `:skill-options` and no `:choose`, **when** the user imports it, **then** the player picks one skill.
-* **Given** each of the `drift-01` to `drift-12` fixtures, **when** the user imports it, **then** its items load.
+* **Given** a pack with an item that has a blank `:option-pack`, **when** the user exports the pack, **then** the app writes no file and names the item.
+* **Given** the same pack, **when** the user exports anyway, **then** the file has the name of the pack in `:option-pack`, and a new import changes nothing in it.
 
 # Old characters
 
-An old character is a *strict entity*: the tree of the choices and the values of the player, with no calculated value. Records of different ages have different forms. `importCharacter` accepts each form below. The fixtures are in `fixtures/legacy/`.
+An old character is a *strict entity*: the tree of the choices and the values of the player, with no calculated value. Records of different ages have different forms. `importCharacter` accepts each form below. The fixtures of R3 to R9 are in `fixtures/legacy/`. The tests of R1, R2 and R10 are in `packages/engine/src/orcbrew/import-character.test.ts`.
 
 | Quirk | In the old record | What the import does |
 |---|---|---|
@@ -102,7 +115,7 @@ An old character is a *strict entity*: the tree of the choices and the values of
 | R4 | An `int-value` of `0`, or a `string-value` of `""` | Keeps them: they are values, not missing values |
 | R5 | Experience points as a text | Reads the number. A text that is blank or not a number gives 0 |
 | R6 | An item quantity as a text | Reads the number. A text that is blank or not a number gives 0 |
-| R7 | Keys with no namespace, such as `:str` | Reads them as the keys with a namespace. When a record has both, the key with a namespace wins |
+| R7 | Keys with no namespace, such as `:str` | Reads them as the keys with a namespace. When the values of the character have both forms of a key, the one with a namespace wins. In a map inside them, such as the ability scores, the last one wins |
 | R8 | A key that no loaded content has, because its pack is not loaded | Keeps the choice and lists it as unresolved content. The app suggests keys, and the user can load the pack or pick a suggestion |
 | R9 | Two options of a multiple choice with the same key | Keeps both |
 | R10 | The answer of the old server is EDN, not Transit. Each map has a `:db/id`, and the top level has `owner`, `type`, `game`, `game-version` and `summary` | Reads the EDN and drops these keys. The id of the character stays as `legacyId` |
@@ -118,6 +131,7 @@ Saved characters and packs name content by key: `elf`, `wizard`, `acid-arrow`, `
 - Do not change the key of a built-in 2014 record, a selection or a subclass selection.
 - Do not change `nameToKey` (`packages/engine/src/core/name-key.ts`). It gives the key of a name.
 - Read the key of a built-in record from the record. When the name of a record changes, its key stays.
+- Keep the pack name in the name of a homebrew class, as in "Name (Pack)". The keys of the spell selections of the class come from that name.
 
 The rules for the keys of the records in a pack are in the 2014 engine spec, [`.orcbrew` pipeline](2014-engine.md#orcbrew-pipeline-conflict-settlement-and-static-validation). Its section [Contract C3 key preservation](2014-engine.md#contract-c3-key-preservation) has the test and the scenarios.
 
@@ -134,7 +148,7 @@ The old app has an export for homebrew and none for characters. [The guide for u
 | All custom magic items | `GET /dnd/5e/items`, with a login |
 | One character | `GET /dnd/5e/characters/<id>`, with no login |
 
-The [exporter bookmarklet](../../tools/exporter-bookmarklet/README.md) calls the two addresses that need a login. It runs on the site of the old app, because the old server sends no CORS headers and this app cannot call it. It takes the token from the entry `:token` in the `localStorage` key `user`, and sends it as `Authorization: Token <jwt>`.
+The [exporter bookmarklet](../../tools/exporter-bookmarklet/README.md) calls the two addresses that need a login. It runs on the site of the old app, because the old server sends no CORS headers and this app cannot call it.
 
 # The dmv-export file
 
@@ -156,12 +170,12 @@ The [exporter bookmarklet](../../tools/exporter-bookmarklet/README.md) calls the
 |---|---|
 | `characters` | A text is the EDN of one answer of the old server, and can hold many characters. An object is one character: a `dmv-character` file or a bare strict entity |
 | `magicItems` | A text is the EDN of one answer of the old server. An object is one item |
-| `homebrew` | All stored packs in their stored form, by name. Also the packs that are off. Absent with no packs |
+| `homebrew` | All stored packs in their stored form, by name, including the packs that are off. Absent when there are no packs |
 | `homebrewFlags` | For each pack, what only this app has: `enabled`, `disabledItems`, and `displayName` when the user gave one |
 
-- The app reads the versions 1, 2 and 3 and refuses another one: "Unsupported dmv-export version: 4".
+- The app reads versions 1, 2 and 3 and refuses any other version: "Unsupported dmv-export version: 4".
 - One character that does not import stops no other. The import log gives the reason.
-- A pack with no valid flags keeps the flags that it has in the app. A new pack is then on.
+- A pack with no valid flags keeps the flags that it has in the app. A new pack is then on. Flags with no `displayName` keep the name that the user gave the pack in the app.
 - A stored pack that the app cannot read is not in the file, and the export says so.
 - Custom content of a character stays with the character, and does not go into `homebrew`.
 
@@ -170,7 +184,7 @@ The form of one character, `dmv-character`, is in [The stored form of a characte
 Scenarios:
 
 * **Given** a `dmv-export` file of the bookmarklet with one text in `characters`, **when** the user imports it, **then** each character in the text imports.
-* **Given** a `dmv-export` file with version 4, **when** the user imports it, **then** the app refuses it and stores nothing.
+* **Given** a `dmv-export` file with version 4, **when** the user imports it, **then** the app says "Unsupported dmv-export version: 4" and stores nothing.
 * **Given** a file with a pack that is off, **when** the user imports it in an empty app, **then** the pack loads and is off.
 
 [^engine-2014]: 2014 engine spec

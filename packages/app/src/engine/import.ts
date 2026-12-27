@@ -1,10 +1,10 @@
-// Character files (docs/design/dmv-compatibility.md): a strict entity saved from the old app, the old
-// server's EDN for one character or the list, the app's dmv-character
-// envelope, or a dmv-export bundle, whose characters can hold the old
-// server's EDN as text, and custom magic items. Each character goes
-// through importCharacter of the engine, which also checks an envelope's
-// custom content (ORC-137), and each one written through its
-// exportCharacter. The texts are in import-texts.ts.
+// Character files (docs/design/dmv-compatibility.md): a strict entity
+// saved from the old app, the old server's EDN for one character or the
+// list, the app's dmv-character envelope, or a dmv-export bundle, whose
+// characters can hold the old server's EDN as text, and custom magic
+// items. Each character goes through importCharacter of the engine, which
+// also checks an envelope's custom content (ORC-137), and each one written
+// through its exportCharacter. The texts are in import-texts.ts.
 
 import type * as Orcbrew from "@orc-alchemy/engine/2014/orcbrew";
 import { isStoredMap, tag } from "@orc-alchemy/engine/2014/stored";

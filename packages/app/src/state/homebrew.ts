@@ -1,10 +1,11 @@
-// The loaded homebrew (docs/design/2014-engine.md, "The homebrew store"): the stored pack records, and the
-// multi-plugin map built from them, the old app's :plugins, keyed by pack
-// name; and the stored custom magic items (ORC-77). A stored pack record that
-// cannot be read (shapeProblem) is quarantined: it stays in storage as it is,
-// is not used, and the UI warns about it. A pack that names content which is
-// not loaded is used, and the engine leaves out what it cannot find. A stored
-// magic item record that is not well formed is skipped, with a warning in the
+// The loaded homebrew (docs/design/2014-engine.md, "The homebrew store"):
+// the stored pack records, and the multi-plugin map built from them, the
+// old app's :plugins, keyed by pack name; and the stored custom magic
+// items (ORC-77). A stored pack record that cannot be read (shapeProblem)
+// is quarantined: it stays in storage as it is, is not used, and the UI
+// warns about it. A pack that names content which is not loaded is used,
+// and the engine leaves out what it cannot find. A stored magic item
+// record that is not well formed is skipped, with a warning in the
 // console.
 import { backgroundKeyWarnings, isStoredMap, itemAt, textOf, withItem, withoutItem } from "@orc-alchemy/engine/2014/stored";
 import { create } from "zustand";
