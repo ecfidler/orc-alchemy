@@ -223,3 +223,52 @@ describe("ORC-543 values that the 2014 sheet compares with the SRD 5.1", () => {
     expect([maxWith("average"), maxWith("roll")]).toEqual([17, 13]);
   });
 });
+
+describe("faults of Pubdoor-clj, the old engine, that Pubdoor-ts does not have (ORC-627)", () => {
+  const leveled = (entity: Entity2014, ...classes: [key: string, level: number][]) =>
+    classes.reduce((next, [key, level]) => setClassLevel(addClass(next, key, OPTS), key, level, OPTS), entity);
+
+  it("Aura of Protection gives at least +1 on each saving throw, also with Charisma 8 (ORC-618)", () => {
+    const saves = (level: number) => evaluate(leveled(makeHero({ cha: 8 }), ["paladin", level]), OPTS).built.saveBonuses;
+    const before = saves(5);
+    const gains = Object.entries(saves(6)).map(([ability, bonus]) => [ability, bonus - before[ability as keyof typeof before]]);
+    expect(Object.fromEntries(gains)).toEqual({ str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 });
+  });
+
+  it.each<[string, [string, number][]]>([
+    ["paladin 5", [["paladin", 5]]],
+    [
+      "paladin 5 / ranger 1",
+      [
+        ["paladin", 5],
+        ["ranger", 1],
+      ],
+    ],
+    [
+      "paladin 5 / ranger 2",
+      [
+        ["paladin", 5],
+        ["ranger", 2],
+      ],
+    ],
+    [
+      "ranger 5 / paladin 1",
+      [
+        ["ranger", 5],
+        ["paladin", 1],
+      ],
+    ],
+  ])("a %s has four 1st-level and two 2nd-level slots (ORC-618)", (_name, classes) => {
+    expect(evaluate(leveled(makeHero(), ...classes), OPTS).built.spellSlots).toEqual([4, 2, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("a fighter 10 Champion has one Fighting Style selection, which two picks fill (ORC-499)", () => {
+    const champion = select(leveled(makeHero(), ["fighter", 10]), ["class", "fighter", "levels", "level-3", "martial-archetype"], "champion", OPTS);
+    const path = ["class", "fighter", "fighting-style"];
+    const styled = select(select(champion, path, "archery", OPTS), path, "defense", OPTS);
+    const { selections } = evaluate(styled, OPTS);
+    const styles = selections.filter((s) => s.key === "fighting-style");
+    expect(styles.map(({ max, remaining }) => ({ max, remaining }))).toEqual([{ max: 2, remaining: 0 }]);
+    expect(selections.filter((s) => s.remaining < 0)).toEqual([]);
+  });
+});
