@@ -9559,6 +9559,12 @@
           }
         },
         {
+          "hook": "slot-recovery",
+          "args": {
+            "trait": "arcane-recovery"
+          }
+        },
+        {
           "uses": {
             "trait": "arcane-recovery",
             "amount": 1,
@@ -10385,6 +10391,18 @@
         }
       ],
       "levels": [
+        {
+          "level": 6,
+          "effects": [
+            {
+              "hook": "slot-recovery",
+              "args": {
+                "trait": "natural-recovery",
+                "class": "srd52:druid"
+              }
+            }
+          ]
+        },
         {
           "level": 10,
           "effects": [

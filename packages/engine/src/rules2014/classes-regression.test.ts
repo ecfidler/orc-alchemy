@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { addClass, emptyCharacter, evaluate, getRecord, select, setClassLevel } from "../facade.ts";
 import { CURRENT_VERSION, FORMAT } from "../format/schema.ts";
+import { ClassLevelEffect2014Schema } from "../format/srd51-class-schema.ts";
 import { type Pack2014, RECORD_TYPES_2014 } from "../format/srd51-schema.ts";
 import type { AbilityScores2014, Entity2014 } from "./built.ts";
 import { resolveFeaturesAndResources2014, stepAt2014 } from "./resources.ts";
@@ -179,5 +180,12 @@ describe("ORC-240 review regression tests", () => {
       .selections.find((s) => s.key === "starting-equipment-cleric-weapon")
       ?.options.find((o) => o.key === "warhammer");
     expect(martialWarhammer?.available).toBe(true);
+  });
+});
+
+describe("the effects of a level (ORC-542)", () => {
+  it("cannot be a slot recovery, which spends the use of a feature", () => {
+    const parses = (effects: object) => ClassLevelEffect2014Schema.safeParse({ level: 1, effects }).success;
+    expect([parses({ sneakAttackDice: 1 }), parses({ shortRestRecovery: { kind: "arcane-recovery" } })]).toEqual([true, false]);
   });
 });

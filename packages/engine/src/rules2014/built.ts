@@ -358,9 +358,11 @@ export interface SaveBonusAbility2014 {
   source: string;
 }
 
-/** Structured short-rest slot recovery metadata (Arcane Recovery, Natural Recovery) for ORC-542. */
+/** A feature that gives back spell slots at a Short Rest: Arcane Recovery or Natural Recovery. */
 export interface ShortRestRecovery2014 {
   kind: ShortRestRecoveryKind2014;
+  /** The id of the feature whose use the recovery spends. */
+  featureId: string;
   classKey: string;
   source: string;
 }

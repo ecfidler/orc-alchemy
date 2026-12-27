@@ -187,6 +187,25 @@ describe("the spent uses", () => {
   });
 });
 
+describe("the uses of Mystic Arcanum", () => {
+  const warlock = readStrict("corpus", "srd-warlock-20-half-elf");
+  const arcana = evaluate(importCharacter(warlock).entity, { rules: "2014" }).built.spellcasting.flatMap(({ specialSpells }) =>
+    specialSpells.flatMap(({ mysticArcanumLevel, source, spell }) => (mysticArcanumLevel ? [`class/warlock/${source}/${spell}`] : [])),
+  );
+  const spentUses = (count: number) => spentOf(warlock, { [`${PLAY}spent`]: { "class/warlock/Mystic Arcanum": count } });
+
+  it("go from the one count of the old app to the arcanum spells, the lowest level first", () => {
+    expect(arcana.length).toBeGreaterThan(1);
+    expect(spentUses(1)).toEqual({ [arcana[0] ?? ""]: 1 });
+    expect(spentUses(99)).toEqual(Object.fromEntries(arcana.map((id) => [id, 1])));
+  });
+
+  it("are limited to one for each spell", () => {
+    const [id = ""] = arcana;
+    expect(spentOf(warlock, { [`${PLAY}spent`]: { [id]: 5 } })).toEqual({ [id]: 1 });
+  });
+});
+
 /** The id that the app makes for a feature of the old engine. */
 function appId(name: string, [first, key]: readonly string[] = []): string {
   if (first === "class") return `class/${key}/${name}`;

@@ -234,9 +234,10 @@ export const ClassFeatureSpec2014Schema = z.strictObject({
 });
 export type ClassFeatureSpec2014 = z.infer<typeof ClassFeatureSpec2014Schema>;
 
+/** The effects of a level that belong to no feature. A slot recovery is not one of them: it spends the use of its feature. */
 export const ClassLevelEffect2014Schema = z.strictObject({
   level: z.int().min(1).max(20),
-  effects: ClassEffectSpec2014Schema,
+  effects: ClassEffectSpec2014Schema.omit({ shortRestRecovery: true }),
 });
 export type ClassLevelEffect2014 = z.infer<typeof ClassLevelEffect2014Schema>;
 

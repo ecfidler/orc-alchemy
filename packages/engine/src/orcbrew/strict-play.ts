@@ -4,7 +4,7 @@
 // Spec: docs/design/2014-engine.md ("Legacy DMV character and magic-item
 // import/export").
 
-import { CONDITION_KEYS, type DeathSaves, MAX_DEATH_SAVES, MAX_EXHAUSTION } from "../play/state.ts";
+import { CONDITION_KEYS, type ConditionKey, type DeathSaves, MAX_DEATH_SAVES, MAX_EXHAUSTION } from "../play/state.ts";
 import { anyItems, isStoredMap, type StoredMap, type StoredValue, textOf, untag } from "./stored.ts";
 import { bareKey, entriesOf, partsOf, readKey } from "./strict-parts.ts";
 import { type PLAY_VALUES, valuesByName } from "./strict-values.ts";
@@ -35,7 +35,7 @@ export interface StoredPlay {
   /** The positions of the spent slots of each spell level, from 0. */
   slots: ReadonlyMap<number, ReadonlySet<number>>;
   concentration: string | null;
-  conditions: string[];
+  conditions: ConditionKey[];
   exhaustion: number;
   inspiration: boolean;
 }
@@ -103,7 +103,7 @@ function readUses(byName: ReturnType<typeof valuesByName>): StoredUses {
   return { by: "name", key: circles?.key ?? "", uses: circles ? readCircles(circles.value) : [] };
 }
 
-function readConditions(value: StoredValue | undefined): string[] {
+function readConditions(value: StoredValue | undefined): ConditionKey[] {
   const keys = new Set((anyItems(value) ?? []).map(readKey));
   return CONDITION_KEYS.filter((key) => keys.has(key));
 }

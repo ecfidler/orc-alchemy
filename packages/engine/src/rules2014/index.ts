@@ -305,3 +305,4 @@ export {
 } from "./spellcasting.ts";
 export { setItemQuantity } from "./starting-equipment.ts";
 export { type AbilityScoreMethod2014, createTemplate2014, setAbilityScores } from "./template.ts";
+export { setWornPair } from "./worn-pair.ts";

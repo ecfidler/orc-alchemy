@@ -13,6 +13,7 @@ import {
   type ItemValue2014,
   readItemValue2014,
   setAbilityScores,
+  setWornPair,
 } from "./index.ts";
 
 type Items = Partial<Record<ItemList2014, Record<string, ItemValue2014>>>;
@@ -195,6 +196,55 @@ describe("the worn pair", () => {
     expect(pairOf(items, { wornArmor: "plate", wieldedShield: "shield-1" })).toEqual(["plate", null, 18]);
     expect(built(withItems(items)).armorClassOptions).toContainEqual(expect.objectContaining({ armor: "plate", shield: "shield-1", ac: 21 }));
     expect(row(withItems(items), "magic-armor/shield-1")?.equipped).toBe(false);
+  });
+});
+
+describe("a pick of an AC option", () => {
+  const pairOf = (entity: Entity2014) => {
+    const { wornArmor, shield } = built(entity);
+    return [wornArmor, shield];
+  };
+  const flagsOf = (entity: Entity2014) => built(entity).inventory.map(({ identity, equipped }) => [identity, equipped]);
+
+  it("wears the pair, removes the old AC pick, and keeps the items: Unarmored Defense with a Chain Shirt", () => {
+    const barbarian: Entity2014["selections"] = [
+      { key: "class", options: [{ key: "barbarian", selections: [{ key: "levels", options: [{ key: "level-1" }] }] }] },
+    ];
+    const entity = withItems({ armor: { "chain-shirt": 1 } }, { acPick: { armor: "chain-shirt", shield: null } }, barbarian);
+    const option = built(entity).armorClassOptions.find(({ armor }) => armor === null);
+    if (!option) throw new Error("No Unarmored Defense");
+    const unarmored = setWornPair(entity, option);
+    expect(unarmored.values).toEqual({ ...entity.values, wornArmor: null, wieldedShield: null, acPick: undefined });
+    expect(built(unarmored)).toMatchObject({ wornArmor: null, armorClass: option.ac });
+    expect(flagsOf(unarmored)).toEqual([["armor/chain-shirt", false]]);
+    expect(pairOf(setWornPair(unarmored, { armor: "chain-shirt", shield: null }))).toEqual(["chain-shirt", null]);
+  });
+
+  it("equips and attunes the magic armor of the pair, and takes the others off", () => {
+    const magic = { "armor-of-resistance-acid-padded": 1, "shield-1": { quantity: 2, equipped: true } };
+    const entity = withItems({ armor: { hide: 1, shield: 1 }, "magic-armor": magic }, { wornArmor: "hide", wieldedShield: "shield-1" });
+    expect(pairOf(entity)).toEqual(["hide", "shield-1"]);
+    const next = setWornPair(entity, { armor: "armor-of-resistance-acid-padded", shield: "shield" });
+    expect(pairOf(next)).toEqual(["armor-of-resistance-acid-padded", "shield"]);
+    expect(built(next).attunedItems).toEqual(["armor-of-resistance-acid-padded"]);
+    expect(Object.fromEntries(flagsOf(next))).toEqual({
+      "armor/hide": false,
+      "armor/shield": true,
+      "magic-armor/armor-of-resistance-acid-padded": true,
+      "magic-armor/shield-1": false,
+    });
+  });
+
+  it("changes only the equipped flags of the stored items", () => {
+    const magic = { "armor-of-resistance-acid-padded": { quantity: 1, starting: "class" as const }, "shield-1": { quantity: 2, equipped: true } };
+    const entity = withItems({ armor: { hide: 1 }, "magic-armor": magic }, { wieldedShield: "shield-1" });
+    const next = setWornPair(entity, { armor: "armor-of-resistance-acid-padded", shield: null });
+    const equipped = {
+      "armor-of-resistance-acid-padded": { quantity: 1, starting: "class" as const, equipped: true },
+      "shield-1": { quantity: 2, equipped: false },
+    };
+    const expected = withItems({ armor: { hide: 1 }, "magic-armor": equipped });
+    expect(next).toEqual({ ...expected, values: { ...entity.values, wornArmor: "armor-of-resistance-acid-padded", wieldedShield: null } });
   });
 });
 

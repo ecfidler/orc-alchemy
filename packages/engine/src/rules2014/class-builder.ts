@@ -114,9 +114,10 @@ function buildExplicitOption(ctx: ChoiceCtx, opt: ClassOptionChoice2014, minClas
   const mods: Modifier<Built2014>[] = [];
   const source = ctx.subclassKey ? `${ctx.classKey}/${ctx.subclassKey}` : ctx.classKey;
   const effLevel = opt.prereqLevel ?? ctx.choice.level;
+  const featureId = ctx.subclassKey ? `subclass/${ctx.classKey}/${ctx.subclassKey}/${opt.key}` : `class/${ctx.classKey}/${opt.key}`;
   if (opt.text !== undefined || ctx.choice.pickGroup !== undefined || opt.uses !== undefined || opt.cost !== undefined) {
     const feature: PendingFeature2014 = {
-      id: ctx.subclassKey ? `subclass/${ctx.classKey}/${ctx.subclassKey}/${opt.key}` : `class/${ctx.classKey}/${opt.key}`,
+      id: featureId,
       name: opt.name,
       text: opt.text ?? "",
       source,
@@ -137,6 +138,7 @@ function buildExplicitOption(ctx: ChoiceCtx, opt: ClassOptionChoice2014, minClas
         recordKey: ctx.recordKey,
         recordType: ctx.recordType,
         grantMode: "picked",
+        featureId,
       }),
     );
   }
@@ -275,6 +277,7 @@ function featureModifiers2014(
         recordKey: opts.subclassKey ?? classKey,
         recordType: opts.subclassKey ? "subclasses" : "classes",
         grantMode: "fixed",
+        featureId: id,
       }),
     );
   }
