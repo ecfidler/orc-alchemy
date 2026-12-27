@@ -10,7 +10,7 @@ generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
 # 06: Milestones, decisions, and risks
 
 > Status and sequencing are in Linear, workspace *Orc Alchemy*. Milestones
-> M0, M1, and the engine half of M3 were on project PubDoor. M2 to M8 were on
+> M0, M1, and the engine half of M3 were on project Pubdoor-clj. M2 to M8 were on
 > project Alchemy 5e. From 2026-11-20, each milestone of this
 > document is a Linear project, and a product is an initiative: see
 > [Issue tracker](../agents/issue-tracker.md), section "Products, projects
@@ -24,8 +24,8 @@ generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
 
 | # | Milestone | Project | Proof |
 |---|-----------|---------|-------|
-| M0 | Reference and fixtures | PubDoor | Fixture set committed under `fixtures/`. Done (PR #4) |
-| M1 | Engine package 0.1 | PubDoor | Golden characters evaluate identically in TypeScript tests, and `@pubdoor/dmv` is installable |
+| M0 | Reference and fixtures | Pubdoor-clj | Fixture set committed under `fixtures/`. Done (PR #4) |
+| M1 | Engine package 0.1 | Pubdoor-clj | Golden characters evaluate identically in TypeScript tests, and `@pubdoor/dmv` is installable |
 | M2 | Local-first viewer | Alchemy 5e | Read-only sheet from `evaluate`, with a Playwright smoke test |
 | M3 | Homebrew, engine path and in the app | Both | Lossless and old-spec-acceptance tests green, and homebrew golden characters match |
 | M4 | Builder | Alchemy 5e | Golden characters rebuilt from scratch round-trip identically |

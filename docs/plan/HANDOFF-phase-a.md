@@ -13,7 +13,7 @@ You are picking up Phase A of the active plan (`docs/plan/`,
 Plan Set 2): the compiled engine package `@pubdoor/dmv`, built in this fork
 so that a new TypeScript app can use the existing rules engine as a
 library. All 24 Phase A decisions were reviewed and approved on 2026-09-20.
-M0 (fixtures) is done. The next milestone is M1. Linear project PubDoor
+M0 (fixtures) is done. The next milestone is M1. Linear project Pubdoor-clj
 tracks the work. This document is the starting point: the environment, the
 repository state, the M1 sequence, and the rules. It points into the plan
 for detail rather than repeating it.
@@ -65,7 +65,7 @@ Skim later: `06-milestones-and-risks.md` (the M0 and M1 rows),
   `rules` option that defaults to `"2014"` and rejects any other value, and
   the `.d.ts` splits the built character into an edition-neutral part and a
   `Built2014` extension. 2024 rules are out of scope for Phase A.
-- In Linear project PubDoor, the M0 follow-ups are ORC-11 to ORC-14, M1 is
+- In Linear project Pubdoor-clj, the M0 follow-ups are ORC-11 to ORC-14, M1 is
   ORC-15 to ORC-26, and the engine half of M3 is ORC-27 to ORC-43. Each
   issue carries its acceptance criteria. Move an issue to In Progress when
   you start it and to Done when its criteria hold.

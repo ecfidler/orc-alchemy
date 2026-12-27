@@ -70,7 +70,7 @@ engine-js/
 The Phase A decision review on 2026-09-20, where all 24 Phase A decisions
 were approved, named the package `@dmv/pubdoor`. ORC-26 renamed it to
 `@pubdoor/dmv` and publishes it to the public npm registry under the
-`pubdoor` org. PubDoor is the project, and this package is its DMV engine.
+`pubdoor` org. The name of the engine is Pubdoor-clj (ORC-628).
 A rename was needed either way, because the `dmv` GitHub account belongs
 to someone else. GitHub Packages was rejected because its scope must match
 the repository owner. Version the package with semver from `0.1.0`. Every
@@ -88,7 +88,7 @@ same change that bumps the engine pin.
 ## Phase B: the orc-alchemy monorepo
 
 > **ORC-243, 2026-12-25:** the monorepo does not use `@pubdoor/dmv` now. The
-> engine is `packages/engine`, `fixtures/` does not change, and `AGENTS.md`
+> engine is Pubdoor-ts, `packages/engine`, `fixtures/` does not change, and `AGENTS.md`
 > gives the current rules. The text below is the plan as it was.
 
 Phase B happens in `ecfidler/orc-alchemy`, a Bun-workspaces monorepo that

@@ -12,8 +12,8 @@ generated: { by: claude-code/agent, at: 2026-09-29T23:48:02Z }
 > Status: reference. The plan under consideration is
 > `docs/plan/` (Plan Set 2), which builds on this one. Read this
 > set for the engine facade, app scaffold, and API details that Plan Set 2
-> references. Linear tracks the work itself, in the projects PubDoor and
-> Alchemy 5e.
+> references. Linear tracks the work itself, in the projects Pubdoor-clj
+> and Alchemy 5e.
 >
 > Location: moved here from the fork `ecfidler/orcpub` with Plan Set 2. In
 > this set, "this repo" means the fork, and paths are fork paths at

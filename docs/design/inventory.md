@@ -1254,7 +1254,7 @@ type ItemFacts = {
 # The engine release
 
 The changes came with the 2014 port (ORC-571), not with a release of
-`@pubdoor/dmv`. The builder and the sheet have them, because they run on
+Pubdoor-clj (`@pubdoor/dmv`). The builder and the sheet have them, because they run on
 the port (ORC-543).
 
 * **Dueling**: the +2 to damage applies to each one-handed melee weapon,

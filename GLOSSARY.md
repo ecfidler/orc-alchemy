@@ -5,6 +5,22 @@ the concepts that the code, the docs and the Linear issues share.
 
 ## Language
 
+**Pubdoor-ts**:
+The TypeScript rules engine of the project, in `packages/engine`
+(`@orc-alchemy/engine`). It runs the 2014 and the 2024 rules, and the app
+uses only this engine. "Pubdoor" with no other context most likely means
+Pubdoor-ts (Ethan's decision, ORC-628).
+_Avoid_: The new engine, the 2024 engine (as the name of the whole engine;
+"the 2024 rules of Pubdoor-ts" is fine), the TypeScript engine
+
+**Pubdoor-clj**:
+The old Clojure rules engine of Dungeon Master's Vault, in the fork
+`ecfidler/orcpub`. Its npm package is `@pubdoor/dmv`, and the fork's branch
+and release tags have the name `pubdoor`. The app does not use it (ORC-243).
+Texts from before 2026-12-27 call it "PubDoor", "the old engine" or "the
+compiled engine".
+_Avoid_: PubDoor, the old engine, the compiled engine
+
 **Preference**:
 A choice that changes how the app looks or works for the user, for example the
 theme (Light, Dark or Match System). A preference never changes a character or

@@ -10,17 +10,17 @@ section _Test strategy_. This folder is not the `fixtures/` snapshot of the
 
 The two folders `2014/` and `2014-oracle/` are for the 2014 rules, and the
 rules below do not apply to them. `2014/` has the accepted sheets of the 2014
-fixture characters, and `2014-oracle/` has the recorded answers of the old
-2014 engine. The README of the package describes both.
+fixture characters, and `2014-oracle/` has the recorded answers of
+Pubdoor-clj, the old 2014 engine. The README of the package describes both.
 
 A recorded sheet in `2014-oracle/` can name a field in `accepted`, with a code
-for the reason. There the new engine differs from the old one on purpose, and
-the file has the value of the new engine. When a correct change to a rule
+for the reason. There Pubdoor-ts differs from Pubdoor-clj on purpose, and
+the file has the value of Pubdoor-ts. When a correct change to a rule
 changes such a value, edit the file by hand.
 [The difference report](../../../docs/reports/2014-engine-differences.md)
 explains the reasons.
 
-| Code                    | Why the new engine differs                                                                                                                      |
+| Code                    | Why Pubdoor-ts differs                                                                                                                          |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ORC-277`               | The sheet has the attacks of the cantrips.                                                                                                      |
 | `ORC-527`               | The sheet has the uses of the items.                                                                                                            |

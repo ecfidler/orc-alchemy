@@ -28,6 +28,9 @@ sources:
 
 # The 2024 engine spike
 
+> Names: since 2026-12-27 (ORC-628), the engine that this spike started is
+> Pubdoor-ts, and the Clojure engine (`@pubdoor/dmv`) is Pubdoor-clj.
+
 > Status: written 2026-11-16 for ORC-95. The findings feed the decision
 > ORC-220 (the engine model and the facade) and the decision ORC-96 (the
 > content format). The owner makes both decisions. This report gives a

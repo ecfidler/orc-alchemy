@@ -2,7 +2,8 @@
 
 A Bun-workspaces monorepo that owns the TypeScript projects built on the
 Dungeon Master's Vault rules engine. Alchemy 5e, the app, is one workspace
-package; the exporter bookmarklet and the 2024 engine are siblings.
+package; the exporter bookmarklet and the rules engine, Pubdoor-ts, are
+siblings.
 
 You are the owner and long-term maintainer of this codebase, and its design is up to you.
 
@@ -10,26 +11,30 @@ You are the owner and long-term maintainer of this codebase, and its design is u
   active; Plan Set 1 (`docs/plan/plan-set-1/`) is reference material it
   builds on. The docs were written in the fork, so "this fork" in them means
   `ecfidler/orcpub`. Doc 00 §Phase B describes this repo.
-- **One TypeScript engine has both editions.**
+- **The engine is Pubdoor-ts, `packages/engine`.** The old Clojure engine of
+  the `ecfidler/orcpub` fork is Pubdoor-clj. Use these two names. "Pubdoor"
+  alone most likely means Pubdoor-ts, but in texts from before 2026-12-27
+  "PubDoor" is Pubdoor-clj (ORC-628).
+- **Pubdoor-ts has both editions.**
   `docs/reports/2024-rules-support.md` §Decision records option E, the
   separate engine that came first for 2024. Read it before any work on rules
   editions, the `rules` tag, or 2024 content. `docs/kb/srd-5.2-rules-delta.md`
   holds the rules facts it relies on.
-- **The 2024 engine is `packages/engine`.** Its spec is
-  `docs/design/2024-engine.md`, and the spec of its content is
-  `docs/design/2024-content-format.md`. Linear project *2024 engine build*,
-  in the initiative *2024 engine*, tracks the work.
-- **The app runs 2014 on `packages/engine`** (`docs/design/2014-engine.md`).
-  `@pubdoor/dmv`, the compiled engine of the `ecfidler/orcpub` fork, is
-  retired (ORC-243): do not add it back, and never import Clojure.
+- **The spec of the 2024 rules** is `docs/design/2024-engine.md`, and the
+  spec of their content is `docs/design/2024-content-format.md`. Linear
+  project *2024 engine build*, in the initiative *Pubdoor-ts*, tracked the
+  work.
+- **The app runs 2014 on Pubdoor-ts** (`docs/design/2014-engine.md`).
+  Pubdoor-clj, the npm package `@pubdoor/dmv`, is retired (ORC-243): do not
+  add it back, and never import Clojure.
   `docs/reports/2014-engine-differences.md` records what changed on the
   sheet. A change to a file in `packages/engine/golden/2014/` is a change of
   the rules.
-- **`fixtures/` is a permanent record** of what the old engine gave, with
+- **`fixtures/` is a permanent record** of what Pubdoor-clj gave, with
   the source commit and engine version in `fixtures/README.md`. Do not edit
   it.
 - **Tracker:** Linear, workspace *Orc Alchemy*. A product (Alchemy 5e,
-  PubDoor, 2024 engine, Demiplane) is an initiative, and each feature is a
+  Pubdoor-ts, Pubdoor-clj, Demiplane) is an initiative, and each feature is a
   project. `docs/agents/issue-tracker.md` gives the terms and the steps.
   Name the issue (`ORC-nn`) in each commit or PR.
 - **`docs/` is an Open Knowledge Format (OKF) v0.2 bundle.** Each document
@@ -62,10 +67,10 @@ PRODUCT.md               product record that the Impeccable skill reads (ORC-260
 DESIGN.md                the short map of the design tokens and rules for the Impeccable skill, derived from docs/design/theme.md (ORC-260, ORC-492)
 scripts/okf-check.ts     the docs bundle check
 scripts/linear-archive.ts  archives closed Linear issues (ORC-292)
-fixtures/                the record of the old engine's answers, from the fork
+fixtures/                the record of the answers of Pubdoor-clj, from the fork
 packages/app/            Alchemy 5e (ORC-91); prototypes/ holds the prototype kit (ORC-548)
 packages/ui/             @orc-alchemy/ui: theme and controls (ORC-155)
-packages/engine/         @orc-alchemy/engine: the 2014 and 2024 rules (specs: docs/design/2014-engine.md, 2024-engine.md)
+packages/engine/         @orc-alchemy/engine, Pubdoor-ts: the 2014 and 2024 rules (specs: docs/design/2014-engine.md, 2024-engine.md)
 tools/exporter-bookmarklet/  M5
 ```
 

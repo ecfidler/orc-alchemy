@@ -1884,7 +1884,7 @@ This is the order in which the M9 build tickets were filed. Linear holds the
 tickets, their blocking relations and their status. When this list and
 Linear disagree, Linear wins.
 
-1. Pin `@pubdoor/dmv` 0.4.0 and copy the fixtures (ORC-194).
+1. Pin Pubdoor-clj (`@pubdoor/dmv`) 0.4.0 and copy the fixtures (ORC-194).
 2. Layout and field styling on all 13 forms (ORC-195).
 3. The picker, token and number toggle controls (ORC-196).
 4. Add a modifier on the feat and race forms (ORC-197).
@@ -1901,7 +1901,7 @@ Linear disagree, Linear wins.
 13. Suggested uses: the rules and the line in the form (ORC-206).
 14. The Review uses page (ORC-207).
 
-Tickets 2 to 9 do not need the new engine. If the engine release is late,
+Tickets 2 to 9 do not need the new engine version. If the engine release is late,
 move the pin to a place before ticket 10.
 
 **Review:** the screenshot rules are in `project-workflow`, section

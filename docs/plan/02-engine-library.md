@@ -207,7 +207,7 @@ The strategy is the same as Plan Set 1 doc 03, extended for the new scope:
 
 ## Deliverables
 
-Linear project PubDoor tracks the deliverables in two milestones. M1
+Linear project Pubdoor-clj tracks the deliverables in two milestones. M1
 (ORC-15 to ORC-26) covers the scaffold, `evaluate`, the golden tests, the
 mutations, `importCharacter`, patches D1 and D2, `autofill`, the types, CI,
 and publishing 0.1.0. M3 (ORC-27 to ORC-43) covers `buildTemplate`,
