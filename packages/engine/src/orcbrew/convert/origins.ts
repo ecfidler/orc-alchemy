@@ -16,14 +16,14 @@ import type {
 } from "../../format/srd51-schema.ts";
 import { findRecord2014 } from "../../rules2014/content.ts";
 import { collectionItems, isStoredKeyword, isStoredText, type StoredValue, textOf, untag, valueAt } from "../stored.ts";
-import { abilityChoice, languageChoices, raceWeaponChoice, skillChoices } from "./choices.ts";
+import { abilityChoice, languageChoices, placedIncreases, raceWeaponChoice, skillChoices } from "./choices.ts";
 import type { ConvertContext } from "./context.ts";
 import { asAbility, asInt, asKey, asText, countAt, given, intFrom, keysAt, mapAt, mapsAt, type PackItem, readAt, readValue, report } from "./item.ts";
 import { mergeMechanics, propChoices, propMechanics } from "./props.ts";
 import { readFeatureParts, readTraits } from "./uses.ts";
 
 /** The order of the choices of a race, as in the old app. */
-const RACE_CHOICE_ORDER = ["skill-proficiency", "subrace", "languages", "weapon-proficiency"];
+const RACE_CHOICE_ORDER = ["asi", "skill-proficiency", "subrace", "languages", "weapon-proficiency"];
 
 const asSize = (value: StoredValue) => Size.safeParse(asKey(value)?.toLowerCase()).data;
 
@@ -111,7 +111,7 @@ export function convertRace(item: PackItem, context: ConvertContext): RaceRecord
     name: item.name,
     ...given("description", asText(item.data["~:help"])),
     ...mergeMechanics({ ...given("languages", raceLanguages(item)) }, originMechanics(item, context)),
-    ...given("choices", [...skillChoices(item, "on"), ...languageChoices(item), ...weaponChoices(item, context)]),
+    ...given("choices", [...placedIncreases(item), ...skillChoices(item, "on"), ...languageChoices(item), ...weaponChoices(item, context)]),
     selectionOrder: RACE_CHOICE_ORDER,
   };
 }
@@ -129,7 +129,7 @@ export function convertSubrace(item: PackItem, context: ConvertContext): Subrace
     raceKey,
     ...given("description", asText(item.data["~:help"])),
     ...originMechanics(item, context),
-    ...given("choices", skillChoices(item, "on")),
+    ...given("choices", [...placedIncreases(item), ...skillChoices(item, "on")]),
   };
 }
 

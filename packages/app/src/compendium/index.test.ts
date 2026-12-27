@@ -168,6 +168,25 @@ describe("a pack item", () => {
     expect(pick("feats", "grappler")).toEqual({ key: "grappler", name: "Grappler" });
   });
 
+  test("a race with an ability score choice names it after its fixed increases (ORC-623)", () => {
+    const scores = (fixed: Rec, choice: Rec) => {
+      const item = packItem("shaper", "Shaper", { "~:abilities": fixed, "~:orc-alchemy.content/ability-choice": choice });
+      return makeIndex(srd, { Reef: plugin({ races: [item] }) }).itemFor("races", "shaper")?.abilityScores;
+    };
+    const con = { "~:orcpub.dnd.e5.character/con": 2 };
+    expect(scores(con, { "~:points": 1 })).toBe("Con +2, one other +1");
+    expect(scores(con, { "~:points": 2 })).toBe("Con +2, two others +1");
+    expect(scores({}, { "~:points": 3 })).toBe("three +1");
+    expect(scores({}, { "~:points": 3, "~:each": 2 })).toBe("+2 and +1, or three +1");
+    expect(scores({}, { "~:points": 2, "~:each": 2 })).toBe("+2, or two +1");
+    expect(scores({}, { "~:points": 4, "~:each": 2 })).toBe("two +2, +2 and two +1, or four +1");
+    expect(scores({}, { "~:points": 12, "~:each": 2 })).toBe("six +2");
+    expect(scores({}, { "~:points": 5, "~:each": 3 })).toBe("5 points, up to +3 on one ability");
+    expect(scores(con, { "~:points": 9 })).toBe("Con +2, five others +1");
+    expect(scores({}, { "~:points": 1, "~:each": 2 })).toBe("one +1");
+    expect(scores({}, { "~:points": 2.5 })).toBeUndefined();
+  });
+
   test("a feat gives its prerequisite in the words of the feat form, with the name of the race that a character gets", () => {
     const feat = (prereqs: string[], races: Rec = {}) =>
       makeIndex(srd, {

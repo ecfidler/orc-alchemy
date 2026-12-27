@@ -201,10 +201,35 @@ function abilityTexts(increases: RaceRecord["abilityIncreases"] = []): string[] 
     .map(({ ability, amount }) => `${ABILITY_NAMES[ability]} ${amount > 0 ? "+" : ""}${amount}`);
 }
 
-/** An increase that the player places: "+1 to two of your choice". */
-function increaseChoiceText({ optionPool: pool, max, min }: Choice): string {
-  const amount = pool?.kind === "asi" ? (pool.amount ?? 1) : 1;
-  return `+${amount} to ${countWord(max ?? min ?? 1).toLowerCase()} of your choice`;
+type AbilityPool = Extract<NonNullable<Choice["optionPool"]>, { kind: "asi" }>;
+
+/** The ways to place `count` increases of +1 on `abilities` abilities, at most two on each: "+2 and +1, or three +1". */
+function splitsText(count: number, abilities: number): string {
+  const times = (n: number, amount: string) => (n === 0 ? [] : [n === 1 ? amount : `${countWord(n).toLowerCase()} ${amount}`]);
+  const splits: string[] = [];
+  for (let twos = Math.floor(count / 2); twos >= 0 && count - twos <= abilities; twos--) {
+    splits.push([...times(twos, "+2"), ...times(count - 2 * twos, "+1")].join(" and "));
+  }
+  return splits.length < 2 ? splits.join() : `${splits.slice(0, -1).join(", ")}, or ${splits.at(-1)}`;
+}
+
+/** The increases that the player places: "+1 to two of your choice", or "+2 and +1, or three +1, of your choice". */
+function increaseChoiceTexts(choices: readonly Choice[] = []): string[] {
+  return choices.flatMap(({ optionPool: pool, max, min }) => {
+    if (pool?.kind !== "asi") return [];
+    const { amount = 1, each = 1, from = ABILITIES } = pool;
+    const count = max ?? min ?? 1;
+    if (each === 2) return `${splitsText(count, from.length)}, of your choice`;
+    return each > 2 ? `${count} points of your choice, up to +${each} on one ability` : `+${amount} to ${countWord(count).toLowerCase()} of your choice`;
+  });
+}
+
+/** The same as short text, for a list: "two others +1" when the choice does not offer each ability, "three +1", or "+2 and +1, or three +1". */
+export function shortIncreaseChoice(count: number, { amount = 1, each = 1, from = [...ABILITIES] }: Omit<AbilityPool, "kind">): string {
+  if (each === 2) return splitsText(count, from.length);
+  if (each > 2) return `${count} points, up to +${each} on one ability`;
+  const others = from.length === ABILITIES.length ? "" : count === 1 ? " other" : " others";
+  return `${countWord(count).toLowerCase()}${others} +${amount}`;
 }
 
 /** True when the text has the words as a whole word, in any case: "Fire Bolt" in "cast fire bolt", not "Shield" in "shielding". */
@@ -341,7 +366,7 @@ function subraceRows(race: string, options: EvaluateOptions2014, nameOf: NameOf)
       return {
         key: record.key,
         name: record.name,
-        abilities: abilityTexts(record.abilityIncreases),
+        abilities: [...abilityTexts(record.abilityIncreases), ...increaseChoiceTexts(record.choices)],
         traits: [
           ...traits.map(({ name }) => name),
           ...(hasUnnamedHitPoints(record, traits) ? ["Hit Points"] : []),
@@ -366,7 +391,7 @@ export function subraceDetail(race: string, key: string, options: EvaluateOption
   return {
     description: descriptionOf(record),
     facts: factsOf([
-      ["Ability scores", fixed(abilityTexts(record.abilityIncreases))],
+      ["Ability scores", [...fixed(abilityTexts(record.abilityIncreases)), ...increaseChoiceTexts(record.choices)]],
       ["Speed", feet(record.speed)],
       ["Darkvision", feet(record.darkvision)],
     ]),
@@ -407,10 +432,7 @@ export function raceDetail(key: string, options: EvaluateOptions2014): OptionDet
   return {
     description: descriptionOf(record),
     facts: factsOf([
-      [
-        "Ability scores",
-        [...fixed(abilityTexts(record.abilityIncreases)), ...choices.filter(({ optionPool }) => optionPool?.kind === "asi").map(increaseChoiceText)],
-      ],
+      ["Ability scores", [...fixed(abilityTexts(record.abilityIncreases)), ...increaseChoiceTexts(choices)]],
       ["Size, speed", fixed([...(size ? [keyToName(size)] : []), ...feet(speed)])],
       [
         "Languages",

@@ -223,6 +223,8 @@ export const OriginOptionPool2014Schema = z.discriminatedUnion("kind", [
     savingThrow: z.boolean().optional(),
     amount: z.int().min(1).optional(),
     max: z.int().min(1).optional(),
+    /** How many times one ability can be picked, in a choice with `allowDuplicates`. */
+    each: z.int().min(1).optional(),
   }),
   z.strictObject({ kind: z.literal("feats") }),
   z.strictObject({

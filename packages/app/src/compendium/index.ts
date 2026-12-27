@@ -6,7 +6,7 @@
 // only the packs that are on, without their items that are off. The homebrew magic items come from the store's
 // `magicItemsOn`, which holds the items that are on (ORC-567). The index needs no build of a character.
 
-import { CONTENT_TYPES, disabledInFile, isStoredMap, itemsAt, optionKeyOf, setItems, tag, untag } from "@orc-alchemy/engine/2014/stored";
+import { CONTENT_TYPES, disabledInFile, isStoredMap, itemsAt, optionKeyOf, readAbilityChoice, setItems, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { once, srdCatalogs } from "../engine/catalogs.ts";
 import { mapOf, plainText } from "../engine/content.ts";
 import {
@@ -19,7 +19,7 @@ import {
   type StoredPlugin,
   type SubraceRecord2014,
 } from "../engine/engine-2014.ts";
-import { countWord } from "../engine/origin-detail.ts";
+import { shortIncreaseChoice } from "../engine/origin-detail.ts";
 import { ABILITIES, abilityOfKey, capitalized, featPrereqText } from "../engine/sheet-text.ts";
 import { packSpellRecord, type SpellRecord } from "../engine/spells.ts";
 import { ITEM_WORDS, type ItemWord } from "../items/compendium-items.ts";
@@ -152,9 +152,7 @@ function srdAbilityText({ abilityIncreases, choices = [] }: AbilityScores): stri
   // The human has the increases in the option that the character has unless the player picks another.
   const standard = choices.find(({ selectionKey }) => selectionKey === "variant")?.options?.[0]?.abilityIncreases;
   if (standard?.length === ABILITIES.length) return `All +${standard[0].amount}`;
-  const picks = choices.flatMap(({ max, optionPool }) =>
-    optionPool?.kind === "asi" ? [`${countWord(max ?? 0).toLowerCase()} others +${optionPool.amount ?? 1}`] : [],
-  );
+  const picks = choices.flatMap(({ max, optionPool }) => (optionPool?.kind === "asi" ? [shortIncreaseChoice(max ?? 0, optionPool)] : []));
   const parts = [...increases(abilityIncreases), ...picks];
   return parts.length === 0 ? undefined : parts.join(", ");
 }
@@ -209,14 +207,16 @@ export function loadSrd(): Promise<SrdContent> {
   return loading;
 }
 
-/** The ability increases of a pack race or subrace as short text: "Wis +2, Dex +1". Absent without any. */
-function abilityText(abilities: unknown): string | undefined {
-  if (!isStoredMap(abilities)) return undefined;
-  const parts = Object.entries(abilities).flatMap(([key, value]) => {
+/** The ability increases of a pack race or subrace as short text: "Wis +2, Dex +1", or "Wis +2, one other +1" with a choice. Absent without any. */
+function abilityText(record: StoredMap): string | undefined {
+  const abilities = record[tag("abilities")];
+  const fixed = Object.entries(isStoredMap(abilities) ? abilities : {}).flatMap(([key, value]) => {
     const ability = abilityOfKey(key);
     if (ability === null || typeof value !== "number") return [];
     return [`${capitalized(ability)} ${value < 0 ? value : `+${value}`}`];
   });
+  const choice = readAbilityChoice(record);
+  const parts = [...fixed, ...(choice ? [shortIncreaseChoice(choice.points, choice)] : [])];
   return parts.length === 0 ? undefined : parts.join(", ");
 }
 
@@ -246,7 +246,7 @@ function packFields(type: TypeWord, record: StoredMap, raceName: (key: string) =
   const fields: ListFields = {};
   if (type === "subclasses") fields.class = keyword("class");
   if (type === "subraces") fields.race = keyword("race");
-  if (type === "races" || type === "subraces") fields.abilityScores = abilityText(field("abilities"));
+  if (type === "races" || type === "subraces") fields.abilityScores = abilityText(record);
   if (type === "races") {
     fields.size = sizeText(record);
     fields.speed = feetText(field("speed"));

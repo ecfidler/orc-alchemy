@@ -5,6 +5,7 @@
 // settlement, and static validation").
 
 export { nameToKey } from "../core/name-key.ts";
+export { ABILITY_CHOICE, readAbilityChoice } from "./ability-choice.ts";
 export {
   type BackgroundKeyWarning,
   backgroundKeyWarnings,

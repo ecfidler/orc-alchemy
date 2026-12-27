@@ -1,6 +1,7 @@
 // The ability score control (ORC-345): the four methods with the six boxes, a swap of two scores by two clicks and by
 // the keyboard, and the increases of a choice from a different source. A drag and the layout are in
 // e2e/ability-scores.spec.ts, as jsdom has no layout.
+import { ABILITY_CHOICE } from "@orc-alchemy/engine/2014/stored";
 import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
@@ -8,6 +9,8 @@ import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
 import type { UnbuiltCharacter } from "../engine/character-2014.ts";
 import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { strictCharacter, withClasses, withPicks } from "../engine/test-characters.ts";
+import { RACE_PACK, TAGGED_RACES } from "../engine/test-races.ts";
+import { useHomebrew } from "../state/homebrew.ts";
 import { openBuild, openStep, resetBuilder } from "./test-builder.tsx";
 
 beforeAll(() => loadEngine2014());
@@ -279,6 +282,26 @@ test("the half-elf's increases: a section with its source and left mark, a token
   expect(asi.getByRole("button", { name: "Decrease Strength" }).hasAttribute("disabled")).toBe(true);
   expect(asi.getByRole("button", { name: "Increase Intelligence" }).hasAttribute("disabled")).toBe(false);
   expect(read("data-source-tag")).toEqual(["", "+1 Race", "", "", "", "+2 Race"]);
+});
+
+test("a pack race with three points: one ability takes two of them, and not the third (ORC-623)", async () => {
+  const shaper = { "~:key": "~:shaper", "~:name": "Shaper", [ABILITY_CHOICE]: { "~:points": 3, "~:each": 2 } };
+  await useHomebrew.getState().saveItem(RACE_PACK, TAGGED_RACES, shaper);
+  const entity = setBaseScores(engine2014().emptyCharacter(), "standard-scores", STANDARD_SCORES);
+  open(withPicks({ entity }, [[["race"], "shaper"]], useHomebrew.getState().content));
+  const asi = within(screen.getByRole("region", { name: /^Ability Score Increase: Shaper/ }));
+  const plus = (name: string) => asi.getByRole("button", { name: `Increase ${name}` });
+  expect(asi.getByRole("heading").textContent).toMatch(/Choose 3$/);
+  for (const name of ["Strength", "Strength"]) {
+    fireEvent.click(plus(name));
+    await notBusy();
+  }
+  expect(plus("Strength").hasAttribute("disabled")).toBe(true);
+  expect(plus("Dexterity").hasAttribute("disabled")).toBe(false);
+  fireEvent.click(plus("Dexterity"));
+  await notBusy();
+  expect(asi.getByRole("heading").textContent).toMatch(/Done$/);
+  expect(read("data-source-tag")).toEqual(["+2 Race", "+1 Race", "", "", "", ""]);
 });
 
 test("a plus that would take a total over 20 is disabled", () => {

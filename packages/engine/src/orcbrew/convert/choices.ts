@@ -7,7 +7,8 @@
 import { nameToKey } from "../../core/template.ts";
 import type { OriginChoiceSpec2014, OriginOptionPool2014 } from "../../format/srd51-schema.ts";
 import type { Ability2014, Skill2014 } from "../../rules2014/constants.ts";
-import { asKey, asSkill, countAt, keysAt, mapAt, type PackItem } from "./item.ts";
+import { ABILITY_CHOICE, readAbilityChoice } from "../ability-choice.ts";
+import { asKey, asSkill, countAt, keysAt, mapAt, type PackItem, report } from "./item.ts";
 
 type InnatePool = Extract<OriginOptionPool2014, { kind: "innate-spells" }>;
 
@@ -72,6 +73,16 @@ export const abilityChoice = (from: Ability2014[], savingThrow: boolean): Origin
   tags: ["ability-scores"],
   optionPool: { kind: "asi", from, ...(savingThrow ? { savingThrow } : {}) },
 });
+
+/** The ability score choice of a race or subrace. */
+export function placedIncreases(item: PackItem): OriginChoiceSpec2014[] {
+  const placed = readAbilityChoice(item.data);
+  if (placed === null) report(item, [ABILITY_CHOICE], "needs whole numbers above 0 for :points and :each, so it is left out");
+  if (!placed) return [];
+  const { points, each, from } = placed;
+  const choice = { ...abilityChoice(from, false), min: points, max: points };
+  return each === 1 ? [choice] : [{ ...choice, allowDuplicates: true, optionPool: { kind: "asi", from, each } }];
+}
 
 /** One choice of a skill or a tool. `index` starts at 1. */
 export const skillOrToolChoice = (index: number): OriginChoiceSpec2014 => ({

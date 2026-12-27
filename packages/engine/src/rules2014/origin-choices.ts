@@ -2,7 +2,7 @@
 // and declarative origin choice/pool builders (ORC-541).
 
 import type { Modifier, ModifierGrant, ModifierOptions } from "../core/modifiers.ts";
-import { nameToKey, type Option, option, type Selection, selection } from "../core/template.ts";
+import { nameToKey, type Option, option, type Prereq, type Selection, selection } from "../core/template.ts";
 import type {
   BreathWeaponSpec2014,
   FeatureUsesSpec2014,
@@ -249,6 +249,18 @@ export function applyOriginMechanics2014(ctx: OriginContext2014, mech: OriginMec
   return mods;
 }
 
+/** One ability takes no more than `each` picks of the choice. `pickPath` is the path of the ability in the choice. */
+function pickLimitPrereq(ability: Ability2014, pickPath: readonly string[], each: number): Prereq<Built2014> {
+  const path = pickPath.join("/");
+  const picksOf = (built: Built2014) => built.abilityIncreases.filter(({ grant }) => grant?.choicePath.join("/") === path).length;
+  return {
+    label: `Fewer than ${each} increases of ${ABILITY_NAMES_2014[ability]} from this choice`,
+    canChoose: (built) => picksOf(built) < each,
+    stillValid: (built) => picksOf(built) <= each,
+    failure: { code: "ability-already-increased", ability },
+  };
+}
+
 function buildOriginPoolOptions(
   ctx: OriginContext2014,
   choice: OriginChoiceSpec2014,
@@ -278,6 +290,7 @@ function buildOriginPoolOptions(
         key: ability,
         name: ABILITY_NAMES_2014[ability],
         grant: baseGrant,
+        prereqs: pool.each === undefined ? [] : [pickLimitPrereq(ability, fullGrant.choicePath, pool.each)],
         modifiers: [
           m2014.push(
             "abilityIncreases",

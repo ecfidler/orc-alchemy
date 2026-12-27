@@ -4,7 +4,7 @@ title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of thirteen types of content (with weapons, armor, gear and magic items), the spells table and its filters, the class entry and its level table, the SRD text in the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-26T21:25:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -582,7 +582,11 @@ The class list is a grid of cards. Each other list is a table.
   has no value for it.
 * The Attunement cell of a magic item is "Yes" or "No". A homebrew magic
   item with no type or no rarity has an empty cell.
-* The Ability scores cell is short, for example "Dex +2, Int +1".
+* The Ability scores cell is short, for example "Dex +2, Int +1". A choice
+  of the player shows after the fixed part: "Con +2, one other +1", or
+  "three +1" without a fixed part. When one ability can take +2, the
+  cell names each split: "+2 and +1, or three +1". Above +2, it says
+  "5 points, up to +3 on one ability".[^orc-623]
 * The Speed cell is, for example, "30 ft."
 * A click on the heading Name or Source sorts the table by
   that column. A second click reverses the order. The first order is by
@@ -1457,4 +1461,5 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-427]: Pack page: a type filter on the items, and one box that turns the shown items on or off, <https://linear.app/orc-alchemy/issue/ORC-427>
 [^orc-491]: My Content, the pack page and Review uses: an Impeccable polish, <https://linear.app/orc-alchemy/issue/ORC-491>
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
+[^orc-623]: Let a homebrew race offer an ability score choice, and read ##NaN in a pack file, <https://linear.app/orc-alchemy/issue/ORC-623>
 [^orc-547]: Review the word "uses" in the texts that the user reads, <https://linear.app/orc-alchemy/issue/ORC-547>

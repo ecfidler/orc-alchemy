@@ -296,6 +296,7 @@ test("an imported race opens with each modifier that holds a value, and a save k
     "~:size": "~:medium",
     "~:speed": 30,
     "~:languages": { "~#set": [] },
+    "~:orc-alchemy.content/ability-choice": { "~:points": 1 },
     "~:props": {
       "~:flying-speed": 0,
       "~:swimming-speed": 30,

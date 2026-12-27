@@ -127,6 +127,8 @@ function parseNumberLiteral(raw: string, pos: SourcePos): number | bigint {
   throw new EdnParseError("invalid-number", `Invalid number literal '${raw}'`, pos.line, pos.column);
 }
 
+const SYMBOLIC_VALUES: ReadonlySet<string> = new Set(["NaN", "Inf", "-Inf"]);
+
 /** Reads the tokens of a text one at a time, so that the parser can stop before the end. */
 export class EdnLexer {
   private readonly input: string;
@@ -296,6 +298,9 @@ export class EdnLexer {
     if (next === ":") {
       return this.readNamespacedMapPrefix(start);
     }
+    if (next === "#") {
+      return this.readSymbolicValue(start);
+    }
     if (isTerminator(next) || isDigit(next)) {
       throw new EdnParseError("invalid-dispatch", `Invalid dispatch macro '#${next}'`, start.line, start.column);
     }
@@ -305,6 +310,16 @@ export class EdnLexer {
     }
     splitQualified(raw, false, "invalid-symbol", start);
     return { kind: "tag", value: raw, ...start };
+  }
+
+  /** `##NaN`, `##Inf` and `##-Inf`. JSON has none of these numbers, so each one is a value that is not there. */
+  private readSymbolicValue(start: SourcePos): EdnToken {
+    this.advance(); // consume the second '#'
+    const name = this.readWord();
+    if (!SYMBOLIC_VALUES.has(name)) {
+      throw new EdnParseError("invalid-dispatch", `Invalid symbolic value '##${name}'`, start.line, start.column);
+    }
+    return { kind: "nil", ...start };
   }
 
   private readNamespacedMapPrefix(start: SourcePos): EdnToken {

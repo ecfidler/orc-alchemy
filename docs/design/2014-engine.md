@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-26T21:25:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -718,12 +718,14 @@ Scenarios:
 ORC-125 implements a pure TypeScript EDN lexer, parser, and printer in `packages/engine/src/edn/`:
 
 - The parser supports full DMV and OrcPub EDN syntax: maps, vectors, sets, lists, keywords, namespaced keywords, tagged literals, comments, strings, numbers, booleans, and `nil`. It also strips a UTF-8 BOM and accepts trailing commas.
+- The parser reads the symbolic values `##NaN`, `##Inf` and `##-Inf` as `nil`. The old app can write them, and JSON, the stored form, has no such numbers.
 - The parser tracks exact 1-indexed `line` and `column` on every parse error. It sets `log.line` and `log.message` for unexpected EOF, unmatched `]`, `}`, or `)`, unknown tags, and odd map forms.
 - The pack parser refuses a file whose top level is not a map. In a file with some packs, a pack that is not a map is skipped and listed, and the good packs load. A file in which no pack is a map is refused. A strict import refuses the file when one pack is damaged.
 
 Scenarios:
 
 * **Given** a valid `.orcbrew` file with BOM, comments, namespaced keywords, and trailing commas, **when** the EDN parser runs, **then** it returns the nested data with zero errors.
+* **Given** a file with a monster whose skill bonus is `##NaN`, **when** the parser runs, **then** the bonus is `nil` and the file loads.
 * **Given** an EDN file with an unclosed map on line 14 column 7, **when** the parser runs, **then** it returns an error with `line: 14` and `column: 7`.
 * **Given** an EDN file with odd forms in a map on line 9, **when** the parser runs, **then** it fails with `line: 9` and an odd-map message.
 * **Given** a top-level EDN vector `[1 2 3]`, **when** the pack parser runs, **then** it refuses the file with an error that says that the top level must be a map.
@@ -756,6 +758,24 @@ Scenarios:
 * **Given** a content pack with a class and a stored pack with a subclass of that class, **when** both convert, **then** the subclass loads and the reference check reports no issue.
 * **Given** a class with `:spellcasting` but no `:level-factor`, **when** conversion runs, **then** the class has no spells and the converter reports an issue.
 * **Given** a converted pack, **when** `exportOrcbrew` exports it to EDN, **then** the output parses back with all records and `orc-alchemy.content/*` keys intact.
+
+### Ability score choice of a stored race
+
+A race or a subrace of a pack has its fixed increases in `:abilities`. The key `:orc-alchemy.content/ability-choice` (`ABILITY_CHOICE`) gives the increases that the player places (ORC-623), for example `{:points 3 :each 2}`:
+
+- `:points` is the number of `+1` increases.
+- `:each` is the most of them that one ability can take. Without it, the number is 1. Thus `{:points 3 :each 2}` is "+2 to one ability and +1 to another, or +1 to three", in one choice.
+- The choice offers each ability that the item itself does not increase. The converter lowers `:points` to what these abilities can take.
+
+`readAbilityChoice` in `packages/engine/src/orcbrew/ability-choice.ts` reads the key for the converter and for the Compendium list, so both show the same choice. The choice has the selection key `asi`, as that of the built-in Half-Elf, so the builder shows it with the same control. The race and subrace forms have no control for it, and they keep the key when a user saves the item.
+
+Scenarios:
+
+* **Given** a race with `+2` Constitution and `{:points 1}`, **when** the player opens the choice, **then** it offers each ability but Constitution, one time.
+* **Given** a race with `{:points 3 :each 2}`, **when** the player picks Strength two times, **then** Strength is not available for the last increase.
+* **Given** a race and its subrace, each with `{:points 3 :each 2}`, **when** the player picks Strength two times for the race, **then** Strength is still available for the subrace.
+* **Given** a race with `+2` Constitution moved to Dexterity by Custom Origin and `{:points 1}`, **when** the player opens the choice, **then** Dexterity is not available in it.
+* **Given** a race whose choice has no `:points`, or a `:points` or `:each` that is not a whole number above 0, **when** conversion runs, **then** the race has no choice and the converter reports an issue.
 
 ## The homebrew store
 
