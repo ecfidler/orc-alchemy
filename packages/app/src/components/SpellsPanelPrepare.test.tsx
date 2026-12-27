@@ -6,7 +6,7 @@ import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { type PrepareSpell, type Spellcasting, toSheet } from "../engine/sheet.ts";
+import { type PrepareSpell, type Spellcasting, sheetOf } from "../engine/sheet.ts";
 import { loadSpellContent, setPrepared } from "../engine/spells.ts";
 import { SpellsPanel } from "./SpellsPanel.tsx";
 
@@ -32,7 +32,7 @@ async function renderLive(start: StrictEntity, change: (spellcasting: Spellcasti
   function Live() {
     const [entity, setEntity] = useState(start);
     const [open, setOpen] = useState(true);
-    const sheet = toSheet(engine().evaluate(entity).built, entity);
+    const sheet = sheetOf(entity);
     const prepare: PrepareSpell = (spell, prepared) =>
       setEntity((current) => {
         const next = setPrepared(engine(), current, spell.source, spell.key, prepared);
@@ -180,7 +180,7 @@ test("the count in each state: at the limit it shows only in prepare mode; over 
 test("a class with no known limit shows the count in plain text", async () => {
   const { dialog } = await renderLive(e2eFile("life-cleric-9"), (spellcasting) => ({
     ...spellcasting,
-    casters: spellcasting.casters.map((caster) => ({ ...caster, canPrepare: null })),
+    prepareCounts: spellcasting.prepareCounts.map((count) => ({ ...count, limit: null, state: "no-limit" as const, left: null })),
   }));
   expect(counts(dialog)).toEqual([["no-limit", "8 prepared"]]);
 });
@@ -197,7 +197,7 @@ test("a sorcerer and a warlock: no count, no button and no boxes", async () => {
 test("two classes that prepare: each count has the class name first", async () => {
   const { dialog } = await renderLive(e2eFile("life-cleric-9"), (spellcasting) => ({
     ...spellcasting,
-    casters: [...spellcasting.casters, { ...spellcasting.casters[0]!, name: "Wizard", canPrepare: 4 }],
+    prepareCounts: [...spellcasting.prepareCounts, { className: "Wizard", prepared: 0, limit: 4, state: "under" as const, remove: 0, left: 4 }],
   }));
   expect(counts(dialog)).toEqual([
     ["under", "Cleric: 8 of 12 prepared"],
@@ -253,7 +253,7 @@ test("the first spell, selected at the open, stays selected after its box in the
     // With no cantrips and no domain spells, the first spell of the list is Healing Word, a prepared spell.
     byLevel: spellcasting.byLevel
       .filter((level) => level.level > 0)
-      .map((level) => ({ ...level, spells: level.spells.filter((spell) => !spell.alwaysPrepared) })),
+      .map((level) => ({ ...level, spells: level.spells.filter((spell) => spell.prepareKind !== "always") })),
   }));
   expect(view(dialog).querySelector("h3")!.textContent).toBe("Healing Word");
   fireEvent.click(within(view(dialog)).getByRole("checkbox", { name: "Prepared" }));

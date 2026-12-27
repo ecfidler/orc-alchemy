@@ -5,7 +5,7 @@
 // pack-writer.ts writes them. The functions here give the values of the controls from the two keys and back, give the Resource list of the Cost control, count the options of a
 // resource for its card, move the costs to a new resource key, and give the example options of the preview of a
 // resource.
-import { maps, nameToKw, tag, untag } from "../../engine/content.ts";
+import { maps, tag, untag } from "../../engine/content.ts";
 import type { FeatureCost, FeatureSource } from "../../engine/feature-identity.ts";
 import { featureId, pickGroup } from "../../engine/feature-path.ts";
 import type { SheetFeature } from "../../engine/sheet.ts";
@@ -277,7 +277,7 @@ export function resourceExamples(
         source,
         level: null,
         type: "none",
-        group: pickGroup(classKey, { key: read.option.selection, name: selection.name, option: nameToKw(pick.name) }),
+        group: pickGroup(classKey, { key: read.option.selection, name: selection.name }),
         name: pick.name,
         text: pick.text,
       });

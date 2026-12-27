@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine, type StrictEntity } from "../engine/engine.ts";
 import { addNamedCustomItem, setCarried } from "../engine/equipment.ts";
-import { toSheet } from "../engine/sheet.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import { keyToName } from "../engine/sheet-text.ts";
 import { srdList } from "../engine/srd-lists.ts";
 import { changeItemFacts } from "../items/facts.ts";
@@ -22,10 +22,8 @@ beforeAll(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const built = (entity: StrictEntity) => engine().evaluate(entity).built;
-
 /** The sheet of the character with its Inventory, as the sheet page shows it. */
-const showSheet = (entity: StrictEntity) => inRouter(<CharacterSheet sheet={toSheet(built(entity), entity)} inventory={inventoryFor(entity)} />);
+const showSheet = (entity: StrictEntity) => inRouter(<CharacterSheet sheet={sheetOf(entity)} inventory={inventoryFor(entity)} />);
 
 /** The popup alone, open with the item of `at`. */
 const showPopup = (inventory: Inventory, at?: string) => inRouter(<InventoryPopup open onOpenChange={() => {}} inventory={inventory} at={at} />);
@@ -247,7 +245,7 @@ test("on a phone the list and the item are two views, with Back to the list", as
 
 test("a sheet with no Inventory (the 2024 sheet) has no door", () => {
   const entity = fighter();
-  inRouter(<CharacterSheet sheet={toSheet(built(entity), entity)} preview />);
+  inRouter(<CharacterSheet sheet={sheetOf(entity)} preview />);
   expect(screen.queryByRole("button", { name: "Inventory" })).toBeNull();
 });
 

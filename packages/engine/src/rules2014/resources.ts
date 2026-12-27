@@ -3,11 +3,13 @@
 
 import type {
   ClassResourceSpec2014,
+  FactNumber2014,
   FeatureCost2014,
   FeatureUsesSpec2014,
   ItemRecharge,
   LevelStep2014,
   LinkedResourceOption2014,
+  ResourceFact2014,
   ResourceOptionSpec2014,
   ResourceUnit2014,
   RestRule2014,
@@ -36,6 +38,15 @@ export interface AmountNumbers2014 {
   level: number;
   proficiencyBonus: number;
   abilityModifiers: AbilityScores2014;
+  /** The scores, for a fact that reads a score. */
+  abilities?: AbilityScores2014;
+}
+
+/** A pick that a fact of a feature names, such as a terrain of Natural Explorer. */
+export interface PendingPickFact2014 {
+  featureId: string;
+  label: string;
+  name: string;
 }
 
 /** Unevaluated feature queued by a class, subclass, or choice builder for final resolution. */
@@ -50,6 +61,7 @@ export interface PendingFeature2014 {
   pickGroup?: string;
   section: FeatureSection2014;
   uses?: FeatureUsesSpec2014;
+  facts?: readonly ResourceFact2014[];
   cost?: FeatureCost2014;
 }
 
@@ -85,6 +97,7 @@ export interface ScaledResource2014 {
 export interface ResolveFeaturesInput2014 {
   existingFeatures: readonly Feature2014[];
   pendingFeatures: readonly PendingFeature2014[];
+  pendingPickFacts?: readonly PendingPickFact2014[];
   pendingResources: readonly PendingResource2014[];
   pendingResourceOptions?: readonly PendingResourceOption2014[];
   slotCostTags: readonly SlotCostTag2014[];
@@ -92,6 +105,7 @@ export interface ResolveFeaturesInput2014 {
   totalLevel: number;
   proficiencyBonus: number;
   abilityModifiers: AbilityScores2014;
+  abilities?: AbilityScores2014;
 }
 
 /** Evaluated sheet features and class resources produced by `resolveFeaturesAndResources2014`. */
@@ -139,19 +153,35 @@ export function evaluateScaledAmount2014(amount: ScaledAmount2014, numbers: Amou
   return amount.min === undefined ? total : Math.max(total, amount.min);
 }
 
+function factNumber2014(spec: FactNumber2014, { level, proficiencyBonus, abilityModifiers, abilities }: AmountNumbers2014): number {
+  const ofAbilities = spec.abilities ? Math.max(...spec.abilities.map((ability) => abilityModifiers[ability])) : 0;
+  const ofScore = spec.score ? (abilities?.[spec.score] ?? 0) : 0;
+  const sum = (spec.plus ?? 0) + level * (spec.level ?? 0) + proficiencyBonus * (spec.proficiency ?? 0) + ofAbilities + ofScore;
+  const total = spec.roundUp ? Math.ceil(sum) : Math.floor(sum);
+  return spec.min === undefined ? total : Math.max(total, spec.min);
+}
+
+/** The facts at the level, with their numbers. A fact with no step at the level is not there. */
+function evaluateFacts2014(facts: readonly ResourceFact2014[] | undefined, numbers: AmountNumbers2014): ResourceFactValue2014[] {
+  return (facts ?? []).flatMap(({ label, steps, number }) => {
+    const text = stepAt2014(steps, numbers.level);
+    if (text === undefined) return [];
+    if (number === undefined) return [{ label, value: text }];
+    const n = factNumber2014(number, numbers);
+    // A true minus sign (U+2212), as on the sheet.
+    const plain = n < 0 ? `\u2212${-n}` : String(n);
+    return [{ label, value: text.replaceAll("{+n}", n < 0 ? plain : `+${n}`).replaceAll("{n}", plain) }];
+  });
+}
+
 /** Evaluates a resource's maximum, active rest rules, die size, and level-scaled facts. */
 export function scaleResource2014(spec: Pick<ClassResourceSpec2014, "amount" | "rest" | "die" | "facts">, numbers: AmountNumbers2014): ScaledResource2014 {
   const die = spec.die ? stepAt2014(spec.die, numbers.level) : undefined;
-  const facts: ResourceFactValue2014[] = [];
-  for (const fact of spec.facts ?? []) {
-    const value = stepAt2014(fact.steps, numbers.level);
-    if (value !== undefined) facts.push({ label: fact.label, value });
-  }
   return {
     amount: evaluateScaledAmount2014(spec.amount, numbers),
     rest: spec.rest.filter((rule) => rule.from === undefined || rule.from <= numbers.level),
     ...(die !== undefined ? { die } : {}),
-    facts,
+    facts: evaluateFacts2014(spec.facts, numbers),
   };
 }
 
@@ -180,20 +210,28 @@ interface FeaturePatch {
   cost?: FeatureCost2014;
 }
 
+/** The facts that name the picks of the player: one fact for each label, with the names in the order of the picks. */
+function pickFactsOf(featureId: string, picks: readonly PendingPickFact2014[] = []): ResourceFactValue2014[] {
+  const names = new Map<string, string[]>();
+  for (const { label, name, ...pick } of picks) {
+    if (pick.featureId === featureId) names.set(label, [...(names.get(label) ?? []), name.charAt(0).toUpperCase() + name.slice(1)]);
+  }
+  return [...names].map(([label, values]) => ({ label, value: values.join(", ") }));
+}
+
 function evaluatePendingFeature(
   pending: PendingFeature2014,
-  classLevels: Readonly<Record<string, number>>,
-  totalLevel: number,
-  proficiencyBonus: number,
-  abilityModifiers: AbilityScores2014,
+  { classLevels, totalLevel, proficiencyBonus, abilityModifiers, abilities, pendingPickFacts }: ResolveFeaturesInput2014,
 ): Feature2014 {
   let uses: FeatureUses2014 | undefined;
+  const level = pending.classKey ? (classLevels[pending.classKey] ?? 0) : Math.max(1, totalLevel);
+  const numbers: AmountNumbers2014 = { level, proficiencyBonus, abilityModifiers, abilities };
   if (pending.uses) {
-    const level = pending.classKey ? (classLevels[pending.classKey] ?? 0) : Math.max(1, totalLevel);
-    const amount = evaluateScaledAmount2014(pending.uses.amount, { level, proficiencyBonus, abilityModifiers });
+    const amount = evaluateScaledAmount2014(pending.uses.amount, numbers);
     // An amount of 0 or less makes the feature a plain entry.
     if (amount === UNLIMITED_2014 || amount > 0) uses = { amount, recharge: pending.uses.recharge };
   }
+  const facts = [...evaluateFacts2014(pending.facts, numbers), ...pickFactsOf(pending.id, pendingPickFacts)];
   return {
     id: pending.id,
     name: pending.name,
@@ -203,6 +241,7 @@ function evaluatePendingFeature(
     ...(pending.pickGroup !== undefined ? { pickGroup: pending.pickGroup } : {}),
     section: pending.section,
     ...(uses ? { uses } : {}),
+    ...(facts.length > 0 ? { facts } : {}),
     ...(pending.cost ? { cost: pending.cost } : {}),
   };
 }
@@ -366,7 +405,7 @@ function withLinkedOptions(pending: PendingResource2014, links: readonly Pending
  * slot-cost tags while preserving all non-pending features.
  */
 export function resolveFeaturesAndResources2014(input: ResolveFeaturesInput2014): ResolvedFeaturesAndResources2014 {
-  const { existingFeatures, pendingFeatures, pendingResources, slotCostTags, classLevels, totalLevel, proficiencyBonus, abilityModifiers } = input;
+  const { existingFeatures, pendingFeatures, pendingResources, slotCostTags, classLevels, proficiencyBonus, abilityModifiers } = input;
   const existingIds = new Set(existingFeatures.map((f) => f.id));
   const metaById = new Map<string, FeatureMeta>();
   const combined: Feature2014[] = [...existingFeatures];
@@ -374,7 +413,7 @@ export function resolveFeaturesAndResources2014(input: ResolveFeaturesInput2014)
   for (const pending of pendingFeatures) {
     metaById.set(pending.id, { classKey: pending.classKey, subclassKey: pending.subclassKey });
     if (existingIds.has(pending.id)) continue;
-    combined.push(evaluatePendingFeature(pending, classLevels, totalLevel, proficiencyBonus, abilityModifiers));
+    combined.push(evaluatePendingFeature(pending, input));
   }
 
   const patches = new Map<string, FeaturePatch>();

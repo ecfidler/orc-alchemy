@@ -6,6 +6,7 @@ import { type GrantSource, modifiersFor } from "../core/modifiers.ts";
 import type {
   FeatureCost2014,
   ItemRecharge,
+  LimitedConditionImmunity2014,
   ResourceUnit2014,
   RestRule2014,
   ShortRestRecoveryKind2014,
@@ -22,7 +23,7 @@ import type {
   SpecialSpeedKind2014,
 } from "./constants.ts";
 import type { InventoryItem2014, ItemEntityValues2014, ItemUsesEntry2014 } from "./item-types.ts";
-import type { PendingFeature2014, PendingResource2014, PendingResourceOption2014, SlotCostTag2014 } from "./resources.ts";
+import type { PendingFeature2014, PendingPickFact2014, PendingResource2014, PendingResourceOption2014, SlotCostTag2014 } from "./resources.ts";
 import type { PactSlots2014, SpellProgression2014 } from "./spell-slots.ts";
 
 export * from "./constants.ts";
@@ -298,11 +299,13 @@ export interface Feature2014 {
   pickGroup?: string;
   section: FeatureSection2014;
   uses?: FeatureUses2014;
+  /** The values that the level, an ability or the proficiency bonus gives the feature, such as the dice of Sneak Attack. */
+  facts?: readonly ResourceFactValue2014[];
   cost?: FeatureCost2014;
   resourceId?: string;
 }
 
-/** One evaluated level-scaled fact on a class resource (for example Rage damage `+2`). */
+/** One evaluated fact on a class resource or a feature (for example Rage damage `+2`). */
 export interface ResourceFactValue2014 {
   label: string;
   value: string;
@@ -493,6 +496,8 @@ export interface Built2014 {
   immunities: readonly string[];
   vulnerabilities: readonly string[];
   conditionImmunities: readonly string[];
+  /** The immunities that count against some creatures only. They are not in `conditionImmunities`. */
+  limitedConditionImmunities: readonly LimitedConditionImmunity2014[];
 
   // Armor Class and attacks
   wornArmor: string | null;
@@ -524,6 +529,7 @@ export interface Built2014 {
 
   // Class mechanic accumulators (resolved by RULES_2014 / combat)
   pendingFeatures: readonly PendingFeature2014[];
+  pendingPickFacts: readonly PendingPickFact2014[];
   pendingResources: readonly PendingResource2014[];
   pendingResourceOptions: readonly PendingResourceOption2014[];
   slotCostTags: readonly SlotCostTag2014[];

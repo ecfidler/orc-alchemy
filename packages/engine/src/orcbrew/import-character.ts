@@ -6,7 +6,7 @@
 import { withinLimits2014 } from "../play/limits.ts";
 import { initialPlayState, type PlayState } from "../play/state.ts";
 import type { Built2014, Entity2014 } from "../rules2014/built.ts";
-import { findRecord2014 } from "../rules2014/content.ts";
+import { type Content2014, findRecord2014 } from "../rules2014/content.ts";
 import { type Evaluation2014, evaluate2014 } from "../rules2014/evaluate.ts";
 import { itemCountId2014, storedItemFlags2014 } from "../rules2014/item-facts.ts";
 import { contentFor2014, type EvaluateOptions2014 } from "../rules2014/options.ts";
@@ -46,6 +46,10 @@ export interface ImportCharacterOptions {
 export interface ImportedCharacter {
   entity: Entity2014;
   play: PlayState;
+  /** The play state with the counts and the hit points as the record has them, also above their limits. The ids are the ones of `play`. */
+  storedPlay: PlayState;
+  /** False when a class, a subclass, a race, a subrace or a feat of the character is missing: the limits are not known, and `play` can be above those of the build. */
+  hasLimits: boolean;
   /** The checked custom content that the entity uses, in its stored form. Give it to evaluate as `characterCustom`. */
   custom: StoredPlugin | undefined;
   /** The id of the character in the old app, or null. */
@@ -55,6 +59,10 @@ export interface ImportedCharacter {
   /** The keys that neither the packs nor the custom content have. */
   unresolved: UnresolvedKey[];
   issues: CharacterImportIssue[];
+  /** The build of the entity with its packs and its custom content. The importer keeps it, so do not change it. */
+  evaluation: Evaluation2014;
+  /** The options of the evaluation, for the other functions of the engine. */
+  options: EvaluateOptions2014;
 }
 
 /** The name of the pack of the custom content. The user does not see it. */
@@ -80,6 +88,42 @@ function classNamesIn(packs: EvaluateOptions2014["packs"], custom: StoredPlugin 
   };
 }
 
+/** Enough for one character that the user plays, before and after its removed items are converted, and one beside it. */
+const KEPT = 4;
+
+/** Puts an entry at the end of a map, and removes the oldest entry above KEPT. */
+function keep<V>(entries: Map<string, V>, key: string, value: V): V {
+  entries.delete(key);
+  entries.set(key, value);
+  if (entries.size > KEPT) entries.delete(entries.keys().next().value as string);
+  return value;
+}
+
+/** The last evaluations for each content, by the JSON text of the choices. */
+const evaluations = new WeakMap<Content2014, Map<string, Evaluation2014>>();
+
+/**
+ * Evaluates the entity, or gives the evaluation of the same choices again. The app imports a character at each change
+ * of its play state, and a build with many packs takes a few hundred milliseconds. No rule reads `values.other`.
+ */
+function evaluated(entity: Entity2014, options: EvaluateOptions2014): Evaluation2014 {
+  const content = contentFor2014(options);
+  const kept = evaluations.get(content) ?? new Map<string, Evaluation2014>();
+  evaluations.set(content, kept);
+  const key = JSON.stringify({ ...entity, values: { ...entity.values, other: undefined } });
+  return keep(kept, key, kept.get(key) ?? evaluate2014(entity, options));
+}
+
+/** The last custom contents, by their JSON text. */
+const customs = new Map<string, StoredPlugin>();
+
+/** One object for the same custom content: the engine keeps its converted content by the identity of the object. */
+function sameCustom(custom: StoredPlugin | undefined): StoredPlugin | undefined {
+  if (custom === undefined) return undefined;
+  const key = JSON.stringify(custom);
+  return keep(customs, key, customs.get(key) ?? custom);
+}
+
 /** A built character, with the custom content that it builds with. */
 interface Build {
   evaluation: Evaluation2014;
@@ -92,7 +136,7 @@ interface Build {
 function buildWith(entity: Entity2014, packs: EvaluateOptions2014["packs"], custom: StoredPlugin | undefined): Build {
   const options = optionsWith(packs, custom);
   try {
-    return { evaluation: evaluate2014(entity, options), options, custom, issues: [] };
+    return { evaluation: evaluated(entity, options), options, custom, issues: [] };
   } catch (cause) {
     if (custom === undefined) throw new CharacterImportError("does-not-build", `The character does not build: ${messageOf(cause)}`, { cause });
     const alone = buildWith(entity, packs, undefined);
@@ -160,8 +204,8 @@ function entityOf(source: CharacterSource, packs: EvaluateOptions2014["packs"], 
  * envelope of version 1, 2 or 3, each as an object or as JSON text, or the EDN text of the old server with one character.
  *
  * The entity and the play state are plain JSON. The play state has the ids of this engine, and no count above its
- * limit. When a class, a race or a feat of the character is missing, the limits are not known, and the counts stay as
- * they are. An old item that the SRD 5.1 does not have becomes a custom item (convertRemovedItems). Throws a
+ * limit. When a class, a subclass, a race, a subrace or a feat of the character is missing, the limits are not known,
+ * and the counts stay as they are. An old item that the SRD 5.1 does not have becomes a custom item (convertRemovedItems). Throws a
  * CharacterImportError for an input that is not a character, or that the engine cannot build. In the browser, await
  * loadSrd51() before the call.
  */
@@ -169,27 +213,30 @@ export function importCharacter(input: unknown, { packs }: ImportCharacterOption
   const source = readCharacterSource(input);
   const checked = checkCustom(source.custom);
   const { entity: oldEntity, issues: entityIssues } = entityOf(source, packs, checked.custom);
-  const { evaluation, options, custom, issues } = buildWith(oldEntity, packs, pruneStoredCustom(oldEntity, checked.custom));
+  const { evaluation, options, custom, issues } = buildWith(oldEntity, packs, sameCustom(pruneStoredCustom(oldEntity, checked.custom)));
   const { built } = evaluation;
 
   const missing = new Set(unresolvedOf(oldEntity, evaluation).map(({ kind }) => kind));
-  const isComplete = [...missing].every((kind) => kind === "item" || kind === "option");
+  const hasLimits = [...missing].every((kind) => kind === "item" || kind === "option" || kind === "background");
   const hasClasses = !missing.has("class") && !missing.has("subclass");
   const items = new Set([...storedItemFlags2014(oldEntity).keys()].map((identity) => itemCountId2014(identity)));
   const counts = spentCountsOf(built, contentFor2014(options), items);
   const old =
     source.form === "plain" ? { play: source.play, other: {}, issues: [] } : playOfRecord(storedPlayOf(source.entity as StoredMap), built, counts, hasClasses);
   const amounts = new Map(counts.flatMap(({ id, amount }) => (amount === undefined ? [] : [[id, amount] as const])));
-  const limited = isComplete ? withinLimits2014(old.play, { ...built, amounts }) : old.play;
 
-  const { entity, play, converted } = convertRemovedItems(withOther(oldEntity, old.other), limited, { packs });
+  // A count of a removed item has no limit, so its new id makes no difference here.
+  const { entity, play: storedPlay, converted } = convertRemovedItems(withOther(oldEntity, old.other), old.play, { packs });
+  const finalEvaluation = converted.length > 0 ? evaluated(entity, options) : evaluation;
   return {
     entity,
-    play,
+    play: hasLimits ? withinLimits2014(storedPlay, { ...built, amounts }) : storedPlay,
+    storedPlay,
+    hasLimits,
     custom,
     legacyId: source.legacyId,
     name: built.name || null,
-    unresolved: unresolvedOf(entity, converted.length > 0 ? evaluate2014(entity, options) : evaluation),
+    unresolved: unresolvedOf(entity, finalEvaluation),
     issues: [
       ...checked.problems.map((problem) => ({ reason: "custom-content", problem }) as const),
       ...issues,
@@ -197,5 +244,7 @@ export function importCharacter(input: unknown, { packs }: ImportCharacterOption
       ...old.issues,
       ...converted.map((item) => ({ reason: "converted-item", ...item }) as const),
     ],
+    evaluation: finalEvaluation,
+    options,
   };
 }

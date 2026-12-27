@@ -5,9 +5,8 @@ import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { type CastAction, CONCENTRATING } from "../engine/cast.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
-import { type Sheet, type SpellRef, toSheet } from "../engine/sheet.ts";
-import { featureUses } from "../engine/sheet-features.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { type Sheet, type SpellRef, sheetOf } from "../engine/sheet.ts";
 import { loadSpellContent } from "../engine/spells.ts";
 import { SpellsPanel } from "./SpellsPanel.tsx";
 
@@ -19,12 +18,12 @@ beforeAll(async () => {
 afterEach(cleanup);
 
 /** The sheet of a character file of the e2e tests. */
-const sheetOf = (file: string): Sheet => {
+const sheetOfFile = (file: string): Sheet => {
   const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e", file), "utf8"));
-  return toSheet(engine().evaluate(entity).built, entity);
+  return sheetOf(entity);
 };
 /** The Life cleric 9 of the e2e tests: slots of the 1st to the 5th level, none spent. */
-const cleric = () => sheetOf("life-cleric-9.strict.json");
+const cleric = () => sheetOfFile("life-cleric-9.strict.json");
 
 /** Renders the open panel at a spell, as the sheet page does; `onCast` undefined is a panel with no Cast control. */
 async function renderPanel(at: SpellRef, onCast?: (action: CastAction) => void, concentration: string | null = null, sheet = cleric()) {
@@ -44,7 +43,6 @@ async function renderPanel(at: SpellRef, onCast?: (action: CastAction) => void, 
             onPrepare={() => {}}
             concentration={concentration}
             onCast={onCast}
-            uses={featureUses(sheet)}
           />
         ),
       },
@@ -142,7 +140,6 @@ test("a cast that disables each button of the control gives the focus to the hin
         onPrepare={() => {}}
         concentration={mark}
         onCast={(action) => setMark(action.key)}
-        uses={featureUses(sheet)}
       />
     );
   }
@@ -159,7 +156,7 @@ test("a cast that disables each button of the control gives the focus to the hin
 
 test("a Mystic Arcanum spell has a plain Cast button that spends the use, with its hint (ORC-321)", async () => {
   const onCast = vi.fn();
-  const view = await renderPanel({ key: "mass-suggestion", source: "Warlock" }, onCast, null, sheetOf("warlock-20.strict.json"));
+  const view = await renderPanel({ key: "mass-suggestion", source: "Warlock" }, onCast, null, sheetOfFile("warlock-20.strict.json"));
   const group = view.getByRole("group", { name: "Cast Mass Suggestion" });
   expect(
     within(group)
@@ -167,14 +164,14 @@ test("a Mystic Arcanum spell has a plain Cast button that spends the use, with i
       .map((button) => button.textContent),
   ).toEqual(["Cast"]);
   const cast = within(group).getByRole("button", { name: "Cast" });
-  expect(document.getElementById(cast.getAttribute("aria-describedby")!)?.textContent).toBe("Spends Mystic Arcanum (4 of 4 left).");
+  expect(document.getElementById(cast.getAttribute("aria-describedby")!)?.textContent).toBe("Spends Mystic Arcanum (1 of 1 left).");
   fireEvent.click(cast);
   expect(onCast).toHaveBeenCalledWith({
     kind: "uses",
     key: "mass-suggestion",
     name: "Mass Suggestion",
     level: 6,
-    feature: "class/warlock/Mystic Arcanum",
+    feature: "class/warlock/mystic-arcanum-spell-level-6/mass-suggestion",
     label: "Mystic Arcanum",
     pact: false,
     concentration: false,
@@ -183,11 +180,11 @@ test("a Mystic Arcanum spell has a plain Cast button that spends the use, with i
 });
 
 test("a cast note with uses that the app cannot link has no Cast button, only the line (ORC-321)", async () => {
-  const sheet = sheetOf("warlock-20.strict.json");
+  const sheet = sheetOfFile("warlock-20.strict.json");
   const spellcasting = sheet.spellcasting!;
   const byLevel = spellcasting.byLevel.map((level) => ({
     ...level,
-    spells: level.spells.map((spell) => (spell.key === "bane" ? { ...spell, castNote: "uses Fey Step" } : spell)),
+    spells: level.spells.map((spell) => (spell.key === "bane" ? { ...spell, castNote: "uses Fey Step", uses: undefined } : spell)),
   }));
   const view = await renderPanel({ key: "bane", source: "Warlock" }, () => "", null, { ...sheet, spellcasting: { ...spellcasting, byLevel } });
   expect(view.queryByRole("button", { name: /Cast/ })).toBeNull();

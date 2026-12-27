@@ -5,8 +5,10 @@ import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { type SpendSlots, toSheet } from "../engine/sheet.ts";
-import { loadSpellContent, setPrepared, setSpentSlots } from "../engine/spells.ts";
+import { slotsChange } from "../engine/play-change.ts";
+import { type SpendSlots, sheetOf } from "../engine/sheet.ts";
+import { loadSpellContent, setPrepared } from "../engine/spells.ts";
+import { afterActions } from "../engine/test-play.ts";
 import { SPELL_SLOTS_FOLDED_KEY } from "../state/spell-slots-fold.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { SpellsPanel } from "./SpellsPanel.tsx";
@@ -55,8 +57,8 @@ function buildClasses(classes: [key: string, level: number][], picks: [path: str
 function renderLive(start: StrictEntity, { sheet: withSheet = false } = {}) {
   function Live() {
     const [entity, setEntity] = useState(start);
-    const sheet = toSheet(engine().evaluate(entity).built, entity);
-    const spend: SpendSlots = (group, spent) => setEntity((current) => setSpentSlots(engine(), current, sheet.spellcasting!, group, spent));
+    const sheet = sheetOf(entity);
+    const spend: SpendSlots = (group, spent) => setEntity((current) => afterActions(current, [slotsChange(group, spent)]));
     return (
       <>
         {withSheet && <CharacterSheet sheet={sheet} onSpendSlots={spend} />}

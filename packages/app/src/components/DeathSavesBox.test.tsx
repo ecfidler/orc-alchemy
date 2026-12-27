@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, expect, test, vi } from "vitest";
-import { DEATH_SAVE_RULES } from "../engine/condition-texts.ts";
-import type { DeathSaves } from "../engine/play.ts";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { deathSaveRules } from "../engine/conditions.ts";
+import { loadEngine } from "../engine/engine.ts";
+import type { DeathSaves } from "../engine/engine-2014.ts";
 import { DeathSavesBox } from "./DeathSavesBox.tsx";
 
+beforeAll(() => loadEngine());
 afterEach(cleanup);
 
 /** The box with its own state, as the sheet page gives it, and a spy on each change. */
@@ -170,7 +172,7 @@ test("the words Death saves of the label open the rules (ORC-486)", async () => 
     within(popup)
       .getAllByRole("listitem")
       .map((item) => item.textContent),
-  ).toEqual(DEATH_SAVE_RULES);
+  ).toEqual(deathSaveRules());
 });
 
 test("the tag Stable is green and the label Dead is red: the tokens --success and --danger, with the paper color for the text", () => {

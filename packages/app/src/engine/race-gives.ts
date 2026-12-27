@@ -8,8 +8,13 @@ import { unqualify } from "./content.ts";
 import { type Content, engine, type StrictEntity } from "./engine.ts";
 import { SUBRACE_KEY, soleSubrace, templateRace } from "./race-step.ts";
 import { withOptionOf } from "./reconcile.ts";
-import type { Resistance } from "./sheet.ts";
 import { knownSpells } from "./spells.ts";
+
+/** An entry of a resistance-like accessor of the built character, such as resistances: the value, and a qualifier or null. */
+interface Resistance {
+  value: string;
+  qualifier?: string | null;
+}
 
 /** An area attack of the built character, such as a Dragonborn's Breath Weapon. */
 export interface AreaAttack {

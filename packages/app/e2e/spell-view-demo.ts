@@ -8,12 +8,9 @@ import { createElement as h, type ReactNode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { CastControl } from "../src/components/CastControl.tsx";
 import { SpellView } from "../src/components/SpellView.tsx";
-import { type CastSlots, castChoices } from "../src/engine/cast.ts";
+import { castChoices } from "../src/engine/cast.ts";
 import type { SpellRecordResult } from "../src/engine/spell-records.ts";
 import { loadSpellContent } from "../src/engine/spells.ts";
-
-/** A warlock 20: 4 pact slots of the 5th level, none spent. */
-const SLOTS: CastSlots = { slots: [], pact: { slotLevel: 5, count: 4, spent: 0 }, casters: [] };
 
 function Demo({ spell, name, castNote, control }: { spell: SpellRecordResult | undefined; name: string; castNote: string | null; control: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -35,8 +32,8 @@ function Demo({ spell, name, castNote, control }: { spell: SpellRecordResult | u
 
 /** The Cast control of the SRD spell of `record`, known by a warlock 20 with the cast note `castNote`, or null for no control. */
 function castControl(record: SpellRecordResult["record"], name: string, castNote: string): ReactNode {
-  const spell = { key: record.key, source: "Warlock", prepared: false, castNote, level: record.level };
-  const choices = castChoices(spell, record, { slots: SLOTS, concentration: null, uses: [] });
+  const spell = { key: record.key, source: "Warlock", prepared: false, castNote, level: record.level, ways: [] };
+  const choices = castChoices(spell, record, null);
   if (choices.kind === "none") return null;
   return h(CastControl, {
     spell,

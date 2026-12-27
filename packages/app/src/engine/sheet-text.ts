@@ -1,5 +1,5 @@
 // The ability and skill lists, and the names and number text that the sheet and the forms show.
-import type { Amount } from "@pubdoor/dmv";
+import { isMarkdown } from "../compendium/markdown-blocks.ts";
 import { unqualify, untag } from "./content.ts";
 import type { Ability, Named, WeaponAttack } from "./sheet.ts";
 
@@ -60,14 +60,15 @@ export const capitalized = (text: string) => text.charAt(0).toUpperCase() + text
 /** The old app's capitalised kw-to-name: "crossbow-light" → "Crossbow Light". */
 export const keyToName = (key: string) => unqualify(key).split("-").map(capitalized).join(" ");
 
-export const named = (key: string): Named => ({ key, name: keyToName(key) });
-
 /** The old app's sentensize: capitalise the first letter and end with a full stop. */
 export const sentence = (text: string) => {
   const trimmed = text.trim();
   if (trimmed === "") return "";
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1) + (trimmed.endsWith(".") ? "" : ".");
 };
+
+/** The text of a feature: a text without Markdown, as that of a pack, is a sentence. Markdown stays as it is. */
+export const featureText = (text: string) => (isMarkdown(text) ? text : sentence(text));
 
 export const byName = <T extends { name: string }>(items: T[]) => items.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 
@@ -93,14 +94,6 @@ export const bonusStr = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 export const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
 
 export const blankToNull = (value: unknown) => ((typeof value === "string" && value.trim() !== "") || typeof value === "number" ? String(value) : null);
-
-/** The old display's unit-amount-description: "1 minute", "60 feet", "2 rounds". */
-export const unitAmount = (value: Amount) => {
-  const { amount = 1, units, singular, plural } = value as Amount & { singular?: string; plural?: string };
-  const unit = unqualify(units);
-  if (amount === 1) return `${amount} ${singular ? unqualify(singular) : unit}`;
-  return `${amount} ${plural ? unqualify(plural) : unit === "feet" ? unit : `${unit}s`}`;
-};
 
 /** The notes after the damage of a weapon: "(1d10+3 two-handed)", "(off-hand 1d6)". A weapon with no dice has the off-hand modifier (ORC-485). */
 export function weaponNotes({ versatileDamage, offHandDamage, offHandDamageModifier }: WeaponAttack): string[] {

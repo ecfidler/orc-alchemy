@@ -4,13 +4,12 @@ import { builderSteps, remainingByStep } from "./builder.ts";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { storedItems } from "./equipment.ts";
 import { addFirstClass, newCharacter } from "./new-character.ts";
-import { toSheet } from "./sheet.ts";
+import { sheetOf } from "./sheet.ts";
 
 beforeAll(() => loadEngine());
 
 const LISTS = ["armor", "equipment", "magic-armor", "magic-weapons", "other-magic-items", "treasure", "weapons"];
 const items = (entity: StrictEntity) => LISTS.flatMap((list) => storedItems(entity, list).map((item) => `${list}/${item.key}`));
-const sheetOf = (entity: StrictEntity) => toSheet(engine().evaluate(entity).built, entity);
 
 test("the new character has no class and no class equipment, and the standard scores stay", () => {
   const entity = newCharacter(engine());
@@ -28,8 +27,8 @@ test("the new character has no class and no class equipment, and the standard sc
 test("the engine builds the new character, and the sheet values read with no error", () => {
   const sheet = sheetOf(newCharacter(engine()));
   expect(sheet).toMatchObject({ name: null, classes: [], totalLevel: 0, background: null, race: null, hitDice: [], weaponAttacks: [] });
-  // The engine gives 1 for the maximum with no class; the sheet shows no hit points (CharacterSheet).
-  expect(sheet.maxHitPoints).toBe(1);
+  // With no class the maximum is 0; the sheet shows no hit points (CharacterSheet).
+  expect([sheet.maxHitPoints, sheet.currentHitPoints]).toEqual([0, null]);
   expect(sheet.abilities.map((a) => a.score)).toEqual([15, 14, 13, 12, 10, 8]);
 });
 

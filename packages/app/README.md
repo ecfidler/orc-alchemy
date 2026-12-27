@@ -18,8 +18,10 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
 - **The theme comes from `@orc-alchemy/ui`.** `src/index.css` imports its
   `theme.css` after Tailwind. The spec is `docs/design/theme.md`.
 
-`src/` layout: `engine/` (the `@pubdoor/dmv` wrapper), `state/`, `routes/`,
-`components/`, `storage/`.
+`src/` layout: `engine/` (the wrapper of both engines), `state/`, `routes/`,
+`components/`, `storage/`. `@orc-alchemy/engine` builds the sheet and its play
+state. `@pubdoor/dmv` serves the 2014 builder, the Inventory, the Compendium
+and the homebrew forms until the cutover ends (ORC-543).
 
 The beta on Cloudflare Pages deploys from `main`, and each pull request gets
 a preview: see `docs/operations/beta-deploy.md` (ORC-293).

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { builderSteps, treeNodes } from "./builder.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
-import { type KnownSpell, type Spellcasting, toSheet } from "./sheet.ts";
+import { type KnownSpell, type Spellcasting, sheetOf } from "./sheet.ts";
 import {
   isSpellSelection,
   levelHeading,
@@ -54,7 +54,7 @@ const srd = () => loadSpellContent().then((content) => spellLookup(content, unde
 
 test("a Life cleric 9 shows its cantrips, its prepared spells and its domain spells, A to Z by the record name", async () => {
   const entity = lifeCleric9();
-  const sheet = toSheet(engine().evaluate(entity).built, entity);
+  const sheet = sheetOf(entity);
   const groups = spellGroups(sheet.spellcasting!, await srd());
   expect(namesOf(groups)).toEqual([
     [0, ["Guidance", "Light", "Sacred Flame", "Spare the Dying"]],
@@ -65,13 +65,13 @@ test("a Life cleric 9 shows its cantrips, its prepared spells and its domain spe
     [5, ["Flame Strike", "Mass Cure Wounds", "Raise Dead"]],
   ]);
   // The domain spells are always prepared; the others are the user's picks.
-  expect(groups[1]!.spells.filter((spell) => spell.alwaysPrepared).map((spell) => spell.key)).toEqual(["bless", "cure-wounds"]);
+  expect(groups[1]!.spells.filter((spell) => spell.prepareKind === "always").map((spell) => spell.key)).toEqual(["bless", "cure-wounds"]);
   expect(spellClassLine(sheet.classes, sheet.spellcasting!)).toBe("Cleric 9");
   expect(spellSources(sheet.spellcasting!)).toEqual(["Cleric"]);
 }, 20_000);
 
 test("wizard-5 shows no unprepared spellbook spell, and its 3rd level, with slots and no prepared spell, keeps its group", async () => {
-  const sheet = toSheet(readJson("wizard-5.expected.json"), readJson("wizard-5.strict.json"));
+  const sheet = sheetOf(readJson("wizard-5.strict.json"));
   const groups = spellGroups(sheet.spellcasting!, await srd());
   expect(namesOf(groups)).toEqual([
     [0, ["Acid Splash", "Chill Touch", "Dancing Lights", "Fire Bolt"]],
@@ -87,7 +87,8 @@ const known = (key: string, name: string, source: string, prepared = false): Kno
   name,
   source,
   ability: "int",
-  alwaysPrepared: false,
+  prepareKind: source === "Wizard" ? "can-change" : "known",
+  ways: [],
   prepared,
   castNote: null,
 });
@@ -99,6 +100,7 @@ test("a spell that two sources give is two entries; a source that does not prepa
     pact: null,
     casters: [caster("Wizard", true), caster("Sorcerer", false)],
     byLevel: [{ level: 1, spells: [known("shield", "Shield", "Sorcerer"), known("shield", "Shield", "Wizard", true), known("sleep", "Sleep", "Wizard")] }],
+    prepareCounts: [],
     knownModes: {},
   };
   const [first] = spellGroups(spellcasting, null);
@@ -112,7 +114,7 @@ test("a spell that two sources give is two entries; a source that does not prepa
 
 test("the class line has each class that gives spells, in the order taken, and no other class", () => {
   const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/warlock-10-sorcerer-9.strict.json"), "utf8"));
-  const sheet = toSheet(engine().evaluate(entity).built, entity);
+  const sheet = sheetOf(entity);
   expect(spellClassLine(sheet.classes, sheet.spellcasting!)).toBe("Warlock 10 / Sorcerer 9");
   // A fighter with a High Elf cantrip only: no class gives spells.
   const elf = { ...sheet.spellcasting!, casters: [caster("High Elf", false)], byLevel: [{ level: 0, spells: [known("light", "Light", "High Elf")] }] };
@@ -138,7 +140,7 @@ test("the numbers of each source: the classes in the order taken, then the other
 });
 
 test("the search keeps the spells whose shown name has the text, in any case, and leaves out a group with no match", async () => {
-  const sheet = toSheet(readJson("wizard-5.expected.json"), readJson("wizard-5.strict.json"));
+  const sheet = sheetOf(readJson("wizard-5.strict.json"));
   const groups = spellGroups(sheet.spellcasting!, await srd());
   expect(namesOf(searchSpellGroups(groups, "  CH "))).toEqual([
     [0, ["Chill Touch"]],

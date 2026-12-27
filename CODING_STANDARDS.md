@@ -11,11 +11,12 @@ a test can check belongs in that check, not here.
   The pickers are in `picker-fields.tsx` and the feature list is in
   `feature-fields.tsx`, next to it.
 - **In the app, engine code lives in `packages/app/src/engine`.** Only
-  that folder of the app imports `@pubdoor/dmv`, as the header comment of
-  `engine.ts` states; a test file can import a type from it. Code
-  that reads or computes engine values for a component also goes there.
-  The app imports `@orc-alchemy/engine`, the 2024 engine, in the same
-  folder only.
+  that folder of the app imports an engine; a test file can import
+  one too. There are two: `@orc-alchemy/engine` builds the
+  sheet and its play state for both editions, and `@pubdoor/dmv` serves
+  the 2014 builder, the Inventory, the Compendium and the homebrew forms
+  until the cutover ends (ORC-543). Code that reads or computes engine
+  values for a component also goes in that folder.
 - **A storage test compares the whole record.** When a change must keep a
   stored value the same, the test compares the full stored record with the
   expected record, not selected fields.

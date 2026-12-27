@@ -67,6 +67,7 @@ export {
   resolutionsFor,
   settledBy,
 } from "./settle.ts";
+export { featureIdOf } from "./spent-ids.ts";
 export {
   asSet,
   type Homebrew,

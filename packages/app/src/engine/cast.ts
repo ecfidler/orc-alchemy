@@ -1,19 +1,15 @@
-// The Cast control of the spell view (ORC-320, docs/design/sheet-interactivity.md
-// "Casting a spell"): which control a spell gets, which slots it can spend,
-// the entries of the menu "Cast at a higher level" with their calculated
-// amounts, the hint, the status text and the concentration rule. The
-// component only renders what this file gives. cast-apply.ts writes a cast.
-//
-// A spell with its own uses (ORC-321, "A spell with its own uses"): a spell
-// with the cast note "uses Mystic Arcanum" spends a use of Mystic Arcanum, and
-// an invocation spell spends a pact slot and a use of its invocation. A "uses
-// …" or "once per …" note that the app cannot link gives a line and no Cast
-// button.
-import { amountAt, type HigherLevels, higherLevels } from "./higher-levels.ts";
-import type { KnownSpell, Spellcasting } from "./sheet.ts";
-import type { FeatureUses } from "./sheet-features.ts";
+// The Cast control of the spell view (ORC-320, docs/design/sheet-interactivity.md "Casting a spell"): which control a
+// spell gets, the entries of the menu "Cast at a higher level" with their amounts, the hints, the status texts and the
+// question before a cast ends another concentration. The engine says how a spell can be cast (the ways of a KnownSpell),
+// what a cast spends, and what a higher level gives. This file also has the change of a cast, of its undo (ORC-502) and
+// of a slot cost of a feature (ORC-470).
+import type { Character2014 } from "./character-2014.ts";
+import { type CastPick, type CastWay, engine2014, type PlayState } from "./engine-2014.ts";
+import { type PlayAction, slotPickOf } from "./play-change.ts";
+import type { KnownSpell, Spellcasting, SpellUses } from "./sheet.ts";
 import { ordinal } from "./sheet-text.ts";
 import type { SpellRecord } from "./spell-records.ts";
+import { type ShownSlots, slotEntries } from "./spell-slots.ts";
 import { durationParts } from "./spell-text.ts";
 import type { SlotGroup } from "./spells.ts";
 
@@ -22,7 +18,7 @@ export const CONCENTRATING = "You are concentrating on this spell.";
 
 /** A slot group that can cast a spell: the other slots of a level, or the pact slots. */
 export interface CastSlot {
-  /** The group that the cast spends (see `setSpentSlots`). */
+  /** The group that the cast spends. */
   group: SlotGroup;
   /** The slot level. */
   level: number;
@@ -48,7 +44,7 @@ export type CastChoices =
    */
   | { kind: "none" }
   /**
-   * A spell with its own uses: a plain Cast button that spends one use of the feature with the id `feature`, and with
+   * A spell with its own uses: a plain Cast button that spends one use of the count with the id `feature`, and with
    * `pact` also one pact slot. `disabled` is true when the use or the pact slot is not there.
    */
   | { kind: "uses"; feature: string; label: string; pact: boolean; disabled: boolean; hint: string }
@@ -73,179 +69,99 @@ export type CastChoices =
     };
 
 /** The spell of a cast as the control knows it. */
-export type CastSpell = Pick<KnownSpell, "key" | "source" | "prepared" | "castNote"> & { level: number };
+export type CastSpell = Pick<KnownSpell, "key" | "castNote" | "uses" | "ways"> & { level: number };
 
-/** The slots and the casters of the character, as the sheet has them. */
-export type CastSlots = Pick<Spellcasting, "slots" | "pact" | "casters">;
-
-/** The play state that a cast reads: the slots and casters, the concentration mark, and the uses of the features. */
-export interface CastState {
-  slots: CastSlots;
-  /** The spell key of the concentration mark, or null. */
-  concentration: string | null;
-  /** The uses of the features of the sheet (featureUses). */
-  uses: readonly FeatureUses[];
-}
-
-/**
- * The invocation spells: the spell key to the name of the feature whose use
- * the spell spends, with a pact slot. The table applies to a known spell
- * with a cast note that starts with "once per". cast.test.ts checks each
- * row against the engine.
- */
-export const INVOCATION_SPELLS: Readonly<Record<string, string>> = {
-  compulsion: "Eldritch Invocation: Bewitching Whispers",
-  confusion: "Eldritch Invocation: Dreadful Word",
-  polymorph: "Eldritch Invocation: Sculptor of Flesh",
-  "bestow-curse": "Eldritch Invocation: Sign of Ill Omen",
-  bane: "Eldritch Invocation: Thief of Five Fates",
-  "conjure-elemental": "Eldritch Invocation: Minions of Chaos",
-};
-
-/** The feature of the cast note "uses Mystic Arcanum". */
-const MYSTIC_ARCANUM = "Mystic Arcanum";
-/** A cast note that names a feature: "uses Mystic Arcanum". */
-const USES_NOTE = /^uses\s+(.+)$/i;
-/** The cast note of an invocation spell: "once per long rest". */
-const ONCE_PER = /^once per\b/i;
-/** The name of a feature in a hint or a status: an invocation without "Eldritch Invocation: ". */
-const shortName = (name: string) => name.replace(/^Eldritch Invocation:\s*/, "");
-
-/** The cast note "at will". */
-const AT_WILL = /^at will$/i;
-/** A cast note of a ritual cast, such as "ritual only". */
-const RITUAL = /\britual\b/i;
+/** A cast note of uses that no count of the sheet has: "uses Gadget charges", "once per long rest". */
+const OWN_USES = /^(?:uses\s+(.+)|once per\b.*)$/i;
 
 /** True when the spell of this record needs concentration: its duration starts with "Concentration". */
 export const needsConcentration = (record: Pick<SpellRecord, "duration"> | undefined) =>
   record?.duration ? durationParts(record.duration).concentration : false;
 
-/**
- * The feature whose use a spell with the cast note `note` spends, and whether it also spends a pact slot; or, for a
- * "uses …" or "once per …" note that the app cannot link, the name for the line; or null for another note. The
- * link is the cast note and the invocation table, never a list of the spells of a feature, so a pack spell with the
- * note "uses Mystic Arcanum" works.
- */
-function ownUses(key: string, note: string, uses: readonly FeatureUses[]): { feature: FeatureUses; pact: boolean } | { unlinked: string } | null {
-  const link = (name: string, pact: boolean) => {
-    const feature = uses.find((u) => u.name === name);
-    return feature ? { feature, pact } : { unlinked: shortName(name) };
-  };
-  const named = USES_NOTE.exec(note)?.[1]?.trim();
-  if (named !== undefined) return named.toLowerCase() === MYSTIC_ARCANUM.toLowerCase() ? link(MYSTIC_ARCANUM, false) : { unlinked: named };
-  if (!ONCE_PER.test(note)) return null;
-  const invocation = INVOCATION_SPELLS[key];
-  return invocation ? link(invocation, true) : { unlinked: note };
-}
-
 const leftText = (left: number) => (left > 0 ? `${left} left` : "none left");
 
 /** The name of a slot group in a menu: "3rd level", or "Pact (2nd)". */
-const menuLabel = (slot: CastSlot) => (slot.group === "pact" ? `Pact (${ordinal(slot.level)})` : `${ordinal(slot.level)} level`);
+const menuLabel = (slot: Pick<CastSlot, "group" | "level">) => (slot.group === "pact" ? `Pact (${ordinal(slot.level)})` : `${ordinal(slot.level)} level`);
 
 /** The name of a slot group in a hint: "1st-level slot", or "Pact slot (5th)". */
 const slotName = (slot: CastSlot) => (slot.group === "pact" ? `Pact slot (${ordinal(slot.level)})` : `${ordinal(slot.level)}-level slot`);
 
-/**
- * The amount of a slot level, or "" when the spell has no calculated amount. The levels count from the base level
- * of the text ("above 2nd"), or else from the spell level.
- */
-const amountOf = (higher: HigherLevels, spellLevel: number, level: number) =>
-  higher.kind === "amount" ? amountAt(higher.amount, level - (higher.amount.above ?? spellLevel)) : "";
-
-/**
- * The slot groups that can cast a spell of `level`, in the order of a menu:
- * the other slots of each level from the spell level, then the pact slots
- * when their level is the spell level or higher. A group with no slots is not
- * in it.
- */
-export function castSlots({ slots, pact }: Pick<CastSlots, "slots" | "pact">, level: number): CastSlot[] {
-  const others = slots.filter((s) => s.count > 0 && s.level >= level).map((s) => ({ group: s.level, level: s.level, left: Math.max(0, s.count - s.spent) }));
-  const pactSlot =
-    pact && pact.count > 0 && pact.slotLevel >= level ? [{ group: "pact" as const, level: pact.slotLevel, left: Math.max(0, pact.count - pact.spent) }] : [];
-  return [...others, ...pactSlot];
+/** The amount that a slot level adds to a spell, with a sign: "+2d6", "+2 darts". "" with no calculated amount, or with none at the level. */
+export function amountText({ description }: Pick<SpellRecord, "description">, spellLevel: number, slotLevel: number): string {
+  const upcast = engine2014().upcast({ description, level: spellLevel }, slotLevel);
+  if (upcast.kind === "dice") return upcast.added > 0 ? `+${upcast.added}d${upcast.die}` : "";
+  return upcast.kind === "count" && upcast.added > 0 ? `+${upcast.added} ${upcast.unit}` : "";
 }
 
+/** The "At Higher Levels" text of a spell when the app does not calculate its amount; else null. */
+function higherText({ description }: Pick<SpellRecord, "description">): string | null {
+  const higher = engine2014().higherLevels({ description });
+  return higher.kind === "text" ? higher.text : null;
+}
+
+const slotOf = ({ pool, level, left }: Extract<CastWay, { kind: "slot" }>): CastSlot => ({ group: pool === "pact" ? "pact" : level, level, left });
+
 /**
- * The control of a known spell in the spell view.
+ * The control of a known spell in the spell view, from its ways (castEligibility of the engine).
  *
- * - A cantrip, or a spell with the cast note "at will", has no Cast button. With concentration it has the
- *   Concentrate button.
- * - A ritual cast and an unprepared spell of a class that prepares have no control.
- * - A spell with its own uses (see ownUses) has a plain Cast button that spends one use, and for an invocation
- *   spell also a pact slot. A "uses …" or "once per …" note that the app cannot link gets only the line "This
- *   spell has its own uses (…). Spend the use on the sheet." Another cast note has no control.
+ * - A spell that spends nothing has no Cast button. With concentration it has the Concentrate button. A ritual cast has
+ *   no control.
+ * - A spell with no way, for example an unprepared spell, has no control.
+ * - A spell with its own uses has a plain Cast button that spends one use, and for an invocation spell also a pact
+ *   slot. A spell that a slot can cast too, as a Signature Spell, has the control of its slots. A "uses …" or "once
+ *   per …" note that the app cannot link gets only the line "This spell has its own uses (…). Spend the use on the
+ *   sheet." Another cast note has no control.
  * - Cast spends a slot of the spell level: the other slots of that level, or else the pact slots of that level.
- *   The menu lists each other slot level above it, and the pact slots when their level is the spell level or
- *   higher. When only one slot group can cast the spell, the control is a plain Cast button that spends it.
- * - A spell with no slot group of its level or higher has no control.
+ *   The menu lists each other slot group. When only one slot group can cast the spell, the control is a plain Cast
+ *   button that spends it.
  */
-export function castChoices(spell: CastSpell, record: SpellRecord | undefined, { slots, concentration, uses }: CastState): CastChoices {
-  const note = spell.castNote?.trim() ?? "";
-  if (spell.level === 0 || AT_WILL.test(note)) {
-    if (!needsConcentration(record)) return { kind: "none" };
+export function castChoices(spell: CastSpell, record: SpellRecord | undefined, concentration: string | null): CastChoices {
+  const slots = spell.ways.flatMap((way) => (way.kind === "slot" ? [slotOf(way)] : []));
+  const free = spell.ways.find((way) => way.kind === "free");
+  if (free && slots.length === 0) {
+    if (free.reason === "ritual" || !needsConcentration(record)) return { kind: "none" };
     const active = concentration === spell.key;
     return { kind: "concentrate", active, hint: active ? CONCENTRATING : "Marks you as concentrating. It spends no spell slot." };
   }
-  if (RITUAL.test(note)) return { kind: "none" };
-  const preparer = slots.casters.some((caster) => caster.name === spell.source && caster.prepares);
-  if (preparer && !spell.prepared) return { kind: "none" };
-  if (note !== "") return ownUsesChoices(spell, note, slots, uses);
-  const groups = castSlots(slots, spell.level);
-  if (groups.length === 0) return { kind: "none" };
-  const higher = higherLevels(record);
-  const none = groups.every((g) => g.left === 0);
-  if (groups.length === 1) {
-    const [only] = groups;
-    const amount = amountOf(higher, spell.level, only.level);
-    return {
-      kind: "slots",
-      main: only,
-      menu: null,
-      none,
-      hint: [slotName(only), leftText(only.left), amount && `${amount} at ${ordinal(only.level)} level`].filter(Boolean).join(" · "),
-      menuText: null,
-    };
+  const uses = spell.ways.find((way) => way.kind === "uses");
+  if (uses && spell.uses && slots.length === 0) return usesChoices(spell.uses, uses);
+  const note = spell.castNote?.trim() ?? "";
+  if (note !== "") {
+    const own = OWN_USES.exec(note);
+    return own ? { kind: "unlinked", text: `This spell has its own uses (${own[1]?.trim() ?? note}). Spend the use on the sheet.` } : { kind: "none" };
+  }
+  return slotChoices(spell.level, slots, record);
+}
+
+function slotChoices(level: number, slots: readonly CastSlot[], record: Pick<SpellRecord, "description"> = {}): CastChoices {
+  const [only, ...others] = slots;
+  if (!only) return { kind: "none" };
+  const none = slots.every((slot) => slot.left === 0);
+  if (others.length === 0) {
+    const amount = amountText(record, level, only.level);
+    const hint = [slotName(only), leftText(only.left), amount && `${amount} at ${ordinal(only.level)} level`].filter(Boolean).join(" · ");
+    return { kind: "slots", main: only, menu: null, none, hint, menuText: null };
   }
   // The slot of the spell level: an other slot, or else the pact slots of that level.
-  const main = groups.find((g) => g.group === spell.level) ?? groups.find((g) => g.group === "pact" && g.level === spell.level) ?? null;
-  const menu = groups
-    .filter((g) => g !== main)
-    .map((g) => ({
-      ...g,
-      label: menuLabel(g),
-      amount: amountOf(higher, spell.level, g.level),
-      leftText: leftText(g.left),
-    }));
+  const main = slots.find((slot) => slot.level === level) ?? null;
+  const menu = slots
+    .filter((slot) => slot !== main)
+    .map((slot) => ({ ...slot, label: menuLabel(slot), amount: amountText(record, level, slot.level), leftText: leftText(slot.left) }));
   const hint = none
     ? "Each slot that can cast this spell is spent."
     : main && main.left > 0
       ? `${slotName(main)} · ${leftText(main.left)}`
-      : `No ${ordinal(spell.level)}-level slot left. Pick a higher level.`;
-  return { kind: "slots", main, menu, none, hint, menuText: higher.kind === "text" ? higher.text : null };
+      : `No ${ordinal(level)}-level slot left. Pick a higher level.`;
+  return { kind: "slots", main, menu, none, hint, menuText: higherText(record) };
 }
 
-/** The control of a spell with a cast note that is not "at will" or a ritual cast: see ownUses. */
-function ownUsesChoices(spell: CastSpell, note: string, slots: CastSlots, uses: readonly FeatureUses[]): CastChoices {
-  const own = ownUses(spell.key, note, uses);
-  if (own === null) return { kind: "none" };
-  if ("unlinked" in own) return { kind: "unlinked", text: `This spell has its own uses (${own.unlinked}). Spend the use on the sheet.` };
-  const { feature, pact } = own;
-  const label = shortName(feature.name);
-  const left = Math.max(0, feature.amount - feature.spent);
-  const key = feature.id;
-  if (!pact) {
-    const hint = left > 0 ? `Spends ${label} (${left} of ${feature.amount} left).` : `${label} has no use left.`;
-    return { kind: "uses", feature: key, label, pact, disabled: left === 0, hint };
-  }
-  const slot = castSlots(slots, spell.level).find((g) => g.group === "pact");
-  const hint =
-    left === 0
-      ? `${label} has no use left.`
-      : !slot || slot.left === 0
-        ? "No pact slot left."
-        : `Spends ${label} (${left} left) and a pact slot (${ordinal(slot.level)}, ${slot.left} left).`;
-  return { kind: "uses", feature: key, label, pact, disabled: left === 0 || !slot || slot.left === 0, hint };
+/** The control of a spell that spends one of its own uses, with a pact slot or not. */
+function usesChoices({ name: label, amount }: SpellUses, { id, level, left, pactSlotsLeft }: Extract<CastWay, { kind: "uses" }>): CastChoices {
+  const pact = pactSlotsLeft !== null;
+  const disabled = left === 0 || pactSlotsLeft === 0;
+  const spends = pact ? `(${left} left) and a pact slot (${ordinal(level)}, ${pactSlotsLeft} left)` : `(${left} of ${amount} left)`;
+  const hint = left === 0 ? `${label} has no use left.` : disabled ? "No pact slot left." : `Spends ${label} ${spends}.`;
+  return { kind: "uses", feature: id, label, pact, disabled, hint };
 }
 
 /** A cast: one slot of a group, one use of a feature (with a pact slot or not), or only the concentration mark (the Concentrate button). */
@@ -267,7 +183,7 @@ export type CastAction =
       key: string;
       name: string;
       level: number;
-      /** The id of the feature whose use the cast spends. */
+      /** The id of the count whose use the cast spends. */
       feature: string;
       /** The name of the feature for the status text: "Thief of Five Fates". */
       label: string;
@@ -308,7 +224,7 @@ export function concentrationQuestion(action: CastAction, current: string): Conc
 export function castStatus(action: CastAction, slot?: { level: number; left: number }, useLeft = 0): string {
   if (action.kind === "concentrate") return `Concentrating on ${action.name}.`;
   const at = slot && slot.level > action.level ? ` at ${ordinal(slot.level)} level` : "";
-  const group = action.kind === "uses" ? (action.pact ? "pact" : null) : action.group;
+  const group = groupOf(action);
   const parts = [
     action.kind === "uses" && `${action.label} −1 (${useLeft} left)`,
     group !== null && `${group === "pact" ? "Pact slots" : `${ordinal(group)}-level slots`} −1 (${slot?.left ?? 0} left)`,
@@ -316,22 +232,92 @@ export function castStatus(action: CastAction, slot?: { level: number; left: num
   return `Cast ${action.name}${at}. ${parts.filter(Boolean).join(", ")}.`;
 }
 
+/** The slot group that a cast spends from, or null for none. */
+const groupOf = (action: Exclude<CastAction, { kind: "concentrate" }>): SlotGroup | null =>
+  action.kind === "slot" ? action.group : action.pact ? "pact" : null;
+
+/** The slots of a group at a play state. */
+function slotIn(play: PlayState, character: Character2014, group: SlotGroup | null): CastSlot | undefined {
+  const pick = group === null ? null : slotPickOf(group);
+  const pool = engine2014()
+    .slotPools(play, character)
+    .find(({ kind, level }) => kind === pick?.kind && (pick.kind === "pact" || pick.level === level));
+  return pool && group !== null ? { group, level: pool.level, left: pool.left } : undefined;
+}
+
+/**
+ * What the Undo button of the toast of a cast needs (ORC-502, sheet-interactivity.md "Undo a cast"). The status toast
+ * keeps it while it shows the text of the cast. It is not a general undo stack: only the last cast has an undo.
+ */
+export interface CastUndo {
+  /** The spell name, for the status text after the undo. */
+  name: string;
+  /** True for the Concentrate button: the status text after the undo names the concentration, not a cast. */
+  concentrate: boolean;
+  /** The play state before the cast. */
+  play: PlayState;
+}
+
+function pickOf(action: CastAction): CastPick {
+  if (action.kind === "concentrate") return { kind: "free" };
+  return action.kind === "uses" ? { kind: "uses", id: action.feature } : { kind: "slot", slot: slotPickOf(action.group) };
+}
+
+/**
+ * A cast, or the Concentrate button. The caller asks first when the mark is for another spell (asksFirst). A cast that
+ * the engine refuses, for example with no slot left, changes nothing, and the status is "".
+ */
+export const castChange =
+  (action: CastAction): PlayAction =>
+  (play, character) => {
+    const engine = engine2014();
+    const level = action.kind === "concentrate" ? (engine.findRecord2014(character.content, "spells", action.key)?.level ?? 0) : action.level;
+    const spell = { key: action.key, level, concentration: action.kind === "concentrate" || action.concentration };
+    const result = engine.castSpell(play, character, spell, pickOf(action), { endConcentration: true });
+    if (!result.ok) return { play, status: "" };
+    const slot = action.kind === "concentrate" ? undefined : slotIn(result.play, character, groupOf(action));
+    const count = action.kind === "uses" ? engine.playCounts(character).find(({ id }) => id === action.feature) : undefined;
+    return {
+      play: result.play,
+      status: castStatus(action, slot, count && engine.usesLeft(result.play, count)),
+      undo: { name: action.name, concentrate: action.kind === "concentrate", play: result.undo },
+    };
+  };
+
+/**
+ * The Undo button of the toast of a cast (ORC-502): the play state is again as it was before the cast. Any other sheet
+ * change ends the undo (the sheet page takes it away), so nothing else changed since the cast.
+ */
+export const undoChange =
+  ({ name, concentrate, play: before }: CastUndo): PlayAction =>
+  () => ({ play: before, status: concentrate ? `Concentration on ${name} undone.` : `Cast of ${name} undone.` });
+
 /** An entry of the menu of a slot cost: the slot group, its label as in the menu of a cast, and the count left. */
 export type SlotCostEntry = Omit<CastEntry, "amount">;
 
 /**
  * The menu of a slot cost (features-and-traits.md, "A slot cost"): each slot group of the character, as in the menu of
- * a cast of a 1st-level spell: "2nd level" with "1 left", or "none left", then "Pact (3rd)". A character with no
- * spell slots has none.
+ * a cast: "2nd level" with "1 left", or "none left", then "Pact (3rd)". A character with no spell slots has none.
  */
-export function slotCostEntries(slots: Pick<CastSlots, "slots" | "pact">): SlotCostEntry[] {
-  return castSlots(slots, 1).map((g) => ({ ...g, label: menuLabel(g), leftText: leftText(g.left) }));
-}
+export const slotCostEntries = (slots: Pick<Spellcasting, "slots" | "pact">): SlotCostEntry[] =>
+  slotEntries(slots).map(({ group, level, count, spent }: ShownSlots) => {
+    const left = count - spent;
+    return { group, level, left, label: menuLabel({ group, level }), leftText: leftText(left) };
+  });
 
 /** The status text after a slot cost: "Divine Smite: 2nd-level slot spent, 1 left.", or "…: pact slot (3rd) spent, 1 left." */
-export function slotCostStatus(name: string, slot: CastSlot): string {
+function slotCostStatus(name: string, slot: CastSlot): string {
   const text = slotName(slot);
   // The name is in the middle of a sentence: "Pact slot (3rd)" becomes "pact slot (3rd)". A level starts with a digit.
   const what = `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
   return `${name}: ${what} spent, ${slot.left} left.`;
 }
+
+/** A click on an item of the menu of a slot cost: one slot of the group spent. It sets no concentration mark. A group with no slot left changes nothing. */
+export const slotCostChange =
+  ({ name, slot: group }: { name: string; slot: SlotGroup }): PlayAction =>
+  (play, character) => {
+    const next = engine2014().spendSlot(play, slotPickOf(group), character);
+    const slot = next && slotIn(next, character, group);
+    return next && slot ? { play: next, status: slotCostStatus(name, slot) } : { play, status: "" };
+  };

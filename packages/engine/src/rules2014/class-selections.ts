@@ -37,6 +37,7 @@ import { isProficient2014 } from "./combat.ts";
 import { type Content2014, findRecord2014, grantFor2014, layerOf2014, recordsOf2014 } from "./content.ts";
 import { armorStatsOf2014, expandPackRows2014, weaponStatsOf2014 } from "./equipment.ts";
 import {
+  addUnique2014,
   grantSkillModifiers2014,
   languagePoolOptions2014,
   skillName2014,
@@ -179,13 +180,12 @@ export function levelHitPointsModifier2014(classKey: string, className: string, 
 export function hitPointsSelection2014(classKey: string, className: string, level: number, hitDie: number): Selection<Built2014> {
   const avg = averageHitPoints2014(hitDie);
   const label = `Hit Points: ${className} ${level}`;
-  const overrideMod = m2014.deferred((value) => {
-    const base = positiveInt(value) ?? avg;
-    return m2014.update("hitPointRolls", (rolls) => upsertHitPointRoll2014(rolls, { classKey, level, die: hitDie, base }), {
+  const hitPoints = (base: number) =>
+    m2014.update("hitPointRolls", (rolls) => upsertHitPointRoll2014(rolls, { classKey, level, die: hitDie, base }), {
       order: ADD_ORDER_2014,
       name: label,
     });
-  }, avg);
+  const overrideMod = m2014.deferred((value) => hitPoints(positiveInt(value) ?? avg), avg);
 
   return selection<Built2014>({
     key: "hit-points",
@@ -196,7 +196,8 @@ export function hitPointsSelection2014(classKey: string, className: string, leve
     max: 1,
     ...(level === 1 ? { prereq: (b) => b.classes[0] !== classKey } : {}),
     options: [
-      option<Built2014>({ key: "average", name: "Average", modifiers: [overrideMod], autofillValue: () => avg }),
+      // DMV reads no value of this option: a stored one can be another number.
+      option<Built2014>({ key: "average", name: "Average", modifiers: [hitPoints(avg)], autofillValue: () => avg }),
       option<Built2014>({ key: "roll", name: `Roll (1D${hitDie})`, modifiers: [overrideMod], autofillValue: (rand) => Math.floor(rand() * hitDie) + 1 }),
       option<Built2014>({ key: "manual-entry", name: "Manual Entry", modifiers: [overrideMod] }),
     ],
@@ -487,7 +488,10 @@ function buildExpertiseOptions(ctx: PoolContext2014, pool: Extract<ClassOptionPo
       option<Built2014>({
         key: "thieves-tools",
         name: "Thieves' Tools",
-        modifiers: [m2014.push("pendingFeatures", feat, { ...ctx.gate, name: feat.name })],
+        modifiers: [
+          m2014.push("pendingFeatures", feat, { ...ctx.gate, name: feat.name }),
+          addUnique2014("toolExpertise", "thieves-tools", { ...ctx.gate, name: feat.name }),
+        ],
         prereqs: [needProfPrereq("Proficiency in Thieves' Tools", "thieves-tools", (b) => b.toolProficiencies.includes("thieves-tools"))],
       }),
     );

@@ -43,6 +43,15 @@ describe("the values of the app", () => {
     });
   });
 
+  it("also gives each count as the record has it, with no limit", () => {
+    const { storedPlay, hasLimits } = importCharacter(
+      withValues(strict, { ...values, "current-hit-points": 999, [`${PLAY}spent`]: { "class/fighter/Second Wind": 3 } }),
+    );
+    expect(hasLimits).toBe(true);
+    expect(storedPlay).toMatchObject({ currentHp: 999, hitDiceSpent: { d10: 9, d6: 1 }, spent: { "class/fighter/second-wind": 3 } });
+    expect(importCharacter(strictOfClass("artificer", 5)).hasLimits).toBe(false);
+  });
+
   it("gives full hit points for no value, and for a value that is not valid", () => {
     const { built } = evaluate(importCharacter(strict).entity, { rules: "2014" });
     for (const hitPoints of [undefined, null, 2.5, "x", 999]) expect(playOf(strict, { "current-hit-points": hitPoints }).currentHp).toBe(built.maxHitPoints);

@@ -139,6 +139,7 @@ function buildRaces(): RaceRecord2014[] {
       abilityIncreases: [{ ability: "dex", amount: 2 }],
       skillProficiencies: ["perception"],
       saveAdvantages: [{ against: "being charmed", source: "Fey Ancestry" }],
+      immunities: ["magical-sleep"],
       languages: ["common", "elvish"],
       features: [
         {
@@ -189,6 +190,7 @@ function buildRaces(): RaceRecord2014[] {
       darkvision: 60,
       abilityIncreases: [{ ability: "cha", amount: 2 }],
       saveAdvantages: [{ against: "being charmed", source: "Fey Ancestry" }],
+      immunities: ["magical-sleep"],
       languages: ["common", "elvish"],
       features: [
         {

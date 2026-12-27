@@ -2,9 +2,9 @@
 // plain use"; ORC-476). A pack stores its resources, the costs of its features, the costs of the picks of a selection
 // and the app amount of a plain use under four keys of the namespace orc-alchemy.content (pack-keys.ts). The engine
 // ignores them.
-// readPackResources reads them from the loaded packs, in the Transit-JSON form of the store; sheet-content.ts calls it,
-// and characterResources (resources.ts) and sheetWithResources (sheet-resources.ts) use the result. A value that is not
-// valid is left out: the sheet never shows an error for a pack.
+// readPackResources reads them from packs in the Transit-JSON form of the store, for the previews of the homebrew forms:
+// characterResources (resources.ts) uses the result. The sheet has the resources of the 2014 engine. A value that is not
+// valid is left out.
 import { BACKGROUND_TYPE, disabledInFile, FEAT_TYPE, isMap, itemsAt, maps, optionKeyOf, SUBRACE_TYPE, tag, untag } from "../engine/content.ts";
 import type { FeatureCost, FeatureSource } from "../engine/feature-identity.ts";
 import { abilityOfKey } from "../engine/sheet-text.ts";

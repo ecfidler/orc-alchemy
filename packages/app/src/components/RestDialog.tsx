@@ -4,7 +4,8 @@
 // "This rest will change", and the rows of the Dawn list.
 import { Button, CurrentMax, Dialog, Label, NumberField } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useId } from "react";
-import { type DawnFields, dawnStop, REST_NAMES, type RestAction, type RestKind, type RestRow, type RestUse } from "../engine/rest.ts";
+import type { RestKind } from "../engine/engine-2014.ts";
+import { type DawnFields, REST_NAMES, type RestAction, type RestRow, type RestUse } from "../engine/rest.ts";
 import type { Sheet } from "../engine/sheet.ts";
 
 /** The props of each rest dialog. */
@@ -108,7 +109,7 @@ export function RestChanges({ rows = [], nothing, reserve, children }: { rows?: 
 /**
  * The rows of the Dawn list: each resource with a dawn rule, each feature
  * with Dawn uses and each item with Dawn uses, with a number field for the
- * uses that come back, from 0 to the stop of the use (dawnStop: the spent
+ * uses that come back, from 0 to the most of the use (RestUse.most: the spent
  * count of a plain use and of a roll, or the number that comes back). The
  * roll of an item is beside its field, and the name wraps.
  * A row with nothing to give back says "No change" and has no field. With `disabled`, the
@@ -130,7 +131,7 @@ export function DawnRows({
     <ul className={`grid ${disabled ? "text-ink-muted" : ""}`}>
       {uses.map((use, i) => {
         const { id, name, spent, roll } = use;
-        const stop = dawnStop(use);
+        const stop = use.most;
         const describedBy = roll === undefined ? undefined : `${rollId}-${i}`;
         return (
           <li key={id} className={`${ROW} min-h-10`}>

@@ -10,7 +10,7 @@ import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { attunedItems, customItems, hand, storedItems } from "../engine/equipment.ts";
 import { characterFile, readCharacterFile } from "../engine/import.ts";
 import { addFirstClass, newCharacter } from "../engine/new-character.ts";
-import { toSheet } from "../engine/sheet.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import { variantEncumbrance } from "../items/facts.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -49,7 +49,7 @@ beforeAll(() => loadEngine());
 afterEach(cleanup);
 
 const entity = () => useCharacter.getState().entity!;
-const sheet = () => toSheet(engine().evaluate(entity()).built, entity());
+const sheet = () => sheetOf(entity());
 const region = (name: string) => within(screen.getByRole("region", { name: new RegExp(`^${name}`) }));
 const cleric = () => addFirstClass(engine(), newCharacter(engine()), "cleric");
 /** The heading of the item in the panel. */
@@ -274,7 +274,7 @@ test("an imported magic item is offered, and wearing it changes the build", asyn
     equip("Warden's Plate");
     expect(built()["worn-armor"]).toBe("wardens-plate");
     // Plate is 18, Warden's Plate adds 2, and the shield of the worn pair 2.
-    expect(toSheet(built(), entity()).armorClass).toBe(22);
+    expect(sheetOf(entity(), useHomebrew.getState().content).armorClass).toBe(22);
   } finally {
     for (const { id } of useHomebrew.getState().magicItems) await useHomebrew.getState().removeMagicItem(id);
   }

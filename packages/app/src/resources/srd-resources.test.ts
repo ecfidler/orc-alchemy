@@ -1,14 +1,13 @@
-// The SRD resources agree with the engine and with the SRD (ORC-468, docs/design/features-and-traits.md, "The SRD
-// resources"). The test builds each SRD class at each level from 1 to 20, as srd-classes.test.ts does, and gives the
-// sheet of each build to characterResources. It fails when a record names a feature that the engine does not give at
-// a level of the SRD, and when a count, a die or a fact differs from the SRD values of the tables below.
+// The resources of the sheet agree with the SRD (ORC-468, docs/design/features-and-traits.md, "The SRD resources"). The
+// test builds each SRD class at each level from 1 to 20, as srd-classes.test.ts does. It fails when a count, a die or a
+// fact of a sheet differs from the SRD values of the tables below, and when the names and the costs of the options differ
+// from the SRD resource data of the homebrew forms.
 import { beforeAll, describe, expect, test } from "vitest";
 import { loadSrdClass, SRD_CLASS_KEYS } from "../compendium/srd-text.ts";
 import { subclassChoice } from "../engine/class-detail.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { addFirstClass, newCharacter } from "../engine/new-character.ts";
-import { type Sheet, type SheetFeature, toSheet } from "../engine/sheet.ts";
-import { characterResources } from "./resources.ts";
+import { type Sheet, type SheetFeature, sheetOf } from "../engine/sheet.ts";
 import { SRD_RESOURCES } from "./srd-resources.ts";
 
 /** A value for each level from 1 to 20, separated by spaces: "-" for no resource, "U" for Unlimited. */
@@ -50,7 +49,12 @@ const SRD: Record<string, Expected> = {
     },
     rest: from(2, byLevel(Array(20).fill("short").join(" "))),
   },
-  "resource/monk/ki": { amount: from(2, LEVEL), rest: from(2, byLevel(Array(20).fill("short").join(" "))) },
+  "resource/monk/ki": {
+    amount: from(2, LEVEL),
+    // The hero of this test has Wisdom 10, so the DC is 8 and the proficiency bonus.
+    facts: { "Save DC": from(2, byLevel("10 10 10 10 11 11 11 11 12 12 12 12 13 13 13 13 14 14 14 14")) },
+    rest: from(2, byLevel(Array(20).fill("short").join(" "))),
+  },
   "resource/sorcerer/sorcery-points": { amount: from(2, LEVEL), rest: from(2, byLevel(`${Array(19).fill("long").join(" ")} long+short4`)) },
 };
 
@@ -94,11 +98,6 @@ const METAMAGIC = [
 /** The sheet of each class at each level, 1 to 20, with the SRD subclass from the level of its choice. */
 const sheets = new Map<string, Sheet[]>();
 
-const sheetOf = (entity: StrictEntity) => {
-  const { built, selections } = engine().evaluate(entity);
-  return toSheet(built, entity, undefined, selections);
-};
-
 beforeAll(async () => {
   await loadEngine();
   const e = engine();
@@ -136,14 +135,7 @@ describe("each SRD class at each level: the resources, their counts, dice and fa
     sheets.get(key)!.forEach((sheet, i) => {
       const level = i + 1;
       const at = `${key} level ${level}`;
-      const features = allOf(sheet.features);
-      // The engine gives each feature that a record names from its SRD level, and not before.
-      for (const [name, start] of Object.entries(named))
-        expect(
-          features.some((f) => f.name === name && f.source.kind === "class"),
-          `${at}: ${name}`,
-        ).toBe(level >= start);
-      const { resources, features: out } = characterResources(sheet);
+      const { resources, features: out, spent } = sheet.resources!;
       const cha = sheet.abilities.find((a) => a.ability === "cha")!.modifier;
       for (const record of records) {
         const id = `resource/${key}/${record.key}`;
@@ -152,6 +144,7 @@ describe("each SRD class at each level: the resources, their counts, dice and fa
         const amount = expected.amount[i] === "cha" ? Math.max(1, cha) : expected.amount[i];
         expect(resource?.count.amount, `${at}: ${id}`).toBe(amount);
         if (!resource) continue;
+        expect(spent[resource.count.id], `${at}: spent`).toBe(0);
         expect(resource.die, `${at}: die`).toBe(expected.die?.[i]);
         expect(Object.fromEntries(resource.facts.map((f) => [f.label, short(f.value)])), `${at}: facts`).toEqual(
           Object.fromEntries(Object.entries(expected.facts ?? {}).flatMap(([label, row]) => (row[i] === undefined ? [] : [[label, String(row[i])]]))),
@@ -160,16 +153,16 @@ describe("each SRD class at each level: the resources, their counts, dice and fa
         // The options are the named features of the record that the character has at the level, with the cost of the record.
         const fixed = record.options.flatMap((o) => ("feature" in o ? [o] : []));
         const optionNames = fixed.filter((o) => level >= named[o.feature.name]).map((o) => o.feature.name);
-        const picks = out.traits.concat(out.actions, out.bonusActions, out.reactions).filter((f) => f.group?.id === id && !optionNames.includes(f.name));
-        expect([...resource.options].sort(), `${at}: options`).toEqual(
-          [...optionNames, ...picks.map((f) => f.name)].map((name) => `class/${key}/${name}`).sort(),
-        );
+        const nameOf = (option: string) => allOf(out).find((f) => f.id === option)?.name;
+        const picks = allOf(out).filter((f) => f.group?.id === id && !optionNames.includes(f.name));
+        expect(picks.every((f) => key === "sorcerer" && resource.options.includes(f.id))).toBe(true);
+        expect(resource.options.map(nameOf).sort(), `${at}: options`).toEqual([...optionNames, ...picks.map((f) => f.name)].sort());
         for (const option of fixed.filter((o) => optionNames.includes(o.feature.name))) {
           const feature = allOf(out).find((f) => f.name === option.feature.name)!;
-          expect(feature.group, `${at}: ${option.feature.name}`).toEqual({ kind: "resource", id, key: record.key, name: record.replaces.name });
+          expect(feature.group, `${at}: ${option.feature.name}`).toEqual({ kind: "resource", id, key: record.key, name: resource.name });
           expect(feature.cost, `${at}: ${option.feature.name}`).toEqual(option.cost);
         }
-        expect(resource.replaces).toBe(`class/${key}/${record.replaces.name}`);
+        expect(allOf(sheet.features).some((f) => f.id === resource.replaces)).toBe(true);
       }
     });
   });
@@ -177,7 +170,7 @@ describe("each SRD class at each level: the resources, their counts, dice and fa
 
 test("the Metamagic picks are options of Sorcery Points with their costs, and have no pick group", () => {
   const sheet = sheets.get("sorcerer")![16];
-  const { resources, features } = characterResources(sheet);
+  const { resources, features } = sheet.resources!;
   const sorceryPoints = resources.find((r) => r.id === "resource/sorcerer/sorcery-points")!;
   const picks = allOf(features).filter((f) => ["Twinned Spell", "Heightened Spell", "Quickened Spell", "Careful Spell"].includes(f.name));
   expect(picks.map((f) => [f.name, f.group?.id, f.cost])).toEqual(
@@ -211,7 +204,7 @@ test("a feature with a slot cost has the cost and no group", () => {
     ["paladin", "Divine Smite", 2],
     ["ranger", "Primeval Awareness", 3],
   ] as const) {
-    const feature = allOf(characterResources(sheets.get(key)![level - 1]).features).find((f) => f.name === name);
+    const feature = allOf(sheets.get(key)![level - 1].resources!.features).find((f) => f.name === name);
     expect(feature?.cost, name).toEqual({ kind: "slot" });
     expect(feature?.group, name).toBeUndefined();
   }
@@ -233,7 +226,7 @@ test("a cleric 6 and paladin 4 has one Channel Divinity count with the larger am
     const choice = subclassChoice(key, { homebrew: undefined })!;
     entity = e.select(entity, ["class", key, "levels", `level-${choice.level}`, choice.key], subclass) as StrictEntity;
   }
-  const { resources, counts } = characterResources(sheetOf(entity));
+  const { resources, counts } = sheetOf(entity).resources!;
   expect(counts).toEqual([
     {
       id: "shared/channel-divinity",
@@ -246,12 +239,12 @@ test("a cleric 6 and paladin 4 has one Channel Divinity count with the larger am
     [
       "resource/cleric/channel-divinity",
       "shared/channel-divinity",
-      ["class/cleric/Channel Divinity: Turn Undead", "class/cleric/Channel Divinity: Preserve Life", "class/cleric/Destroy Undead"],
+      ["class/cleric/channel-divinity-turn-undead", "subclass/cleric/life-domain/channel-divinity-preserve-life", "class/cleric/destroy-undead"],
     ],
     [
       "resource/paladin/channel-divinity",
       "shared/channel-divinity",
-      ["class/paladin/Channel Divinity: Sacred Weapon", "class/paladin/Channel Divinity: Turn the Unholy"],
+      ["subclass/paladin/oath-of-devotion/channel-divinity-sacred-weapon", "subclass/paladin/oath-of-devotion/channel-divinity-turn-the-unholy"],
     ],
   ]);
 });

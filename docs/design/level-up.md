@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T06:41:31Z }
+generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -76,8 +76,9 @@ mark**, **Play state** and **Sheet change**.
 In this document, the **popup** is the Level up popup, and a **page** is
 one page of the popup. The **draft** is the character with the new level
 and the picks made so far. The **new level** is the level that the popup
-adds. The **engine** is `@pubdoor/dmv`, and the **port** is the 2014 rules
-port in `packages/engine`, whose spec is the
+adds. The **engine** is `@pubdoor/dmv`, which makes the draft and its
+choices. The **port** is the 2014 rules port in `packages/engine`, which
+builds the sheets that the Summary compares. Its spec is the
 [2014 engine spec](2014-engine.md).
 
 # Scope
@@ -768,9 +769,9 @@ of the app.[^orc-587]
 * A character with full hit points stays full.
 * A character at 0 hit points stays at 0 and keeps the death saves. A level
   is not healing.
-* The maximum can fall, when the level has no hit points set and the
-  Constitution modifier is negative. The current hit points then fall too,
-  but a character above 0 keeps at least 1.
+* The maximum does not fall. A level with no hit points set counts the
+  average of the die, and a level gives at least 1 hit point, also with a
+  negative Constitution modifier.
 * With exhaustion 4 or 5, the sheet shows half the maximum. The current
   hit points rise by the rise of that halved number.
 * The plus button of the builder does not change the current hit points.
@@ -885,9 +886,8 @@ Scenarios:
 
 * Each new feature has its name and its full text, open. The names and the
   texts are those of the SRD.
-* A text of more than 460 characters is cut at the last space before 380
-  characters, about four lines. "Show all" under it opens the rest, and
-  "Show less" cuts it again.
+* A long text is cut, with "Show all" under it, as on the sheet
+  ([The text of a feature](features-and-traits.md#the-text-of-a-feature)).
 * The picks of the player are here: a subclass with its sentence, a feat,
   a fighting style, an invocation.
 * A gain that has no entry on the sheet is here too, by its name in the
@@ -940,21 +940,30 @@ Scenarios:
 
 ## Features that scale
 
-A feature that the character has and whose text changes shows its new
-sentence. The old amount is struck out, and the new one is bold after it:
-"~~2d6~~ **3d6**". A screen reader reads "from 2d6 to 3d6", so the change
-does not depend on the look.
+A feature that the character has and whose facts change shows each fact
+that changes. The old value is struck out, and the new one is bold after
+it: "Extra damage ~~2d6~~ **3d6**". A screen reader reads "from 2d6 to
+3d6", so the change does not depend on the look.
 
-* The app compares the words of the two texts. It has no table of amounts,
-  so this works for homebrew too.
+* The app compares the
+  [facts of the feature](features-and-traits.md#the-facts-of-a-feature)
+  before and after the level (ORC-543). The text of a feature does not
+  change with the level. A homebrew feature has no facts, so it does not
+  show here.
+* A fact that the level adds to a feature shows only its value.
+* A fact whose change is a line in [Numbers](#numbers) is not here: the
+  attacks, the speed, the hit point maximum, the damage of an Unarmed
+  Strike, and a save DC that changes with the save DC of the class.
 * A feature whose change is a count is not here. Its count is a line in
   [Numbers](#numbers). That is also true for a feature that a resource
   replaces on the sheet (`resources.replaced`).
 
 Scenarios:
 
-* **When** a Rogue 4 levels up to 5, **then** the sentence of Sneak Attack
-  has 2d6 struck out and 3d6 in bold.
+* **When** a Rogue 4 levels up to 5, **then** Sneak Attack has the fact
+  "Extra damage" with 2d6 struck out and 3d6 in bold.
+* **When** a Fighter 10 levels up to 11, **then** the attacks are in
+  "Numbers", and Extra Attack is not in "Features that scale".
 * **When** a Monk 4 levels up to 5, **then** "Ki points" is in "Numbers"
   as 4 → 5 and not in "Features that scale".
 
@@ -997,8 +1006,8 @@ One line for each kind of number that changes:
   other feature, "Uses of Indomitable: 1 → 2". A count that the sheet
   shows as a pool has only the name of its feature, "Lay on Hands: 5 →
   10".
-* "Damage" has the weapons, the special attacks such as Martial Arts and
-  Breath Weapon, and the cantrips that attack, which grow at character
+* "Damage" has the weapons, the Unarmed Strike of a monk, the special
+  attacks such as Breath Weapon, and the cantrips that attack, which grow at character
   levels 5, 11 and 17. The sheet shows each of them in Attacks.
 * Each other value of a resource that changes, with the name of the
   resource first: "Bardic Inspiration die", "Wild Shape max CR", "Rage
@@ -1025,8 +1034,8 @@ Scenarios:
 * **When** a Bard 8 levels up to 9, **then** the line "Skills" says "18
   scores increased", and a click shows 18 skills with their old and new
   bonus.
-* **When** a Monk 4 levels up to 5, **then** "Damage" has Martial Arts
-  with 1d4 changed to 1d6.
+* **When** a Monk 4 levels up to 5, **then** "Damage" has the Unarmed
+  Strike with 1d4 changed to 1d6.
 * **When** only Charisma rises, **then** the line "Ability scores" says
   "Charisma 16 (+3) → 18 (+4)".
 * **Given** a Wizard 4 with one spell save DC, **when** Cleric 1 raises it

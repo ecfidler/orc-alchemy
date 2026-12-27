@@ -110,11 +110,15 @@ function buildExplicitPrereqs(ctx: ChoiceCtx, opt: ClassOptionChoice2014): Prere
   return prereqs;
 }
 
+function classFeatureId(classKey: string, subclassKey: string | undefined, key: string): string {
+  return subclassKey ? `subclass/${classKey}/${subclassKey}/${key}` : `class/${classKey}/${key}`;
+}
+
 function buildExplicitOption(ctx: ChoiceCtx, opt: ClassOptionChoice2014, minClassLevel?: number): Option<Built2014> {
   const mods: Modifier<Built2014>[] = [];
   const source = ctx.subclassKey ? `${ctx.classKey}/${ctx.subclassKey}` : ctx.classKey;
   const effLevel = opt.prereqLevel ?? ctx.choice.level;
-  const featureId = ctx.subclassKey ? `subclass/${ctx.classKey}/${ctx.subclassKey}/${opt.key}` : `class/${ctx.classKey}/${opt.key}`;
+  const featureId = classFeatureId(ctx.classKey, ctx.subclassKey, opt.key);
   if (opt.text !== undefined || ctx.choice.pickGroup !== undefined || opt.uses !== undefined || opt.cost !== undefined) {
     const feature: PendingFeature2014 = {
       id: featureId,
@@ -127,9 +131,20 @@ function buildExplicitOption(ctx: ChoiceCtx, opt: ClassOptionChoice2014, minClas
       ...(ctx.choice.pickGroup ? { pickGroup: ctx.choice.pickGroup } : {}),
       section: opt.section ?? "trait",
       ...(opt.uses ? { uses: opt.uses } : {}),
+      ...(opt.facts ? { facts: opt.facts } : {}),
       ...(opt.cost ? { cost: opt.cost } : {}),
     };
     mods.push(m2014.push("pendingFeatures", feature, { ...ctx.gate, name: opt.name }));
+  }
+  const { pickFact } = ctx.choice;
+  if (pickFact) {
+    mods.push(
+      m2014.push(
+        "pendingPickFacts",
+        { featureId: classFeatureId(ctx.classKey, ctx.subclassKey, pickFact.feature), label: pickFact.label, name: opt.name },
+        { ...ctx.gate, name: opt.name },
+      ),
+    );
   }
   if (opt.effects) {
     mods.push(
@@ -254,7 +269,7 @@ function featureModifiers2014(
   opts: { subclassKey?: string; gate?: ModifierOptions<Built2014>; choicePath: readonly string[] },
 ): Modifier<Built2014>[] {
   const slug = feature.key ?? nameToKey(feature.name);
-  const id = opts.subclassKey ? `subclass/${classKey}/${opts.subclassKey}/${slug}` : `class/${classKey}/${slug}`;
+  const id = classFeatureId(classKey, opts.subclassKey, slug);
   const source = opts.subclassKey ? `${classKey}/${opts.subclassKey}` : classKey;
   const pending: PendingFeature2014 = {
     id,
@@ -267,6 +282,7 @@ function featureModifiers2014(
     ...(feature.pickGroup ? { pickGroup: feature.pickGroup } : {}),
     section: feature.section,
     ...(feature.uses ? { uses: feature.uses } : {}),
+    ...(feature.facts ? { facts: feature.facts } : {}),
     ...(feature.cost ? { cost: feature.cost } : {}),
   };
   const mods: Modifier<Built2014>[] = [m2014.push("pendingFeatures", pending, { ...opts.gate, name: feature.name })];

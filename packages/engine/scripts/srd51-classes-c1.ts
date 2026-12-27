@@ -10,6 +10,7 @@ import {
   feat,
   fixedCost,
   NONE_EQUIP_OPTION,
+  ONCE_PER_TURN,
   type SkillKey2014,
   STANDARD_ASI_LEVELS,
   simpleWeaponSubchoice,
@@ -64,6 +65,7 @@ function rogueExpertiseChoice(level: number): ClassChoiceSpec2014 {
         name: "One Skill/Thieves' Tools",
         section: "trait",
         text: "Your proficiency bonus is doubled for any ability check you make that uses thieves' tools.",
+        effects: { toolExpertise: ["thieves-tools"] },
         choices: [
           {
             selectionKey: "one-skill-thieves-tools",
@@ -154,10 +156,12 @@ export const ROGUE_CLASS: ClassRecord2014 = {
       "Sneak Attack",
       "trait",
       "Once per turn, deal an extra 1d6 damage (increasing at odd rogue levels up to 10d6) to one creature you hit with a finesse or ranged weapon if you have advantage or an ally is within 5 feet of the target.",
-      { effects: { sneakAttackDice: 1 } },
+      { uses: ONCE_PER_TURN, effects: { sneakAttackDice: 1 } },
     ),
     feat(1, "Thieves' Cant", "trait", "You know thieves' cant, a secret mix of dialect, jargon, and code used to hide messages in normal conversation."),
-    feat(2, "Cunning Action", "bonus-action", "You can take a bonus action on each of your turns in combat to take the Dash, Disengage, or Hide action."),
+    feat(2, "Cunning Action", "bonus-action", "You can take a bonus action on each of your turns in combat to take the Dash, Disengage, or Hide action.", {
+      uses: ONCE_PER_TURN,
+    }),
     feat(
       5,
       "Uncanny Dodge",

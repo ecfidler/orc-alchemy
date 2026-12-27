@@ -2,9 +2,9 @@
 import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { toSheet } from "../engine/sheet.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
-import { expectedOf, playMocks, sheet, sheetTestHooks } from "./test-sheet.ts";
+import { playMocks, sheet, sheetTestHooks, strictOf, withAcPick } from "./test-sheet.ts";
 
 sheetTestHooks();
 
@@ -48,8 +48,7 @@ test("a character with no race shows no speed: a dash, with the muted caption No
  * A sheet with the rows of fighter-20 and no worn pair stored, with the stored AC pick `pick` of a saved character
  * (ORC-325): with none, the best pair shows; with one, its pair is the worn pair (ORC-557).
  */
-const pickedSheet = (pick: unknown = undefined) =>
-  toSheet(expectedOf("fighter-20"), pick === undefined ? {} : { "~:orcpub.entity.strict/values": { "~:orc-alchemy.play/ac-pick": pick } });
+const pickedSheet = (pick: unknown = undefined) => sheetOf(withAcPick(strictOf("fighter-20"), pick));
 /** The rows of the table "AC by armor" as [dot, armor, tag, AC, bold], from the text that shows. */
 const acTable = () =>
   within(screen.getByRole("table", { name: "Armor class options" }))
@@ -80,12 +79,12 @@ test("with play, the Armor Class box is a button that opens the menu Show AC for
   expect([box.getAttribute("aria-haspopup"), box.textContent]).toEqual(["menu", "20Armor Class"]);
   // The box is not a group in play: the button names it.
   expect(screen.queryByRole("group", { name: "Armor Class" })).toBeNull();
-  expect(await optionNames(box)).toEqual(["Chain Mail + Shield 18", "Chain Mail 16", "Plate + Shield 20", "Plate 18", "Unarmored + Shield 15", "Unarmored 13"]);
+  expect(await optionNames(box)).toEqual(["Chain mail + Shield 18", "Chain mail 16", "Plate + Shield 20", "Plate 18", "Unarmored + Shield 15", "Unarmored 13"]);
   // With no worn pair, the best pair shows, and its entry is checked.
   fireEvent.click(box);
   expect(await checkedEntries()).toEqual(["Plate + Shield 20"]);
   fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-  await pickOption(box, "Chain Mail 16");
+  await pickOption(box, "Chain mail 16");
   expect(play.onAcPick).toHaveBeenLastCalledWith({ armor: "chain-mail", shield: null });
   await pickOption(box, "Unarmored 13");
   expect(play.onAcPick).toHaveBeenLastCalledWith({ armor: null, shield: null });
@@ -97,8 +96,8 @@ test("given a stored AC pick and no worn armor, its pair is the worn pair: the b
   const box = screen.getByRole("button", { name: "Armor class, 16" });
   expect(box.textContent).toBe("16Armor Class");
   expect(acTable()).toEqual([
-    ["", "Chain Mail + Shield", "", "18", false],
-    ["✓", "Chain Mail", "worn", "16", true],
+    ["", "Chain mail + Shield", "", "18", false],
+    ["✓", "Chain mail", "worn", "16", true],
     ["", "Plate + Shield", "", "20", false],
     ["", "Plate", "", "18", false],
     ["", "Unarmored + Shield", "", "15", false],
@@ -106,7 +105,7 @@ test("given a stored AC pick and no worn armor, its pair is the worn pair: the b
   ]);
   expect(screen.getAllByRole("img", { name: "Shows in the Armor Class box" })).toHaveLength(1);
   fireEvent.click(box);
-  expect(await checkedEntries()).toEqual(["Chain Mail 16"]);
+  expect(await checkedEntries()).toEqual(["Chain mail 16"]);
 });
 
 test("a stored pair that is not in the table is ignored: the best AC shows, no row is worn, and its row is checked (ORC-325)", async () => {

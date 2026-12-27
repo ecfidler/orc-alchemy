@@ -96,12 +96,13 @@ export type LevelParts = Required<Pick<ClassRecord2014, "levelEffects" | "levelM
 function levelSpell(item: PackItem, value: StoredMap, path: StoredPath, context: ConvertContext, casts: Ability2014 | undefined) {
   const spell = readValue(item, [...path, "~:key"], value["~:key"] ?? null, "the key of a spell", asKey);
   // The reference check reports a spell that no content has.
-  const known = spell === undefined ? undefined : context.spells.get(spell);
-  if (spell === undefined || known === undefined) return undefined;
+  if (spell === undefined) return undefined;
+  const known = context.spells.get(spell);
+  const stored = asInt(value["~:level"]) ?? 0;
+  const level = known?.level ?? (stored >= 0 && stored <= 9 ? stored : 0);
   const ability = asAbility(value["~:ability"]);
-  if (casts !== undefined && (ability === undefined || ability === casts)) return { effects: { knownSpells: [spell] } };
+  if (casts !== undefined && (ability === undefined || ability === casts)) return { effects: { knownSpells: [known ? spell : { spell, level }] } };
   if (ability === undefined) report(item, path, `has no ability for the spell "${spell}", and the engine uses Charisma`);
-  const level = known.level ?? asInt(value["~:level"]) ?? 0;
   return { mechanics: { innateSpells: [{ spell, ability: ability ?? "cha", ...(level === 0 ? { atWill: true } : {}) }] } };
 }
 

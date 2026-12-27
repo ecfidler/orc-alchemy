@@ -1,7 +1,7 @@
-// The resources of a built character (features-and-traits.md, "Resources", "Groups" and "A resource or an option that
-// is not there"; ORC-468). characterResources reads the sheet features of toSheet and the SRD resource data. It gives
-// each resource with its count, and the sheet features with the group and the cost of each option. The sheet uses it
-// from ORC-469; the resources and the options of the loaded packs (pack-resources.ts) go the same way from ORC-476.
+// The shape of the resources of a sheet (features-and-traits.md, "Resources" and "Groups"; ORC-468), and
+// characterResources, which makes them for the previews of the homebrew forms from the resources of a pack. The sheet
+// has the resources of the 2014 engine (sheet-resources.ts). The part of characterResources that reads SRD records has
+// only tests as its callers, and goes with the old forms (ORC-543, part 3).
 import type { FeatureCost, FeatureSource, SheetFeatureGroup, SheetFeatureType } from "../engine/feature-identity.ts";
 import type { Ability, Sheet, SheetFeature } from "../engine/sheet.ts";
 import { allFeatures } from "../engine/sheet-features.ts";

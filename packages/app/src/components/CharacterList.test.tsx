@@ -2,11 +2,12 @@ import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
-import type { Built2014 } from "@pubdoor/dmv";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, test, vi } from "vitest";
-import { toSheet } from "../engine/sheet.ts";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { engine, loadEngine } from "../engine/engine.ts";
+import { newCharacter } from "../engine/new-character.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import { getCharacter, listSummaries, saveCharacter, useStorage } from "../storage/characters.ts";
 import { CharacterList } from "./CharacterList.tsx";
 
@@ -15,7 +16,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// expected.json is evaluate(strict).built, so these tests need no engine.
+beforeAll(() => loadEngine());
+
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
 
 function store(
@@ -23,8 +25,8 @@ function store(
   fixture: string,
   { portrait = null, fingerprint = "", name }: { portrait?: string | null; fingerprint?: string; name?: string | null } = {},
 ) {
-  const sheet = toSheet(JSON.parse(readFileSync(join(charactersDir, `${fixture}.expected.json`), "utf8")) as Built2014, {});
-  const entity = { "~:orcpub.entity.strict/selections": [] };
+  const sheet = sheetOf(JSON.parse(readFileSync(join(charactersDir, `${fixture}.strict.json`), "utf8")));
+  const entity = newCharacter(engine());
   sheet.portrait = portrait;
   if (name !== undefined) sheet.name = name;
   return saveCharacter(
@@ -85,7 +87,7 @@ test("a failed read says so, without reporting a failed save, and Try again re-r
 });
 
 test("a summary built with other homebrew is rebuilt with the loaded homebrew", async () => {
-  // Built with a pack since removed: the stored summary is Brannor's, but the record's entity has no selections.
+  // Built with a pack since removed: the stored summary is Brannor's, but the record's entity is a new character.
   // Not Korga, whom the test before leaves stored.
   await store("f", "fighter-1", { fingerprint: "stale" });
   render(

@@ -10,7 +10,7 @@ import { type Content2014, findRecord2014 } from "../../rules2014/content.ts";
 import { MAGIC_ITEMS } from "../content.ts";
 import { isStoredMap, type StoredMap } from "../stored.ts";
 import { emptyPack } from "./index.ts";
-import { asText, type ConvertIssue, given, oneOf, readAt, report, type StoredItem } from "./item.ts";
+import { asKey, asText, type ConvertIssue, given, oneOf, readAt, report, type StoredItem } from "./item.ts";
 import { attunementOf } from "./magic-item-attunement.ts";
 import { type MagicItemBase, magicItemBases } from "./magic-item-bases.ts";
 import { bonusAt, itemField } from "./magic-item-fields.ts";
@@ -32,10 +32,14 @@ const asRarity = oneOf(MAGIC_ITEM_RARITIES_2014);
 const listOf = (type: MagicItemRecord2014["type"]): MagicItemRecord2014["list"] =>
   type === "weapon" ? "magic-weapons" : type === "armor" ? "magic-armor" : "other-magic-items";
 
-/** The bonuses that count in the list of the item. The old engine reads no other one. */
+/** The bonuses and the damage type that count in the list of the item. The old engine reads no other one. */
 function bonusesOf(item: StoredItem, list: MagicItemRecord2014["list"], base: MagicItemBase): Partial<MagicItemRecord2014> {
   if (list === "magic-weapons") {
-    return { ...given("magicalAttackBonus", bonusAt(item, "magical-attack-bonus")), ...given("magicalDamageBonus", bonusAt(item, "magical-damage-bonus")) };
+    return {
+      ...given("magicalAttackBonus", bonusAt(item, "magical-attack-bonus")),
+      ...given("magicalDamageBonus", bonusAt(item, "magical-damage-bonus")),
+      ...given("magicalDamageType", readAt(item, [itemField("magical-damage-type")], "a damage type", asKey)),
+    };
   }
   // An armor with no base has no Armor Class to add to.
   return list === "magic-armor" && !base.fields.armor ? {} : given("magicalAcBonus", bonusAt(item, "magical-ac-bonus"));

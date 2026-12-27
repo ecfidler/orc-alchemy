@@ -1,7 +1,8 @@
 // The look of a prepare count (ORC-288, docs/design/spells-panel.md "The
 // prepare count"). The Spells panel and the Spells step of the builder use
 // it, so that the two places show the same count in the same colors.
-import { type PrepareCount, prepareCountText } from "../engine/spell-prepare.ts";
+import type { PrepareCount } from "../engine/sheet.ts";
+import { prepareCountText } from "../engine/spell-prepare.ts";
 
 /** The look of a prepare count in each state: a yellow note under the limit, green text at it, a red note over it, plain text with no limit. */
 const COUNT_LOOK: Record<PrepareCount["state"], string> = {

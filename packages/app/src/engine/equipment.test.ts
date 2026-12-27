@@ -18,7 +18,7 @@ import {
   storeNewItem,
   writeWornPair,
 } from "./equipment.ts";
-import { toSheet } from "./sheet.ts";
+import { sheetOf } from "./sheet.ts";
 import { UNNAMED_ITEM } from "./sheet-text.ts";
 
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
@@ -55,10 +55,10 @@ test("fighter-20 equipped from scratch by the builder's calls builds as the fixt
   const expected = readJson("fighter-20.expected.json");
   expect(actual).toEqual(expected);
 
-  const sheet = toSheet(built, entity);
+  const sheet = sheetOf(entity);
   expect(sheet.armorClass).toBe(20);
   expect(sheet.maxHitPoints).toBe(204);
-  expect(sheet.weaponAttacks.find((w) => w.key === "longsword-1")).toMatchObject({ name: "Longsword 1", attackBonus: 12, damageModifier: 6 });
+  expect(sheet.weaponAttacks.find((w) => w.key === "longsword-1")).toMatchObject({ name: "Longsword +1", attackBonus: 12, damageModifier: 6 });
 });
 
 test("a change of the equipped state keeps the starting-equipment flag; a new quantity takes it off (ORC-565)", () => {
@@ -152,13 +152,14 @@ test("the custom item writers write by id and keep the keys that they do not cha
   expect(stored(removeCustomItem(e, entity, "custom-equipment", second!).entity)).toEqual([firstElement]);
 });
 
-test("Dueling: a stored main hand with the off hand none, as the old app stored them, gives fighter-5 its +2 damage", () => {
+test("Dueling gives fighter-5 its +2 damage, with the stored hands of the old app or without them (ORC-571)", () => {
   const e = engine();
   const strict = readJson("fighter-5.strict.json");
   for (const key of ["main-hand-weapon", "off-hand-weapon"]) delete strict["~:orcpub.entity.strict/values"][`~:orcpub.dnd.e5.character/${key}`];
-  const damage = (entity: StrictEntity) => toSheet(e.evaluate(entity).built, entity).weaponAttacks.find((w) => w.key === "longsword")!.damageModifier;
-  const base = damage(e.setValue(strict, "main-hand-weapon", "~:longsword"));
-  expect(damage(e.setValue(e.setValue(strict, "main-hand-weapon", "~:longsword"), "off-hand-weapon", "~:none"))).toBe(base + 2);
+  const damage = (entity: StrictEntity) => sheetOf(entity).weaponAttacks.find((w) => w.key === "longsword")!.damageModifier;
+  const strength = sheetOf(strict).abilities.find(({ ability }) => ability === "str")!.modifier;
+  expect(damage(strict)).toBe(strength + 2);
+  expect(damage(e.setValue(e.setValue(strict, "main-hand-weapon", "~:longsword"), "off-hand-weapon", "~:none"))).toBe(strength + 2);
 });
 
 test("item weights read each weight text of the content as pounds (ORC-374)", async () => {
@@ -191,22 +192,28 @@ test("a key in two lists has the weight of each list: the Potion of Healing is g
 test("the sheet lists the custom equipment and the custom treasure with the items of the content (ORC-121)", () => {
   const e = engine();
   let entity: StrictEntity = readJson("fighter-1.strict.json");
-  const before = toSheet(e.evaluate(entity).built, entity).equipment;
+  const before = sheetOf(entity).equipment;
   entity = addNamedCustomItem(e, entity, "custom-equipment", "New Custom Item", 1).entity;
   entity = changeCustomItem(e, entity, "custom-equipment", 0, { name: "Lucky Coin" });
   entity = changeCustomItem(e, entity, "custom-equipment", 0, { quantity: 2 });
   entity = addNamedCustomItem(e, entity, "custom-equipment", "New Custom Item", 1).entity;
   entity = changeCustomItem(e, entity, "custom-equipment", 1, { name: "  " });
+  entity = addNamedCustomItem(e, entity, "custom-equipment", "New Custom Item", 1).entity;
+  entity = changeCustomItem(e, entity, "custom-equipment", 2, { name: "Lucky Coin" });
   entity = addNamedCustomItem(e, entity, "custom-treasure", "New Custom Item", 1).entity;
   entity = changeCustomItem(e, entity, "custom-treasure", 0, { name: "Ruby" });
 
-  const { other, treasure } = toSheet(e.evaluate(entity).built, entity).equipment;
+  const { other, treasure } = sheetOf(entity).equipment;
   const custom = (items: typeof other) => items.filter((item) => item.key.startsWith("custom-"));
+  const key = expect.any(String);
   expect(custom(other)).toEqual([
-    { key: "custom-equipment:0", name: "Lucky Coin", quantity: 2, equipped: false },
-    { key: "custom-equipment:1", name: UNNAMED_ITEM, quantity: 1, equipped: false },
+    { key, name: "Lucky Coin", quantity: 2, equipped: false },
+    { key, name: "Lucky Coin", quantity: 1, equipped: false },
+    { key, name: UNNAMED_ITEM, quantity: 1, equipped: false },
   ]);
-  expect(custom(treasure)).toEqual([{ key: "custom-treasure:0", name: "Ruby", quantity: 1, equipped: false }]);
+  // Two items with one name have two keys.
+  expect(new Set(other.map((item) => item.key)).size).toBe(other.length);
+  expect(custom(treasure)).toEqual([{ key, name: "Ruby", quantity: 1, equipped: false }]);
   // The items of the content stay, and each list is in the order of the names.
   expect(other.filter((item) => !item.key.startsWith("custom-"))).toEqual(before.other);
   expect(other.map((item) => item.name.toLowerCase())).toEqual(other.map((item) => item.name.toLowerCase()).sort((a, b) => a.localeCompare(b)));

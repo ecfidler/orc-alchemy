@@ -24,6 +24,14 @@ describe("damage", () => {
     expect(damage(hurt({ tempHp: 8 }), 5, old).play).toMatchObject({ tempHp: 3, currentHp: 26 });
   });
 
+  it("takes only the temporary hit points of a character with no maximum, and healing changes nothing", () => {
+    const none = played2014({ maxHitPoints: 0 });
+    const play = playOf(none, { currentHp: 35, tempHp: 2, concentration: "bless", deathSaves: saves(1, 1) });
+    expect(damage(play, 12, none)).toMatchObject({ outcome: "hurt", fromTemp: 2, concentrationEnded: null, play: { ...play, tempHp: 0 } });
+    expect(heal(play, 5, none)).toBe(play);
+    expect(setHitPoints(play, 0, none)).toBe(play);
+  });
+
   it("stops at 0 hit points, and adds no failure there", () => {
     expect(damage(hurt(), 30, old)).toMatchObject({ outcome: "down", play: { currentHp: 0, deathSaves: saves(0, 0) } });
   });

@@ -2228,7 +2228,7 @@
   "magicItems": [
     {
       "key": "armor-of-resistance-acid-padded",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2251,7 +2251,7 @@
     },
     {
       "key": "armor-of-resistance-acid-leather",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2273,7 +2273,7 @@
     },
     {
       "key": "armor-of-resistance-acid-studded",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2295,7 +2295,7 @@
     },
     {
       "key": "armor-of-resistance-acid-hide",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2317,7 +2317,7 @@
     },
     {
       "key": "armor-of-resistance-acid-chain-shirt",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2339,7 +2339,7 @@
     },
     {
       "key": "armor-of-resistance-acid-scale-mail",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2362,7 +2362,7 @@
     },
     {
       "key": "armor-of-resistance-acid-breastplate",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2384,7 +2384,7 @@
     },
     {
       "key": "armor-of-resistance-acid-half-plate",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2407,7 +2407,7 @@
     },
     {
       "key": "armor-of-resistance-acid-ring-mail",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2430,7 +2430,7 @@
     },
     {
       "key": "armor-of-resistance-acid-chain-mail",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2454,7 +2454,7 @@
     },
     {
       "key": "armor-of-resistance-acid-splint",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2478,7 +2478,7 @@
     },
     {
       "key": "armor-of-resistance-acid-plate",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2502,7 +2502,7 @@
     },
     {
       "key": "armor-of-resistance-acid-spiked-armor",
-      "name": "Armor of Resistance (Acid)",
+      "name": "Armor of Resistance (Acid), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2525,7 +2525,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-padded",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2548,7 +2548,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-leather",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2570,7 +2570,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-studded",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2592,7 +2592,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-hide",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2614,7 +2614,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-chain-shirt",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2636,7 +2636,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-scale-mail",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2659,7 +2659,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-breastplate",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2681,7 +2681,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-half-plate",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2704,7 +2704,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-ring-mail",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2727,7 +2727,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-chain-mail",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2751,7 +2751,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-splint",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2775,7 +2775,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-plate",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2799,7 +2799,7 @@
     },
     {
       "key": "armor-of-resistance-bludgeoning-spiked-armor",
-      "name": "Armor of Resistance (Bludgeoning)",
+      "name": "Armor of Resistance (Bludgeoning), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2822,7 +2822,7 @@
     },
     {
       "key": "armor-of-resistance-cold-padded",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2845,7 +2845,7 @@
     },
     {
       "key": "armor-of-resistance-cold-leather",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2867,7 +2867,7 @@
     },
     {
       "key": "armor-of-resistance-cold-studded",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2889,7 +2889,7 @@
     },
     {
       "key": "armor-of-resistance-cold-hide",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2911,7 +2911,7 @@
     },
     {
       "key": "armor-of-resistance-cold-chain-shirt",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2933,7 +2933,7 @@
     },
     {
       "key": "armor-of-resistance-cold-scale-mail",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2956,7 +2956,7 @@
     },
     {
       "key": "armor-of-resistance-cold-breastplate",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -2978,7 +2978,7 @@
     },
     {
       "key": "armor-of-resistance-cold-half-plate",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3001,7 +3001,7 @@
     },
     {
       "key": "armor-of-resistance-cold-ring-mail",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3024,7 +3024,7 @@
     },
     {
       "key": "armor-of-resistance-cold-chain-mail",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3048,7 +3048,7 @@
     },
     {
       "key": "armor-of-resistance-cold-splint",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3072,7 +3072,7 @@
     },
     {
       "key": "armor-of-resistance-cold-plate",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3096,7 +3096,7 @@
     },
     {
       "key": "armor-of-resistance-cold-spiked-armor",
-      "name": "Armor of Resistance (Cold)",
+      "name": "Armor of Resistance (Cold), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3119,7 +3119,7 @@
     },
     {
       "key": "armor-of-resistance-fire-padded",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3142,7 +3142,7 @@
     },
     {
       "key": "armor-of-resistance-fire-leather",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3164,7 +3164,7 @@
     },
     {
       "key": "armor-of-resistance-fire-studded",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3186,7 +3186,7 @@
     },
     {
       "key": "armor-of-resistance-fire-hide",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3208,7 +3208,7 @@
     },
     {
       "key": "armor-of-resistance-fire-chain-shirt",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3230,7 +3230,7 @@
     },
     {
       "key": "armor-of-resistance-fire-scale-mail",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3253,7 +3253,7 @@
     },
     {
       "key": "armor-of-resistance-fire-breastplate",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3275,7 +3275,7 @@
     },
     {
       "key": "armor-of-resistance-fire-half-plate",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3298,7 +3298,7 @@
     },
     {
       "key": "armor-of-resistance-fire-ring-mail",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3321,7 +3321,7 @@
     },
     {
       "key": "armor-of-resistance-fire-chain-mail",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3345,7 +3345,7 @@
     },
     {
       "key": "armor-of-resistance-fire-splint",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3369,7 +3369,7 @@
     },
     {
       "key": "armor-of-resistance-fire-plate",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3393,7 +3393,7 @@
     },
     {
       "key": "armor-of-resistance-fire-spiked-armor",
-      "name": "Armor of Resistance (Fire)",
+      "name": "Armor of Resistance (Fire), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3416,7 +3416,7 @@
     },
     {
       "key": "armor-of-resistance-force-padded",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3439,7 +3439,7 @@
     },
     {
       "key": "armor-of-resistance-force-leather",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3461,7 +3461,7 @@
     },
     {
       "key": "armor-of-resistance-force-studded",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3483,7 +3483,7 @@
     },
     {
       "key": "armor-of-resistance-force-hide",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3505,7 +3505,7 @@
     },
     {
       "key": "armor-of-resistance-force-chain-shirt",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3527,7 +3527,7 @@
     },
     {
       "key": "armor-of-resistance-force-scale-mail",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3550,7 +3550,7 @@
     },
     {
       "key": "armor-of-resistance-force-breastplate",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3572,7 +3572,7 @@
     },
     {
       "key": "armor-of-resistance-force-half-plate",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3595,7 +3595,7 @@
     },
     {
       "key": "armor-of-resistance-force-ring-mail",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3618,7 +3618,7 @@
     },
     {
       "key": "armor-of-resistance-force-chain-mail",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3642,7 +3642,7 @@
     },
     {
       "key": "armor-of-resistance-force-splint",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3666,7 +3666,7 @@
     },
     {
       "key": "armor-of-resistance-force-plate",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3690,7 +3690,7 @@
     },
     {
       "key": "armor-of-resistance-force-spiked-armor",
-      "name": "Armor of Resistance (Force)",
+      "name": "Armor of Resistance (Force), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3713,7 +3713,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-padded",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3736,7 +3736,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-leather",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3758,7 +3758,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-studded",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3780,7 +3780,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-hide",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3802,7 +3802,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-chain-shirt",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3824,7 +3824,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-scale-mail",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3847,7 +3847,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-breastplate",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3869,7 +3869,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-half-plate",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3892,7 +3892,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-ring-mail",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3915,7 +3915,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-chain-mail",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3939,7 +3939,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-splint",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3963,7 +3963,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-plate",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -3987,7 +3987,7 @@
     },
     {
       "key": "armor-of-resistance-lightning-spiked-armor",
-      "name": "Armor of Resistance (Lightning)",
+      "name": "Armor of Resistance (Lightning), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4010,7 +4010,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-padded",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4033,7 +4033,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-leather",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4055,7 +4055,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-studded",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4077,7 +4077,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-hide",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4099,7 +4099,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-chain-shirt",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4121,7 +4121,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-scale-mail",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4144,7 +4144,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-breastplate",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4166,7 +4166,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-half-plate",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4189,7 +4189,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-ring-mail",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4212,7 +4212,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-chain-mail",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4236,7 +4236,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-splint",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4260,7 +4260,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-plate",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4284,7 +4284,7 @@
     },
     {
       "key": "armor-of-resistance-necrotic-spiked-armor",
-      "name": "Armor of Resistance (Necrotic)",
+      "name": "Armor of Resistance (Necrotic), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4307,7 +4307,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-padded",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4330,7 +4330,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-leather",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4352,7 +4352,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-studded",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4374,7 +4374,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-hide",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4396,7 +4396,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-chain-shirt",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4418,7 +4418,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-scale-mail",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4441,7 +4441,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-breastplate",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4463,7 +4463,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-half-plate",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4486,7 +4486,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-ring-mail",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4509,7 +4509,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-chain-mail",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4533,7 +4533,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-splint",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4557,7 +4557,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-plate",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4581,7 +4581,7 @@
     },
     {
       "key": "armor-of-resistance-piercing-spiked-armor",
-      "name": "Armor of Resistance (Piercing)",
+      "name": "Armor of Resistance (Piercing), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4604,7 +4604,7 @@
     },
     {
       "key": "armor-of-resistance-poison-padded",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4627,7 +4627,7 @@
     },
     {
       "key": "armor-of-resistance-poison-leather",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4649,7 +4649,7 @@
     },
     {
       "key": "armor-of-resistance-poison-studded",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4671,7 +4671,7 @@
     },
     {
       "key": "armor-of-resistance-poison-hide",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4693,7 +4693,7 @@
     },
     {
       "key": "armor-of-resistance-poison-chain-shirt",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4715,7 +4715,7 @@
     },
     {
       "key": "armor-of-resistance-poison-scale-mail",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4738,7 +4738,7 @@
     },
     {
       "key": "armor-of-resistance-poison-breastplate",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4760,7 +4760,7 @@
     },
     {
       "key": "armor-of-resistance-poison-half-plate",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4783,7 +4783,7 @@
     },
     {
       "key": "armor-of-resistance-poison-ring-mail",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4806,7 +4806,7 @@
     },
     {
       "key": "armor-of-resistance-poison-chain-mail",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4830,7 +4830,7 @@
     },
     {
       "key": "armor-of-resistance-poison-splint",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4854,7 +4854,7 @@
     },
     {
       "key": "armor-of-resistance-poison-plate",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4878,7 +4878,7 @@
     },
     {
       "key": "armor-of-resistance-poison-spiked-armor",
-      "name": "Armor of Resistance (Poison)",
+      "name": "Armor of Resistance (Poison), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4901,7 +4901,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-padded",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4924,7 +4924,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-leather",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4946,7 +4946,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-studded",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4968,7 +4968,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-hide",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -4990,7 +4990,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-chain-shirt",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5012,7 +5012,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-scale-mail",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5035,7 +5035,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-breastplate",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5057,7 +5057,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-half-plate",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5080,7 +5080,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-ring-mail",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5103,7 +5103,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-chain-mail",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5127,7 +5127,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-splint",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5151,7 +5151,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-plate",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5175,7 +5175,7 @@
     },
     {
       "key": "armor-of-resistance-psychic-spiked-armor",
-      "name": "Armor of Resistance (Psychic)",
+      "name": "Armor of Resistance (Psychic), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5198,7 +5198,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-padded",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5221,7 +5221,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-leather",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5243,7 +5243,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-studded",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5265,7 +5265,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-hide",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5287,7 +5287,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-chain-shirt",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5309,7 +5309,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-scale-mail",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5332,7 +5332,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-breastplate",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5354,7 +5354,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-half-plate",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5377,7 +5377,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-ring-mail",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5400,7 +5400,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-chain-mail",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5424,7 +5424,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-splint",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5448,7 +5448,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-plate",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5472,7 +5472,7 @@
     },
     {
       "key": "armor-of-resistance-radiant-spiked-armor",
-      "name": "Armor of Resistance (Radiant)",
+      "name": "Armor of Resistance (Radiant), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5495,7 +5495,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-padded",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5518,7 +5518,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-leather",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5540,7 +5540,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-studded",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5562,7 +5562,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-hide",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5584,7 +5584,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-chain-shirt",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5606,7 +5606,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-scale-mail",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5629,7 +5629,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-breastplate",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5651,7 +5651,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-half-plate",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5674,7 +5674,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-ring-mail",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5697,7 +5697,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-chain-mail",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5721,7 +5721,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-splint",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5745,7 +5745,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-plate",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5769,7 +5769,7 @@
     },
     {
       "key": "armor-of-resistance-slashing-spiked-armor",
-      "name": "Armor of Resistance (Slashing)",
+      "name": "Armor of Resistance (Slashing), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5792,7 +5792,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-padded",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Padded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5815,7 +5815,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-leather",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Leather",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5837,7 +5837,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-studded",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Studded",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5859,7 +5859,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-hide",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Hide",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5881,7 +5881,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-chain-shirt",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5903,7 +5903,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-scale-mail",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5926,7 +5926,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-breastplate",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5948,7 +5948,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-half-plate",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5971,7 +5971,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-ring-mail",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -5994,7 +5994,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-chain-mail",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -6018,7 +6018,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-splint",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -6042,7 +6042,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-plate",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -6066,7 +6066,7 @@
     },
     {
       "key": "armor-of-resistance-thunder-spiked-armor",
-      "name": "Armor of Resistance (Thunder)",
+      "name": "Armor of Resistance (Thunder), Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -6383,7 +6383,7 @@
     },
     {
       "key": "adamantine-armor-chain-shirt",
-      "name": "Adamantine Armor",
+      "name": "Adamantine Armor, Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -6399,7 +6399,7 @@
     },
     {
       "key": "adamantine-armor-scale-mail",
-      "name": "Adamantine Armor",
+      "name": "Adamantine Armor, Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -6416,7 +6416,7 @@
     },
     {
       "key": "adamantine-armor-breastplate",
-      "name": "Adamantine Armor",
+      "name": "Adamantine Armor, Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -6432,7 +6432,7 @@
     },
     {
       "key": "adamantine-armor-half-plate",
-      "name": "Adamantine Armor",
+      "name": "Adamantine Armor, Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -6449,7 +6449,7 @@
     },
     {
       "key": "adamantine-armor-ring-mail",
-      "name": "Adamantine Armor",
+      "name": "Adamantine Armor, Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -6466,7 +6466,7 @@
     },
     {
       "key": "adamantine-armor-chain-mail",
-      "name": "Adamantine Armor",
+      "name": "Adamantine Armor, Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -6484,7 +6484,7 @@
     },
     {
       "key": "adamantine-armor-splint",
-      "name": "Adamantine Armor",
+      "name": "Adamantine Armor, Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -6502,7 +6502,7 @@
     },
     {
       "key": "adamantine-armor-plate",
-      "name": "Adamantine Armor",
+      "name": "Adamantine Armor, Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -6520,7 +6520,7 @@
     },
     {
       "key": "adamantine-armor-spiked-armor",
-      "name": "Adamantine Armor",
+      "name": "Adamantine Armor, Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -6560,7 +6560,7 @@
     },
     {
       "key": "arrow-1",
-      "name": "Ammunition, +1",
+      "name": "Arrow +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -6582,7 +6582,7 @@
     },
     {
       "key": "blowgun-needle-1",
-      "name": "Ammunition, +1",
+      "name": "Blowgun needle +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -6604,7 +6604,7 @@
     },
     {
       "key": "crossbow-bolt-1",
-      "name": "Ammunition, +1",
+      "name": "Crossbow bolt +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -6626,7 +6626,7 @@
     },
     {
       "key": "firearm-bullet-1",
-      "name": "Ammunition, +1",
+      "name": "Firearm bullet +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -6648,7 +6648,7 @@
     },
     {
       "key": "sling-bullet-1",
-      "name": "Ammunition, +1",
+      "name": "Sling bullet +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -6670,7 +6670,7 @@
     },
     {
       "key": "arrow-2",
-      "name": "Ammunition, +2",
+      "name": "Arrow +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -6692,7 +6692,7 @@
     },
     {
       "key": "blowgun-needle-2",
-      "name": "Ammunition, +2",
+      "name": "Blowgun needle +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -6714,7 +6714,7 @@
     },
     {
       "key": "crossbow-bolt-2",
-      "name": "Ammunition, +2",
+      "name": "Crossbow bolt +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -6736,7 +6736,7 @@
     },
     {
       "key": "firearm-bullet-2",
-      "name": "Ammunition, +2",
+      "name": "Firearm bullet +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -6758,7 +6758,7 @@
     },
     {
       "key": "sling-bullet-2",
-      "name": "Ammunition, +2",
+      "name": "Sling bullet +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -6780,7 +6780,7 @@
     },
     {
       "key": "arrow-3",
-      "name": "Ammunition, +3",
+      "name": "Arrow +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -6802,7 +6802,7 @@
     },
     {
       "key": "blowgun-needle-3",
-      "name": "Ammunition, +3",
+      "name": "Blowgun needle +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -6824,7 +6824,7 @@
     },
     {
       "key": "crossbow-bolt-3",
-      "name": "Ammunition, +3",
+      "name": "Crossbow bolt +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -6846,7 +6846,7 @@
     },
     {
       "key": "firearm-bullet-3",
-      "name": "Ammunition, +3",
+      "name": "Firearm bullet +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -6868,7 +6868,7 @@
     },
     {
       "key": "sling-bullet-3",
-      "name": "Ammunition, +3",
+      "name": "Sling bullet +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -6950,7 +6950,7 @@
     },
     {
       "key": "padded-1",
-      "name": "Armor, +1",
+      "name": "Padded +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -6968,7 +6968,7 @@
     },
     {
       "key": "leather-1",
-      "name": "Armor, +1",
+      "name": "Leather +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -6985,7 +6985,7 @@
     },
     {
       "key": "studded-1",
-      "name": "Armor, +1",
+      "name": "Studded +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -7002,7 +7002,7 @@
     },
     {
       "key": "hide-1",
-      "name": "Armor, +1",
+      "name": "Hide +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -7019,7 +7019,7 @@
     },
     {
       "key": "chain-shirt-1",
-      "name": "Armor, +1",
+      "name": "Chain Shirt +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -7036,7 +7036,7 @@
     },
     {
       "key": "scale-mail-1",
-      "name": "Armor, +1",
+      "name": "Scale mail +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -7054,7 +7054,7 @@
     },
     {
       "key": "breastplate-1",
-      "name": "Armor, +1",
+      "name": "Breastplate +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -7071,7 +7071,7 @@
     },
     {
       "key": "half-plate-1",
-      "name": "Armor, +1",
+      "name": "Half plate +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -7089,7 +7089,7 @@
     },
     {
       "key": "ring-mail-1",
-      "name": "Armor, +1",
+      "name": "Ring mail +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -7107,7 +7107,7 @@
     },
     {
       "key": "chain-mail-1",
-      "name": "Armor, +1",
+      "name": "Chain mail +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -7126,7 +7126,7 @@
     },
     {
       "key": "splint-1",
-      "name": "Armor, +1",
+      "name": "Splint +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -7145,7 +7145,7 @@
     },
     {
       "key": "plate-1",
-      "name": "Armor, +1",
+      "name": "Plate +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -7164,7 +7164,7 @@
     },
     {
       "key": "spiked-armor-1",
-      "name": "Armor, +1",
+      "name": "Spiked Armor +1",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "rare",
@@ -7182,7 +7182,7 @@
     },
     {
       "key": "padded-2",
-      "name": "Armor, +2",
+      "name": "Padded +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7200,7 +7200,7 @@
     },
     {
       "key": "leather-2",
-      "name": "Armor, +2",
+      "name": "Leather +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7217,7 +7217,7 @@
     },
     {
       "key": "studded-2",
-      "name": "Armor, +2",
+      "name": "Studded +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7234,7 +7234,7 @@
     },
     {
       "key": "hide-2",
-      "name": "Armor, +2",
+      "name": "Hide +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7251,7 +7251,7 @@
     },
     {
       "key": "chain-shirt-2",
-      "name": "Armor, +2",
+      "name": "Chain Shirt +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7268,7 +7268,7 @@
     },
     {
       "key": "scale-mail-2",
-      "name": "Armor, +2",
+      "name": "Scale mail +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7286,7 +7286,7 @@
     },
     {
       "key": "breastplate-2",
-      "name": "Armor, +2",
+      "name": "Breastplate +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7303,7 +7303,7 @@
     },
     {
       "key": "half-plate-2",
-      "name": "Armor, +2",
+      "name": "Half plate +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7321,7 +7321,7 @@
     },
     {
       "key": "ring-mail-2",
-      "name": "Armor, +2",
+      "name": "Ring mail +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7339,7 +7339,7 @@
     },
     {
       "key": "chain-mail-2",
-      "name": "Armor, +2",
+      "name": "Chain mail +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7358,7 +7358,7 @@
     },
     {
       "key": "splint-2",
-      "name": "Armor, +2",
+      "name": "Splint +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7377,7 +7377,7 @@
     },
     {
       "key": "plate-2",
-      "name": "Armor, +2",
+      "name": "Plate +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7396,7 +7396,7 @@
     },
     {
       "key": "spiked-armor-2",
-      "name": "Armor, +2",
+      "name": "Spiked Armor +2",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "very-rare",
@@ -7414,7 +7414,7 @@
     },
     {
       "key": "padded-3",
-      "name": "Armor, +3",
+      "name": "Padded +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7432,7 +7432,7 @@
     },
     {
       "key": "leather-3",
-      "name": "Armor, +3",
+      "name": "Leather +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7449,7 +7449,7 @@
     },
     {
       "key": "studded-3",
-      "name": "Armor, +3",
+      "name": "Studded +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7466,7 +7466,7 @@
     },
     {
       "key": "hide-3",
-      "name": "Armor, +3",
+      "name": "Hide +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7483,7 +7483,7 @@
     },
     {
       "key": "chain-shirt-3",
-      "name": "Armor, +3",
+      "name": "Chain Shirt +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7500,7 +7500,7 @@
     },
     {
       "key": "scale-mail-3",
-      "name": "Armor, +3",
+      "name": "Scale mail +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7518,7 +7518,7 @@
     },
     {
       "key": "breastplate-3",
-      "name": "Armor, +3",
+      "name": "Breastplate +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7535,7 +7535,7 @@
     },
     {
       "key": "half-plate-3",
-      "name": "Armor, +3",
+      "name": "Half plate +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7553,7 +7553,7 @@
     },
     {
       "key": "ring-mail-3",
-      "name": "Armor, +3",
+      "name": "Ring mail +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7571,7 +7571,7 @@
     },
     {
       "key": "chain-mail-3",
-      "name": "Armor, +3",
+      "name": "Chain mail +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7590,7 +7590,7 @@
     },
     {
       "key": "splint-3",
-      "name": "Armor, +3",
+      "name": "Splint +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7609,7 +7609,7 @@
     },
     {
       "key": "plate-3",
-      "name": "Armor, +3",
+      "name": "Plate +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -7628,7 +7628,7 @@
     },
     {
       "key": "spiked-armor-3",
-      "name": "Armor, +3",
+      "name": "Spiked Armor +3",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "legendary",
@@ -8497,7 +8497,7 @@
     },
     {
       "key": "dancing-sword-greatsword",
-      "name": "Dancing Sword",
+      "name": "Dancing Sword, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -8532,7 +8532,7 @@
     },
     {
       "key": "dancing-sword-longsword",
-      "name": "Dancing Sword",
+      "name": "Dancing Sword, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -8570,7 +8570,7 @@
     },
     {
       "key": "dancing-sword-rapier",
-      "name": "Dancing Sword",
+      "name": "Dancing Sword, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -8604,7 +8604,7 @@
     },
     {
       "key": "dancing-sword-scimitar",
-      "name": "Dancing Sword",
+      "name": "Dancing Sword, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -8639,7 +8639,7 @@
     },
     {
       "key": "dancing-sword-shortsword",
-      "name": "Dancing Sword",
+      "name": "Dancing Sword, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -8707,7 +8707,7 @@
     },
     {
       "key": "defender-greatsword",
-      "name": "Defender",
+      "name": "Defender, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -8736,7 +8736,7 @@
     },
     {
       "key": "defender-longsword",
-      "name": "Defender",
+      "name": "Defender, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -8768,7 +8768,7 @@
     },
     {
       "key": "defender-rapier",
-      "name": "Defender",
+      "name": "Defender, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -8796,7 +8796,7 @@
     },
     {
       "key": "defender-scimitar",
-      "name": "Defender",
+      "name": "Defender, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -8825,7 +8825,7 @@
     },
     {
       "key": "defender-shortsword",
-      "name": "Defender",
+      "name": "Defender, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -9280,7 +9280,7 @@
     },
     {
       "key": "dragon-slayer-greatsword",
-      "name": "Dragon Slayer",
+      "name": "Dragon Slayer, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -9309,7 +9309,7 @@
     },
     {
       "key": "dragon-slayer-longsword",
-      "name": "Dragon Slayer",
+      "name": "Dragon Slayer, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -9341,7 +9341,7 @@
     },
     {
       "key": "dragon-slayer-rapier",
-      "name": "Dragon Slayer",
+      "name": "Dragon Slayer, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -9369,7 +9369,7 @@
     },
     {
       "key": "dragon-slayer-scimitar",
-      "name": "Dragon Slayer",
+      "name": "Dragon Slayer, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -9398,7 +9398,7 @@
     },
     {
       "key": "dragon-slayer-shortsword",
-      "name": "Dragon Slayer",
+      "name": "Dragon Slayer, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -9804,7 +9804,7 @@
     },
     {
       "key": "flame-tongue-greatsword",
-      "name": "Flame Tongue",
+      "name": "Flame Tongue, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -9831,7 +9831,7 @@
     },
     {
       "key": "flame-tongue-longsword",
-      "name": "Flame Tongue",
+      "name": "Flame Tongue, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -9861,7 +9861,7 @@
     },
     {
       "key": "flame-tongue-rapier",
-      "name": "Flame Tongue",
+      "name": "Flame Tongue, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -9887,7 +9887,7 @@
     },
     {
       "key": "flame-tongue-scimitar",
-      "name": "Flame Tongue",
+      "name": "Flame Tongue, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -9914,7 +9914,7 @@
     },
     {
       "key": "flame-tongue-shortsword",
-      "name": "Flame Tongue",
+      "name": "Flame Tongue, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -9950,7 +9950,7 @@
     },
     {
       "key": "frost-brand-greatsword",
-      "name": "Frost Brand",
+      "name": "Frost Brand, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -9983,7 +9983,7 @@
     },
     {
       "key": "frost-brand-longsword",
-      "name": "Frost Brand",
+      "name": "Frost Brand, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -10019,7 +10019,7 @@
     },
     {
       "key": "frost-brand-rapier",
-      "name": "Frost Brand",
+      "name": "Frost Brand, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -10051,7 +10051,7 @@
     },
     {
       "key": "frost-brand-scimitar",
-      "name": "Frost Brand",
+      "name": "Frost Brand, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -10084,7 +10084,7 @@
     },
     {
       "key": "frost-brand-shortsword",
-      "name": "Frost Brand",
+      "name": "Frost Brand, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -10179,7 +10179,7 @@
     },
     {
       "key": "giant-slayer-greataxe",
-      "name": "Giant Slayer",
+      "name": "Giant Slayer, Greataxe",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -10208,7 +10208,7 @@
     },
     {
       "key": "giant-slayer-greatsword",
-      "name": "Giant Slayer",
+      "name": "Giant Slayer, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -10237,7 +10237,7 @@
     },
     {
       "key": "giant-slayer-longsword",
-      "name": "Giant Slayer",
+      "name": "Giant Slayer, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -10269,7 +10269,7 @@
     },
     {
       "key": "giant-slayer-rapier",
-      "name": "Giant Slayer",
+      "name": "Giant Slayer, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -10297,7 +10297,7 @@
     },
     {
       "key": "giant-slayer-scimitar",
-      "name": "Giant Slayer",
+      "name": "Giant Slayer, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -10326,7 +10326,7 @@
     },
     {
       "key": "giant-slayer-shortsword",
-      "name": "Giant Slayer",
+      "name": "Giant Slayer, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -10603,7 +10603,7 @@
     },
     {
       "key": "holy-avenger-greatsword",
-      "name": "Holy Avenger",
+      "name": "Holy Avenger, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -10642,7 +10642,7 @@
     },
     {
       "key": "holy-avenger-longsword",
-      "name": "Holy Avenger",
+      "name": "Holy Avenger, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -10684,7 +10684,7 @@
     },
     {
       "key": "holy-avenger-rapier",
-      "name": "Holy Avenger",
+      "name": "Holy Avenger, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -10722,7 +10722,7 @@
     },
     {
       "key": "holy-avenger-scimitar",
-      "name": "Holy Avenger",
+      "name": "Holy Avenger, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -10761,7 +10761,7 @@
     },
     {
       "key": "holy-avenger-shortsword",
-      "name": "Holy Avenger",
+      "name": "Holy Avenger, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -11283,7 +11283,7 @@
     },
     {
       "key": "luck-blade-greatsword",
-      "name": "Luck Blade",
+      "name": "Luck Blade, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -11339,7 +11339,7 @@
     },
     {
       "key": "luck-blade-longsword",
-      "name": "Luck Blade",
+      "name": "Luck Blade, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -11398,7 +11398,7 @@
     },
     {
       "key": "luck-blade-rapier",
-      "name": "Luck Blade",
+      "name": "Luck Blade, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -11453,7 +11453,7 @@
     },
     {
       "key": "luck-blade-scimitar",
-      "name": "Luck Blade",
+      "name": "Luck Blade, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -11509,7 +11509,7 @@
     },
     {
       "key": "luck-blade-shortsword",
-      "name": "Luck Blade",
+      "name": "Luck Blade, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -11743,7 +11743,7 @@
     },
     {
       "key": "mithral-armor-chain-shirt",
-      "name": "Mithral Armor",
+      "name": "Mithral Armor, Chain Shirt",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -11760,7 +11760,7 @@
     },
     {
       "key": "mithral-armor-scale-mail",
-      "name": "Mithral Armor",
+      "name": "Mithral Armor, Scale mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -11777,7 +11777,7 @@
     },
     {
       "key": "mithral-armor-breastplate",
-      "name": "Mithral Armor",
+      "name": "Mithral Armor, Breastplate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -11794,7 +11794,7 @@
     },
     {
       "key": "mithral-armor-half-plate",
-      "name": "Mithral Armor",
+      "name": "Mithral Armor, Half plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -11811,7 +11811,7 @@
     },
     {
       "key": "mithral-armor-ring-mail",
-      "name": "Mithral Armor",
+      "name": "Mithral Armor, Ring mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -11828,7 +11828,7 @@
     },
     {
       "key": "mithral-armor-chain-mail",
-      "name": "Mithral Armor",
+      "name": "Mithral Armor, Chain mail",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -11845,7 +11845,7 @@
     },
     {
       "key": "mithral-armor-splint",
-      "name": "Mithral Armor",
+      "name": "Mithral Armor, Splint",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -11862,7 +11862,7 @@
     },
     {
       "key": "mithral-armor-plate",
-      "name": "Mithral Armor",
+      "name": "Mithral Armor, Plate",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -11879,7 +11879,7 @@
     },
     {
       "key": "mithral-armor-spiked-armor",
-      "name": "Mithral Armor",
+      "name": "Mithral Armor, Spiked Armor",
       "list": "magic-armor",
       "type": "armor",
       "rarity": "uncommon",
@@ -12010,7 +12010,7 @@
     },
     {
       "key": "nine-lives-stealer-greatsword",
-      "name": "Nine Lives Stealer",
+      "name": "Nine Lives Stealer, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -12045,7 +12045,7 @@
     },
     {
       "key": "nine-lives-stealer-longsword",
-      "name": "Nine Lives Stealer",
+      "name": "Nine Lives Stealer, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -12083,7 +12083,7 @@
     },
     {
       "key": "nine-lives-stealer-rapier",
-      "name": "Nine Lives Stealer",
+      "name": "Nine Lives Stealer, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -12117,7 +12117,7 @@
     },
     {
       "key": "nine-lives-stealer-scimitar",
-      "name": "Nine Lives Stealer",
+      "name": "Nine Lives Stealer, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -12152,7 +12152,7 @@
     },
     {
       "key": "nine-lives-stealer-shortsword",
-      "name": "Nine Lives Stealer",
+      "name": "Nine Lives Stealer, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -14338,7 +14338,7 @@
     },
     {
       "key": "sun-blade-greatsword",
-      "name": "Sun Blade",
+      "name": "Sun Blade, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14369,7 +14369,7 @@
     },
     {
       "key": "sun-blade-longsword",
-      "name": "Sun Blade",
+      "name": "Sun Blade, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14403,7 +14403,7 @@
     },
     {
       "key": "sun-blade-rapier",
-      "name": "Sun Blade",
+      "name": "Sun Blade, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14433,7 +14433,7 @@
     },
     {
       "key": "sun-blade-scimitar",
-      "name": "Sun Blade",
+      "name": "Sun Blade, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14464,7 +14464,7 @@
     },
     {
       "key": "sun-blade-shortsword",
-      "name": "Sun Blade",
+      "name": "Sun Blade, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14495,7 +14495,7 @@
     },
     {
       "key": "sword-of-life-stealing-greatsword",
-      "name": "Sword of Life Stealing",
+      "name": "Sword of Life Stealing, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14522,7 +14522,7 @@
     },
     {
       "key": "sword-of-life-stealing-longsword",
-      "name": "Sword of Life Stealing",
+      "name": "Sword of Life Stealing, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14552,7 +14552,7 @@
     },
     {
       "key": "sword-of-life-stealing-rapier",
-      "name": "Sword of Life Stealing",
+      "name": "Sword of Life Stealing, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14578,7 +14578,7 @@
     },
     {
       "key": "sword-of-life-stealing-scimitar",
-      "name": "Sword of Life Stealing",
+      "name": "Sword of Life Stealing, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14605,7 +14605,7 @@
     },
     {
       "key": "sword-of-life-stealing-shortsword",
-      "name": "Sword of Life Stealing",
+      "name": "Sword of Life Stealing, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14632,7 +14632,7 @@
     },
     {
       "key": "sword-of-sharpness-greatsword",
-      "name": "Sword of Sharpness",
+      "name": "Sword of Sharpness, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -14659,7 +14659,7 @@
     },
     {
       "key": "sword-of-sharpness-longsword",
-      "name": "Sword of Sharpness",
+      "name": "Sword of Sharpness, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -14689,7 +14689,7 @@
     },
     {
       "key": "sword-of-sharpness-scimitar",
-      "name": "Sword of Sharpness",
+      "name": "Sword of Sharpness, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -14716,7 +14716,7 @@
     },
     {
       "key": "sword-of-wounding-greatsword",
-      "name": "Sword of Wounding",
+      "name": "Sword of Wounding, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14749,7 +14749,7 @@
     },
     {
       "key": "sword-of-wounding-longsword",
-      "name": "Sword of Wounding",
+      "name": "Sword of Wounding, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14785,7 +14785,7 @@
     },
     {
       "key": "sword-of-wounding-rapier",
-      "name": "Sword of Wounding",
+      "name": "Sword of Wounding, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14817,7 +14817,7 @@
     },
     {
       "key": "sword-of-wounding-scimitar",
-      "name": "Sword of Wounding",
+      "name": "Sword of Wounding, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -14850,7 +14850,7 @@
     },
     {
       "key": "sword-of-wounding-shortsword",
-      "name": "Sword of Wounding",
+      "name": "Sword of Wounding, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15077,7 +15077,7 @@
     },
     {
       "key": "vicious-weapon-crossbow-light",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Crossbow, light",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15108,7 +15108,7 @@
     },
     {
       "key": "vicious-weapon-dart",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Dart",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15142,7 +15142,7 @@
     },
     {
       "key": "vicious-weapon-shortbow",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Shortbow",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15172,7 +15172,7 @@
     },
     {
       "key": "vicious-weapon-sling",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Sling",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15200,7 +15200,7 @@
     },
     {
       "key": "vicious-weapon-club",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Club",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15225,7 +15225,7 @@
     },
     {
       "key": "vicious-weapon-dagger",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Dagger",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15256,7 +15256,7 @@
     },
     {
       "key": "vicious-weapon-greatclub",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Greatclub",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15281,7 +15281,7 @@
     },
     {
       "key": "vicious-weapon-handaxe",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Handaxe",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15311,7 +15311,7 @@
     },
     {
       "key": "vicious-weapon-javelin",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Javelin",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15340,7 +15340,7 @@
     },
     {
       "key": "vicious-weapon-light-hammer",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Light hammer",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15370,7 +15370,7 @@
     },
     {
       "key": "vicious-weapon-mace",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Mace",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15393,7 +15393,7 @@
     },
     {
       "key": "vicious-weapon-quarterstaff",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Quarterstaff",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15423,7 +15423,7 @@
     },
     {
       "key": "vicious-weapon-sickle",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Sickle",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15448,7 +15448,7 @@
     },
     {
       "key": "vicious-weapon-spear",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Spear",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15482,7 +15482,7 @@
     },
     {
       "key": "vicious-weapon-battleaxe",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Battleaxe",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15511,7 +15511,7 @@
     },
     {
       "key": "vicious-weapon-flail",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Flail",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15534,7 +15534,7 @@
     },
     {
       "key": "vicious-weapon-glaive",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Glaive",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15561,7 +15561,7 @@
     },
     {
       "key": "vicious-weapon-greataxe",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Greataxe",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15588,7 +15588,7 @@
     },
     {
       "key": "vicious-weapon-greatsword",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15615,7 +15615,7 @@
     },
     {
       "key": "vicious-weapon-halberd",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Halberd",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15642,7 +15642,7 @@
     },
     {
       "key": "vicious-weapon-lance",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Lance",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15668,7 +15668,7 @@
     },
     {
       "key": "vicious-weapon-longsword",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15698,7 +15698,7 @@
     },
     {
       "key": "vicious-weapon-maul",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Maul",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15724,7 +15724,7 @@
     },
     {
       "key": "vicious-weapon-morningstar",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Morningstar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15747,7 +15747,7 @@
     },
     {
       "key": "vicious-weapon-pike",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Pike",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15774,7 +15774,7 @@
     },
     {
       "key": "vicious-weapon-rapier",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15800,7 +15800,7 @@
     },
     {
       "key": "vicious-weapon-scimitar",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15827,7 +15827,7 @@
     },
     {
       "key": "vicious-weapon-shortsword",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15854,7 +15854,7 @@
     },
     {
       "key": "vicious-weapon-trident",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Trident",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15888,7 +15888,7 @@
     },
     {
       "key": "vicious-weapon-war-pick",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, War pick",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15911,7 +15911,7 @@
     },
     {
       "key": "vicious-weapon-warhammer",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Warhammer",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15940,7 +15940,7 @@
     },
     {
       "key": "vicious-weapon-whip",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Whip",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15966,7 +15966,7 @@
     },
     {
       "key": "vicious-weapon-blowgun",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Blowgun",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -15996,7 +15996,7 @@
     },
     {
       "key": "vicious-weapon-crossbow-hand",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Crossbow, hand",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -16027,7 +16027,7 @@
     },
     {
       "key": "vicious-weapon-crossbow-heavy",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Crossbow, heavy",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -16059,7 +16059,7 @@
     },
     {
       "key": "vicious-weapon-longbow",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Longbow",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -16089,7 +16089,7 @@
     },
     {
       "key": "vicious-weapon-net",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Net",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -16118,7 +16118,7 @@
     },
     {
       "key": "vicious-weapon-firearm-hand-dmv-",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Firearm, Hand (DMV)",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -16147,7 +16147,7 @@
     },
     {
       "key": "vicious-weapon-firearm-burst-dmv-",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Firearm, Burst (DMV)",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -16176,7 +16176,7 @@
     },
     {
       "key": "vicious-weapon-firearm-long-dmv-",
-      "name": "Vicious Weapon",
+      "name": "Vicious Weapon, Firearm, Long (DMV)",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -16206,7 +16206,7 @@
     },
     {
       "key": "vorpal-sword-greatsword",
-      "name": "Vorpal Sword",
+      "name": "Vorpal Sword, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -16235,7 +16235,7 @@
     },
     {
       "key": "vorpal-sword-longsword",
-      "name": "Vorpal Sword",
+      "name": "Vorpal Sword, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -16267,7 +16267,7 @@
     },
     {
       "key": "vorpal-sword-scimitar",
-      "name": "Vorpal Sword",
+      "name": "Vorpal Sword, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "legendary",
@@ -16654,7 +16654,7 @@
     },
     {
       "key": "crossbow-light-1",
-      "name": "Weapon, +1",
+      "name": "Crossbow, light +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -16687,7 +16687,7 @@
     },
     {
       "key": "dart-1",
-      "name": "Weapon, +1",
+      "name": "Dart +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -16723,7 +16723,7 @@
     },
     {
       "key": "shortbow-1",
-      "name": "Weapon, +1",
+      "name": "Shortbow +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -16755,7 +16755,7 @@
     },
     {
       "key": "sling-1",
-      "name": "Weapon, +1",
+      "name": "Sling +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -16785,7 +16785,7 @@
     },
     {
       "key": "club-1",
-      "name": "Weapon, +1",
+      "name": "Club +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -16812,7 +16812,7 @@
     },
     {
       "key": "dagger-1",
-      "name": "Weapon, +1",
+      "name": "Dagger +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -16845,7 +16845,7 @@
     },
     {
       "key": "greatclub-1",
-      "name": "Weapon, +1",
+      "name": "Greatclub +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -16872,7 +16872,7 @@
     },
     {
       "key": "handaxe-1",
-      "name": "Weapon, +1",
+      "name": "Handaxe +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -16904,7 +16904,7 @@
     },
     {
       "key": "javelin-1",
-      "name": "Weapon, +1",
+      "name": "Javelin +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -16935,7 +16935,7 @@
     },
     {
       "key": "light-hammer-1",
-      "name": "Weapon, +1",
+      "name": "Light hammer +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -16967,7 +16967,7 @@
     },
     {
       "key": "mace-1",
-      "name": "Weapon, +1",
+      "name": "Mace +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -16992,7 +16992,7 @@
     },
     {
       "key": "quarterstaff-1",
-      "name": "Weapon, +1",
+      "name": "Quarterstaff +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17024,7 +17024,7 @@
     },
     {
       "key": "sickle-1",
-      "name": "Weapon, +1",
+      "name": "Sickle +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17051,7 +17051,7 @@
     },
     {
       "key": "spear-1",
-      "name": "Weapon, +1",
+      "name": "Spear +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17087,7 +17087,7 @@
     },
     {
       "key": "battleaxe-1",
-      "name": "Weapon, +1",
+      "name": "Battleaxe +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17118,7 +17118,7 @@
     },
     {
       "key": "flail-1",
-      "name": "Weapon, +1",
+      "name": "Flail +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17143,7 +17143,7 @@
     },
     {
       "key": "glaive-1",
-      "name": "Weapon, +1",
+      "name": "Glaive +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17172,7 +17172,7 @@
     },
     {
       "key": "greataxe-1",
-      "name": "Weapon, +1",
+      "name": "Greataxe +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17201,7 +17201,7 @@
     },
     {
       "key": "greatsword-1",
-      "name": "Weapon, +1",
+      "name": "Greatsword +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17230,7 +17230,7 @@
     },
     {
       "key": "halberd-1",
-      "name": "Weapon, +1",
+      "name": "Halberd +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17259,7 +17259,7 @@
     },
     {
       "key": "lance-1",
-      "name": "Weapon, +1",
+      "name": "Lance +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17287,7 +17287,7 @@
     },
     {
       "key": "longsword-1",
-      "name": "Weapon, +1",
+      "name": "Longsword +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17319,7 +17319,7 @@
     },
     {
       "key": "maul-1",
-      "name": "Weapon, +1",
+      "name": "Maul +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17347,7 +17347,7 @@
     },
     {
       "key": "morningstar-1",
-      "name": "Weapon, +1",
+      "name": "Morningstar +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17372,7 +17372,7 @@
     },
     {
       "key": "pike-1",
-      "name": "Weapon, +1",
+      "name": "Pike +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17401,7 +17401,7 @@
     },
     {
       "key": "rapier-1",
-      "name": "Weapon, +1",
+      "name": "Rapier +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17429,7 +17429,7 @@
     },
     {
       "key": "scimitar-1",
-      "name": "Weapon, +1",
+      "name": "Scimitar +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17458,7 +17458,7 @@
     },
     {
       "key": "shortsword-1",
-      "name": "Weapon, +1",
+      "name": "Shortsword +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17487,7 +17487,7 @@
     },
     {
       "key": "trident-1",
-      "name": "Weapon, +1",
+      "name": "Trident +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17523,7 +17523,7 @@
     },
     {
       "key": "war-pick-1",
-      "name": "Weapon, +1",
+      "name": "War pick +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17548,7 +17548,7 @@
     },
     {
       "key": "warhammer-1",
-      "name": "Weapon, +1",
+      "name": "Warhammer +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17579,7 +17579,7 @@
     },
     {
       "key": "whip-1",
-      "name": "Weapon, +1",
+      "name": "Whip +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17607,7 +17607,7 @@
     },
     {
       "key": "blowgun-1",
-      "name": "Weapon, +1",
+      "name": "Blowgun +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17639,7 +17639,7 @@
     },
     {
       "key": "crossbow-hand-1",
-      "name": "Weapon, +1",
+      "name": "Crossbow, hand +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17672,7 +17672,7 @@
     },
     {
       "key": "crossbow-heavy-1",
-      "name": "Weapon, +1",
+      "name": "Crossbow, heavy +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17706,7 +17706,7 @@
     },
     {
       "key": "longbow-1",
-      "name": "Weapon, +1",
+      "name": "Longbow +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17738,7 +17738,7 @@
     },
     {
       "key": "net-1",
-      "name": "Weapon, +1",
+      "name": "Net +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17769,7 +17769,7 @@
     },
     {
       "key": "firearm-hand-dmv-1",
-      "name": "Weapon, +1",
+      "name": "Firearm, Hand (DMV) +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17800,7 +17800,7 @@
     },
     {
       "key": "firearm-burst-dmv-1",
-      "name": "Weapon, +1",
+      "name": "Firearm, Burst (DMV) +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17831,7 +17831,7 @@
     },
     {
       "key": "firearm-long-dmv-1",
-      "name": "Weapon, +1",
+      "name": "Firearm, Long (DMV) +1",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -17863,7 +17863,7 @@
     },
     {
       "key": "crossbow-light-2",
-      "name": "Weapon, +2",
+      "name": "Crossbow, light +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -17896,7 +17896,7 @@
     },
     {
       "key": "dart-2",
-      "name": "Weapon, +2",
+      "name": "Dart +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -17932,7 +17932,7 @@
     },
     {
       "key": "shortbow-2",
-      "name": "Weapon, +2",
+      "name": "Shortbow +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -17964,7 +17964,7 @@
     },
     {
       "key": "sling-2",
-      "name": "Weapon, +2",
+      "name": "Sling +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -17994,7 +17994,7 @@
     },
     {
       "key": "club-2",
-      "name": "Weapon, +2",
+      "name": "Club +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18021,7 +18021,7 @@
     },
     {
       "key": "dagger-2",
-      "name": "Weapon, +2",
+      "name": "Dagger +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18054,7 +18054,7 @@
     },
     {
       "key": "greatclub-2",
-      "name": "Weapon, +2",
+      "name": "Greatclub +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18081,7 +18081,7 @@
     },
     {
       "key": "handaxe-2",
-      "name": "Weapon, +2",
+      "name": "Handaxe +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18113,7 +18113,7 @@
     },
     {
       "key": "javelin-2",
-      "name": "Weapon, +2",
+      "name": "Javelin +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18144,7 +18144,7 @@
     },
     {
       "key": "light-hammer-2",
-      "name": "Weapon, +2",
+      "name": "Light hammer +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18176,7 +18176,7 @@
     },
     {
       "key": "mace-2",
-      "name": "Weapon, +2",
+      "name": "Mace +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18201,7 +18201,7 @@
     },
     {
       "key": "quarterstaff-2",
-      "name": "Weapon, +2",
+      "name": "Quarterstaff +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18233,7 +18233,7 @@
     },
     {
       "key": "sickle-2",
-      "name": "Weapon, +2",
+      "name": "Sickle +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18260,7 +18260,7 @@
     },
     {
       "key": "spear-2",
-      "name": "Weapon, +2",
+      "name": "Spear +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18296,7 +18296,7 @@
     },
     {
       "key": "battleaxe-2",
-      "name": "Weapon, +2",
+      "name": "Battleaxe +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18327,7 +18327,7 @@
     },
     {
       "key": "flail-2",
-      "name": "Weapon, +2",
+      "name": "Flail +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18352,7 +18352,7 @@
     },
     {
       "key": "glaive-2",
-      "name": "Weapon, +2",
+      "name": "Glaive +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18381,7 +18381,7 @@
     },
     {
       "key": "greataxe-2",
-      "name": "Weapon, +2",
+      "name": "Greataxe +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18410,7 +18410,7 @@
     },
     {
       "key": "greatsword-2",
-      "name": "Weapon, +2",
+      "name": "Greatsword +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18439,7 +18439,7 @@
     },
     {
       "key": "halberd-2",
-      "name": "Weapon, +2",
+      "name": "Halberd +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18468,7 +18468,7 @@
     },
     {
       "key": "lance-2",
-      "name": "Weapon, +2",
+      "name": "Lance +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18496,7 +18496,7 @@
     },
     {
       "key": "longsword-2",
-      "name": "Weapon, +2",
+      "name": "Longsword +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18528,7 +18528,7 @@
     },
     {
       "key": "maul-2",
-      "name": "Weapon, +2",
+      "name": "Maul +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18556,7 +18556,7 @@
     },
     {
       "key": "morningstar-2",
-      "name": "Weapon, +2",
+      "name": "Morningstar +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18581,7 +18581,7 @@
     },
     {
       "key": "pike-2",
-      "name": "Weapon, +2",
+      "name": "Pike +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18610,7 +18610,7 @@
     },
     {
       "key": "rapier-2",
-      "name": "Weapon, +2",
+      "name": "Rapier +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18638,7 +18638,7 @@
     },
     {
       "key": "scimitar-2",
-      "name": "Weapon, +2",
+      "name": "Scimitar +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18667,7 +18667,7 @@
     },
     {
       "key": "shortsword-2",
-      "name": "Weapon, +2",
+      "name": "Shortsword +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18696,7 +18696,7 @@
     },
     {
       "key": "trident-2",
-      "name": "Weapon, +2",
+      "name": "Trident +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18732,7 +18732,7 @@
     },
     {
       "key": "war-pick-2",
-      "name": "Weapon, +2",
+      "name": "War pick +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18757,7 +18757,7 @@
     },
     {
       "key": "warhammer-2",
-      "name": "Weapon, +2",
+      "name": "Warhammer +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18788,7 +18788,7 @@
     },
     {
       "key": "whip-2",
-      "name": "Weapon, +2",
+      "name": "Whip +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18816,7 +18816,7 @@
     },
     {
       "key": "blowgun-2",
-      "name": "Weapon, +2",
+      "name": "Blowgun +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18848,7 +18848,7 @@
     },
     {
       "key": "crossbow-hand-2",
-      "name": "Weapon, +2",
+      "name": "Crossbow, hand +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18881,7 +18881,7 @@
     },
     {
       "key": "crossbow-heavy-2",
-      "name": "Weapon, +2",
+      "name": "Crossbow, heavy +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18915,7 +18915,7 @@
     },
     {
       "key": "longbow-2",
-      "name": "Weapon, +2",
+      "name": "Longbow +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18947,7 +18947,7 @@
     },
     {
       "key": "net-2",
-      "name": "Weapon, +2",
+      "name": "Net +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -18978,7 +18978,7 @@
     },
     {
       "key": "firearm-hand-dmv-2",
-      "name": "Weapon, +2",
+      "name": "Firearm, Hand (DMV) +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -19009,7 +19009,7 @@
     },
     {
       "key": "firearm-burst-dmv-2",
-      "name": "Weapon, +2",
+      "name": "Firearm, Burst (DMV) +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -19040,7 +19040,7 @@
     },
     {
       "key": "firearm-long-dmv-2",
-      "name": "Weapon, +2",
+      "name": "Firearm, Long (DMV) +2",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "rare",
@@ -19072,7 +19072,7 @@
     },
     {
       "key": "crossbow-light-3",
-      "name": "Weapon, +3",
+      "name": "Crossbow, light +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19105,7 +19105,7 @@
     },
     {
       "key": "dart-3",
-      "name": "Weapon, +3",
+      "name": "Dart +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19141,7 +19141,7 @@
     },
     {
       "key": "shortbow-3",
-      "name": "Weapon, +3",
+      "name": "Shortbow +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19173,7 +19173,7 @@
     },
     {
       "key": "sling-3",
-      "name": "Weapon, +3",
+      "name": "Sling +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19203,7 +19203,7 @@
     },
     {
       "key": "club-3",
-      "name": "Weapon, +3",
+      "name": "Club +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19230,7 +19230,7 @@
     },
     {
       "key": "dagger-3",
-      "name": "Weapon, +3",
+      "name": "Dagger +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19263,7 +19263,7 @@
     },
     {
       "key": "greatclub-3",
-      "name": "Weapon, +3",
+      "name": "Greatclub +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19290,7 +19290,7 @@
     },
     {
       "key": "handaxe-3",
-      "name": "Weapon, +3",
+      "name": "Handaxe +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19322,7 +19322,7 @@
     },
     {
       "key": "javelin-3",
-      "name": "Weapon, +3",
+      "name": "Javelin +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19353,7 +19353,7 @@
     },
     {
       "key": "light-hammer-3",
-      "name": "Weapon, +3",
+      "name": "Light hammer +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19385,7 +19385,7 @@
     },
     {
       "key": "mace-3",
-      "name": "Weapon, +3",
+      "name": "Mace +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19410,7 +19410,7 @@
     },
     {
       "key": "quarterstaff-3",
-      "name": "Weapon, +3",
+      "name": "Quarterstaff +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19442,7 +19442,7 @@
     },
     {
       "key": "sickle-3",
-      "name": "Weapon, +3",
+      "name": "Sickle +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19469,7 +19469,7 @@
     },
     {
       "key": "spear-3",
-      "name": "Weapon, +3",
+      "name": "Spear +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19505,7 +19505,7 @@
     },
     {
       "key": "battleaxe-3",
-      "name": "Weapon, +3",
+      "name": "Battleaxe +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19536,7 +19536,7 @@
     },
     {
       "key": "flail-3",
-      "name": "Weapon, +3",
+      "name": "Flail +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19561,7 +19561,7 @@
     },
     {
       "key": "glaive-3",
-      "name": "Weapon, +3",
+      "name": "Glaive +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19590,7 +19590,7 @@
     },
     {
       "key": "greataxe-3",
-      "name": "Weapon, +3",
+      "name": "Greataxe +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19619,7 +19619,7 @@
     },
     {
       "key": "greatsword-3",
-      "name": "Weapon, +3",
+      "name": "Greatsword +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19648,7 +19648,7 @@
     },
     {
       "key": "halberd-3",
-      "name": "Weapon, +3",
+      "name": "Halberd +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19677,7 +19677,7 @@
     },
     {
       "key": "lance-3",
-      "name": "Weapon, +3",
+      "name": "Lance +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19705,7 +19705,7 @@
     },
     {
       "key": "longsword-3",
-      "name": "Weapon, +3",
+      "name": "Longsword +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19737,7 +19737,7 @@
     },
     {
       "key": "maul-3",
-      "name": "Weapon, +3",
+      "name": "Maul +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19765,7 +19765,7 @@
     },
     {
       "key": "morningstar-3",
-      "name": "Weapon, +3",
+      "name": "Morningstar +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19790,7 +19790,7 @@
     },
     {
       "key": "pike-3",
-      "name": "Weapon, +3",
+      "name": "Pike +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19819,7 +19819,7 @@
     },
     {
       "key": "rapier-3",
-      "name": "Weapon, +3",
+      "name": "Rapier +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19847,7 +19847,7 @@
     },
     {
       "key": "scimitar-3",
-      "name": "Weapon, +3",
+      "name": "Scimitar +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19876,7 +19876,7 @@
     },
     {
       "key": "shortsword-3",
-      "name": "Weapon, +3",
+      "name": "Shortsword +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19905,7 +19905,7 @@
     },
     {
       "key": "trident-3",
-      "name": "Weapon, +3",
+      "name": "Trident +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19941,7 +19941,7 @@
     },
     {
       "key": "war-pick-3",
-      "name": "Weapon, +3",
+      "name": "War pick +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19966,7 +19966,7 @@
     },
     {
       "key": "warhammer-3",
-      "name": "Weapon, +3",
+      "name": "Warhammer +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -19997,7 +19997,7 @@
     },
     {
       "key": "whip-3",
-      "name": "Weapon, +3",
+      "name": "Whip +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -20025,7 +20025,7 @@
     },
     {
       "key": "blowgun-3",
-      "name": "Weapon, +3",
+      "name": "Blowgun +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -20057,7 +20057,7 @@
     },
     {
       "key": "crossbow-hand-3",
-      "name": "Weapon, +3",
+      "name": "Crossbow, hand +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -20090,7 +20090,7 @@
     },
     {
       "key": "crossbow-heavy-3",
-      "name": "Weapon, +3",
+      "name": "Crossbow, heavy +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -20124,7 +20124,7 @@
     },
     {
       "key": "longbow-3",
-      "name": "Weapon, +3",
+      "name": "Longbow +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -20156,7 +20156,7 @@
     },
     {
       "key": "net-3",
-      "name": "Weapon, +3",
+      "name": "Net +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -20187,7 +20187,7 @@
     },
     {
       "key": "firearm-hand-dmv-3",
-      "name": "Weapon, +3",
+      "name": "Firearm, Hand (DMV) +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -20218,7 +20218,7 @@
     },
     {
       "key": "firearm-burst-dmv-3",
-      "name": "Weapon, +3",
+      "name": "Firearm, Burst (DMV) +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -20249,7 +20249,7 @@
     },
     {
       "key": "firearm-long-dmv-3",
-      "name": "Weapon, +3",
+      "name": "Firearm, Long (DMV) +3",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "very-rare",
@@ -20281,7 +20281,7 @@
     },
     {
       "key": "weapon-of-warning-crossbow-light",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Crossbow, light",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20312,7 +20312,7 @@
     },
     {
       "key": "weapon-of-warning-dart",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Dart",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20346,7 +20346,7 @@
     },
     {
       "key": "weapon-of-warning-shortbow",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Shortbow",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20376,7 +20376,7 @@
     },
     {
       "key": "weapon-of-warning-sling",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Sling",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20404,7 +20404,7 @@
     },
     {
       "key": "weapon-of-warning-club",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Club",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20429,7 +20429,7 @@
     },
     {
       "key": "weapon-of-warning-dagger",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Dagger",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20460,7 +20460,7 @@
     },
     {
       "key": "weapon-of-warning-greatclub",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Greatclub",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20485,7 +20485,7 @@
     },
     {
       "key": "weapon-of-warning-handaxe",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Handaxe",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20515,7 +20515,7 @@
     },
     {
       "key": "weapon-of-warning-javelin",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Javelin",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20544,7 +20544,7 @@
     },
     {
       "key": "weapon-of-warning-light-hammer",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Light hammer",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20574,7 +20574,7 @@
     },
     {
       "key": "weapon-of-warning-mace",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Mace",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20597,7 +20597,7 @@
     },
     {
       "key": "weapon-of-warning-quarterstaff",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Quarterstaff",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20627,7 +20627,7 @@
     },
     {
       "key": "weapon-of-warning-sickle",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Sickle",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20652,7 +20652,7 @@
     },
     {
       "key": "weapon-of-warning-spear",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Spear",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20686,7 +20686,7 @@
     },
     {
       "key": "weapon-of-warning-battleaxe",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Battleaxe",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20715,7 +20715,7 @@
     },
     {
       "key": "weapon-of-warning-flail",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Flail",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20738,7 +20738,7 @@
     },
     {
       "key": "weapon-of-warning-glaive",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Glaive",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20765,7 +20765,7 @@
     },
     {
       "key": "weapon-of-warning-greataxe",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Greataxe",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20792,7 +20792,7 @@
     },
     {
       "key": "weapon-of-warning-greatsword",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Greatsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20819,7 +20819,7 @@
     },
     {
       "key": "weapon-of-warning-halberd",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Halberd",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20846,7 +20846,7 @@
     },
     {
       "key": "weapon-of-warning-lance",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Lance",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20872,7 +20872,7 @@
     },
     {
       "key": "weapon-of-warning-longsword",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Longsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20902,7 +20902,7 @@
     },
     {
       "key": "weapon-of-warning-maul",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Maul",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20928,7 +20928,7 @@
     },
     {
       "key": "weapon-of-warning-morningstar",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Morningstar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20951,7 +20951,7 @@
     },
     {
       "key": "weapon-of-warning-pike",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Pike",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -20978,7 +20978,7 @@
     },
     {
       "key": "weapon-of-warning-rapier",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Rapier",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21004,7 +21004,7 @@
     },
     {
       "key": "weapon-of-warning-scimitar",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Scimitar",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21031,7 +21031,7 @@
     },
     {
       "key": "weapon-of-warning-shortsword",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Shortsword",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21058,7 +21058,7 @@
     },
     {
       "key": "weapon-of-warning-trident",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Trident",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21092,7 +21092,7 @@
     },
     {
       "key": "weapon-of-warning-war-pick",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, War pick",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21115,7 +21115,7 @@
     },
     {
       "key": "weapon-of-warning-warhammer",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Warhammer",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21144,7 +21144,7 @@
     },
     {
       "key": "weapon-of-warning-whip",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Whip",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21170,7 +21170,7 @@
     },
     {
       "key": "weapon-of-warning-blowgun",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Blowgun",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21200,7 +21200,7 @@
     },
     {
       "key": "weapon-of-warning-crossbow-hand",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Crossbow, hand",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21231,7 +21231,7 @@
     },
     {
       "key": "weapon-of-warning-crossbow-heavy",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Crossbow, heavy",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21263,7 +21263,7 @@
     },
     {
       "key": "weapon-of-warning-longbow",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Longbow",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21293,7 +21293,7 @@
     },
     {
       "key": "weapon-of-warning-net",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Net",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21322,7 +21322,7 @@
     },
     {
       "key": "weapon-of-warning-firearm-hand-dmv-",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Firearm, Hand (DMV)",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21351,7 +21351,7 @@
     },
     {
       "key": "weapon-of-warning-firearm-burst-dmv-",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Firearm, Burst (DMV)",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -21380,7 +21380,7 @@
     },
     {
       "key": "weapon-of-warning-firearm-long-dmv-",
-      "name": "Weapon of Warning",
+      "name": "Weapon of Warning, Firearm, Long (DMV)",
       "list": "magic-weapons",
       "type": "weapon",
       "rarity": "uncommon",
@@ -22868,7 +22868,26 @@
           "name": "Brutal Critical",
           "level": 9,
           "text": "Beginning at 9th level, you can roll one additional weapon damage die when determining the extra damage for a critical hit with a melee attack.\n\nThis increases to two additional dice at 13th level and three additional dice at 17th level.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Extra critical dice",
+              "steps": [
+                {
+                  "from": 9,
+                  "value": "1"
+                },
+                {
+                  "from": 13,
+                  "value": "2"
+                },
+                {
+                  "from": 17,
+                  "value": "3"
+                }
+              ]
+            }
+          ]
         },
         {
           "name": "Relentless Rage",
@@ -22886,7 +22905,21 @@
           "name": "Indomitable Might",
           "level": 18,
           "text": "Beginning at 18th level, if your total for a Strength check is less than your Strength score, you can use that score in place of the total.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Minimum Strength check",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "score": "str"
+              }
+            }
+          ]
         },
         {
           "name": "Primal Champion",
@@ -23552,6 +23585,20 @@
           "level": 2,
           "text": "Starting at 2nd level, you can add half your proficiency bonus, rounded down, to any ability check you make that doesn’t already include your proficiency bonus.",
           "section": "trait",
+          "facts": [
+            {
+              "label": "Ability check bonus",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{+n}"
+                }
+              ],
+              "number": {
+                "proficiency": 0.5
+              }
+            }
+          ],
           "effects": {
             "jackOfAllTrades": true
           }
@@ -23560,7 +23607,30 @@
           "name": "Song of Rest",
           "level": 2,
           "text": "Beginning at 2nd level, you can use soothing music or oration to help revitalize your wounded allies during a short rest. If you or any friendly creatures who can hear your performance regain hit points at the end of the short rest by spending one or more Hit Dice, each of those creatures regains an extra 1d6 hit points.\n\nThe extra hit points increase when you reach certain levels in this class: to 1d8 at 9th level, to 1d10 at 13th level, and to 1d12 at 17th level.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Extra healing",
+              "steps": [
+                {
+                  "from": 2,
+                  "value": "1d6"
+                },
+                {
+                  "from": 9,
+                  "value": "1d8"
+                },
+                {
+                  "from": 13,
+                  "value": "1d10"
+                },
+                {
+                  "from": 17,
+                  "value": "1d12"
+                }
+              ]
+            }
+          ]
         },
         {
           "name": "Bard College",
@@ -24301,7 +24371,25 @@
           "name": "Channel Divinity: Turn Undead",
           "level": 2,
           "text": "As an action, present your holy symbol; each undead within 30 feet that can see or hear you must make a Wisdom saving throw or be turned for 1 minute.",
-          "section": "action"
+          "section": "action",
+          "facts": [
+            {
+              "label": "Save DC",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "plus": 8,
+                "proficiency": 1,
+                "abilities": [
+                  "wis"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Ability Score Improvement",
@@ -24313,7 +24401,34 @@
           "name": "Destroy Undead",
           "level": 5,
           "text": "Starting at 5th level, when an undead fails its saving throw against your Turn Undead feature, the creature is instantly destroyed if its challenge rating is at or below a certain threshold, as shown in the Destroy Undead table.\n\n### Destroy Undead\n\n| Cleric Level | Destroys Undead of CR . . . |\n| --- | --- |\n| 5th | 1/2 or lower |\n| 8th | 1 or lower |\n| 11th | 2 or lower |\n| 14th | 3 or lower |\n| 17th | 4 or lower |",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Max CR",
+              "steps": [
+                {
+                  "from": 5,
+                  "value": "1/2"
+                },
+                {
+                  "from": 8,
+                  "value": "1"
+                },
+                {
+                  "from": 11,
+                  "value": "2"
+                },
+                {
+                  "from": 14,
+                  "value": "3"
+                },
+                {
+                  "from": 17,
+                  "value": "4"
+                }
+              ]
+            }
+          ]
         },
         {
           "name": "Divine Intervention",
@@ -24326,7 +24441,25 @@
               "value": 1
             },
             "recharge": "7 days"
-          }
+          },
+          "facts": [
+            {
+              "label": "Chance of success",
+              "steps": [
+                {
+                  "from": 10,
+                  "value": "{n}%"
+                },
+                {
+                  "from": 20,
+                  "value": "100%"
+                }
+              ],
+              "number": {
+                "level": 1
+              }
+            }
+          ]
         }
       ],
       "resources": [
@@ -25764,7 +25897,21 @@
               "value": 1
             },
             "recharge": "short-rest"
-          }
+          },
+          "facts": [
+            {
+              "label": "Healing",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "1d10{+n}"
+                }
+              ],
+              "number": {
+                "level": 1
+              }
+            }
+          ]
         },
         {
           "name": "Action Surge",
@@ -25805,6 +25952,25 @@
           "level": 5,
           "text": "Beginning at 5th level, you can attack twice, instead of once, whenever you take the Attack action on your turn.\n\nThe number of attacks increases to three when you reach 11th level in this class and to four when you reach 20th level in this class.",
           "section": "trait",
+          "facts": [
+            {
+              "label": "Attacks",
+              "steps": [
+                {
+                  "from": 5,
+                  "value": "2"
+                },
+                {
+                  "from": 11,
+                  "value": "3"
+                },
+                {
+                  "from": 20,
+                  "value": "4"
+                }
+              ]
+            }
+          ],
           "effects": {
             "attacksPerAction": 2
           }
@@ -26184,6 +26350,35 @@
           "level": 1,
           "text": "At 1st level, your practice of martial arts gives you mastery of combat styles that use unarmed strikes and monk weapons, which are shortswords and any simple melee weapons that don’t have the two-handed or heavy property.\n\nYou gain the following benefits while you are unarmed or wielding only monk weapons and you aren’t wearing armor or wielding a shield:\n\n- You can use Dexterity instead of Strength for the attack and damage rolls of your unarmed strikes and monk weapons.\n- You can roll a d4 in place of the normal damage of your unarmed strike or monk weapon. This die changes as you gain monk levels, as shown in the Martial Arts column of the Monk table.\n- When you use the Attack action with an unarmed strike or a monk weapon on your turn, you can make one unarmed strike as a bonus action. For example, if you take the Attack action and attack with a quarterstaff, you can also make an unarmed strike as a bonus action, assuming you haven’t already taken a bonus action this turn.\n\nCertain monasteries use specialized forms of the monk weapons. For example, you might use a club that is two lengths of wood connected by a short chain (called a nunchaku) or a sickle with a shorter, straighter blade (called a kama). Whatever name you use for a monk weapon, you can use the game statistics provided for the weapon.",
           "section": "bonus-action",
+          "facts": [
+            {
+              "label": "Damage",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "1d4{+n}"
+                },
+                {
+                  "from": 5,
+                  "value": "1d6{+n}"
+                },
+                {
+                  "from": 11,
+                  "value": "1d8{+n}"
+                },
+                {
+                  "from": 17,
+                  "value": "1d10{+n}"
+                }
+              ],
+              "number": {
+                "abilities": [
+                  "str",
+                  "dex"
+                ]
+              }
+            }
+          ],
           "effects": {
             "martialArtsDie": 4
           }
@@ -26199,6 +26394,33 @@
           "level": 2,
           "text": "Starting at 2nd level, your speed increases by 10 feet while you are not wearing armor or wielding a shield. This bonus increases when you reach certain monk levels, as shown in the Monk table.\n\nAt 9th level, you gain the ability to move along vertical surfaces and across liquids on your turn without falling during the move.",
           "section": "trait",
+          "facts": [
+            {
+              "label": "Speed bonus",
+              "steps": [
+                {
+                  "from": 2,
+                  "value": "+10 ft."
+                },
+                {
+                  "from": 6,
+                  "value": "+15 ft."
+                },
+                {
+                  "from": 10,
+                  "value": "+20 ft."
+                },
+                {
+                  "from": 14,
+                  "value": "+25 ft."
+                },
+                {
+                  "from": 18,
+                  "value": "+30 ft."
+                }
+              ]
+            }
+          ],
           "effects": {
             "speedBonus": {
               "amount": 10,
@@ -26234,7 +26456,24 @@
           "name": "Deflect Missiles",
           "level": 3,
           "text": "Starting at 3rd level, you can use your reaction to deflect or catch the missile when you are hit by a ranged weapon attack. When you do so, the damage you take from the attack is reduced by 1d10 + your Dexterity modifier + your monk level.\n\nIf you reduce the damage to 0, you can catch the missile if it is small enough for you to hold in one hand and you have at least one hand free. If you catch a missile in this way, you can spend 1 ki point to make a ranged attack with the weapon or piece of ammunition you just caught, as part of the same reaction. You make this attack with proficiency, regardless of your weapon proficiencies, and the missile counts as a monk weapon for the attack, which has a normal range of 20 feet and a long range of 60 feet.",
-          "section": "reaction"
+          "section": "reaction",
+          "facts": [
+            {
+              "label": "Damage reduction",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "1d10{+n}"
+                }
+              ],
+              "number": {
+                "level": 1,
+                "abilities": [
+                  "dex"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Ability Score Improvement",
@@ -26246,7 +26485,21 @@
           "name": "Slow Fall",
           "level": 4,
           "text": "Beginning at 4th level, you can use your reaction when you fall to reduce any falling damage you take by an amount equal to five times your monk level.",
-          "section": "reaction"
+          "section": "reaction",
+          "facts": [
+            {
+              "label": "Damage reduction",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "level": 5
+              }
+            }
+          ]
         },
         {
           "name": "Extra Attack",
@@ -26261,7 +26514,25 @@
           "name": "Stunning Strike",
           "level": 5,
           "text": "Starting at 5th level, you can interfere with the flow of ki in an opponent’s body. When you hit another creature with a melee weapon attack, you can spend 1 ki point to attempt a stunning strike. The target must succeed on a Constitution saving throw or be stunned until the end of your next turn.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Save DC",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "plus": 8,
+                "proficiency": 1,
+                "abilities": [
+                  "wis"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Ki-Empowered Strikes",
@@ -26288,7 +26559,8 @@
           "section": "trait",
           "effects": {
             "immunities": [
-              "poison"
+              "poison",
+              "disease"
             ],
             "conditionImmunities": [
               "poisoned"
@@ -26415,6 +26687,24 @@
             {
               "rest": "short",
               "amount": "all"
+            }
+          ],
+          "facts": [
+            {
+              "label": "Save DC",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "plus": 8,
+                "proficiency": 1,
+                "abilities": [
+                  "wis"
+                ]
+              }
             }
           ],
           "options": [
@@ -26990,7 +27280,12 @@
           "name": "Divine Health",
           "level": 3,
           "text": "By 3rd level, the divine magic flowing through you makes you immune to disease.",
-          "section": "trait"
+          "section": "trait",
+          "effects": {
+            "immunities": [
+              "disease"
+            ]
+          }
         },
         {
           "name": "Sacred Oath",
@@ -27018,6 +27313,36 @@
           "level": 6,
           "text": "Starting at 6th level, whenever you or a friendly creature within 10 feet of you must make a saving throw, the creature gains a bonus to the saving throw equal to your Charisma modifier (with a minimum bonus of +1). You must be conscious to grant this bonus.\n\nAt 18th level, the range of this aura increases to 30 feet.",
           "section": "trait",
+          "facts": [
+            {
+              "label": "Saving throw bonus",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{+n}"
+                }
+              ],
+              "number": {
+                "abilities": [
+                  "cha"
+                ],
+                "min": 1
+              }
+            },
+            {
+              "label": "Radius",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "10 ft."
+                },
+                {
+                  "from": 18,
+                  "value": "30 ft."
+                }
+              ]
+            }
+          ],
           "effects": {
             "saveBonusAbility": {
               "ability": "cha",
@@ -27030,6 +27355,21 @@
           "level": 10,
           "text": "Starting at 10th level, you and friendly creatures within 10 feet of you can’t be frightened while you are conscious.\n\nAt 18th level, the range of this aura increases to 30 feet.",
           "section": "trait",
+          "facts": [
+            {
+              "label": "Radius",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "10 ft."
+                },
+                {
+                  "from": 18,
+                  "value": "30 ft."
+                }
+              ]
+            }
+          ],
           "effects": {
             "conditionImmunities": [
               "frightened"
@@ -27544,6 +27884,10 @@
                     "ranger",
                     "favored-enemy-type"
                   ],
+                  "pickFact": {
+                    "feature": "favored-enemy",
+                    "label": "Favored enemies"
+                  },
                   "tags": [
                     "class"
                   ],
@@ -28648,6 +28992,10 @@
                     "ranger",
                     "favored-enemy-race"
                   ],
+                  "pickFact": {
+                    "feature": "favored-enemy",
+                    "label": "Favored enemies"
+                  },
                   "tags": [
                     "class"
                   ],
@@ -28845,6 +29193,10 @@
             "ranger",
             "favored-terrain"
           ],
+          "pickFact": {
+            "feature": "natural-explorer",
+            "label": "Favored terrains"
+          },
           "tags": [
             "class",
             "ranger"
@@ -28972,6 +29324,10 @@
                     "ranger",
                     "favored-enemy-type"
                   ],
+                  "pickFact": {
+                    "feature": "favored-enemy",
+                    "label": "Favored enemies"
+                  },
                   "tags": [
                     "class"
                   ],
@@ -30076,6 +30432,10 @@
                     "ranger",
                     "favored-enemy-race"
                   ],
+                  "pickFact": {
+                    "feature": "favored-enemy",
+                    "label": "Favored enemies"
+                  },
                   "tags": [
                     "class"
                   ],
@@ -30273,6 +30633,10 @@
             "ranger",
             "favored-terrain"
           ],
+          "pickFact": {
+            "feature": "natural-explorer",
+            "label": "Favored terrains"
+          },
           "tags": [
             "class",
             "level",
@@ -30325,6 +30689,10 @@
             "ranger",
             "favored-terrain"
           ],
+          "pickFact": {
+            "feature": "natural-explorer",
+            "label": "Favored terrains"
+          },
           "tags": [
             "class",
             "level",
@@ -30393,6 +30761,10 @@
                     "ranger",
                     "favored-enemy-type"
                   ],
+                  "pickFact": {
+                    "feature": "favored-enemy",
+                    "label": "Favored enemies"
+                  },
                   "tags": [
                     "class"
                   ],
@@ -31497,6 +31869,10 @@
                     "ranger",
                     "favored-enemy-race"
                   ],
+                  "pickFact": {
+                    "feature": "favored-enemy",
+                    "label": "Favored enemies"
+                  },
                   "tags": [
                     "class"
                   ],
@@ -31795,7 +32171,30 @@
           "name": "Foe Slayer",
           "level": 20,
           "text": "At 20th level, you become an unparalleled hunter of your enemies. Once on each of your turns, you can add your Wisdom modifier to the attack roll or the damage roll of an attack you make against one of your favored enemies. You can choose to use this feature before or after the roll, but before any effects of the roll are applied.",
-          "section": "trait"
+          "section": "trait",
+          "uses": {
+            "amount": {
+              "kind": "number",
+              "value": 1
+            },
+            "recharge": "turn"
+          },
+          "facts": [
+            {
+              "label": "Attack or damage bonus",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{+n}"
+                }
+              ],
+              "number": {
+                "abilities": [
+                  "wis"
+                ]
+              }
+            }
+          ]
         }
       ],
       "selectionOrder": [
@@ -32315,6 +32714,11 @@
               "name": "One Skill/Thieves' Tools",
               "text": "Your proficiency bonus is doubled for any ability check you make that uses thieves' tools.",
               "section": "trait",
+              "effects": {
+                "toolExpertise": [
+                  "thieves-tools"
+                ]
+              },
               "choices": [
                 {
                   "selectionKey": "one-skill-thieves-tools",
@@ -32381,6 +32785,11 @@
               "name": "One Skill/Thieves' Tools",
               "text": "Your proficiency bonus is doubled for any ability check you make that uses thieves' tools.",
               "section": "trait",
+              "effects": {
+                "toolExpertise": [
+                  "thieves-tools"
+                ]
+              },
               "choices": [
                 {
                   "selectionKey": "one-skill-thieves-tools",
@@ -32417,6 +32826,28 @@
           "level": 1,
           "text": "Beginning at 1st level, you know how to strike subtly and exploit a foe’s distraction. Once per turn, you can deal an extra 1d6 damage to one creature you hit with an attack if you have advantage on the attack roll. The attack must use a finesse or a ranged weapon.\n\nYou don’t need advantage on the attack roll if another enemy of the target is within 5 feet of it, that enemy isn’t incapacitated, and you don’t have disadvantage on the attack roll.\n\nThe amount of the extra damage increases as you gain levels in this class, as shown in the Sneak Attack column of the Rogue table.",
           "section": "trait",
+          "uses": {
+            "amount": {
+              "kind": "number",
+              "value": 1
+            },
+            "recharge": "turn"
+          },
+          "facts": [
+            {
+              "label": "Extra damage",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}d6"
+                }
+              ],
+              "number": {
+                "level": 0.5,
+                "roundUp": true
+              }
+            }
+          ],
           "effects": {
             "sneakAttackDice": 1
           }
@@ -32431,7 +32862,14 @@
           "name": "Cunning Action",
           "level": 2,
           "text": "Starting at 2nd level, your quick thinking and agility allow you to move and act quickly. You can take a bonus action on each of your turns in combat. This action can be used only to take the Dash, Disengage, or Hide action.",
-          "section": "bonus-action"
+          "section": "bonus-action",
+          "uses": {
+            "amount": {
+              "kind": "number",
+              "value": 1
+            },
+            "recharge": "turn"
+          }
         },
         {
           "name": "Roguish Archetype",
@@ -32896,6 +33334,23 @@
               "name": "Careful Spell",
               "text": "Spend 1 sorcery point when casting a spell requiring a saving throw to let up to your Charisma modifier creatures (minimum 1) automatically succeed on the save.",
               "section": "trait",
+              "facts": [
+                {
+                  "label": "Max creatures",
+                  "steps": [
+                    {
+                      "from": 1,
+                      "value": "{n}"
+                    }
+                  ],
+                  "number": {
+                    "abilities": [
+                      "cha"
+                    ],
+                    "min": 1
+                  }
+                }
+              ],
               "cost": {
                 "kind": "fixed",
                 "amount": 1
@@ -32916,6 +33371,23 @@
               "name": "Empowered Spell",
               "text": "Spend 1 sorcery point when rolling damage for a spell to reroll up to your Charisma modifier damage dice (minimum 1) and use the new rolls.",
               "section": "trait",
+              "facts": [
+                {
+                  "label": "Max dice to reroll",
+                  "steps": [
+                    {
+                      "from": 1,
+                      "value": "{n}"
+                    }
+                  ],
+                  "number": {
+                    "abilities": [
+                      "cha"
+                    ],
+                    "min": 1
+                  }
+                }
+              ],
               "cost": {
                 "kind": "fixed",
                 "amount": 1
@@ -32995,6 +33467,23 @@
               "name": "Careful Spell",
               "text": "Spend 1 sorcery point when casting a spell requiring a saving throw to let up to your Charisma modifier creatures (minimum 1) automatically succeed on the save.",
               "section": "trait",
+              "facts": [
+                {
+                  "label": "Max creatures",
+                  "steps": [
+                    {
+                      "from": 1,
+                      "value": "{n}"
+                    }
+                  ],
+                  "number": {
+                    "abilities": [
+                      "cha"
+                    ],
+                    "min": 1
+                  }
+                }
+              ],
               "cost": {
                 "kind": "fixed",
                 "amount": 1
@@ -33015,6 +33504,23 @@
               "name": "Empowered Spell",
               "text": "Spend 1 sorcery point when rolling damage for a spell to reroll up to your Charisma modifier damage dice (minimum 1) and use the new rolls.",
               "section": "trait",
+              "facts": [
+                {
+                  "label": "Max dice to reroll",
+                  "steps": [
+                    {
+                      "from": 1,
+                      "value": "{n}"
+                    }
+                  ],
+                  "number": {
+                    "abilities": [
+                      "cha"
+                    ],
+                    "min": 1
+                  }
+                }
+              ],
               "cost": {
                 "kind": "fixed",
                 "amount": 1
@@ -33094,6 +33600,23 @@
               "name": "Careful Spell",
               "text": "Spend 1 sorcery point when casting a spell requiring a saving throw to let up to your Charisma modifier creatures (minimum 1) automatically succeed on the save.",
               "section": "trait",
+              "facts": [
+                {
+                  "label": "Max creatures",
+                  "steps": [
+                    {
+                      "from": 1,
+                      "value": "{n}"
+                    }
+                  ],
+                  "number": {
+                    "abilities": [
+                      "cha"
+                    ],
+                    "min": 1
+                  }
+                }
+              ],
               "cost": {
                 "kind": "fixed",
                 "amount": 1
@@ -33114,6 +33637,23 @@
               "name": "Empowered Spell",
               "text": "Spend 1 sorcery point when rolling damage for a spell to reroll up to your Charisma modifier damage dice (minimum 1) and use the new rolls.",
               "section": "trait",
+              "facts": [
+                {
+                  "label": "Max dice to reroll",
+                  "steps": [
+                    {
+                      "from": 1,
+                      "value": "{n}"
+                    }
+                  ],
+                  "number": {
+                    "abilities": [
+                      "cha"
+                    ],
+                    "min": 1
+                  }
+                }
+              ],
               "cost": {
                 "kind": "fixed",
                 "amount": 1
@@ -34641,8 +35181,23 @@
               "kind": "number",
               "value": 1
             },
-            "recharge": "long-rest"
+            "recharge": "dawn"
           },
+          "facts": [
+            {
+              "label": "Max slot levels to recover",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "level": 0.5,
+                "roundUp": true
+              }
+            }
+          ],
           "effects": {
             "shortRestRecovery": {
               "kind": "arcane-recovery"
@@ -35028,7 +35583,25 @@
           "name": "Intimidating Presence",
           "level": 10,
           "text": "Beginning at 10th level, you can use your action to frighten someone with your menacing presence. When you do so, choose one creature that you can see within 30 feet of you. If the creature can see or hear you, it must succeed on a Wisdom saving throw (DC equal to 8 + your proficiency bonus + your Charisma modifier) or be frightened of you until the end of your next turn. On subsequent turns, you can use your action to extend the duration of this effect on the frightened creature until the end of your next turn. This effect ends if the creature ends its turn out of line of sight or more than 60 feet away from you.\n\nIf the creature succeeds on its saving throw, you can’t use this feature on that creature again for 24 hours.",
-          "section": "action"
+          "section": "action",
+          "facts": [
+            {
+              "label": "Save DC",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "plus": 8,
+                "proficiency": 1,
+                "abilities": [
+                  "cha"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Retaliation",
@@ -35159,7 +35732,21 @@
           "name": "Channel Divinity: Preserve Life",
           "level": 2,
           "text": "Starting at 2nd level, you can use your Channel Divinity to heal the badly injured.\n\nAs an action, you present your holy symbol and evoke healing energy that can restore a number of hit points equal to five times your cleric level. Choose any creatures within 30 feet of you, and divide those hit points among them. This feature can restore a creature to no more than half of its hit point maximum. You can’t use this feature on an undead or a construct.",
-          "section": "action"
+          "section": "action",
+          "facts": [
+            {
+              "label": "Healing",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "level": 5
+              }
+            }
+          ]
         },
         {
           "name": "Blessed Healer",
@@ -35171,7 +35758,29 @@
           "name": "Divine Strike",
           "level": 8,
           "text": "At 8th level, you gain the ability to infuse your weapon strikes with divine energy. Once on each of your turns when you hit a creature with a weapon attack, you can cause the attack to deal an extra 1d8 radiant damage to the target. When you reach 14th level, the extra damage increases to 2d8.",
-          "section": "trait"
+          "section": "trait",
+          "uses": {
+            "amount": {
+              "kind": "number",
+              "value": 1
+            },
+            "recharge": "turn"
+          },
+          "facts": [
+            {
+              "label": "Extra damage",
+              "steps": [
+                {
+                  "from": 8,
+                  "value": "1d8"
+                },
+                {
+                  "from": 14,
+                  "value": "2d8"
+                }
+              ]
+            }
+          ]
         },
         {
           "name": "Supreme Healing",
@@ -35252,6 +35861,21 @@
             },
             "recharge": "long-rest"
           },
+          "facts": [
+            {
+              "label": "Max slot levels to recover",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "level": 0.5,
+                "roundUp": true
+              }
+            }
+          ],
           "effects": {
             "shortRestRecovery": {
               "kind": "natural-recovery"
@@ -35277,10 +35901,21 @@
           "section": "trait",
           "effects": {
             "immunities": [
-              "poison"
+              "poison",
+              "disease"
             ],
             "conditionImmunities": [
               "poisoned"
+            ],
+            "limitedConditionImmunities": [
+              {
+                "condition": "charmed",
+                "against": "elementals or fey"
+              },
+              {
+                "condition": "frightened",
+                "against": "elementals or fey"
+              }
             ]
           }
         },
@@ -35288,7 +35923,25 @@
           "name": "Nature's Sanctuary",
           "level": 14,
           "text": "When you reach 14th level, creatures of the natural world sense your connection to nature and become hesitant to attack you. When a beast or plant creature attacks you, that creature must make a Wisdom saving throw against your druid spell save DC. On a failed save, the creature must choose a different target, or the attack automatically misses. On a successful save, the creature is immune to this effect for 24 hours. The creature is aware of this effect before it makes its attack against you.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Save DC",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "plus": 8,
+                "proficiency": 1,
+                "abilities": [
+                  "wis"
+                ]
+              }
+            }
+          ]
         }
       ],
       "choices": [
@@ -35321,6 +35974,10 @@
           "level": 2,
           "min": 1,
           "max": 1,
+          "pickFact": {
+            "feature": "circle-spells",
+            "label": "Land"
+          },
           "tags": [
             "circle-of-the-land",
             "class",
@@ -35476,6 +36133,36 @@
           "level": 7,
           "text": "Starting at 7th level, you can add half your proficiency bonus (round up) to any Strength, Dexterity, or Constitution check you make that doesn’t already use your proficiency bonus.\n\nIn addition, when you make a running long jump, the distance you can cover increases by a number of feet equal to your Strength modifier.",
           "section": "trait",
+          "facts": [
+            {
+              "label": "Ability check bonus",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{+n}"
+                }
+              ],
+              "number": {
+                "proficiency": 0.5,
+                "roundUp": true
+              }
+            },
+            {
+              "label": "Extra jump distance",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n} ft."
+                }
+              ],
+              "number": {
+                "abilities": [
+                  "str"
+                ],
+                "min": 0
+              }
+            }
+          ],
           "effects": {
             "remarkableAthlete": true
           }
@@ -35496,7 +36183,24 @@
           "name": "Survivor",
           "level": 18,
           "text": "At 18th level, you attain the pinnacle of resilience in battle. At the start of each of your turns, you regain hit points equal to 5 + your Constitution modifier if you have no more than half of your hit points left. You don’t gain this benefit if you have 0 hit points.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Healing each turn",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "plus": 5,
+                "abilities": [
+                  "con"
+                ]
+              }
+            }
+          ]
         }
       ],
       "choices": [
@@ -35584,7 +36288,25 @@
           "name": "Open Hand Technique",
           "level": 3,
           "text": "Starting when you choose this tradition at 3rd level, you can manipulate your enemy’s ki when you harness your own. Whenever you hit a creature with one of the attacks granted by your Flurry of Blows, you can impose one of the following effects on that target:\n\n- It must succeed on a Dexterity saving throw or be knocked prone.\n- It must make a Strength saving throw. If it fails, you can push it up to 15 feet away from you.\n- It can’t take reactions until the end of your next turn.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Save DC",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "plus": 8,
+                "proficiency": 1,
+                "abilities": [
+                  "wis"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Wholeness of Body",
@@ -35597,19 +36319,81 @@
               "value": 1
             },
             "recharge": "long-rest"
-          }
+          },
+          "facts": [
+            {
+              "label": "Healing",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "level": 3
+              }
+            }
+          ]
         },
         {
           "name": "Tranquility",
           "level": 11,
           "text": "Beginning at 11th level, you can enter a special meditation that surrounds you with an aura of peace. At the end of a long rest, you gain the effect of a _[[spells:sanctuary|sanctuary]]_ spell that lasts until the start of your next long rest (the spell can end early as normal). The saving throw DC for the spell equals 8 + your Wisdom modifier + your proficiency bonus.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Save DC",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "plus": 8,
+                "proficiency": 1,
+                "abilities": [
+                  "wis"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Quivering Palm",
           "level": 17,
           "text": "At 17th level, you gain the ability to set up lethal vibrations in someone’s body. When you hit a creature with an unarmed strike, you can spend 3 ki points to start these imperceptible vibrations, which last for a number of days equal to your monk level. The vibrations are harmless unless you use your action to end them. To do so, you and the target must be on the same plane of existence. When you use this action, the creature must make a Constitution saving throw. If it fails, it is reduced to 0 hit points. If it succeeds, it takes 10d10 necrotic damage.\n\nYou can have only one creature under the effect of this feature at a time. You can choose to end the vibrations harmlessly without using an action.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Save DC",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "plus": 8,
+                "proficiency": 1,
+                "abilities": [
+                  "wis"
+                ]
+              }
+            },
+            {
+              "label": "Duration",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n} days"
+                }
+              ],
+              "number": {
+                "level": 1
+              }
+            }
+          ]
         }
       ]
     },
@@ -35641,19 +36425,69 @@
           "name": "Channel Divinity: Sacred Weapon",
           "level": 3,
           "text": "As an action, imbue one weapon you are holding for 1 minute: add your Charisma modifier (minimum +1) to attack rolls, emit bright light 20 feet and dim light 20 feet, and treat it as magical.",
-          "section": "action"
+          "section": "action",
+          "facts": [
+            {
+              "label": "Attack bonus",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{+n}"
+                }
+              ],
+              "number": {
+                "abilities": [
+                  "cha"
+                ],
+                "min": 1
+              }
+            }
+          ]
         },
         {
           "name": "Channel Divinity: Turn the Unholy",
           "level": 3,
           "text": "As an action, present your holy symbol; each fiend or undead within 30 feet that can see or hear you must make a Wisdom saving throw or be turned for 1 minute.",
-          "section": "action"
+          "section": "action",
+          "facts": [
+            {
+              "label": "Save DC",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "plus": 8,
+                "proficiency": 1,
+                "abilities": [
+                  "cha"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Aura of Devotion",
           "level": 7,
           "text": "Starting at 7th level, you and friendly creatures within 10 feet of you can’t be charmed while you are conscious.\n\nAt 18th level, the range of this aura increases to 30 feet.",
           "section": "trait",
+          "facts": [
+            {
+              "label": "Radius",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "10 ft."
+                },
+                {
+                  "from": 18,
+                  "value": "30 ft."
+                }
+              ]
+            }
+          ],
           "effects": {
             "conditionImmunities": [
               "charmed"
@@ -35776,7 +36610,14 @@
               "key": "colossus-slayer",
               "name": "Colossus Slayer",
               "text": "Once per turn, when you hit a creature with a weapon attack, the creature takes an extra 1d8 damage if it's below its hit point maximum.",
-              "section": "trait"
+              "section": "trait",
+              "uses": {
+                "amount": {
+                  "kind": "number",
+                  "value": 1
+                },
+                "recharge": "turn"
+              }
             },
             {
               "key": "giant-killer",
@@ -35788,7 +36629,14 @@
               "key": "horde-breaker",
               "name": "Horde Breaker",
               "text": "Once on each of your turns when you make a weapon attack, you can make another attack with the same weapon against a different creature within 5 feet of the original target and within range.",
-              "section": "trait"
+              "section": "trait",
+              "uses": {
+                "amount": {
+                  "kind": "number",
+                  "value": 1
+                },
+                "recharge": "turn"
+              }
             }
           ]
         },
@@ -35900,7 +36748,24 @@
           "name": "Second-Story Work",
           "level": 3,
           "text": "When you choose this archetype at 3rd level, you gain the ability to climb faster than normal; climbing no longer costs you extra movement.\n\nIn addition, when you make a running jump, the distance you cover increases by a number of feet equal to your Dexterity modifier.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Extra jump distance",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n} ft."
+                }
+              ],
+              "number": {
+                "abilities": [
+                  "dex"
+                ],
+                "min": 0
+              }
+            }
+          ]
         },
         {
           "name": "Supreme Sneak",
@@ -35944,6 +36809,20 @@
           "level": 1,
           "text": "As magic flows through your body, it causes physical traits of your dragon ancestors to emerge. At 1st level, your hit point maximum increases by 1 and increases by 1 again whenever you gain a level in this class.\n\nAdditionally, parts of your skin are covered by a thin sheen of dragon-like scales. When you aren’t wearing armor, your AC equals 13 + your Dexterity modifier.",
           "section": "trait",
+          "facts": [
+            {
+              "label": "Extra hit points",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "level": 1
+              }
+            }
+          ],
           "effects": {
             "armorClassFormula": {
               "key": "draconic-resilience",
@@ -35964,7 +36843,23 @@
           "name": "Elemental Affinity",
           "level": 6,
           "text": "Starting at 6th level, when you cast a spell that deals damage of the type associated with your draconic ancestry, you can add your Charisma modifier to one damage roll of that spell. At the same time, you can spend 1 sorcery point to gain resistance to that damage type for 1 hour.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Extra damage",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{+n}"
+                }
+              ],
+              "number": {
+                "abilities": [
+                  "cha"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Dragon Wings",
@@ -35976,7 +36871,25 @@
           "name": "Draconic Presence",
           "level": 18,
           "text": "Beginning at 18th level, you can channel the dread presence of your dragon ancestor, causing those around you to become awestruck or frightened. As an action, you can spend 5 sorcery points to draw on this power and exude an aura of awe or fear (your choice) to a distance of 60 feet. For 1 minute or until you lose your concentration (as if you were casting a concentration spell), each hostile creature that starts its turn in this aura must succeed on a Wisdom saving throw or be charmed (if you chose awe) or frightened (if you chose fear) until the aura ends. A creature that succeeds on this saving throw is immune to your aura for 24 hours.",
-          "section": "action"
+          "section": "action",
+          "facts": [
+            {
+              "label": "Save DC",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "plus": 8,
+                "proficiency": 1,
+                "abilities": [
+                  "cha"
+                ]
+              }
+            }
+          ]
         }
       ],
       "choices": [
@@ -36076,7 +36989,25 @@
           "name": "Dark One's Blessing",
           "level": 1,
           "text": "Starting at 1st level, when you reduce a hostile creature to 0 hit points, you gain temporary hit points equal to your Charisma modifier + your warlock level (minimum of 1).",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Temporary hit points",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{n}"
+                }
+              ],
+              "number": {
+                "level": 1,
+                "abilities": [
+                  "cha"
+                ],
+                "min": 1
+              }
+            }
+          ]
         },
         {
           "name": "Dark One's Own Luck",
@@ -36140,7 +37071,23 @@
           "name": "Empowered Evocation",
           "level": 10,
           "text": "Beginning at 10th level, you can add your Intelligence modifier to one damage roll of any wizard evocation spell you cast.",
-          "section": "trait"
+          "section": "trait",
+          "facts": [
+            {
+              "label": "Extra damage",
+              "steps": [
+                {
+                  "from": 1,
+                  "value": "{+n}"
+                }
+              ],
+              "number": {
+                "abilities": [
+                  "int"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Overchannel",
@@ -36630,6 +37577,9 @@
         "common",
         "elvish"
       ],
+      "immunities": [
+        "magical-sleep"
+      ],
       "features": [
         {
           "key": "keen-senses",
@@ -36769,6 +37719,9 @@
       "languages": [
         "common",
         "elvish"
+      ],
+      "immunities": [
+        "magical-sleep"
       ],
       "features": [
         {
@@ -45127,6 +46080,22 @@
           "ability": "cha",
           "source": "Agonizing Blast"
         }
+      ],
+      "facts": [
+        {
+          "label": "Extra damage",
+          "steps": [
+            {
+              "from": 1,
+              "value": "{+n}"
+            }
+          ],
+          "number": {
+            "abilities": [
+              "cha"
+            ]
+          }
+        }
       ]
     },
     {
@@ -45359,7 +46328,24 @@
       "prerequisites": {
         "minWarlockLevel": 12,
         "pactBoon": "pact-of-the-blade"
-      }
+      },
+      "facts": [
+        {
+          "label": "Extra damage",
+          "steps": [
+            {
+              "from": 1,
+              "value": "{+n}"
+            }
+          ],
+          "number": {
+            "abilities": [
+              "cha"
+            ],
+            "min": 1
+          }
+        }
+      ]
     },
     {
       "key": "mask-of-many-faces",

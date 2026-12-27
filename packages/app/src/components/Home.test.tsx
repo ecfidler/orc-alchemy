@@ -1,20 +1,21 @@
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Built2014 } from "@pubdoor/dmv";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, test } from "vitest";
-import { toSheet } from "../engine/sheet.ts";
+import { afterEach, beforeAll, expect, test } from "vitest";
+import { loadEngine } from "../engine/engine.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import { saveCharacter } from "../storage/characters.ts";
 import { Home } from "./Home.tsx";
 
+beforeAll(() => loadEngine());
 afterEach(cleanup);
 
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
 
 function store(id: string, fixture: string, updatedAt: string) {
-  const sheet = toSheet(JSON.parse(readFileSync(join(charactersDir, `${fixture}.expected.json`), "utf8")) as Built2014, {});
+  const sheet = sheetOf(JSON.parse(readFileSync(join(charactersDir, `${fixture}.strict.json`), "utf8")));
   const entity = { "~:orcpub.entity.strict/selections": [] };
   return saveCharacter({ format: "dmv-character", version: 1, rules: "2014", id, name: sheet.name, updatedAt, legacyId: null, entity }, sheet, "");
 }

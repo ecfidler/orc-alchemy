@@ -32,11 +32,6 @@ export interface ItemData {
   uses?: ItemUses;
   /** True when one use takes 1 from the quantity. */
   consumed?: boolean;
-  /**
-   * The engine entries that the item replaces (inventory.md "The entries of an item"), by the ids of the port,
-   * `<item key>/<name>`. The name can be different from the name of the engine entry (sheet-items.ts).
-   */
-  replacesEngineFeatures?: string[];
   /** The lb of one item. */
   weight?: number;
   /** The category of a gear item. */
@@ -52,7 +47,6 @@ interface ItemRecord {
   cost?: number;
   uses?: PortUses;
   consumed?: boolean;
-  replacesEngineFeatures?: string[];
 }
 
 /**
@@ -79,7 +73,6 @@ function recordData(record: ItemRecord, category?: EquipmentCategory2014): ItemD
   return {
     ...(record.uses && { uses: appUses(record.uses) }),
     ...(record.consumed !== undefined && { consumed: record.consumed }),
-    ...(record.replacesEngineFeatures && { replacesEngineFeatures: [...record.replacesEngineFeatures] }),
     ...(record.weight !== undefined && { weight: record.weight }),
     ...(category !== undefined && { category }),
     ...(record.cost !== undefined && { cost: record.cost }),

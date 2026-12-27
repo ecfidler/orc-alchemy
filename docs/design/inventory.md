@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T00:21:55Z }
+generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -94,9 +94,9 @@ defines **Interactivity**, **Uses**, **Option**, **Use bubble**, **Resource**, *
 
 In this document, the **box** is the Equipment box of the sheet. The
 **popup** is the Inventory popup. The **panel** is the item panel of the
-popup. The **engine** is `@pubdoor/dmv`, which builds a 2014 character
-today. The **port** is the 2014 rules port in `packages/engine`, whose
-spec is the [2014 engine spec](2014-engine.md).
+popup. The **engine** is `@pubdoor/dmv`, which the Inventory still uses
+for a 2014 character. The **port** is the 2014 rules port in
+`packages/engine`, which builds the sheet. Its spec is the [2014 engine spec](2014-engine.md).
 
 The **identity** of an item is a term of this spec only. See
 [The identity of an item](#the-identity-of-an-item).
@@ -413,10 +413,12 @@ other module reads `srd51.json` for items.
   `consumed`, the engine has an item with the same list and key.
 * At the cutover (ORC-543), `Built2014.itemUses` and the inventory of
   `Built2014` take the place of this module.
-* **The six engine items outside SRD 5.1 with a count** (Driftglobe,
-  Sending Stones, Cloak of Invisibility, Rod of the Pact Keeper +1 to
-  +3) are not in `srd51.json`. Until the cutover, their engine entry
-  with its count stays, so the user keeps the bubble of today.
+* **The six items outside SRD 5.1 with a count** (Driftglobe, Sending
+  Stones, Cloak of Invisibility, Rod of the Pact Keeper +1 to +3) are
+  not in `srd51.json`. The sheet reads the 2014 engine, which has no
+  entry for them: such an item is a custom item of the character
+  ([Legacy import](2014-engine.md#legacy-dmv-character-and-magic-item-importexport)).
+  Its uses show again when the Inventory reads that engine too.
 
 Scenarios:
 
@@ -424,8 +426,6 @@ Scenarios:
   charges, its tag is "DAWN (1D6 + 4)", and its options are Burning
   Hands (1 charge), Fireball (3 charges) and Wall of Fire (4 charges).
 * **When** a character adds a Shield, **then** its weight is 6 lb.
-* **Given** a character with a Driftglobe, **when** the sheet opens,
-  **then** its Daylight entry keeps its count of 1 at dawn.
 
 ## Consumable
 
@@ -1136,17 +1136,12 @@ an item, below.
 The engine gives 48 entries for 45 magic items. An entry shows only
 while its item is equipped.[^orc-527]
 
-* **An item with a count replaces its engine entry.** The 15 engine
-  entries that `replacesEngineFeatures` names do not show: those of the
+* **An item with a count has no entry.** The 2014 engine leaves out the 15
+  entries that `replacesEngineFeatures` names: those of the
   10 Dragon Scale Mails, the Cape of the Mountebank, the Circlet of
   Blasting, the Cloak of Arachnida, the Cloak of the Bat and the Eyes of
-  Charming. The item shows its one count. The six engine items outside
-  SRD 5.1 with a count keep their entry until the cutover
-  ([The item data](#the-item-data)), so ORC-527 counts 21 in all.
-  The names in `replacesEngineFeatures` are the names of the port, and
-  the engine has other names for 11 of the 15. Thus the app matches by
-  the item: the entry with a count of an item whose record has the field
-  goes.
+  Charming. The item shows its one count. ORC-527 counts 21 in all, with
+  the six items outside SRD 5.1 ([The item data](#the-item-data)).
 * **Two entries stay as text with no count:** the reaction of the Staff
   of the Magi and the bonus action of the Boots of Speed. Their engine
   count is not a count of the item, so the app shows no circles for
@@ -1154,8 +1149,8 @@ while its item is equipped.[^orc-527]
   is later work.
 * **The 25 entries with no count** move from the Other tab to the Items
   tab. Their Feature source has the kind Item, and its key is the
-  identity of the item. The option path of the entry gives it: the first
-  key is a magic item list.
+  identity of the item
+  ([Features and traits § The Feature source](features-and-traits.md#the-feature-source)).
 
 # Rests and Dawn
 
@@ -1369,8 +1364,8 @@ document:
 
 * § The app tabs: the tab Items, after Feats, before Other.
 * § The All tab: a sixth section "Items", after Resources.
-* § The Feature source: the kind Item, for an entry whose path starts
-  with a magic item list. The line "A feature of a magic item has the
+* § The Feature source: the kind Item, for an entry that a magic item
+  gives. The line "A feature of a magic item has the
   kind Other" goes.
 * § The status toast: the toast of a cost button of an item has the name
   of the item first, and the unit "charge".

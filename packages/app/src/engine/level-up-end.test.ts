@@ -1,20 +1,15 @@
 // The play state after a level up (ORC-599, docs/design/level-up.md "What happens in play").
 import { beforeAll, expect, test } from "vitest";
-import { sheetWithResources } from "../resources/sheet-resources.ts";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
+import { characterOf } from "./character-2014.ts";
 import { withAverageHitPoints } from "./classes.ts";
+import { strictValues } from "./content.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import type { LevelUpState } from "./level-up.ts";
 import { levelUpEnd } from "./level-up-end.ts";
 import { pickReplacement, replacementLists } from "./level-up-replacement.ts";
 import { addAClass } from "./new-character.ts";
 import {
-  concentration,
-  conditions,
-  currentHitPoints,
-  deathSaves,
-  hitDiceSpent,
-  inspiration,
   setConcentration,
   setConditions,
   setCurrentHitPoints,
@@ -23,14 +18,18 @@ import {
   setHitDiceSpent,
   setInspiration,
   setTempHitPoints,
-  tempHitPoints,
 } from "./play.ts";
-import { toSheet } from "./sheet.ts";
-import { preparedSpells, type SlotGroup, setAllSpentSlots, setPrepared, slotLayout, spentByGroup } from "./spells.ts";
+import { slotsChange } from "./play-change.ts";
+import { sheetOf } from "./sheet.ts";
+import { preparedSpells, type SlotGroup, setPrepared } from "./spells.ts";
 import { setSpentCounts } from "./spent.ts";
 import { character, levelUp, type Picks, SRD, stateOf } from "./test-level-up.ts";
+import { afterActions, playOf } from "./test-play.ts";
 
 beforeAll(() => loadEngine());
+
+/** The hit points in the record, or null for full hit points. */
+const storedHitPoints = (entity: StrictEntity) => (strictValues(entity)["~:orcpub.dnd.e5.character/current-hit-points"] as number | undefined) ?? null;
 
 const SCORES = { ...STANDARD_SCORES, con: 15 };
 
@@ -41,7 +40,7 @@ function level(entity: StrictEntity, classKey: string) {
   return (play: (entity: StrictEntity) => unknown = (same) => same) => {
     const state = (s: LevelUpState): LevelUpState => ({ ...s, entity: play(s.entity) as StrictEntity });
     const draft = state(after);
-    return { draft: draft.entity, end: levelUpEnd(engine(), state(before), draft), before: before.built, after: after.built };
+    return { draft: draft.entity, end: levelUpEnd(engine(), state(before), draft, SRD), before: before.built, after: after.built };
   };
 }
 
@@ -53,11 +52,12 @@ test("current hit points: a Cleric 5 of 38 goes to level 6 and 45", () => {
   expect([before["max-hit-points"], after["max-hit-points"]]).toEqual([38, 45]);
   /** The stored hit points after the level. */
   const at = (hitPoints: number | null, exhaustion = 0) =>
-    currentHitPoints(end((entity) => setExhaustion(e, setCurrentHitPoints(e, entity, hitPoints) as StrictEntity, exhaustion)).end);
+    storedHitPoints(end((entity) => setExhaustion(e, setCurrentHitPoints(e, entity, hitPoints) as StrictEntity, exhaustion)).end);
   // 28 of 38 becomes 35 of 45.
   expect(at(28)).toBe(35);
   // Full stays full: also the number 38, which a record from elsewhere can have, and a number above the maximum.
-  expect([at(null), at(38), at(50)]).toEqual([null, null, null]);
+  expect([at(null), at(38)]).toEqual([null, null]);
+  expect(playOf(end((entity) => setCurrentHitPoints(e, entity, 50)).end).currentHp).toBe(45);
   // Exhaustion 4 halves the maximum: 15 of 19 becomes 18 of 22.
   expect([at(15, 4), at(15, 5), at(15, 3)]).toEqual([18, 18, 22]);
   // Full at the halved maximum has the number, so that the hit points do not come back with a lower level.
@@ -65,19 +65,19 @@ test("current hit points: a Cleric 5 of 38 goes to level 6 and 45", () => {
   // At 0 with one failed death save: a level is not healing.
   const down = end((entity) => setDeathSaves(e, setCurrentHitPoints(e, entity, 0) as StrictEntity, { successes: 0, failures: 1 }));
   expect(down.end).toBe(down.draft);
-  expect([currentHitPoints(down.end), deathSaves(down.end)]).toEqual([0, { successes: 0, failures: 1 }]);
+  expect(playOf(down.end)).toMatchObject({ currentHp: 0, deathSaves: { successes: 0, failures: 1 } });
 });
 
-test("a maximum that falls takes the current hit points down, and not to 0", () => {
-  const e = engine();
-  // The modifier is -1. Level 2 has a typed number, so level 3 starts with no hit points: the maximum falls by 1.
-  const weak = setBaseScores(character("wizard", 2), "standard-scores", { ...STANDARD_SCORES, con: 8 });
-  const typed = e.setField(weak, ["class", "wizard", "levels", "level-2", "hit-points", "manual-entry"], 6) as StrictEntity;
-  const end = level(typed, "wizard");
-  const { before, after } = end();
-  expect([before["max-hit-points"], after["max-hit-points"]]).toEqual([10, 9]);
-  const at = (hitPoints: number) => currentHitPoints(end((entity) => setCurrentHitPoints(e, entity, hitPoints)).end);
-  expect([at(5), at(1), at(10)]).toEqual([4, 1, null]);
+test("with a missing class the level adds to the stored hit points, also above the maximum that shows", () => {
+  const partial = JSON.parse(JSON.stringify(classes(["fighter", 3], ["wizard", 2])).replaceAll('"~:wizard"', '"~:gone"')) as StrictEntity;
+  const { before, start } = levelUp(partial, "fighter");
+  const [from, to] = [before, stateOf(start)].map(({ entity }) => characterOf(entity).built.maxHitPoints);
+  const at = (hitPoints: number) => {
+    const state = (s: LevelUpState): LevelUpState => ({ ...s, entity: setCurrentHitPoints(engine(), s.entity, hitPoints) as StrictEntity });
+    return storedHitPoints(levelUpEnd(engine(), state(before), state(stateOf(start)), SRD));
+  };
+  expect(to).toBeGreaterThan(from);
+  expect([at(from + 2), at(to + 2), at(from - 2)]).toEqual([to + 2, to + 2 + to - from, to - 2]);
 });
 
 /** A character with each of the classes at its level, in that order. */
@@ -92,17 +92,24 @@ function classes(...list: [classKey: string, level: number][]): StrictEntity {
   return entity;
 }
 
+/** The slots of each group of a stored character: the level, or "pact". */
+function pools(entity: StrictEntity) {
+  const { slotsSpent } = playOf(entity);
+  const { spellSlots, pactSlots } = characterOf(entity).built;
+  return [
+    ...spellSlots.flatMap((count, i) => (count > 0 ? [{ group: i + 1, count, spent: slotsSpent.regular[i + 1] ?? 0 }] : [])),
+    ...(pactSlots ? [{ group: "pact" as const, count: pactSlots.count, spent: slotsSpent.pact }] : []),
+  ];
+}
+
 /** The spent slots of each group after the level, for the spent slots before it. */
 function slots(entity: StrictEntity, classKey: string, spent: [SlotGroup, number][]) {
-  const run = level(entity, classKey);
-  const layout = slotLayout(run().before);
-  const { end, after } = run((e) => setAllSpentSlots(engine(), e, layout, new Map(spent)));
-  const { slots: others, pact } = slotLayout(after);
-  const now = spentByGroup(end, { slots: others, pact });
-  return Object.fromEntries([
-    ...others.map(({ level: l, count }) => [l, `${now.get(l)}/${count}`]),
-    ...(pact ? [["pact", `${now.get("pact")}/${pact.count}`]] : []),
-  ]);
+  const start = afterActions(
+    entity,
+    spent.map(([group, n]) => slotsChange(group, n)),
+  );
+  const { before, start: draft } = levelUp(start, classKey);
+  return Object.fromEntries(pools(levelUpEnd(engine(), before, stateOf(draft), SRD)).map(({ group, spent: n, count }) => [group, `${n}/${count}`]));
 }
 
 test("spent slots keep their kind: each case of the pact slots", () => {
@@ -119,30 +126,29 @@ test("spent slots keep their kind: each case of the pact slots", () => {
 test("a pact slot that moves leaves no position: Warlock 3 and then Wizard 2 have no spent wizard slot", () => {
   const e = engine();
   const start = classes(["wizard", 1], ["warlock", 2]);
-  const run = level(start, "warlock");
-  const layout = slotLayout(run().before);
-  const { end } = run((entity) => setAllSpentSlots(e, entity, layout, new Map([["pact", 2]])));
+  const run = levelUp(afterActions(start, [slotsChange("pact", 2)]), "warlock");
+  const end = levelUpEnd(e, run.before, stateOf(run.start), SRD);
   expect(slotsLeft(end)).toEqual([
     [1, 0],
     ["pact", 2],
   ]);
   const { before, start: next } = levelUp(end, "wizard");
-  expect(slotsLeft(levelUpEnd(e, before, stateOf(next)))).toEqual([
+  expect(slotsLeft(levelUpEnd(e, before, stateOf(next), SRD))).toEqual([
     [1, 0],
     ["pact", 2],
   ]);
 });
 
-const slotsLeft = (entity: StrictEntity) => [...spentByGroup(entity, slotLayout(stateOf(entity).built))];
+const slotsLeft = (entity: StrictEntity) => pools(entity).map(({ group, spent }) => [group, spent]);
 
 test("a Monk 4 with 3 of 4 ki points spent has 3 of 5, and spent hit dice stay spent", () => {
   const e = engine();
   const run = level(character("monk", 4), "monk");
-  const { end, after } = run((entity) => setHitDiceSpent(e, setSpentCounts(e, entity, new Map([["resource/monk/ki", 3]])) as StrictEntity, new Map([[8, 3]])));
-  const { resources } = sheetWithResources(toSheet(after, end), end, after.levels);
+  const { end } = run((entity) => setHitDiceSpent(e, setSpentCounts(e, entity, new Map([["resource/monk/ki", 3]])) as StrictEntity, new Map([[8, 3]])));
+  const { resources } = sheetOf(end);
   expect(resources!.spent["resource/monk/ki"]).toBe(3);
   expect(JSON.stringify(resources)).toContain('"amount":5');
-  expect([...hitDiceSpent(end)]).toEqual([[8, 3]]);
+  expect(playOf(end).hitDiceSpent).toEqual({ d8: 3 });
 });
 
 test("the rest of the play state stays, also the mark on Faerie Fire when the level replaces it with Shatter", () => {
@@ -157,10 +163,9 @@ test("the rest of the play state stays, also the mark on Faerie Fire when the le
   const { before, start } = levelUp(bard, "bard");
   const [list] = replacementLists(before.steps, stateOf(start).steps, "bard", []);
   const { entity } = pickReplacement(e, bard, { entity: start, replacements: [] }, { ...list, old: "faerie-fire" }, { next: "shatter" }, SRD);
-  const end = levelUpEnd(e, before, stateOf(entity));
+  const end = levelUpEnd(e, before, stateOf(entity), SRD);
   // No damage and no spent slot: the draft as it is.
   expect(end).toBe(entity);
-  expect(concentration(end)).toBe("faerie-fire");
-  expect([tempHitPoints(end), [...conditions(end)], inspiration(end)]).toEqual([5, ["poisoned"], true]);
+  expect(playOf(end)).toMatchObject({ concentration: "faerie-fire", tempHp: 5, conditions: ["poisoned"], inspiration: true });
   expect(preparedSpells(end)).toEqual({ Bard: new Set(["faerie-fire"]) });
 });

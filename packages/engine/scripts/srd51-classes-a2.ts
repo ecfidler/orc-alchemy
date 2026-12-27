@@ -10,6 +10,7 @@ import {
   fixedCost,
   holySymbolChoice,
   NONE_EQUIP_OPTION,
+  ONCE_PER_TURN,
   STANDARD_ASI_LEVELS,
   simpleMeleeWeaponSubchoice,
   simpleWeaponSubchoice,
@@ -194,6 +195,7 @@ export const LIFE_DOMAIN_SUBCLASS: SubclassRecord2014 = {
       "Divine Strike",
       "trait",
       "Once on each of your turns when you hit a creature with a weapon attack, you can cause the attack to deal an extra 1d8 radiant damage (2d8 at 14th level).",
+      { uses: ONCE_PER_TURN },
     ),
     feat(17, "Supreme Healing", "trait", "Instead of rolling any dice to restore hit points with a spell, use the highest number possible for each die."),
   ],
@@ -405,6 +407,7 @@ export const LAND_SUBCLASS: SubclassRecord2014 = {
       min: 1,
       max: 1,
       tags: ["circle-of-the-land", "class", "druid"],
+      pickFact: { feature: "circle-spells", label: "Land" },
       options: LAND_TYPE_OPTIONS,
     },
   ],
@@ -428,7 +431,14 @@ export const LAND_SUBCLASS: SubclassRecord2014 = {
       "Moving through nonmagical difficult terrain costs you no extra movement, and you have advantage on saving throws against plants magically created or manipulated to impede movement.",
     ),
     feat(10, "Nature's Ward", "trait", "You can't be charmed or frightened by elementals or fey, and you are immune to poison and disease.", {
-      effects: { immunities: ["poison"], conditionImmunities: ["poisoned"] },
+      effects: {
+        immunities: ["poison", "disease"],
+        conditionImmunities: ["poisoned"],
+        limitedConditionImmunities: [
+          { condition: "charmed", against: "elementals or fey" },
+          { condition: "frightened", against: "elementals or fey" },
+        ],
+      },
     }),
     feat(
       14,

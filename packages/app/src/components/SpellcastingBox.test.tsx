@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { engine, loadEngine } from "../engine/engine.ts";
-import { type KnownSpell, type Sheet, toSheet } from "../engine/sheet.ts";
+import { type KnownSpell, type Sheet, sheetOf } from "../engine/sheet.ts";
 import { ordinal } from "../engine/sheet-text.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
@@ -22,7 +22,7 @@ const spellNames = (level: string) =>
 
 test("one source that prepares: one row of boxes, slots once for each level, and only prepared spells", () => {
   const built = expectedOf("wizard-5");
-  render(<CharacterSheet sheet={toSheet(built, strictOf("wizard-5"))} />);
+  render(<CharacterSheet sheet={sheetOf(strictOf("wizard-5"))} />);
   const section = screen.getByRole("group", { name: "Spellcasting" });
   expect(within(section).getByLabelText("Spell save DC").textContent).toBe("15");
   expect(within(section).getByLabelText("Spell attack").textContent).toBe("+7");
@@ -52,7 +52,7 @@ test("the Slots cells show the spent slots; with onSpendSlots they change, and w
     "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0, 1] },
     "~:orcpub.dnd.e5.spells/slots-3": { "~#set": [0] },
   };
-  const wizard = toSheet(expectedOf("wizard-5"), entity);
+  const wizard = sheetOf(entity);
   expect(wizard.spellcasting!.slots).toEqual([
     { level: 1, count: 4, spent: 2 },
     { level: 2, count: 3, spent: 0 },
@@ -87,7 +87,8 @@ test("one source that does not prepare: the column is Known spells, and it lists
     name,
     source: "Hill Dwarf",
     ability: "wis" as const,
-    alwaysPrepared: false,
+    prepareKind: "known" as const,
+    ways: [],
     prepared: false,
     castNote: null,
   });
@@ -111,7 +112,8 @@ test("an always-prepared spell shows with the prepared spells, with no tag", () 
     name,
     source: "Cleric",
     ability: "wis" as const,
-    alwaysPrepared,
+    prepareKind: alwaysPrepared ? ("always" as const) : ("can-change" as const),
+    ways: [],
     prepared,
     castNote: null,
   });
@@ -122,6 +124,7 @@ test("an always-prepared spell shows with the prepared spells, with no tag", () 
     byLevel: [
       { level: 1, spells: [spell("bless", "Bless", true, true), spell("sanctuary", "Sanctuary", false, true), spell("command", "Command", false, false)] },
     ],
+    prepareCounts: [],
     knownModes: {},
   };
   render(<CharacterSheet sheet={{ ...sheet, spellcasting }} />);
@@ -135,7 +138,7 @@ const warlockWithSpent = (...positions: number[]) => {
   entity["~:orcpub.entity.strict/values"] ??= {};
   if (positions.length > 0)
     entity["~:orcpub.entity.strict/values"]["~:orcpub.dnd.e5.spells/slots-used"] = { "~:orcpub.dnd.e5.spells/slots-5": { "~#set": positions } };
-  return toSheet(expectedOf("warlock-10-drow"), entity);
+  return sheetOf(entity);
 };
 
 test("warlock-10-drow: two diamonds in the 5th-level row, with no circles and no Pact row (ORC-283)", () => {
@@ -216,7 +219,7 @@ test("under 720px the diamonds are under the level name, and the row is named by
 });
 
 test("a character with no warlock level has no diamonds", () => {
-  const wizard = toSheet(expectedOf("wizard-5"), strictOf("wizard-5"));
+  const wizard = sheetOf(strictOf("wizard-5"));
   expect(wizard.spellcasting!.pact).toBeNull();
   render(<CharacterSheet sheet={wizard} onSpendSlots={() => {}} />);
   expect(screen.queryByRole("slider", { name: /^Pact/ })).toBeNull();
@@ -224,7 +227,7 @@ test("a character with no warlock level has no diamonds", () => {
 });
 
 test("a High Elf wizard: the High Elf cantrip is one line, and the wizard's spells have no tags (ORC-176)", () => {
-  render(<CharacterSheet sheet={toSheet(expectedOf("wizard-1"), strictOf("wizard-1"))} />);
+  render(<CharacterSheet sheet={sheetOf(strictOf("wizard-1"))} />);
   const section = screen.getByRole("group", { name: "Spellcasting" });
   expect(
     within(section)
@@ -250,7 +253,8 @@ const tieflingWarlock = (tieflingDc = 15): Sheet => {
     name,
     source,
     ability: "cha" as const,
-    alwaysPrepared: false,
+    prepareKind: "known" as const,
+    ways: [],
     prepared: false,
     castNote: null,
   });
@@ -273,6 +277,7 @@ const tieflingWarlock = (tieflingDc = 15): Sheet => {
           ],
         },
       ],
+      prepareCounts: [],
       knownModes: {},
     },
   };
@@ -346,7 +351,16 @@ test("a source with no caster row label to hold the key has a tag in place of a 
 });
 
 test("three sources and a cantrip-only race: ‡ in the table and on its row, and the race line does not count", () => {
-  const spell = (key: string, source: string) => ({ key, name: key, source, ability: "int" as const, alwaysPrepared: false, prepared: false, castNote: null });
+  const spell = (key: string, source: string) => ({
+    key,
+    name: key,
+    source,
+    ability: "int" as const,
+    prepareKind: "known" as const,
+    ways: [],
+    prepared: false,
+    castNote: null,
+  });
   const caster = (name: string, saveDc: number) => ({ name, ability: "int" as const, saveDc, attackBonus: saveDc - 8, prepares: false, canPrepare: null });
   const spellcasting = {
     slots: [{ level: 1, count: 4, spent: 0 }],
@@ -366,6 +380,7 @@ test("three sources and a cantrip-only race: ‡ in the table and on its row, an
         ],
       },
     ],
+    prepareCounts: [],
     knownModes: {},
   };
   render(<CharacterSheet sheet={{ ...sheet, classes: [cls("Wizard", 5), cls("Cleric", 1)], spellcasting }} />);
@@ -377,7 +392,16 @@ test("three sources and a cantrip-only race: ‡ in the table and on its row, an
 
 test("a tag is kept on one line, and the list item itself can wrap", () => {
   const four = tieflingWarlock();
-  const spell = (key: string, source: string) => ({ key, name: key, source, ability: "cha" as const, alwaysPrepared: false, prepared: false, castNote: null });
+  const spell = (key: string, source: string) => ({
+    key,
+    name: key,
+    source,
+    ability: "cha" as const,
+    prepareKind: "known" as const,
+    ways: [],
+    prepared: false,
+    castNote: null,
+  });
   four.spellcasting!.byLevel[1]!.spells.push(spell("Bless", "Cleric"), spell("Sleep", "Magic Initiate"));
   render(<CharacterSheet sheet={four} />);
   expect(spellNames("1st")).toEqual(["Armor of Agathys", "Bless Cleric", "Hellish Rebuke Tiefling", "Hex", "Sleep Magic Initiate"]);
@@ -395,7 +419,8 @@ const known = (key: string, name: string, castNote: string | null = null): Known
   name,
   source: "Hill Dwarf",
   ability: "wis",
-  alwaysPrepared: false,
+  prepareKind: "known" as const,
+  ways: [],
   prepared: false,
   castNote,
 });
@@ -442,17 +467,13 @@ test("a cast note is in parentheses after the name and its mark, in the table an
   );
 });
 
-test("warlock-10-drow shows the cast notes from built, and record names", () => {
-  render(<CharacterSheet sheet={toSheet(expectedOf("warlock-10-drow"), strictOf("warlock-10-drow"))} />);
+test("warlock-10-drow shows the cast notes, and record names", () => {
+  render(<CharacterSheet sheet={sheetOf(strictOf("warlock-10-drow"))} />);
   expect(spellNames("1st")).toEqual(
-    expect.arrayContaining([
-      "Detect Poison and Disease (Book of Ancient Secrets Ritual)",
-      "Illusory Script (Book of Ancient Secrets Ritual)",
-      "Speak with Animals (at will)",
-    ]),
+    expect.arrayContaining(["Detect Poison and Disease (ritual only)", "Illusory Script (ritual only)", "Speak with Animals (at will)"]),
   );
-  expect(spellNames("3rd")).toContain("Slow (at will)");
-  expect(spellNames("Cantrips")).toContain("Spare the Dying (uses Book of Shadows)");
+  expect(spellNames("3rd")).toContain("Slow (once per long rest)");
+  expect(spellNames("Cantrips")).toContain("Spare the Dying");
 });
 
 test("a Life cleric's domain spells show with no note", async () => {
@@ -463,7 +484,7 @@ test("a Life cleric's domain spells show with no note", async () => {
   // built has the qualifier "Domain" on each domain spell.
   const domain = built["spells-known"][1]!.__entries.filter(([, spell]) => spell.qualifier === "Domain").map(([[, key]]) => key);
   expect(domain.sort()).toEqual(["bless", "cure-wounds"]);
-  render(<CharacterSheet sheet={toSheet(built, entity)} />);
+  render(<CharacterSheet sheet={sheetOf(entity)} />);
   expect(spellNames("1st")).toEqual(["Bless", "Cure Wounds"]);
 });
 
@@ -471,7 +492,7 @@ test("until the SRD spells load, the section shows its levels and slots and no s
   // A new page load: the spell chunk is not loaded yet.
   vi.resetModules();
   const { CharacterSheet: FreshSheet } = await import("./CharacterSheet.tsx");
-  render(<FreshSheet sheet={toSheet(expectedOf("wizard-1"), strictOf("wizard-1"))} />);
+  render(<FreshSheet sheet={sheetOf(strictOf("wizard-1"))} />);
   const section = screen.getByRole("group", { name: "Spellcasting" });
   expect(
     within(section)
@@ -489,7 +510,7 @@ test("until the SRD spells load, the section shows its levels and slots and no s
 // The ways into the Spells panel (ORC-285).
 test("with onOpenSpells, an All spells button ends the section rule, and each spell name, cantrips and a cantrip line included, opens the panel at it", () => {
   const open = vi.fn();
-  render(<CharacterSheet sheet={toSheet(expectedOf("wizard-1"), strictOf("wizard-1"))} onOpenSpells={open} />);
+  render(<CharacterSheet sheet={sheetOf(strictOf("wizard-1"))} onOpenSpells={open} />);
   const section = screen.getByRole("group", { name: "Spellcasting" });
   const all = within(section).getByRole("button", { name: "All spells" });
   // The button is in the label row, after the label, and is not a part of the section's name.
@@ -508,7 +529,7 @@ test("with onOpenSpells, an All spells button ends the section rule, and each sp
 });
 
 test("without onOpenSpells, as in the builder preview, there is no All spells button and the names are plain text", () => {
-  render(<CharacterSheet sheet={toSheet(expectedOf("wizard-1"), strictOf("wizard-1"))} preview />);
+  render(<CharacterSheet sheet={sheetOf(strictOf("wizard-1"))} preview />);
   const section = screen.getByRole("group", { name: "Spellcasting" });
   expect(within(section).queryAllByRole("button")).toEqual([]);
   expect(spellNames("1st")).toEqual(["Alarm", "Burning Hands", "Charm Person", "Color Spray"]);

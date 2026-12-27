@@ -174,11 +174,6 @@ const listKeys = (ctx: StateContext, list: ItemList) => [
   ]),
 ];
 
-/** The keys of the weapons and magic weapons in use: the Attacks table lists only these (inventory.md "Equipped"). */
-export function weaponsInUse(ctx: StateContext): Set<string> {
-  return new Set((["weapons", "magic-weapons"] as const).flatMap((list) => listKeys(ctx, list).filter((key) => isEquipped(ctx, list, key))));
-}
-
 // The attunement.
 
 /** The attunement of the character: the attuned items, their count, and whether the count is over the limit. */

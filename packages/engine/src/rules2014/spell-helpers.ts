@@ -112,7 +112,7 @@ export function appendKnownSpell2014(
   });
 }
 
-function appendSpecialSpell(entries: readonly ClassSpellcasting2014[], classKey: string, special: ClassSpellEntry2014): ClassSpellcasting2014[] {
+export function appendSpecialSpell(entries: readonly ClassSpellcasting2014[], classKey: string, special: ClassSpellEntry2014): ClassSpellcasting2014[] {
   return updateClassSpellEntry2014(entries, classKey, (entry) => ({
     ...entry,
     alwaysPrepared: special.alwaysPrepared ? dedupeSpellKeys2014([...entry.alwaysPrepared, special.spell]) : entry.alwaysPrepared,

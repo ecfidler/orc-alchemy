@@ -10,6 +10,7 @@ import { HUNTER_SUBCLASS, RANGER_CLASS } from "./srd51-classes-b3.ts";
 import { DRACONIC_SUBCLASS, ROGUE_CLASS, SORCERER_CLASS, THIEF_SUBCLASS } from "./srd51-classes-c1.ts";
 import { EVOCATION_SUBCLASS, FIEND_SUBCLASS, WARLOCK_CLASS, WIZARD_CLASS } from "./srd51-classes-c2.ts";
 import { SRD51_CLASS_PROSE, SRD51_SUBCLASS_PROSE, type Srd51ClassProse, type Srd51FeatureProse, type Srd51SubclassProse } from "./srd51-classes-prose.ts";
+import { withFeatureFacts } from "./srd51-feature-facts.ts";
 
 function normalizeApostrophe(text: string): string {
   return text.replace(/[\u2018\u2019\u02bc]/g, "'");
@@ -147,8 +148,10 @@ export function buildSrd51ClassesAndSubclasses(): {
     replacedByClass.set(sub.classKey, names);
   }
 
-  const classes = rawClasses.map((cls) => mergeClassRecord(cls, SRD51_CLASS_PROSE[cls.key], replacedByClass.get(cls.key) ?? new Set()));
-  const subclasses = rawSubclasses.map((sub) => mergeSubclassRecord(sub, SRD51_SUBCLASS_PROSE[sub.key], replacedByClass.get(sub.classKey) ?? new Set()));
+  const classes = rawClasses.map((cls) => withFeatureFacts(mergeClassRecord(cls, SRD51_CLASS_PROSE[cls.key], replacedByClass.get(cls.key) ?? new Set())));
+  const subclasses = rawSubclasses.map((sub) =>
+    withFeatureFacts(mergeSubclassRecord(sub, SRD51_SUBCLASS_PROSE[sub.key], replacedByClass.get(sub.classKey) ?? new Set())),
+  );
 
   return { classes, subclasses };
 }

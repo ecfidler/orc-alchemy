@@ -1,13 +1,16 @@
 import { AMOUNT_NOTE } from "@orc-alchemy/ui";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { NO_DISADVANTAGE } from "../engine/conditions.ts";
+import { loadEngine } from "../engine/engine.ts";
+import type { DeathSaves } from "../engine/engine-2014.ts";
 import type { HitPointAction } from "../engine/hit-points.ts";
-import type { DeathSaves } from "../engine/play.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { HitPointsBox } from "./HitPointsBox.tsx";
 
+beforeAll(() => loadEngine());
 afterEach(cleanup);
 
 const sheet: Sheet = {
@@ -38,7 +41,8 @@ const sheet: Sheet = {
   exhaustion: 0,
   concentration: null,
   conditions: [],
-  conditionImmune: [],
+  conditionMenu: [],
+  disadvantage: NO_DISADVANTAGE,
   inspiration: false,
   hitDice: [{ die: 10, total: 3, left: 3 }],
   speeds: [{ feet: 25, label: null }],
@@ -46,6 +50,7 @@ const sheet: Sheet = {
   darkvision: 0,
   numberOfAttacks: 1,
   weaponAttacks: [],
+  cantripAttacks: [],
   specialAttacks: [],
   resistances: [],
   immunities: [],

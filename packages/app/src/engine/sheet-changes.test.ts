@@ -1,6 +1,6 @@
 // The changes of the Summary (ORC-597, docs/design/level-up.md "The Summary"), on the real engine. Each character that
 // levelOf builds is also checked for "Nothing is in it twice".
-import { evaluate } from "@orc-alchemy/engine";
+import { evaluate, listRecords } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { beforeAll, expect, test } from "vitest";
 import { packCharacter, resourceHomebrew } from "../resources/test-resource-pack.ts";
@@ -9,11 +9,10 @@ import { type Content, engine, loadEngine, type StrictEntity } from "./engine.ts
 import { startLevelUp } from "./level-up.ts";
 import { levelUpEnd } from "./level-up-end.ts";
 import { addAClass } from "./new-character.ts";
-import { type Sheet, toSheet } from "./sheet.ts";
+import { type Sheet, sheetOf } from "./sheet.ts";
 import { toSheet2024 } from "./sheet-2024.ts";
-import { type SheetChanges, sheetChanges } from "./sheet-changes.ts";
+import { FACTS_IN_NUMBERS, SAVE_DC, type SheetChanges, sheetChanges } from "./sheet-changes.ts";
 import type { ValueChange } from "./sheet-changes-numbers.ts";
-import { loadSheetContent } from "./sheet-content.ts";
 import { type SpellLookup, spellLookup } from "./spell-records.ts";
 import { loadSpellContent } from "./spells.ts";
 import { character, type Picks, pick, SRD, stateOf } from "./test-level-up.ts";
@@ -48,8 +47,7 @@ function expectNothingTwice({ newFeatures, scaledFeatures, spells, numbers: line
 async function levelOf(entity: StrictEntity, classKey: string, picks: Picks = {}, content: Content = SRD) {
   const before = stateOf(entity, content);
   const after = stateOf(pick(startLevelUp(engine(), before, classKey, content), picks, content), content);
-  const sheetContent = await loadSheetContent(after.built, content);
-  const sheets: [Sheet, Sheet] = [toSheet(before.built, entity, sheetContent), toSheet(after.built, levelUpEnd(engine(), before, after), sheetContent)];
+  const sheets: [Sheet, Sheet] = [sheetOf(entity, content), sheetOf(levelUpEnd(engine(), before, after, content), content)];
   const changes = sheetChanges(...sheets, lookup);
   expectNothingTwice(changes);
   return { sheets, changes };
@@ -59,9 +57,9 @@ const shown = ({ name, old, new: now }: ValueChange) => [...(name === null ? [] 
 /** The changes of a line of Numbers as text; undefined for a line that is not there. */
 const numbers = (changes: SheetChanges, label: string) => changes.numbers.find((line) => line.label === label)?.changes.map(shown);
 const newNames = (changes: SheetChanges) => changes.newFeatures.map((feature) => feature.name);
-/** The features that scale: the old and the new words of each. */
+/** The features that scale: the facts of each that change, with the old and the new value. */
 const scaled = (changes: SheetChanges) =>
-  Object.fromEntries(changes.scaledFeatures.map(({ feature, pieces }) => [feature.name, pieces.flatMap((p) => (p.kind === "change" ? [[p.old, p.new]] : []))]));
+  Object.fromEntries(changes.scaledFeatures.map(({ feature, facts }) => [feature.name, facts.map((fact) => [fact.label, fact.old, fact.new])]));
 const spellLines = (changes: SheetChanges) =>
   changes.spells.map((line) => [
     line.label,
@@ -72,7 +70,7 @@ test("a Barbarian 5 has only New features and Numbers", async () => {
   const { changes } = await levelOf(hero("barbarian", 4), "barbarian");
   expect(Object.entries(changes).flatMap(([group, list]) => (list.length > 0 ? [group] : []))).toEqual(["newFeatures", "numbers"]);
   expect(newNames(changes)).toEqual(["Extra Attack", "Fast Movement"]);
-  expect(changes.newFeatures[0]).toMatchObject({ id: "class/barbarian/Extra Attack", level: 5, source: { kind: "class", key: "barbarian" } });
+  expect(changes.newFeatures[0]).toMatchObject({ id: "class/barbarian/extra-attack", level: 5, source: { kind: "class", key: "barbarian" } });
   expect(changes.numbers.map((line) => line.label)).toEqual([
     "Hit point maximum",
     "Hit dice",
@@ -96,7 +94,7 @@ test("the damage of Rage is a value of its resource", async () => {
 
 test("Rogue 4 to 5: Sneak Attack has 2d6 out and 3d6 in", async () => {
   const { changes } = await levelOf(hero("rogue", 4), "rogue");
-  expect(scaled(changes)).toEqual({ "Sneak Attack": [["2d6", "3d6"]] });
+  expect(scaled(changes)).toEqual({ "Sneak Attack": [["Extra damage", "2d6", "3d6"]] });
 });
 
 test("Rogue 5 to 6: Expertise names a tool too, and the bonus of the tool is not also in Numbers", async () => {
@@ -110,7 +108,7 @@ test("Rogue 5 to 6: Expertise names a tool too, and the bonus of the tool is not
 test("Monk 4 to 5: Ki points and Martial Arts are in Numbers, and not in Features that scale", async () => {
   const { changes } = await levelOf(hero("monk", 4), "monk");
   expect(numbers(changes, "Ki points")).toEqual(["4 → 5"]);
-  expect(numbers(changes, "Damage")).toEqual(["Martial Arts 1d4+2 → 1d6+2"]);
+  expect(numbers(changes, "Damage")).toEqual(["Unarmed Strike 1d4+2 Bludgeoning → 1d6+2 Bludgeoning"]);
   expect(Object.keys(scaled(changes))).toEqual(["Deflect Missiles", "Slow Fall"]);
 });
 
@@ -143,7 +141,10 @@ test("Bard 8 to 9: 18 skills rise, and two features scale", async () => {
   expect(skills?.changes).toHaveLength(18);
   expect(skills?.changes.every((change) => change.direction === "up")).toBe(true);
   expect(numbers(changes, "Initiative")).toEqual(["+3 → +4"]);
-  expect(scaled(changes)).toEqual({ "Jack of All Trades": [["+1", "+2"]], "Song of Rest": [["1d6", "1d8"]] });
+  expect(scaled(changes)).toEqual({
+    "Jack of All Trades": [["Ability check bonus", "+1", "+2"]],
+    "Song of Rest": [["Extra healing", "1d6", "1d8"]],
+  });
 });
 
 test("Bard 9 to 10: Expertise names its skills, and their bonus is not also in Numbers; the die is a value of the resource", async () => {
@@ -195,10 +196,25 @@ test("a dragonborn Fighter 4 to 5: the save DC of Breath Weapon is in Attack bon
   expect(numbers(changes, "Attack bonuses")).toContain("Breath Weapon DEX DC 11 → DEX DC 12");
 });
 
+test("Fighter 10 to 11: the third attack is in Numbers, and Extra Attack is not in Features that scale", async () => {
+  const { sheets, changes } = await levelOf(hero("fighter", 10), "fighter");
+  expect(sheets.map(({ features }) => features.traits.find(({ name }) => name === "Extra Attack")?.facts)).toEqual([
+    [{ label: "Attacks", value: "2" }],
+    [{ label: "Attacks", value: "3" }],
+  ]);
+  expect(numbers(changes, "Attacks with the Attack action")).toEqual(["2 → 3"]);
+  expect(scaled(changes)).not.toHaveProperty("Extra Attack");
+});
+
+test("the content has each label of a fact that the Summary finds by its label", () => {
+  const records = JSON.stringify([...listRecords("classes", { rules: "2014" }), ...listRecords("subclasses", { rules: "2014" })]);
+  for (const label of [...FACTS_IN_NUMBERS, SAVE_DC]) expect(records).toContain(`"label":"${label}","steps"`);
+});
+
 test("Fighter 12 to 13: the uses of Indomitable", async () => {
   const { changes } = await levelOf(hero("fighter", 12), "fighter");
   expect(numbers(changes, "Uses of Indomitable")).toEqual(["1 → 2"]);
-  expect(scaled(changes)).toEqual({ "Second Wind": [["+12", "+13"]] });
+  expect(scaled(changes)).toEqual({ "Second Wind": [["Healing", "1d10+12", "1d10+13"]] });
 });
 
 test("Paladin 5 to 6: the aura raises all six saves, and the pool of Lay on Hands is only a number", async () => {
@@ -225,7 +241,7 @@ test("Warlock 4 to 5: pact slots, a new spell, a new invocation and the beams of
     ["New spell", ["Fly"]],
     ["Pact slots", "2 of 2nd level → 2 of 3rd level"],
   ]);
-  expect(newNames(changes)).toEqual(["Eldritch Invocation: Devil's Sight"]);
+  expect(newNames(changes)).toEqual(["Devil's Sight"]);
   expect(numbers(changes, "Damage")).toEqual(["Eldritch Blast 1d10 Force → 1d10 Force (2 beams)"]);
 });
 
@@ -237,7 +253,7 @@ test("a Wizard who takes Fighter 1: weapons and armor of a second class, and no 
     { label: "Weapons", names: ["Simple", "Martial"] },
     { label: "Armor", names: ["Light", "Medium", "Shields"] },
   ]);
-  expect(newNames(changes)).toEqual(["Second Wind"]);
+  expect(newNames(changes)).toEqual(["Second Wind", "Fighting Style"]);
   expect(numbers(changes, "Hit dice")).toEqual(["3d6 → 1d10 and 3d6"]);
 });
 

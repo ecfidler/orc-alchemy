@@ -1,5 +1,5 @@
 // The rests with resources (ORC-471, docs/design/features-and-traits.md "Rests"): the dialog keeps its size while the
-// user works in it, and Finish writes the count. src/resources/resource-rest.test.ts has the rest rules of each resource.
+// user works in it, and Finish writes the count. packages/engine/src/play/rest.test.ts has the rest rules.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { openWithValues, statusLine, storedValues } from "./play-helpers.ts";
