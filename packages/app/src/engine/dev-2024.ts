@@ -20,5 +20,5 @@ export const DEV_2024_CHARACTERS: readonly { name: string; levels: readonly numb
 export function loadDevSheet(index: number, level: number): Promise<Sheet> {
   const check = characters[index]?.checks.find((c) => c.level === level);
   if (!check) return Promise.reject(new Error(`No developer character ${index} at level ${level}`));
-  return loadSheet({ rules: "2024" }, check.entity);
+  return loadSheet({ rules: "2024" }, check);
 }

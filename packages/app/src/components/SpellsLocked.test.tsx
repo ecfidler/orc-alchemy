@@ -1,10 +1,9 @@
 import { notBusy } from "@orc-alchemy/ui/testing";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
 import { loadSpellContent } from "../engine/spells.ts";
-import { useCharacter } from "../state/character.ts";
-import { Builder } from "./Builder.tsx";
+import { caster, known, open } from "./spells-step-testing.tsx";
 
 // This test is in its own file because a vi.mock applies to the whole file. No SRD spell option has a prerequisite, so
 // the mock gives a spell a reason: the popup then shows it as a spell that the character cannot take (ORC-357).
@@ -26,19 +25,8 @@ beforeAll(async () => {
 });
 afterEach(cleanup);
 
-const q = (ability: string) => `~:orcpub.dnd.e5.character/${ability}`;
-
-function wizard1(): StrictEntity {
-  const e = engine();
-  const scores = { str: 8, dex: 14, con: 13, int: 10, wis: 13, cha: 15 };
-  const entity = e.setField(e.emptyCharacter(), ["ability-scores", "standard-scores"], Object.fromEntries(Object.entries(scores).map(([a, n]) => [q(a), n])));
-  return e.setClass(entity, 0, "wizard");
-}
-
 test("a spell that the character cannot take has the lock, a dimmed name and its reason; its spell view says Not available.", async () => {
-  useCharacter.getState().load("spells-locked", wizard1());
-  render(<Builder />);
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Spells/ }));
+  open("spells-locked", caster("wizard"));
   fireEvent.click(screen.getByRole("button", { name: "Add spells: Wizard Cantrips Known" }));
   const popup = within(screen.getByRole("dialog", { name: "Wizard Cantrips Known" }));
   const row = popup.getByRole("button", { name: "Fire Bolt, not available" });
@@ -52,7 +40,7 @@ test("a spell that the character cannot take has the lock, a dimmed name and its
   fireEvent.keyDown(row, { key: " " });
   fireEvent.keyUp(row, { key: " " });
   await notBusy();
-  expect(engine().evaluate(useCharacter.getState().entity!).built["spells-known"]?.["0"]).toBeUndefined();
+  expect(known(0)).toBe(0);
   // The spell view has the lock line in the place of the box line.
   fireEvent.click(row);
   const view = within(popup.getByRole("region", { name: "Fire Bolt" }));

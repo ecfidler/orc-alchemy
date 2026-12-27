@@ -5,7 +5,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { openWithValues, storedValues } from "./play-helpers.ts";
 
 const MONK = join(import.meta.dirname, "monk-20.strict.json");
-const ORGANIZATION = "~:orc-alchemy.sheet/organization";
+const storedOrganization = async (page: Page) =>
+  ((await storedValues(page)).other as Record<string, Record<string, unknown>> | undefined)?.["orc-alchemy.sheet/organization"];
 
 const features = (page: Page) => page.getByRole("group", { name: "Features & traits" });
 const panel = (page: Page) => features(page).getByRole("tabpanel");
@@ -36,7 +37,7 @@ test("a drag by the grip moves a row; the order saves at once and stays after a 
   const after = [before[2], before[0], before[1], ...before.slice(3)];
   await expect.poll(() => rowNames(page)).toEqual(after);
   await expect(features(page).getByRole("status")).toHaveText(`${before[2]} moved: place 1 of ${before.length}.`);
-  await expect.poll(async () => ((await storedValues(page))[ORGANIZATION] as Record<string, unknown> | undefined)?.["~:orders"]).toBeTruthy();
+  await expect.poll(async () => (await storedOrganization(page))?.orders).toBeTruthy();
 
   // The sheet opens in play after a reload, with the saved order in the Monk tab.
   await page.reload();
@@ -86,5 +87,5 @@ test("a new user tab gets a copy of an entry; it stays after a reload; Reset rem
   await expect(features(page).getByRole("tab", { name: "All", selected: true })).toBeVisible();
   await expect(features(page).getByRole("tab", { name: "Combat" })).toHaveCount(0);
   await expect(features(page).getByRole("status")).toHaveText("Features & traits has the layout of the app again.");
-  await expect.poll(async () => (await storedValues(page))[ORGANIZATION]).toBeUndefined();
+  await expect.poll(() => storedOrganization(page)).toBeUndefined();
 });

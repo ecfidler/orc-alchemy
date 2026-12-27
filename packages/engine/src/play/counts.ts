@@ -5,6 +5,7 @@
 // Rest, and Dawn").
 
 import type { Built2014, Feature2014, FeatureUses2014, InventoryItem2014, ItemUsesEntry2014 } from "../rules2014/built.ts";
+import { ID_KIND } from "../rules2014/id-kinds.ts";
 import { identityOf, itemCountId2014 } from "../rules2014/item-facts.ts";
 import type { Built2024, Uses } from "../rules2024/built.ts";
 import type { PlayedCharacter } from "./character.ts";
@@ -46,7 +47,9 @@ function recoverOf(recharge: string | undefined, recover: "all" | number | strin
 /** The id of the uses that a spell of a class has of its own, such as a Mystic Arcanum. */
 export const classSpellCountId = (classKey: string, source: string, spell: string): string => `class/${classKey}/${source}/${spell}`;
 /** The id of the uses of a spell that a race, a feat or an item gives. */
-export const innateSpellCountId = (source: string, spell: string): string => `innate/${source}/${spell}`;
+export const innateSpellCountId = (source: string, spell: string): string => `${ID_KIND.innate}/${source}/${spell}`;
+/** The id of a special attack, such as a breath weapon. The source is the key of the record that gives the attack. */
+export const specialAttackId = (source: string, key: string): string => `${ID_KIND.attack}/${source}/${key}`;
 /** The id of the uses of a 2024 spell. The source is the reference of the record that gives the spell. */
 export const grantedSpellCountId = (source: string, spell: string): string => `spell/${source}/${spell}`;
 

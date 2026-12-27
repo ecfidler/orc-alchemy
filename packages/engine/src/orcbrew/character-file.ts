@@ -5,7 +5,7 @@
 
 import { EdnParseError } from "../edn/index.ts";
 import { isObject } from "../format/zod-issues.ts";
-import type { PlayState } from "../play/state.ts";
+import type { StoredPlay } from "../play/state.ts";
 import type { Entity2014 } from "../rules2014/built.ts";
 import { parseEntity, parsePlay } from "./character-schema.ts";
 import { CharacterImportError } from "./import-error.ts";
@@ -21,7 +21,7 @@ const CHARACTER_FILE_VERSION = 3;
 /** A character as exportCharacter takes it, and as importCharacter gives it back. */
 export interface CharacterData {
   entity: Entity2014;
-  play: PlayState;
+  play: StoredPlay;
   /** The custom content of the character in its stored form. */
   custom?: StoredPlugin;
   /** The id of the character in the old app. */
@@ -34,7 +34,7 @@ export interface CharacterFile2014 {
   version: typeof CHARACTER_FILE_VERSION;
   rules: typeof RULES;
   entity: Entity2014;
-  play: PlayState;
+  play: StoredPlay;
   custom?: StoredPlugin;
   legacyId?: string;
 }
@@ -42,7 +42,7 @@ export interface CharacterFile2014 {
 /** The parts of an envelope, or a strict entity alone. The entity of a strict one is not checked yet. */
 export type CharacterSource = { custom?: unknown; legacyId: string | null } & (
   | { form: "strict"; entity: unknown }
-  | { form: "plain"; entity: Entity2014; play: PlayState }
+  | { form: "plain"; entity: Entity2014; play: StoredPlay }
 );
 
 /** R10: the one character in the EDN of the old server. */

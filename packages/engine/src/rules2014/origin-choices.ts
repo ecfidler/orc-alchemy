@@ -37,6 +37,7 @@ import {
   raceAbilityGrantKey2014,
   unlessSwapped2014,
 } from "./custom-origin.ts";
+import { ID_KIND } from "./id-kinds.ts";
 import { bonusMechanics2014 } from "./origin-bonuses.ts";
 import {
   addUnique2014,
@@ -48,7 +49,7 @@ import {
   weaponPoolOptions2014,
 } from "./pool-helpers.ts";
 import { type PendingFeature2014, stepAt2014 } from "./resources.ts";
-import { buildCantripDamageBonusModifiers2014, buildInnateSpellModifiers2014 } from "./spell-helpers.ts";
+import { buildCantripDamageBonusModifiers2014, buildInnateSpellModifiers2014, unknownSpellPrereq2014 } from "./spell-helpers.ts";
 
 const DEFAULT_BREATH_TIERS_2014 = [
   { from: 1, value: 2 },
@@ -106,14 +107,21 @@ function toPendingFeature(ctx: OriginContext2014, spec: OriginFeatureSpec2014): 
   };
 }
 
+/** The parts of a breath weapon with a default. A choice whose options give the weapon has only these. */
+export function breathWeaponOf2014({ key, name, dcAbility, die, tiers, recharge }: Partial<BreathWeaponSpec2014> = {}) {
+  return {
+    key: key ?? "breath-weapon",
+    name: name ?? "Breath Weapon",
+    dcAbility: dcAbility ?? "con",
+    die: die ?? 6,
+    tiers: tiers ?? DEFAULT_BREATH_TIERS_2014,
+    recharge: recharge ?? "short-rest",
+  };
+}
+
 /** Compiles a dynamic level-scaled breath weapon into both an area `SpecialAttack2014` and an action `Feature2014` (ORC-495). */
 export function buildBreathWeaponModifiers2014(raceKey: string, spec: BreathWeaponSpec2014): Modifier<Built2014>[] {
-  const key = spec.key ?? "breath-weapon";
-  const name = spec.name ?? "Breath Weapon";
-  const dcAbility = spec.dcAbility ?? "con";
-  const die = spec.die ?? 6;
-  const tiers = spec.tiers ?? DEFAULT_BREATH_TIERS_2014;
-  const recharge = spec.recharge ?? "short-rest";
+  const { key, name, dcAbility, die, tiers, recharge } = breathWeaponOf2014(spec);
   const shapeText =
     spec.area.shape === "line" && spec.area.width ? `${spec.area.width} by ${spec.area.size} ft. line` : `${spec.area.size} ft. ${spec.area.shape}`;
   const text =
@@ -146,7 +154,7 @@ export function buildBreathWeaponModifiers2014(raceKey: string, spec: BreathWeap
   const featureMod = m2014.push(
     "pendingFeatures",
     {
-      id: `race/${raceKey}/${key}`,
+      id: `${ID_KIND.race}/${raceKey}/${key}`,
       name,
       text,
       source: raceKey,
@@ -300,6 +308,7 @@ function buildOriginPoolOptions(
         spellLevel: record.level,
         help: record.description,
         grant: grantFor2014(ctx.content, record.key, "spells", choice.name),
+        prereqs: [unknownSpellPrereq2014(record)],
         modifiers: buildInnateSpellModifiers2014(ctx.sourceKey, choice.name, [
           {
             spell: record.key,

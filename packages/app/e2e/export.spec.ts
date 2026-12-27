@@ -19,7 +19,7 @@ test("a character exports as a dmv-character file that imports back", async ({ p
   const download = await downloading;
   expect(download.suggestedFilename()).toBe("Brannor Ironfist.json");
   const file = JSON.parse(readFileSync(await download.path(), "utf8"));
-  expect(file).toMatchObject({ format: "dmv-character", version: 2, rules: "2014", name: "Brannor Ironfist" });
+  expect(file).toMatchObject({ format: "dmv-character", version: 3, rules: "2014", name: "Brannor Ironfist" });
   expect(file).not.toHaveProperty("custom");
 
   await page.goto("/import");
@@ -39,7 +39,7 @@ test("export everything downloads a dmv-export bundle that imports back", async 
   const download = await downloading;
   expect(download.suggestedFilename()).toBe("dmv-export.json");
   const bundle = JSON.parse(readFileSync(await download.path(), "utf8"));
-  expect(bundle).toMatchObject({ format: "dmv-export", version: 2, magicItems: [] });
+  expect(bundle).toMatchObject({ format: "dmv-export", version: 3, magicItems: [] });
   expect(bundle.characters).toHaveLength(2);
 
   await page.goto("/import");
@@ -74,7 +74,7 @@ async function customizeGrappler(page: Page) {
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeHidden();
 }
 
-test("a character with a custom feat exports as version 2 with no warning, and imports back with the feat", async ({ page }) => {
+test("a character with a custom feat exports as version 3 with no warning, and imports back with the feat", async ({ page }) => {
   await customizeGrappler(page);
 
   const downloading = page.waitForEvent("download");
@@ -84,7 +84,7 @@ test("a character with a custom feat exports as version 2 with no warning, and i
   const file = JSON.parse(readFileSync(await download.path(), "utf8"));
   expect(file).toMatchObject({
     format: "dmv-character",
-    version: 2,
+    version: 3,
     custom: { "~:orcpub.dnd.e5/feats": { "~:grappler-custom": { "~:name": "Grappler (Custom)" } } },
   });
 

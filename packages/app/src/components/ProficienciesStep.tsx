@@ -3,9 +3,9 @@
 // are in engine/proficiencies.ts.
 import { Label } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useMemo } from "react";
-import { type BuilderSelection, type BuilderStep, templateShape } from "../engine/builder.ts";
-import { engine } from "../engine/engine.ts";
-import { fixedProficiencies, type ProficiencyGroup, proficiencyGroups, proficiencyNames } from "../engine/proficiencies.ts";
+import type { BuilderSelection, BuilderStep } from "../engine/builder.ts";
+import { evaluationOf } from "../engine/character-2014.ts";
+import { fixedProficiencies, type ProficiencyGroup, proficiencyGroups } from "../engine/proficiencies.ts";
 import { useBuilderEvaluation } from "../state/builder-character.tsx";
 import { SectionLevelProvider, useStepFrame } from "./builder-context.tsx";
 import { SourceTag } from "./SourceTag.tsx";
@@ -14,12 +14,12 @@ import { StepGroup } from "./StepGroup.tsx";
 /** The groups of the step, with the "Already has" items of the character when `alreadyHas` is true. */
 function useGroups(step: BuilderStep, alreadyHas: boolean): ProficiencyGroup[] {
   const { entity, built, content } = useBuilderEvaluation();
-  const { tops, picks } = useStepFrame();
+  const { tops, sources } = useStepFrame();
   return useMemo(() => {
-    const fixed = !alreadyHas || entity === null || built === null ? [] : fixedProficiencies({ engine: engine(), entity, built, content, tops, picks });
-    const names = proficiencyNames(templateShape(content));
-    return proficiencyGroups(step.selections, { fixed, tops, classes: built?.classes ?? [], names });
-  }, [entity, built, content, tops, picks, step, alreadyHas]);
+    if (entity === null || built === null) return [];
+    const fixed = alreadyHas ? fixedProficiencies(built, sources) : [];
+    return proficiencyGroups(step.selections, { fixed, tops, classes: [...built.classes], content: evaluationOf(entity, content).content });
+  }, [entity, built, content, tops, sources, step, alreadyHas]);
 }
 
 interface ProficienciesStepProps {

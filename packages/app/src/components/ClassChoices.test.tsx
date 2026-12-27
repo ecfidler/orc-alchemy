@@ -3,28 +3,19 @@
 // dialog, the row "Ability Score Improvement or Feat" and its line to another step, and a class with no choice.
 import "fake-indexeddb/auto";
 import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { IMPROVEMENT_OPTION } from "../engine/class-choices.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addFirstClass, newCharacter } from "../engine/new-character.ts";
-import { useCharacter } from "../state/character.ts";
-import { Builder } from "./Builder.tsx";
-import { resetBuilder } from "./test-builder.tsx";
+import { loadEngine } from "../engine/engine.ts";
+import { buildCharacter } from "../engine/test-characters.ts";
+import { openStep, resetBuilder } from "./test-builder.tsx";
 import { pickIn, picksIn, rowHead, section } from "./test-pick.ts";
 
 beforeAll(() => loadEngine());
 afterEach(resetBuilder);
 
-/** A new character with the class at the level and these picks, open in the builder on the Class step. */
-function open(classKey: string, level: number, picks: [path: string[], key: string][] = []) {
-  const e = engine();
-  let entity = addFirstClass(e, newCharacter(e), classKey);
-  for (let n = 1; n < level; n++) entity = e.addLevel(entity, classKey) as StrictEntity;
-  entity = picks.reduce((next, [path, key]) => e.select(next, path, key) as StrictEntity, entity);
-  act(() => useCharacter.getState().load("class-choices", entity));
-  render(<Builder step="Class" />);
-}
+/** A character with the class at the level and these picks, open in the builder on the Class step. */
+const open = (classKey: string, level: number, picks: [path: string[], key: string][] = []) => openStep("Class", buildCharacter([[classKey, level]], picks));
 
 const FIGHTING_STYLE = ["class", "fighter", "fighting-style"];
 const ARCHETYPE = ["class", "fighter", "levels", "level-3", "martial-archetype"];
@@ -121,16 +112,16 @@ test("the subclass dialog: the names, the detail of the selected subclass, and C
   expect(within(list).getAllByRole("button", { name: "Champion" })).toHaveLength(1);
   expect(within(list).queryByRole("button", { name: "Custom" })).toBeNull();
   expect(within(dialog).getByText("Raw physical power, made deadly by training.")).toBeTruthy();
-  // The features table of the subclass builds trial characters: under load it takes some seconds.
-  const table = await within(dialog).findByRole("table", undefined, { timeout: 20_000 });
-  expect(within(table).getAllByRole("row")[1].textContent).toBe("7Remarkable Athlete");
+  // The features table of the subclass starts at the level of the pick.
+  const table = within(dialog).getByRole("table");
+  expect(within(table).getAllByRole("row")[1].textContent).toBe("3Improved Critical");
   fireEvent.click(within(dialog).getByRole("button", { name: "Choose Champion" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   // The head shows the pick, so the row closes, and its head has the focus.
   await waitFor(() => expect(rowHead(row("Martial Archetype")).textContent).toBe("Martial Archetype,Champion▾"));
   expect(expanded("Martial Archetype")).toBe("false");
   await waitFor(() => expect(document.activeElement).toBe(rowHead(row("Martial Archetype"))));
-}, 30_000);
+});
 
 test("the rows that a subclass pick opens are after it, at its level", () => {
   open("sorcerer", 1, [
@@ -169,13 +160,10 @@ test("a pick of the feat shows the line to the Feats step; a change back asks no
 });
 
 test("a change from the improvement with points placed to a feat asks first", async () => {
-  const e = engine();
-  let entity = addFirstClass(e, newCharacter(e), "fighter");
-  for (let n = 1; n < 4; n++) entity = e.addLevel(entity, "fighter") as StrictEntity;
-  entity = e.select(entity, IMPROVEMENT, IMPROVEMENT_OPTION) as StrictEntity;
-  entity = e.increaseAbility(entity, [...IMPROVEMENT, IMPROVEMENT_OPTION, "asi"], "orcpub.dnd.e5.character/str") as StrictEntity;
-  act(() => useCharacter.getState().load("class-choices", entity));
-  render(<Builder step="Class" />);
+  open("fighter", 4, [
+    [IMPROVEMENT, IMPROVEMENT_OPTION],
+    [[...IMPROVEMENT, IMPROVEMENT_OPTION, "asi"], "str"],
+  ]);
   const improvement = row("Ability Score Improvement or Feat");
   await pickIn(improvement, "Feat");
   expect(await answerConfirmDialog("Cancel")).toBe("Replace Ability Score Improvement with Feat?");

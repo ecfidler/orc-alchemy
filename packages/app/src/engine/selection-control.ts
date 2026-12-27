@@ -1,30 +1,20 @@
 // The control rule of a builder selection (ORC-343, docs/design/character-builder.md "The control for each kind of
-// selection"), and the options that the character cannot take ("A pick that the character cannot take"): which
-// options show, which control they get, and the reason of each option that is not available. It also finds where
-// the character's skills, tools and languages come from, which the "Already has" line of the Proficiencies step
-// reads (fixedProficiencies in proficiencies.ts).
+// selection"), and the options that the character cannot take ("A pick that the character cannot take"): which control
+// a selection gets, and the reason of each option that is not available. It also finds where the character's skills,
+// tools and languages come from, which the "Already has" line of the Proficiencies step reads (proficiencies.ts).
 
-import { type BuilderOption, type BuilderSelection, type BuilderStep, sourcedHeading, treeNodes } from "./builder.ts";
-import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
-import { withoutOption } from "./reconcile.ts";
-import { knownSpells } from "./spells.ts";
+import { type BuilderSelection, type BuilderStep, isSource, levelOfKey, sourcedHeading, treeNodes } from "./builder.ts";
+import type { CharacterBuild } from "./character-2014.ts";
+import type { Built2014, PrereqFailure } from "./engine-2014.ts";
 
 /** The control of a selection: option cards, the ui Picker with tokens, or a Choose button with the ui ListModal. */
 export type ControlKind = "cards" | "picker" | "list";
 
-/** A selection with this many shown options or fewer has option cards. */
+/** A selection with this many options or fewer has option cards. */
 export const MAX_CARDS = 6;
 
 /** A picker or a list with more options than this has a search field (docs/design/homebrew-forms.md, "Picker"). */
 export const SEARCH_ABOVE = 20;
-
-/** The key of the engine's "Custom" option of a race, a subrace, a background or a subclass. */
-export const CUSTOM_KEY = "custom";
-
-/** The options that the control shows: all but the engine's "Custom" option, which shows only when it is picked. */
-export function shownOptions(selection: BuilderSelection): BuilderOption[] {
-  return selection.options.filter((option) => option.key !== CUSTOM_KEY || option.selected);
-}
 
 /**
  * True when the selection takes more than one pick: its max is more than 1, or it has none. A multiselect with a max
@@ -33,12 +23,12 @@ export function shownOptions(selection: BuilderSelection): BuilderOption[] {
 export const picksMany = (selection: BuilderSelection) => selection.max === null || selection.max > 1;
 
 /**
- * The control of a selection with `count` shown options: cards to MAX_CARDS options, then a picker for more than one
- * pick, or a list for one pick. The caller keeps the first kind while the step is open, so a change of the number of
- * options does not change the control.
+ * The control of a selection: cards to MAX_CARDS options, then a picker for more than one pick, or a list for one pick.
+ * The caller keeps the first kind while the step is open, so a change of the number of options does not change the
+ * control.
  */
-export function controlKind(selection: BuilderSelection, count = shownOptions(selection).length): ControlKind {
-  if (count <= MAX_CARDS) return "cards";
+export function controlKind(selection: BuilderSelection): ControlKind {
+  if (selection.options.length <= MAX_CARDS) return "cards";
   return picksMany(selection) ? "picker" : "list";
 }
 
@@ -51,23 +41,6 @@ export function listText(items: string[], { serialComma = false } = {}): string 
   return `${items.slice(0, -1).join(", ")}${serialComma ? "," : ""} and ${items.at(-1)}`;
 }
 
-/** A prerequisite label with no space or full stop at its end. */
-const trimmed = (label: string) => label.trim().replace(/\.+$/, "");
-
-/** What a prerequisite label of the engine requires: "Strength 13" for "Requires Strength 13"; null for another label. */
-export function requiredText(label: string): string | null {
-  return /^requires (.+)$/i.exec(trimmed(label))?.[1] ?? null;
-}
-
-/**
- * The reason text of a prerequisite label of the engine, as a sentence: "Requires Strength 13" is "It needs Strength
- * 13.", and another label, such as "You already have this skill", gets its full stop.
- */
-export function reasonText(label: string): string {
-  const needs = requiredText(label);
-  return needs === null ? `${trimmed(label)}.` : `It needs ${needs}.`;
-}
-
 /** The reason of an option that gives only what the character already has from these sources: "From Acolyte". */
 export const fromText = (sources: string[]) => `From ${listText(sources)}`;
 
@@ -77,54 +50,77 @@ export const fromText = (sources: string[]) => `From ${listText(sources)}`;
  */
 export const notAvailableText = (reason: string) => `Not available. ${reason}`;
 
-/** The text after "it requires" of an engine refusal ("Cannot select x: it requires {labels}."); null for another refusal. */
-const requiresPart = (message: string) => /: it requires (.+)$/s.exec(message)?.[1] ?? null;
+/** What an option needs ("proficiency in Acrobatics", after "It needs"), or a text that is a sentence of its own, with no full stop. */
+type Reason = { needs: string } | { text: string };
 
-/** The prerequisite of an engine refusal of a select ("…: it requires {label}"), as reasonText; null for another refusal. */
-export function refusalReason(message: string): string | null {
-  const part = requiresPart(message);
-  return part === null ? null : reasonText(part);
+/** The nouns of a value that the character has already, by the kind of the selection. */
+const HELD: Record<string, string> = { feat: "feat", invocation: "invocation", skill: "skill", tool: "tool", language: "language" };
+
+/** The reason of one prerequisite that the character does not meet. The engine gives a code with facts, and a label for a prerequisite with no sentence here. */
+function reasonOf(failure: PrereqFailure, selection: BuilderSelection): Reason {
+  const { code, label, ability, minimum, required, names = [], maxLevel } = failure;
+  const named = names.join(" or ");
+  switch (code) {
+    case "already-known":
+    case "already-proficient":
+    case "already-taken": {
+      const kind = proficiencyKind(selection) ?? (selection.tags.includes("feats") ? "feat" : selection.kind);
+      return code === "already-known" && kind !== "language"
+        ? { text: "You already know this spell" }
+        : { text: `You already have this ${HELD[kind] ?? "option"}` };
+    }
+    case "already-expert":
+      return { text: `You already have expertise in ${named}` };
+    case "ability-minimum":
+      return { needs: required === undefined && ability !== undefined ? `${ability.toUpperCase()} ${minimum} or higher` : label };
+    case "proficiency":
+      return { needs: `proficiency with ${named}` };
+    case "expertise-proficiency":
+      return { needs: `proficiency in ${named}` };
+    case "spellcaster":
+      return { needs: "the ability to cast at least one spell" };
+    case "level":
+      return { needs: `character level ${minimum}` };
+    case "class":
+    case "subclass":
+      return { needs: `the ${code} ${named}` };
+    case "race":
+      return { text: `${named} Only` };
+    case "class-level":
+      return { text: `You must have at least ${minimum} ${named.toLowerCase()} levels` };
+    case "pact-boon":
+      return { text: `You must have Pact Boon: ${named}` };
+    case "spell-known":
+      return { text: `You must know the ${named.toLowerCase()} cantrip` };
+    case "spellbook":
+      return { needs: "the spell in your spellbook" };
+    case "max-level":
+      return { text: `A character has ${maxLevel} levels at most` };
+    default:
+      return { text: label.trim().replace(/\.+$/, "") };
+  }
 }
 
-/**
- * The prerequisite labels of an engine refusal, which the engine joins with ", ": "Cannot add X: it requires Requires
- * Str 13, Requires Dex 13." gives ["Requires Str 13", "Requires Dex 13"]. A label can have a comma in it, so the text
- * splits only before a label that starts with "Requires": "Requires Str 13, or Dex 13" stays one label. Null for
- * another refusal.
- */
-export function refusalLabels(message: string): string[] | null {
-  const part = requiresPart(message);
-  return part === null
-    ? null
-    : trimmed(part)
-        .split(/, (?=requires\b)/i)
-        .map(trimmed);
+/** The reason of the prerequisites that the character does not meet: "It needs STR 13 or higher.", "You already have this skill.". */
+export function reasonText(unmet: readonly PrereqFailure[], selection: BuilderSelection): string {
+  const reasons = unmet.map((failure) => reasonOf(failure, selection));
+  const needs = reasons.flatMap((reason) => ("needs" in reason ? [reason.needs] : []));
+  const texts = reasons.flatMap((reason) => ("text" in reason ? [reason.text] : []));
+  return [...(needs.length > 0 ? [`It needs ${listText(needs)}`] : []), ...(texts.length > 0 ? [texts.join(", ")] : [])].map((text) => `${text}.`).join(" ");
 }
 
-/** A top-level option of the character that can give a language: its path in the entity and its name. */
+/** A top-level option of the character: its path in the entity and its name. */
 export interface TopSource {
   path: [selection: string, option: string];
   name: string;
 }
 
-/** Where the character picked a skill, a tool or a language (pickSources). */
-export interface PickSource {
-  /** The sources of the selections that picked it, or their names when they have none. */
-  sources: string[];
-  /** The path of each pick in the entity: the actualPath of its selection, then its key. */
-  paths: string[][];
-}
-
-/** What unavailableOptions reads: the engine, the character and what it builds against, and where its picks are. */
-export interface AvailabilityInput {
-  engine: Engine;
-  entity: StrictEntity;
-  built: Built2014;
-  content: Content;
-  /** The selected race, background and classes, for the source of a language that the character has. */
-  tops: TopSource[];
-  /** Where the character picked each skill, tool and language, by "{kind}:{key}" (pickSources). */
-  picks: Map<string, PickSource>;
+/** Where the skills, the tools and the languages of the character come from, each by "{kind}:{key}". */
+export interface ProficiencySources {
+  /** The names of the options that give it with no pick (fixedSources). */
+  fixed: Map<string, string[]>;
+  /** The sources of the selections that picked it (pickSources). */
+  picks: Map<string, string[]>;
 }
 
 const TOP_SOURCES = ["race", "background", "class"];
@@ -138,13 +134,9 @@ export function topSources(steps: BuilderStep[]): TopSource[] {
   );
 }
 
-/**
- * Where the character picked each skill, tool and language, by "{kind}:{key}": the sources of each selection that
- * picked it, or its name when it has none, and the path of each pick. The engine builds a picked skill with no source
- * name.
- */
-export function pickSources(steps: BuilderStep[]): Map<string, PickSource> {
-  const picks = new Map<string, PickSource>();
+/** Where the character picked each skill, tool and language, by "{kind}:{key}": the sources of each selection that picked it, or its name when it has none. */
+export function pickSources(steps: BuilderStep[]): Map<string, string[]> {
+  const picks = new Map<string, string[]>();
   // Each selection of the steps, and the selections that their picks open, once.
   for (const node of treeNodes(
     steps.flatMap((step) => step.selections),
@@ -154,26 +146,10 @@ export function pickSources(steps: BuilderStep[]): Map<string, PickSource> {
     if (kind === null) continue;
     for (const key of node.selected) {
       const id = `${kind}:${key}`;
-      const last = picks.get(id) ?? { sources: [], paths: [] };
-      picks.set(id, {
-        sources: [...new Set([...last.sources, ...(node.sources.length > 0 ? node.sources : [node.name])])],
-        paths: [...last.paths, [...node.actualPath, key]],
-      });
+      picks.set(id, [...new Set([...(picks.get(id) ?? []), ...(node.sources.length > 0 ? node.sources : [node.name])])]);
     }
   }
   return picks;
-}
-
-// The reasons of the last entity and content, so a render of another section of the page does not ask the engine
-// again. The entity can be a text, so it is no WeakMap key.
-let memo: { entity: StrictEntity; content: Content; reasons: Map<string, string | null> } | null = null;
-
-function cached(input: AvailabilityInput, key: string, find: () => string | null): string | null {
-  if (memo === null || memo.entity !== input.entity || memo.content !== input.content)
-    memo = { entity: input.entity, content: input.content, reasons: new Map() };
-  const { reasons } = memo;
-  if (!reasons.has(key)) reasons.set(key, find());
-  return reasons.get(key)!;
 }
 
 /** The kind of proficiency that a selection's options give, by its tags; an expertise selection gives none. */
@@ -191,124 +167,54 @@ export type ProficiencyKind = "skill" | "tool" | "language";
 /** The ids ("{kind}:{key}") of each skill, tool and language that the built character has. */
 export function proficiencyIds(built: Built2014): Set<string> {
   return new Set([
-    ...Object.keys(built["skill-profs"] ?? {}).map((key) => `skill:${key}`),
-    ...Object.keys(built["tool-profs"] ?? {}).map((key) => `tool:${key}`),
-    ...(built.languages ?? []).map((key) => `language:${key}`),
+    ...built.skillProficiencies.map((key) => `skill:${key}`),
+    ...built.toolProficiencies.map((key) => `tool:${key}`),
+    ...built.languages.map((key) => `language:${key}`),
   ]);
 }
 
-/** What givers reads: a character, what it builds to, and its top-level options. */
-export type GiversInput = Pick<AvailabilityInput, "engine" | "entity" | "built" | "content" | "tops">;
-
-// The givers of the last two entities and contents: one evaluate for each top-level option, and not one for each
-// item. Two, because the "Already has" line asks for the character and for the character without its picks.
-let giversMemo: { entity: StrictEntity; content: Content; givers: Map<string, string[]> }[] = [];
+/** The fields of the built character that hold the proficiencies. */
+const PROFICIENCY_FIELDS = ["skillProficiencies", "toolProficiencies", "languages"] as const;
 
 /**
- * The top-level options (the race, the background, each class) without which the character does not have the skill,
- * the tool or the language, by "{kind}:{key}". The engine gives no source name for a language, and "nil" for some
- * fixed skills and tools, such as the Perception of an elf, so the builder finds the source in this way.
+ * The options that give each skill, tool and language with no pick, by "{kind}:{key}": the name of the nearest class,
+ * subclass, background, race, subrace or feat option above the grant, such as ["Elf"] for Perception. The value of a slot
+ * of Custom Origin, which no step shows, is not a pick of the builder: it is here too.
  */
-export function givers({ engine, entity, built, content, tops }: GiversInput): Map<string, string[]> {
-  const hit = giversMemo.find((m) => m.entity === entity && m.content === content);
-  if (hit) return hit.givers;
-  const all = proficiencyIds(built);
-  const map = new Map<string, string[]>();
-  for (const { path, name } of tops) {
-    let without: Set<string>;
-    try {
-      without = proficiencyIds(engine.evaluate(withoutOption(entity, path), content).built);
-    } catch {
-      continue;
-    }
-    for (const id of all) if (!without.has(id)) map.set(id, [...(map.get(id) ?? []), name]);
-  }
-  giversMemo = [{ entity, content, givers: map }, ...giversMemo.slice(0, 1)];
-  return map;
-}
-
-/**
- * The names of the sources of a skill or a tool that the character has, from the built proficiencies. In the place
- * of the engine's "nil", the sources of a pick, or else the top-level options that give it (givers). Null when it
- * does not have it.
- */
-export function proficiencySources(input: AvailabilityInput, kind: "skill" | "tool", key: string): string[] | null {
-  const sources = input.built[kind === "skill" ? "skill-profs" : "tool-profs"]?.[key];
-  if (!sources) return null;
-  const nil = () => input.picks.get(`${kind}:${key}`)?.sources ?? givers(input).get(`${kind}:${key}`) ?? [];
-  return [...new Set(Object.keys(sources).flatMap((name) => (name === "nil" ? nil() : [name])))];
-}
-
-/** The top-level options without which the character does not have the language: they give it. */
-export function languageSources(input: GiversInput, key: string): string[] {
-  return givers(input).get(`language:${key}`) ?? [];
-}
-
-/**
- * The reason that the engine refuses to select the option, from a select that is not kept: its prerequisite label.
- * When the selection is full, the select is tried after the last pick is removed, so the refusal is the prerequisite
- * and not the count. Null when the engine takes the pick, or refuses it for another reason.
- */
-function dryRunReason(input: AvailabilityInput, selection: BuilderSelection, key: string): string | null {
-  const { engine, entity, content } = input;
-  const path = selection.actualPath;
-  const refusal = (from: StrictEntity) => {
-    try {
-      engine.select(from, path, key, content);
-      return null;
-    } catch (e) {
-      return e instanceof Error ? e.message : String(e);
-    }
+export function fixedSources(contributions: CharacterBuild["contributions"], steps: BuilderStep[]): Map<string, string[]> {
+  const nodes = new Map(treeNodes(steps.flatMap((step) => step.selections)).map((node) => [node.actualPath.join("/"), node]));
+  const nameAt = (path: readonly string[]): string[] => {
+    if (path.length < 2) return [];
+    const node = nodes.get(path.slice(0, -1).join("/"));
+    const name = node && isSource(node) ? node.options.find((option) => option.key === path.at(-1))?.name : undefined;
+    return name === undefined ? nameAt(path.slice(0, -2)) : [name];
   };
-  let message = refusal(entity);
-  const last = selection.selected.at(-1);
-  if (message !== null && /no selections remain/.test(message) && last !== undefined) {
-    try {
-      message = refusal(engine.deselect(entity, path, last, content) as StrictEntity);
-    } catch {
-      return null;
+  const fixed = new Map<string, string[]>();
+  for (const field of PROFICIENCY_FIELDS)
+    for (const { grant, source } of contributions[field] ?? []) {
+      if (!grant?.grantKey) continue;
+      const path = grant.choicePath ?? source;
+      if (grant.grantMode === "picked" && nodes.has(path.slice(0, -1).join("/"))) continue;
+      fixed.set(grant.grantKey, [...new Set([...(fixed.get(grant.grantKey) ?? []), ...nameAt(path)])]);
     }
-  }
-  return message === null ? null : refusalReason(message);
+  return fixed;
 }
 
 /**
  * The reason of each option of the selection that the character cannot take, by option key. A picked option and an
- * option with no prerequisite are always available.
- *
- * * A skill, a tool or a language that the character has: "From {source}". The sources of a skill and a tool are in
- *   the built proficiencies, and a picked one has the sources of the selection that picked it (pickSources). A
- *   language has no source there: it is the selection that picked it, or each selected race, background or class
- *   without which the character does not have it. With no source, the reason is the engine's label.
- * * Any other option with a prerequisite: the label of the engine's refusal of a select, as reasonText. A spell that
- *   the character does not know is available with no select: one select takes about 3 ms, and a list has up to 200
- *   spells (ORC-615).
+ * option with no prerequisite are always available. A skill, a tool or a language that the character has: "From
+ * {source}". Any other option: what the prerequisites of the engine need (reasonText).
  */
-export function unavailableOptions(input: AvailabilityInput, selection: BuilderSelection): Map<string, string> {
-  const reasons = new Map<string, string>();
+export function unavailableOptions(selection: BuilderSelection, { fixed, picks }: ProficiencySources): Map<string, string> {
   const kind = proficiencyKind(selection);
-  const known = new Set(knownSpells(input.built).map(({ key }) => key));
-  for (const option of selection.options) {
-    if (option.selected || option.prereqs === 0) continue;
-    if (option.teachesSpell && !known.has(option.key)) continue;
-    const id = `${JSON.stringify(selection.actualPath)}|${option.key}`;
-    const reason = cached(input, id, () => {
-      if (kind === "skill" || kind === "tool") {
-        const sources = proficiencySources(input, kind, option.key);
-        if (sources === null) return null;
-        return sources.length > 0 ? fromText(sources) : reasonText(`You already have this ${kind}`);
-      }
-      if (kind === "language") {
-        if (!(input.built.languages ?? []).includes(option.key)) return null;
-        const picked = input.picks.get(`language:${option.key}`)?.sources;
-        const sources = picked ?? languageSources(input, option.key);
-        return sources.length > 0 ? fromText(sources) : reasonText("You already have this language");
-      }
-      return dryRunReason(input, selection, option.key);
-    });
-    if (reason !== null) reasons.set(option.key, reason);
-  }
-  return reasons;
+  return new Map(
+    selection.options.flatMap(({ key, selected, unmet }): [string, string][] => {
+      if (selected || unmet.length === 0) return [];
+      const id = `${kind}:${key}`;
+      const sources = kind === null ? [] : [...new Set([...(fixed.get(id) ?? []), ...(picks.get(id) ?? [])])];
+      return [[key, sources.length > 0 ? fromText(sources) : reasonText(unmet, selection)]];
+    }),
+  );
 }
 
 /**
@@ -328,11 +234,17 @@ export function sectionNames(selections: BuilderSelection[]): Map<BuilderSelecti
 /**
  * The heading name of each section on the Feats step (docs/design/character-builder.md, "The Feats step"): as
  * sectionNames, but each feat selection of the step names its sources, also when no other section has its name:
- * "Feats: Fighter, Variant Human". A feat selection with no source, such as the top-level feats of an imported
- * character, keeps its name. The sections that a feat opens are named as on another step.
+ * "Feats: Variant Human". A feat selection with no source, such as the top-level feats of an imported
+ * character, keeps its name. Two feats of one class have the level too: "Feats: Fighter 4". The sections that a feat
+ * opens are named as on another step.
  */
 export function featSectionNames(selections: BuilderSelection[]): Map<BuilderSelection, string> {
   const names = sectionNames(selections);
-  for (const selection of selections) names.set(selection, sourcedHeading(selection.name, selection.sources));
+  const headings = selections.map((selection) => sourcedHeading(selection.name, selection.sources));
+  selections.forEach((selection, i) => {
+    const isRepeated = headings.filter((heading) => heading === headings[i]).length > 1;
+    const level = isRepeated && selection.actualPath[2] === "levels" ? ` ${levelOfKey(selection.actualPath[3])}` : "";
+    names.set(selection, `${headings[i]}${level}`);
+  });
   return names;
 }

@@ -9,23 +9,18 @@ import { Button, type ListItem, ListModal, Picker, Toggle, ToggleGroup, Token } 
 import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { asksBeforeClassPick } from "../engine/class-choices.ts";
-import { engine } from "../engine/engine.ts";
-import { controlKind, hasSearch, picksMany, shownOptions, unavailableOptions } from "../engine/selection-control.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
+import { controlKind, hasSearch, picksMany, unavailableOptions } from "../engine/selection-control.ts";
 import { pickKey } from "../items/removed-mark.ts";
 import { isStartingSelection } from "../items/starting-picks.ts";
-import { useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useCompactCards, useRemovedPicks, useSectionName, useStepFrame } from "./builder-context.tsx";
 import { useChangeQuestion } from "./ChangeQuestion.tsx";
 import { usePendingMutation } from "./use-mutation.ts";
 
 /** The reason of each option of the selection that the character cannot take, by option key. */
 export function useUnavailable(selection: BuilderSelection): Map<string, string> {
-  const { entity, built, content } = useBuilderEvaluation();
-  const { tops, picks } = useStepFrame();
-  return useMemo(
-    () => (entity === null || built === null ? new Map() : unavailableOptions({ engine: engine(), entity, built, content, tops, picks }, selection)),
-    [entity, built, content, tops, picks, selection],
-  );
+  const { sources } = useStepFrame();
+  return useMemo(() => unavailableOptions(selection, sources), [selection, sources]);
 }
 
 // The text of the add button of a picker, by the kind of the selection.
@@ -41,8 +36,8 @@ const ADD_LABELS: [tag: string, label: string][] = [
  * when the number of its options changes while the step is open.
  */
 export function SelectionControl({ selection }: { selection: BuilderSelection }) {
-  const options = shownOptions(selection);
-  const [kind] = useState(() => controlKind(selection, options.length));
+  const { options } = selection;
+  const [kind] = useState(() => controlKind(selection));
   const unavailable = useUnavailable(selection);
   if (kind === "cards") return <OptionCards selection={selection} options={options} unavailable={unavailable} />;
   if (kind === "picker") return <PickerControl selection={selection} options={options} unavailable={unavailable} />;
@@ -93,9 +88,12 @@ export function usePick(
   /** A way to change the picks: removes the picks of `remove`, and then selects `add`, if there is one. `id` is the busy option. */
   type Way = (id: string, remove: string[], add: string | null) => void;
   const plain: Way = (id, remove, add) =>
-    later(id, (e, entity, opts) => {
-      const less = remove.reduce((next, key) => e.deselect(next, path, key, opts), entity);
-      return add === null ? less : e.select(less, path, add, opts);
+    later(id, (entity, options) => {
+      const { clearChoice, deselect, select } = engine2014();
+      // The Remove button of a feat leaves the selection of one feat open.
+      const removeOne = multiselect ? deselect : clearChoice;
+      const less = remove.reduce((next, key) => removeOne(next, path, key, options), entity);
+      return add === null ? less : select(less, path, add, options);
     });
   // change() plans the change, and then opens the question or makes the change, before its first wait.
   const asking: Way = (id, remove, add) =>
@@ -152,7 +150,7 @@ function OptionCards({ selection, options, unavailable }: ControlProps) {
   const removed = useRemovedPicks();
   // A reason can come and go in this selection, so each card keeps its line: a prerequisite, the maximum, or the mark
   // of a removed item.
-  const reasonLine = removed !== null || selection.options.some((option) => option.prereqs > 0) || (many && selection.max !== null);
+  const reasonLine = removed !== null || selection.options.some((option) => option.conditional) || (many && selection.max !== null);
 
   function pick(option: BuilderOption) {
     if (option.selected && !selection.multiselect) return;

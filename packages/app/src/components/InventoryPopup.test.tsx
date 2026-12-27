@@ -3,27 +3,26 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { engine, type StrictEntity } from "../engine/engine.ts";
-import { addNamedCustomItem, setCarried } from "../engine/equipment.ts";
+import { evaluationOf, type PlayedEntity } from "../engine/character-2014.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
-import { keyToName } from "../engine/sheet-text.ts";
-import { srdList } from "../engine/srd-lists.ts";
-import { changeItemFacts } from "../items/facts.ts";
 import type { Inventory } from "../items/inventory.ts";
 import { routes } from "../routes/routes.tsx";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { InventoryPopup } from "./InventoryPopup.tsx";
-import { dialog, fighter, inRouter, inventoryFor, inventoryTestHooks, panel, withItem } from "./test-inventory.tsx";
+import { dialog, fighter, inRouter, inventoryFor, inventoryTestHooks, panel, withCustomItem, withItem, withLeftOutWand } from "./test-inventory.tsx";
 
-let gearKeys: string[];
+let gear: { key: string; name: string }[];
 inventoryTestHooks();
-beforeAll(async () => {
-  gearKeys = (await srdList("equipment")).filter((item) => typeof item.items !== "object").map((item) => item.key);
+beforeAll(() => {
+  gear = engine2014()
+    .recordsOf(evaluationOf(fighter().entity).content, "equipment")
+    .flatMap(({ key, record }) => (record.category !== "pack" ? [{ key, name: record.name }] : []));
 });
 afterEach(() => vi.unstubAllGlobals());
 
 /** The sheet of the character with its Inventory, as the sheet page shows it. */
-const showSheet = (entity: StrictEntity) => inRouter(<CharacterSheet sheet={sheetOf(entity)} inventory={inventoryFor(entity)} />);
+const showSheet = (character: PlayedEntity) => inRouter(<CharacterSheet sheet={sheetOf(character)} inventory={inventoryFor(character)} />);
 
 /** The popup alone, open with the item of `at`. */
 const showPopup = (inventory: Inventory, at?: string) => inRouter(<InventoryPopup open onOpenChange={() => {}} inventory={inventory} at={at} />);
@@ -47,8 +46,8 @@ const asPhone = () =>
 
 test("a character with 40 items: a click on a name in the box opens the popup with that item, and the search finds it", async () => {
   let entity = fighter();
-  for (const key of gearKeys.slice(0, 40)) entity = withItem(entity, "equipment", key);
-  const name = keyToName(gearKeys[25]);
+  for (const { key } of gear.slice(0, 40)) entity = withItem(entity, "equipment", key);
+  const name = gear[25].name;
   showSheet(entity);
   const box = within(screen.getByRole("group", { name: "Equipment" }));
   const door = box.getByRole("button", { name });
@@ -116,8 +115,7 @@ test("a search does not change the item in the panel, and with no match the list
 
 test("the header boxes: Weight, Attuned and Gold, and the mark Over the limit as text past the limit", () => {
   let entity = fighter();
-  for (const key of ["ring-of-protection", "cloak-of-protection", "pearl-of-power"])
-    entity = setCarried(engine().addInventoryItem(entity, "other-magic-items", key) as StrictEntity, "other-magic-items", key, true);
+  for (const key of ["ring-of-protection", "cloak-of-protection", "pearl-of-power"]) entity = withItem(entity, "other-magic-items", key, true);
   const inventory = inventoryFor(entity);
   showPopup(inventory, inventory.items[0].identity);
   const weight = inventory.weight;
@@ -127,18 +125,10 @@ test("the header boxes: Weight, Attuned and Gold, and the mark Over the limit as
 });
 
 test("a row shows the quantity, the blue mark of the uses and the tag Attuned; the mark reads in words", () => {
-  const e = engine();
-  let entity: StrictEntity = setCarried(
-    e.addInventoryItem(fighter(), "other-magic-items", "wand-of-web") as StrictEntity,
-    "other-magic-items",
-    "wand-of-web",
-    true,
-  );
-  entity = withItem(entity, "weapons", "dagger");
-  const inventory = inventoryFor(entity);
+  const inventory = inventoryFor(withItem(withItem(fighter(), "other-magic-items", "wand-of-web", true), "weapons", "dagger"));
   showPopup(inventory, "other-magic-items/wand-of-web");
-  const row = dialog().getByRole("button", { name: "Wand Of Web, 7 of 7 charges left, Attuned" });
-  expect(row.textContent).toBe("Wand Of Web7 / 7Attuned");
+  const row = dialog().getByRole("button", { name: "Wand of Web, 7 of 7 charges left, Attuned" });
+  expect(row.textContent).toBe("Wand of Web7 / 7Attuned");
   expect(dialog().getByRole("button", { name: "Handaxe ×2" }).textContent).toBe("Handaxe ×2");
   // The quantity box: the quantity, then the count in the use bubble, with when the uses come back in its tag (ORC-560).
   expect(document.querySelector("[data-pane=item] dl")?.textContent).toBe("Quantity1");
@@ -149,11 +139,9 @@ test("a row shows the quantity, the blue mark of the uses and the tag Attuned; t
 });
 
 test("the item panel of a custom item: the type line, the notes one time, and no link", () => {
-  const e = engine();
-  let entity = addNamedCustomItem(e, fighter(), "custom-equipment", "New Custom Item", 1).entity;
-  const [, id] = JSON.stringify(entity).match(/"~:orc-alchemy.items\/id":"(\w+)"/) ?? [];
-  entity = changeItemFacts(e, entity, `custom/${id}`, { weight: 0.5, notes: "Water from the shrine." });
-  showPopup(inventoryFor(entity), `custom/${id}`);
+  const fields = { name: "New Custom Item", type: "gear", quantity: 1, weight: 0.5, notes: "Water from the shrine." } as const;
+  const { character, identity } = withCustomItem(fighter(), fields);
+  showPopup(inventoryFor(character), identity);
   const panel = within(document.querySelector<HTMLElement>("[data-pane=item]")!);
   expect(panel.getByText("Custom item, gear")).toBeTruthy();
   expect(panel.getAllByText("Water from the shrine.")).toHaveLength(1);
@@ -193,11 +181,7 @@ test("the coins are not rows: a character with 15 gp and no gem has no group Tre
 
 test("a homebrew item has the type line Homebrew, and no tag Homebrew", () => {
   // As a saved character keeps a homebrew wand after the user turned its pack off.
-  const entity = fighter() as Record<string, { "~:orcpub.entity.strict/key": string; "~:orcpub.entity.strict/options": object[] }[]>;
-  entity["~:orcpub.entity.strict/selections"]
-    .find((selection) => selection["~:orcpub.entity.strict/key"] === "~:other-magic-items")
-    ?.["~:orcpub.entity.strict/options"].push({ "~:orcpub.entity.strict/key": "~:wand-of-embers" });
-  showPopup(inventoryFor(entity), "other-magic-items/wand-of-embers");
+  showPopup(inventoryFor(withLeftOutWand(fighter())), "other-magic-items/wand-of-embers");
   const line = within(itemPane()).getByText("Homebrew");
   expect(line.tagName).toBe("P");
   expect(follows(line, itemPane().querySelector("dl")!)).toBe(true);

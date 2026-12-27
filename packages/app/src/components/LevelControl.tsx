@@ -2,7 +2,7 @@
 // a number field and a plus button. The rules of a level are in engine/class-block.ts.
 import { Button, NumberField } from "@orc-alchemy/ui";
 import type { Ref } from "react";
-import { MAX_CLASS_LEVEL } from "../engine/class-block.ts";
+import { maxLevel } from "../engine/class-block.ts";
 
 interface LevelControlProps {
   /** The name of the class, for the names of the controls: "Fighter level", "Add a Fighter level". */
@@ -40,7 +40,7 @@ export function LevelControl({ name, level, canRaise, onLevel, field }: LevelCon
       <NumberField
         aria-label={`${name} level`}
         min={1}
-        max={MAX_CLASS_LEVEL}
+        max={maxLevel()}
         value={level}
         stepFromValue
         onValueChange={() => {}}

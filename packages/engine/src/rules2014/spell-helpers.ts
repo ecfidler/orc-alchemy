@@ -4,6 +4,7 @@
 
 import type { Modifier, ModifierOptions, Reader } from "../core/modifiers.ts";
 import { setValue } from "../core/mutations.ts";
+import type { Prereq } from "../core/template.ts";
 import {
   type Ability2014,
   ADD_ORDER_2014,
@@ -171,4 +172,43 @@ export function buildCantripDamageBonusModifiers2014(
   modOpts?: ModifierOptions<Built2014>,
 ): Modifier<Built2014>[] {
   return specs.map((spec) => m2014.push("cantripDamageBonuses", spec, { ...modOpts, name: spec.source || sourceName }));
+}
+
+/** Whether a class or another source gives the spell to the character. */
+export function knowsSpellOrCantrip2014(built: Pick<Built2014, "spellcasting" | "innateSpells">, spellKey: string): boolean {
+  return (
+    built.spellcasting.some(
+      (sc) =>
+        sc.cantrips.includes(spellKey) ||
+        sc.spells.includes(spellKey) ||
+        sc.atWill.includes(spellKey) ||
+        sc.specialSpells.some((entry) => entry.spell === spellKey),
+    ) || built.innateSpells.some((innate) => innate.spell === spellKey)
+  );
+}
+
+/**
+ * A pick of a spell that the character knows already would do nothing. A class that prepares from its whole list knows
+ * only the cantrips here: another class can learn a spell of that list.
+ */
+export function unknownSpellPrereq2014(spell: { key: string; name: string }): Prereq<Built2014> {
+  return {
+    label: `Does not know ${spell.name} already`,
+    canChoose: (b) =>
+      !knowsSpellOrCantrip2014(
+        { innateSpells: b.innateSpells, spellcasting: b.spellcasting.map((sc) => (sc.knownMode === "all" ? { ...sc, spells: [] } : sc)) },
+        spell.key,
+      ),
+    stillValid: () => true,
+    failure: { code: "already-known", required: spell.key },
+  };
+}
+
+/** Spell Mastery and Signature Spells take a spell of the spellbook. */
+export function inSpellbookPrereq2014(classKey: string, spell: { key: string; name: string }): Prereq<Built2014> {
+  return {
+    label: `${spell.name} in the spellbook`,
+    canChoose: (b) => b.spellcasting.every((sc) => sc.classKey !== classKey || !sc.spellbook || sc.spellbook.includes(spell.key)),
+    failure: { code: "spellbook", required: spell.key },
+  };
 }

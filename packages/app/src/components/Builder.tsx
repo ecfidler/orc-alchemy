@@ -21,7 +21,6 @@ import {
   useBuilderSteps,
 } from "../engine/builder.ts";
 import { choiceSelections, isSubraceChoice } from "../engine/race-step.ts";
-import { CUSTOM_KEY } from "../engine/selection-control.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { useInventory } from "../items/use-inventory.ts";
 import { useOpenCharacter } from "../state/character.ts";
@@ -81,9 +80,9 @@ interface BuilderProps {
 }
 
 export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps) {
-  const { selections, sheet, content } = useOpenCharacter();
+  const { selections, sheet } = useOpenCharacter();
   // The ten steps, with Name and Description. Before the character loads there are no steps at all.
-  const steps = useBuilderSteps(selections, content, sheet);
+  const steps = useBuilderSteps(selections, sheet);
   // Without a step, the step that opens is set when the steps are there, in the same render, so nothing shows before
   // it. The builder keeps it, so a pick that completes the open step does not move to another step.
   const [ownStep, setOwnStep] = useState<string | null>(urlStep ?? null);
@@ -366,7 +365,7 @@ function Options({ selection }: { selection: BuilderSelection }) {
   if (isFeatSelection(selection)) return <FeatPick selection={selection} section={section} />;
   const sections = opened.flatMap((option) => option.selections.map(section));
   // Below the Subrace cards of a race, the full text of the picked subrace (ORC-435).
-  const subrace = isSubraceChoice(selection) ? selection.options.find((o) => o.selected && o.key !== CUSTOM_KEY) : undefined;
+  const subrace = isSubraceChoice(selection) ? selection.options.find((o) => o.selected) : undefined;
   return (
     <>
       <SelectionSection selection={selection}>

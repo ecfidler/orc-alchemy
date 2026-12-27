@@ -33,7 +33,7 @@ const FRAME_HEIGHT =
   "h-[calc(100dvh-32px)] min-h-[420px] max-[860px]:h-[calc(100dvh-68px)] max-[720px]:h-[calc(100dvh-68px-var(--builder-bar-height)-env(safe-area-inset-bottom,0px))]";
 
 /** The handlers of the item panel in the builder, and the item that "Open" of a toast shows in the part. */
-function useItemControls(inventory: ReturnType<typeof useInventory>) {
+function useItemControls() {
   const content = useCharacterContent();
   const status = useBuilderStatus();
   const [opened, setOpened] = useState<{ at?: string; key?: number }>({});
@@ -49,7 +49,7 @@ function useItemControls(inventory: ReturnType<typeof useInventory>) {
     openShows.current = false;
     status(text, "error");
   };
-  const { onUseItem: _use, ...handlers } = itemHandlers(content, inventory, {
+  const { onUseItem: _use, ...handlers } = itemHandlers(content, {
     say: (text, { itemUndo, item } = {}) => {
       openShows.current = item !== undefined;
       if (itemUndo)
@@ -95,10 +95,10 @@ function useNarrowFrame() {
   return { frame, narrow };
 }
 
-/** The Inventory part with the switch under it. The frame keeps its height while the Inventory loads, so nothing moves. */
+/** The Inventory part with the switch under it. */
 export function BuilderInventory() {
   const inventory = useInventory();
-  const { controls, opened } = useItemControls(inventory);
+  const { controls, opened } = useItemControls();
   const { frame, narrow } = useNarrowFrame();
   const panes = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -111,7 +111,6 @@ export function BuilderInventory() {
       <div
         ref={frame}
         data-inventory-frame=""
-        aria-busy={inventory === null || undefined}
         className={`@container/inventory relative flex flex-col overflow-hidden border-[1.5px] border-ink bg-paper ${FRAME_HEIGHT}`}
       >
         {inventory && (
@@ -140,7 +139,7 @@ function EncumbranceSwitch() {
         label={VARIANT_ENCUMBRANCE}
         aria-describedby={ruleId}
         checked={variantEncumbrance(entity)}
-        onCheckedChange={(on) => run((e, character) => setVariantEncumbrance(e, character, on))}
+        onCheckedChange={(on) => run((character) => setVariantEncumbrance(character, on))}
         className="flex w-fit font-sans text-[14px] max-[719px]:min-h-10"
       />
       <p id={ruleId} className="mt-1 max-w-[70ch] font-sans text-[13px] text-ink-muted">

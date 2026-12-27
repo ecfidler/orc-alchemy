@@ -22,7 +22,7 @@ import { anyItems, isStoredMap, isStoredText, type StoredMap, type StoredValue, 
 import { readItemFacts } from "./strict-facts.ts";
 import { entriesOf, isEmptyValue, partsOf, readInteger, readKey, readQuantity, safeInteger, untaggedValue } from "./strict-parts.ts";
 
-/** The names of a class by its key, for the prepared spells of an old record. */
+/** The names of a class by its key, for the prepared spells of an old record. A class that no content has gives none. */
 export type ClassNames = (classKey: string) => readonly string[];
 
 type Values = Partial<EntityValues2014>;
@@ -107,11 +107,13 @@ function readSize(value: StoredValue): Size2014 | undefined {
   return size !== undefined && Object.hasOwn(CARRY_SIZE_FACTORS, size) ? (size as Size2014) : undefined;
 }
 
-/** The AC pick of the app. One of its two slots can be missing, which is none. */
+/** The AC pick of the app. One of its two slots can be missing, which is none. A slot that is not a key makes the pick not valid. */
 function readAcPick(value: StoredValue): WornPair2014 | undefined {
   if (!isStoredMap(value)) return undefined;
-  const { armor, shield } = partsOf(value);
-  return armor === undefined && shield === undefined ? undefined : { armor: readKey(armor) ?? null, shield: readKey(shield) ?? null };
+  const parts = partsOf(value);
+  if (parts.armor === undefined && parts.shield === undefined) return undefined;
+  const [armor, shield] = [readHand(parts.armor ?? null), readHand(parts.shield ?? null)];
+  return armor === undefined || shield === undefined ? undefined : { armor, shield };
 }
 
 // The prepared spells.
@@ -129,14 +131,19 @@ function preparedEntries(value: StoredValue): [className: string, spells: Stored
 /** The name of a class without its pack: "Artificer (Kibbles)" gives "Artificer". */
 const withoutPack = (name: string) => name.replace(/ \(.*\)$/, "");
 
-/** The key of the class that has a name. A name that no class of the character has gives the key of the name. */
+/**
+ * The key of the class that has a name. A name that no class has is that of the one class of the character that no
+ * content has, because its pack is off. With none or several such classes, it gives the key of the name.
+ */
 function classKeyOf(name: string, classKeys: readonly string[], classNames: ClassNames): string {
   const base = withoutPack(name);
-  return (
-    classKeys.find((key) => classNames(key).includes(name)) ??
-    classKeys.find((key) => classNames(key).some((other) => withoutPack(other) === base)) ??
-    nameToKey(base)
-  );
+  const found =
+    classKeys.find((key) => classNames(key).includes(name)) ?? classKeys.find((key) => classNames(key).some((other) => withoutPack(other) === base));
+  if (found !== undefined) return found;
+  const ownKey = nameToKey(base);
+  const missing = classKeys.filter((key) => classNames(key).length === 0);
+  // A class that the character had before is in the content, and its spells do not go to the missing one.
+  return missing.length === 1 && classNames(ownKey).length === 0 ? missing[0] : ownKey;
 }
 
 /** The prepared spells by class key. A class with none has no entry. */

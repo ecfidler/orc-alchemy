@@ -5,13 +5,11 @@ import { Button } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useMemo, useState } from "react";
 import { type LevelTexts, loadLevelTexts } from "../compendium/option-text.ts";
 import { useLoaded } from "../compendium/use-loaded.ts";
-import { engine } from "../engine/engine.ts";
 import { levelUpChanges } from "../engine/level-up-end.ts";
 import { replacedPicks } from "../engine/level-up-replacement.ts";
 import type { SheetChanges } from "../engine/sheet-changes.ts";
 import type { NumberLine, ValueChange } from "../engine/sheet-changes-numbers.ts";
 import type { Replaced, SpellLine } from "../engine/sheet-changes-spells.ts";
-import { useBuilderContent } from "../state/builder-character.tsx";
 import { useSpellLookup } from "../state/spell-records.ts";
 import { FromTo } from "./FromTo.tsx";
 import type { LevelUpFrame } from "./frame.ts";
@@ -20,9 +18,8 @@ import { SummaryGroup } from "./SummaryGroup.tsx";
 
 /** What changes from the sheet of the open character to the sheet that the end of the popup gives. */
 function useSheetChanges({ before, after }: LevelUpFrame, replaced: Replaced[]): SheetChanges {
-  const content = useBuilderContent();
   const lookup = useSpellLookup();
-  return useMemo(() => levelUpChanges(engine(), before, after, content, lookup, replaced), [before, after, content, lookup, replaced]);
+  return useMemo(() => levelUpChanges(before, after, lookup, replaced), [before, after, lookup, replaced]);
 }
 
 /** The list. It shows when the texts of the features are there, so that no group moves the others down. */

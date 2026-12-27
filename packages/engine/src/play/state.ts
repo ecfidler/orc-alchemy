@@ -36,6 +36,11 @@ export interface PlayState {
   inspiration: boolean;
 }
 
+/** The play state as a record keeps it. Null for the current hit points is full: they follow the maximum when it changes. */
+export interface StoredPlay extends Omit<PlayState, "currentHp"> {
+  currentHp: number | null;
+}
+
 /** The death saves of a character that has made none. */
 export const NO_DEATH_SAVES: DeathSaves = { successes: 0, failures: 0 };
 /** The highest count of successful and of failed death saves. */
@@ -77,3 +82,6 @@ export function initialPlayState(built: { readonly maxHitPoints: number }): Play
     inspiration: false,
   };
 }
+
+/** What the record of a new character keeps: full hit points, and nothing spent. */
+export const NEW_PLAY: StoredPlay = { ...initialPlayState({ maxHitPoints: 0 }), currentHp: null };

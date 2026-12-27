@@ -130,7 +130,7 @@ test("on a 390px page the list has the full width and 400px, and a tap opens the
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await row(page, "Acolyte").click();
   const modal = page.getByRole("dialog", { name: "Acolyte" });
-  await expect(modal).toContainText("Your life has been devoted to serving a god or gods.");
+  await expect(modal).toContainText("You have spent your life in the service of a temple");
   await modal.getByRole("button", { name: "Choose Acolyte" }).click();
   await expect(modal).toBeHidden();
   await expect(background(page).getByRole("button", { name: "Change Background" })).toBeFocused();

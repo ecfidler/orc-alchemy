@@ -8,7 +8,7 @@
 // Devotion, the Fiend), each with the standard scores of 15 and a character name.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { boxLayout, openWithValues, showFeatures, statusLine, storedValues } from "./play-helpers.ts";
+import { boxLayout, openWithValues, showFeatures, statusLine, storedPlay } from "./play-helpers.ts";
 
 const file = (name: string) => join(import.meta.dirname, `${name}.strict.json`);
 const MONK = file("monk-20");
@@ -47,7 +47,7 @@ test("a monk 20 spends ki points from the buttons of its options; the Ki count c
   // The minus button of the count shows no text.
   await ki.getByRole("button", { name: "Spend 1 Ki" }).click();
   await expect(statusLine(page)).toHaveText("");
-  await expect.poll(async () => (await storedValues(page))["~:orc-alchemy.play/spent"]).toEqual({ "resource/monk/ki": 5 });
+  await expect.poll(async () => (await storedPlay(page)).spent).toEqual({ "resource/monk/ki": 5 });
   await page.reload();
   await expect(bubble(page, "Ki").getByRole("button", { name: "Ki, 15 of 20 ki points left" })).toBeVisible();
 });
@@ -64,7 +64,7 @@ test("a cleric 6 / paladin 4 has one Channel Divinity entry; the options of both
   await expect(count).toHaveAttribute("aria-valuetext", "2 of 2 spent");
   await expect(bubble(page, "Channel Divinity")).toHaveAttribute("data-spent", "");
   await expect(cost(page, "Channel Divinity: Turn the Unholy")).toBeDisabled();
-  await expect.poll(async () => (await storedValues(page))["~:orc-alchemy.play/spent"]).toEqual({ "shared/channel-divinity": 2 });
+  await expect.poll(async () => (await storedPlay(page)).spent).toEqual({ "shared/channel-divinity": 2 });
 });
 
 test("nothing in the box moves after a click on a cost button, on a circle, or on the minus of a pool", async ({ page }) => {
@@ -122,9 +122,7 @@ test("a paladin 5 spends a 2nd-level slot from Divine Smite; the Spellcasting se
   await expect(statusLine(page)).toHaveText("Divine Smite: 2nd-level slot spent, 1 left.");
   await expect(sheetSlider(page, "2nd-level slots")).toHaveAttribute("aria-valuetext", "1 of 2 spent");
   expect(await boxLayout(page)).toEqual(before);
-  await expect
-    .poll(async () => (await storedValues(page))["~:orcpub.dnd.e5.spells/slots-used"])
-    .toEqual({ "~:orcpub.dnd.e5.spells/slots-2": { "~#set": [0] } });
+  await expect.poll(async () => (await storedPlay(page)).slotsSpent).toEqual({ regular: { 2: 1 }, pact: 0 });
   // A click on the slot circle gives it back.
   await sheetSlider(page, "2nd-level slots").locator(".ui-slot-circle").first().click();
   await expect(sheetSlider(page, "2nd-level slots")).toHaveAttribute("aria-valuetext", "0 of 2 spent");

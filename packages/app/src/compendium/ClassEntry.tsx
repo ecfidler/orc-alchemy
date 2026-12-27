@@ -6,8 +6,8 @@
 import { Label, Table } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode, useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router";
-import { useMadeInParts } from "../components/ClassDetail.tsx";
-import { classEntrySteps, knownClassEntry, type LevelSelection, type LevelTable, SRD_CLASS_DESCRIPTIONS } from "../engine/class-detail.ts";
+import { SRD_CLASS_DESCRIPTIONS } from "../engine/class-detail.ts";
+import { classEntrySteps, knownClassEntry, type LevelSelection, type LevelTable } from "../engine/class-steps.ts";
 import { intKeyValue, isMap, SUBCLASS_SPELL_LEVELS, tag, untag } from "../engine/content.ts";
 import { engine } from "../engine/engine.ts";
 import { ordinal } from "../engine/sheet-text.ts";
@@ -20,6 +20,7 @@ import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS } from "./
 import { entryPath, itemId, sourceName } from "./list.ts";
 import { packDescription, packFeatures } from "./option-text.ts";
 import { loadSrdClass, type SrdFeature } from "./srd-text.ts";
+import { useMadeInParts } from "./use-made-in-parts.ts";
 
 /** A feature of a class or a subclass, as an entry shows it. */
 interface Feature {

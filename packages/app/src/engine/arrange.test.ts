@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { keyAbility, STANDARD_SCORES } from "./abilities.ts";
-import { arrangeOrder, arrangeScores, CLASS_ORDERS, packClassAbilities } from "./arrange.ts";
+import { arrangeOrder, arrangeScores, CLASS_ORDERS } from "./arrange.ts";
 import type { Ability, Sheet } from "./sheet.ts";
 import { ABILITIES } from "./sheet-text.ts";
 
@@ -72,12 +72,6 @@ test("a pack class: the saving throws of its record, not the saving throws of th
   // The sheet has Dexterity from a feat; the record gives Constitution and Charisma.
   const sheet = sheetOf("brute", "Brute", { saves: ["dex", "con", "cha"] });
   expect(arrangeOrder(sheet, { spellcasting: null, saves: ["con", "cha"] })?.order).toEqual(["cha", "con", "dex", "str", "int", "wis"]);
-});
-
-test("packClassAbilities reads the spellcasting ability and the saving throws of the record, in its order", () => {
-  const record = { spellcasting: { ability: "orcpub.dnd.e5.character/wis" }, profs: { save: { con: true, "orcpub.dnd.e5.character/int": true, str: false } } };
-  expect(packClassAbilities(record)).toEqual({ spellcasting: "wis", saves: ["con", "int"] });
-  expect(packClassAbilities(undefined)).toEqual({ spellcasting: null, saves: [] });
 });
 
 test("the key ability tag is the first of the order, so a Paladin 2 that casts with Charisma has Strength", () => {

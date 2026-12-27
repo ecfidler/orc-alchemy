@@ -16,6 +16,7 @@ import {
   newCharacter,
   openFixture,
   openStep,
+  pickIn,
   section,
   showItem,
   stepButton,
@@ -156,6 +157,9 @@ test("orc-565 a Mace with quantity 2: Warhammer asks; Cancel keeps the Mace, Cha
 }) => {
   await newCharacter(page);
   await addFirstClass(page, "Cleric");
+  // A cleric can start with a Warhammer only with its proficiency, which a dwarf has.
+  await openStep(page, "Race");
+  await pickIn(section(page, "Race"), "Dwarf");
   await openStep(page, "Equipment");
   const weapon = section(page, "Cleric Weapon,");
   const card = (name: string) => weapon.getByRole("button", { name, exact: true });

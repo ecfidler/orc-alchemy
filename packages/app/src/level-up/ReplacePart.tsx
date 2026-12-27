@@ -11,7 +11,6 @@ import { lockedMark, onePickMark, SpellDialog, SpellDialogBody } from "../compon
 import { Comma, HEADING_CLASSES } from "../components/selection-heading.tsx";
 import { usePendingMutation } from "../components/use-mutation.ts";
 import type { BuilderOption } from "../engine/builder.ts";
-import { engine } from "../engine/engine.ts";
 import type { ReplacementKind } from "../engine/level-up.ts";
 import {
   keepOldPick,
@@ -24,7 +23,6 @@ import {
 } from "../engine/level-up-replacement.ts";
 import { optionSpellGroups } from "../engine/spell-list.ts";
 import { splitLevelPrefix } from "../engine/spells.ts";
-import { useBuilderContent } from "../state/builder-character.tsx";
 import { useSpellLookup } from "../state/spell-records.ts";
 import type { LevelUpFrame } from "./frame.ts";
 
@@ -57,30 +55,17 @@ export interface ReplacePartProps {
 const NO_LOCKS: ReadonlyMap<string, string> = new Map();
 /** The id of "Keep the old spell" while it is busy. The key of an option has no space, so it is no key. */
 const KEEP = "keep the old one";
-/** The id of the button of the new side while its locks are on their way. */
-const OPEN_NEXT = "open the new side";
 
 export function ReplacePart({ frame, list, onReplace }: ReplacePartProps) {
   const { before, after, replacements } = frame;
   const id = useId();
   const words = WORDS[list.kind];
-  const content = useBuilderContent();
   const say = useBuilderStatus();
   const [confirm, question] = useConfirm();
   const { pending, whileBusy } = usePendingMutation();
   const [open, setOpen] = useState<Side | null>(null);
-  // The locks of the invocations ask the engine about each option, so the list for the new side finds them at its open
-  // and keeps them.
-  const [locks, setLocks] = useState(NO_LOCKS);
+  const locks = useMemo(() => replacementLocks(after, list), [after, list]);
   const buttons = { old: useRef<HTMLButtonElement>(null), next: useRef<HTMLButtonElement>(null) };
-
-  const openList = (side: Side) => {
-    if (side === "old") return setOpen("old");
-    whileBusy(OPEN_NEXT, () => {
-      setLocks(replacementLocks(engine(), after, list, content));
-      setOpen("next");
-    });
-  };
 
   /** Picks a side, or with null takes the replacement back. It asks first when picks of the player go with it. */
   const change = async (side: ReplacementSide | null, finalFocus?: RefObject<HTMLElement | null>) => {
@@ -91,7 +76,7 @@ export function ReplacePart({ frame, list, onReplace }: ReplacePartProps) {
     }
     const draft = { entity: after.entity, replacements };
     if (side === null) return onReplace(keepOldPick(before.entity, draft, list));
-    const { refused, ...picked } = pickReplacement(engine(), before.entity, draft, list, side, content);
+    const { refused, ...picked } = pickReplacement(before.entity, draft, list, side, after.build.options);
     onReplace(picked);
     if (refused !== undefined) say(refused, "error");
   };
@@ -115,10 +100,9 @@ export function ReplacePart({ frame, list, onReplace }: ReplacePartProps) {
             size="small"
             aria-haspopup="dialog"
             aria-label={`${name === undefined ? "Choose" : "Change"}: ${words[side]}`}
-            aria-busy={(side === "next" && pending.has(OPEN_NEXT)) || undefined}
             aria-describedby={list.closed ? `${id}-closed` : undefined}
             disabled={list.closed}
-            onClick={() => openList(side)}
+            onClick={() => setOpen(side)}
           >
             {name === undefined ? "Choose" : "Change"}
           </Button>
@@ -206,7 +190,7 @@ interface SideListProps {
 /** The spells in the popup of "Add spells". The box of a spell picks it in the place of the last one. */
 function SpellSide({ open, onOpenChange, title, options, picked, locks, onPick, pending, button }: SideListProps): ReactNode {
   const lookup = useSpellLookup();
-  const groups = useMemo(() => optionSpellGroups({ name: title, options }, lookup), [title, options, lookup]);
+  const groups = useMemo(() => optionSpellGroups({ name: title, options }), [title, options]);
   if (lookup === null) return null;
   return (
     <SpellDialog open={open} onOpenChange={onOpenChange} title={title} finalFocus={() => button.current}>

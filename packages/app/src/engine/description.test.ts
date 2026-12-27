@@ -1,39 +1,35 @@
 import { beforeAll, expect, test } from "vitest";
 import { DESCRIPTION_FIELDS, setDescription, storedValue } from "./description.ts";
-import { engine, loadEngine, type StrictEntity } from "./engine.ts";
+import { loadEngine } from "./engine.ts";
+import { type Entity2014, engine2014 } from "./engine-2014.ts";
 import { exportBundle, readCharacterFile } from "./import.ts";
 import { sheetOf } from "./sheet.ts";
 
 beforeAll(() => loadEngine());
 
-const VALUES = "~:orcpub.entity.strict/values";
-const strictValues = (entity: StrictEntity) => ((typeof entity === "string" ? JSON.parse(entity) : entity) as Record<string, Record<string, unknown>>)[VALUES];
-
 /** A distinct text for each field: XP is "6500", and the flaws are blank. */
-const typed = (key: string) => (key === "xps" ? "6500" : key === "flaws" ? "" : key.endsWith("url") ? `https://example.com/${key}.png` : `The ${key}`);
+const typed = (key: string) => (key === "xps" ? "6500" : key === "flaws" ? "" : key.endsWith("Url") ? `https://example.com/${key}.png` : `The ${key}`);
 
 test("every description field round-trips through export and import, and shows on the sheet", () => {
-  const e = engine();
-  let entity: StrictEntity = e.emptyCharacter();
-  for (const { key } of DESCRIPTION_FIELDS) entity = setDescription(e, entity, key, typed(key));
+  let entity: Entity2014 = engine2014().emptyCharacter();
+  for (const { key } of DESCRIPTION_FIELDS) entity = setDescription(entity, key, typed(key));
 
-  const { characters, failures } = readCharacterFile(JSON.stringify(exportBundle([{ entity }], "test")));
+  const { characters, failures } = readCharacterFile(JSON.stringify(exportBundle([{ entity, play: engine2014().NEW_PLAY }], "test")));
   expect(failures).toEqual([]);
   const imported = characters[0].entity;
-  expect(strictValues(imported)).toEqual(strictValues(entity));
-  expect(strictValues(imported)["~:orcpub.dnd.e5.character/flaws"]).toBe("");
-  expect(strictValues(imported)["~:orcpub.dnd.e5.character/xps"]).toBe(6500);
+  expect(imported.values).toEqual(entity.values);
+  expect(imported.values?.details).toMatchObject({ flaws: "", xps: 6500 });
 
-  const sheet = sheetOf(imported);
+  const sheet = sheetOf(characters[0]);
   expect(sheet).toMatchObject({
-    name: "The character-name",
-    playerName: "The player-name",
+    name: "The name",
+    playerName: "The playerName",
     xp: 6500,
-    portrait: "https://example.com/image-url.png",
-    factionName: "The faction-name",
-    factionImage: "https://example.com/faction-image-url.png",
+    portrait: "https://example.com/imageUrl.png",
+    factionName: "The factionName",
+    factionImage: "https://example.com/factionImageUrl.png",
     details: {
-      personalityTraits: ["The personality-trait-1", "The personality-trait-2"],
+      personalityTraits: ["The personalityTrait1", "The personalityTrait2"],
       ideals: "The ideals",
       bonds: "The bonds",
       flaws: null,
@@ -50,20 +46,19 @@ test("every description field round-trips through export and import, and shows o
 });
 
 test("storedValue reads back what setDescription writes, and XP that is not a number is removed", () => {
-  const e = engine();
-  let entity: StrictEntity = e.emptyCharacter();
-  expect(storedValue(entity, "player-name")).toBe("");
+  let entity: Entity2014 = engine2014().emptyCharacter();
+  expect(storedValue(entity, "playerName")).toBe("");
   for (const { key } of DESCRIPTION_FIELDS) {
-    entity = setDescription(e, entity, key, typed(key));
+    entity = setDescription(entity, key, typed(key));
     expect(storedValue(entity, key)).toBe(typed(key));
   }
-  entity = setDescription(e, entity, "player-name", "");
-  expect(strictValues(entity)["~:orcpub.dnd.e5.character/player-name"]).toBe("");
-  entity = setDescription(e, entity, "xps", "12.9");
-  expect(strictValues(entity)["~:orcpub.dnd.e5.character/xps"]).toBe(12);
+  entity = setDescription(entity, "playerName", "");
+  expect(entity.values?.details?.playerName).toBe("");
+  entity = setDescription(entity, "xps", "12.9");
+  expect(entity.values?.details?.xps).toBe(12);
   for (const text of ["abc", ""]) {
-    entity = setDescription(e, setDescription(e, entity, "xps", "300"), "xps", text);
+    entity = setDescription(setDescription(entity, "xps", "300"), "xps", text);
     expect(storedValue(entity, "xps")).toBe("");
-    expect(strictValues(entity)).not.toHaveProperty(["~:orcpub.dnd.e5.character/xps"]);
+    expect(entity.values?.details).not.toHaveProperty("xps");
   }
 });

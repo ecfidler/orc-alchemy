@@ -5,7 +5,7 @@
 import type { RaceRecord2014, Records2014, SubraceRecord2014 } from "../format/srd51-schema.ts";
 import { getRecord2014 } from "./evaluate.ts";
 import type { EvaluateOptions2014 } from "./options.ts";
-import { moveRefs2014 } from "./record-refs.ts";
+import { moveRefs2014, optionPath2014 } from "./record-refs.ts";
 
 /** The record types that a player can copy and edit. */
 export type EditableRecordType2014 = "races" | "subraces" | "backgrounds" | "feats";
@@ -14,12 +14,6 @@ export type EditableRecordType2014 = "races" | "subraces" | "backgrounds" | "fea
 export interface EditableRecordIdentity2014 {
   key: string;
   name: string;
-}
-
-/** The path of the record's option in the template, where an own `ref` of the record starts. */
-function optionPath<T extends EditableRecordType2014>(type: T, record: Records2014[T], key: string): string[] {
-  if (type === "subraces") return ["race", (record as SubraceRecord2014).raceKey, "subrace", key];
-  return [{ races: "race", backgrounds: "background", feats: "feats" }[type as Exclude<T, "subraces">], key];
 }
 
 /**
@@ -41,7 +35,8 @@ export function editableRecord2014<T extends EditableRecordType2014>(
   if (!record) return undefined;
   const copy = structuredClone(record);
   if (!as) return copy;
-  moveRefs2014(copy, optionPath(type, record, record.key), optionPath(type, record, as.key));
+  const raceKey = (record as SubraceRecord2014).raceKey;
+  moveRefs2014(copy, optionPath2014(type, record.key, raceKey), optionPath2014(type, as.key, raceKey));
   copy.key = as.key;
   copy.name = as.name;
   if (type === "races" && as.key !== record.key) {

@@ -4,7 +4,8 @@ import { answerConfirmDialog, notBusy } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { loadInvocationTexts } from "../compendium/option-text.ts";
-import { loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
+import type { Entity2014 } from "../engine/engine-2014.ts";
 import { loadSpellContent } from "../engine/spells.ts";
 import { toEdn } from "../engine/test-edn.ts";
 import { character, pick } from "../engine/test-level-up.ts";
@@ -25,7 +26,7 @@ beforeEach(() => {
 afterEach(closeApp);
 
 /** Opens the page Spells of the character. */
-async function openSpells(entity: StrictEntity) {
+async function openSpells(entity: Entity2014) {
   const page = await openPage(entity);
   await openHitPoints();
   openStep("Spells");

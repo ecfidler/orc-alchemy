@@ -11,6 +11,7 @@ import { type Ability2014, type Built2014, m2014, type Skill2014 } from "./built
 import { ABILITY_NAMES_2014, buildStartingEquipmentChoice2014, type FeatOptionBuilder2014 } from "./class-selections.ts";
 import { type Content2014, grantFor2014, recordsOf2014 } from "./content.ts";
 import { nestedOriginContext2014, type OriginSlotScope2014, originSlotSelections2014 } from "./custom-origin.ts";
+import { ID_KIND } from "./id-kinds.ts";
 import { proseBlocksToText2014 } from "./invocation-builder.ts";
 import { applyOriginMechanics2014, buildBreathWeaponModifiers2014, buildOriginChoiceSelection2014, type OriginContext2014 } from "./origin-choices.ts";
 import { gated2014, orderSelectionsByKeys2014, skillPoolOptions2014, titleFromKey2014 } from "./pool-helpers.ts";
@@ -41,7 +42,7 @@ function buildSubraceOption(
     parentKey: record.raceKey,
     sourceKey: record.key,
     sourceName: record.name,
-    idPrefix: `subrace/${raceKey}/${record.key}`,
+    idPrefix: `${ID_KIND.subrace}/${raceKey}/${record.key}`,
     choicePath: ["race", raceKey, "subrace", record.key],
     slots,
   };
@@ -74,7 +75,7 @@ export function buildRaceOption2014(content: Content2014, record: RaceRecord2014
     recordType: "races",
     sourceKey: record.key,
     sourceName: record.name,
-    idPrefix: `race/${record.key}`,
+    idPrefix: `${ID_KIND.race}/${record.key}`,
     choicePath: ["race", record.key],
     slots: { heldAbilities: [] },
   };
@@ -144,7 +145,7 @@ export function buildBackgroundOption2014(content: Content2014, record: Backgrou
     recordType: "backgrounds",
     sourceKey: record.key,
     sourceName: record.name,
-    idPrefix: `background/${record.key}`,
+    idPrefix: `${ID_KIND.background}/${record.key}`,
     choicePath: ["background", record.key],
   };
   const desc = record.description ?? proseBlocksToText2014(record.blocks);
@@ -164,7 +165,7 @@ export function buildBackgroundOption2014(content: Content2014, record: Backgrou
       m2014.push(
         "pendingFeatures",
         {
-          id: `background/${record.key}/${nameToKey(record.feature.name)}`,
+          id: `${ID_KIND.background}/${record.key}/${nameToKey(record.feature.name)}`,
           name: record.feature.name,
           text: proseBlocksToText2014(record.feature.text),
           source: record.key,
@@ -229,7 +230,7 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
     prereqs.push({
       label,
       canChoose: (b) => b.spellcasterSources.length > 0,
-      failure: { code: "spellcaster", label },
+      failure: { code: "spellcaster" },
     });
   }
   if (req.armorProficiency) {
@@ -238,7 +239,7 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
       prereqs.push({
         label,
         canChoose: (b) => b.armorProficiencies.includes(armor),
-        failure: { code: "proficiency", label, required: armor },
+        failure: { code: "proficiency", required: armor, names: [`${titleFromKey2014(armor).toLowerCase()} armor`] },
       });
     }
   }
@@ -248,7 +249,7 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
     prereqs.push({
       label,
       canChoose: (b) => b.race !== null && races.includes(b.race),
-      failure: { code: "race", label, required: races },
+      failure: { code: "race", required: races, names: races.map(titleFromKey2014) },
     });
   }
   if (req.class?.length) {
@@ -257,7 +258,7 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
     prereqs.push({
       label,
       canChoose: (b) => classes.some((c) => b.classes.includes(c)),
-      failure: { code: "class", label, required: classes },
+      failure: { code: "class", required: classes, names: classes.map(titleFromKey2014) },
     });
   }
   if (req.minLevel !== undefined) {
@@ -266,7 +267,7 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
     prereqs.push({
       label,
       canChoose: (b) => b.totalLevel >= minLevel,
-      failure: { code: "level", label, minimum: minLevel },
+      failure: { code: "level", minimum: minLevel },
     });
   }
   return prereqs;
@@ -274,7 +275,7 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
 
 /** Builds a Contract C3 `Option<Built2014>` for a 2014 feat record with structured prerequisites. */
 export function buildFeatOption2014(content: Content2014, record: FeatRecord2014, choicePathPrefix: readonly string[] = ["feats"]): Option<Built2014> {
-  const featId = `feat/${record.key}`;
+  const featId = `${ID_KIND.feat}/${record.key}`;
   const ctx: OriginContext2014 = {
     content,
     recordKey: record.key,

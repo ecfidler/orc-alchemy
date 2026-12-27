@@ -1,16 +1,15 @@
 // Character-local content (ORC-133): the customized options that one
 // character holds in its record's `custom`, a single-plugin map in the form of
 // a stored pack's plugin. The character builds against the loaded content
-// with `custom` added as one more pack, named CUSTOM_PACK. Other characters
-// never see it.
-import type { Built2014 } from "@pubdoor/dmv";
-import type { BuilderSelection } from "./builder.ts";
-import { BACKGROUND_TYPE, disabledInFile, isMap, itemAt, itemsAt, nameToKw, OPTION_PACK, optionKeyOf, tag, untag, withItem, withoutItem } from "./content.ts";
-import { type Content, type ContentType, engine, type StrictEntity } from "./engine.ts";
-import { picksOverMax, selectionsByPath } from "./picks-over-max.ts";
-import { missingContent, picksUnder, remapOption, withoutOption } from "./reconcile.ts";
-import { capitalized } from "./sheet-text.ts";
-import { KEY as OPTION_KEY, rootOf } from "./strict.ts";
+// with `custom` as the content of the character (characterContent). Other
+// characters never see it.
+import { optionsOf } from "./character-2014.ts";
+import { closedIds, setClosedIds } from "./closed.ts";
+import { BACKGROUND_TYPE, disabledInFile, isMap, itemAt, itemsAt, nameToKw, OPTION_PACK, optionKeyOf, tag, withItem, withoutItem } from "./content.ts";
+import type { Content, ContentType } from "./engine.ts";
+import { type Entity2014, engine2014, type StoredPlay, type StoredPlugin } from "./engine-2014.ts";
+import { organization, setOrganization } from "./organization.ts";
+import { sameJson } from "./same-json.ts";
 
 /** The reserved pack name of a character's custom content. An imported or saved pack cannot have it. */
 export const CUSTOM_PACK = "Custom (this character)";
@@ -28,8 +27,7 @@ const memo = new WeakMap<Content, WeakMap<object, Content>>();
 
 /**
  * What a character with this custom content builds against: content itself
- * when custom is undefined or has no items, else content with custom added to
- * its homebrew as the pack CUSTOM_PACK. The same pair gives the same object,
+ * when custom is undefined or has no items, else content with custom. The same pair gives the same object,
  * so a hook that memoizes on it does not run again.
  */
 export function characterContent(content: Content, custom: object | undefined): Content {
@@ -41,58 +39,18 @@ export function characterContent(content: Content, custom: object | undefined): 
   }
   let result = forContent.get(custom);
   if (result === undefined) {
-    // The app's content always holds a multi-plugin map; the engine's text form cannot take another pack.
-    if (typeof content.homebrew === "string") throw new Error("Custom content needs the homebrew as a multi-plugin map");
-    result = { ...content, homebrew: { ...content.homebrew, [CUSTOM_PACK]: custom } };
+    result = { ...content, custom };
     forContent.set(custom, result);
   }
   return result;
 }
 
-/** Each tagged option key in the entity, at any depth. */
-function optionKeys(entity: StrictEntity): Set<string> {
-  const keys = new Set<string>();
-  const walk = (node: unknown) => {
-    if (Array.isArray(node)) node.forEach(walk);
-    else if (isMap(node)) {
-      if (typeof node[OPTION_KEY] === "string") keys.add(node[OPTION_KEY]);
-      Object.values(node).forEach(walk);
-    }
-  };
-  walk(rootOf(entity));
-  return keys;
-}
-
-const SUBCLASSES = tag("orcpub.dnd.e5/subclasses");
-
 /**
  * The custom content without the items that the entity does not select, or
- * undefined when no item is left. custom itself when nothing is dropped. An
- * item stays if the entity has an option with its key, at any depth; a
- * subclass also stays by the key of its name, which its option takes. So an
- * item whose key a loaded pack also has stays, and an item can stay for an
- * option of another type with the same key: that costs only storage.
+ * undefined when no item is left. custom itself when nothing is dropped.
  */
-export function pruneCustom(entity: StrictEntity, custom: object | undefined): object | undefined {
-  if (!hasCustomItems(custom)) return undefined;
-  const selected = optionKeys(entity);
-  let dropped = false;
-  const kept: Record<string, unknown> = {};
-  for (const [type, items] of Object.entries(custom)) {
-    if (!isMap(items)) {
-      kept[type] = items;
-      continue;
-    }
-    const keep = Object.entries(items).filter(([key, item]) => {
-      if (selected.has(key)) return true;
-      return type === SUBCLASSES && isMap(item) && typeof item["~:name"] === "string" && selected.has(tag(nameToKw(item["~:name"])));
-    });
-    if (keep.length < Object.keys(items).length) dropped = true;
-    if (keep.length > 0) kept[type] = Object.fromEntries(keep);
-  }
-  if (!dropped) return custom;
-  return hasCustomItems(kept) ? kept : undefined;
-}
+export const pruneCustom = (entity: Entity2014, custom: object | undefined): object | undefined =>
+  hasCustomItems(custom) ? engine2014().pruneStoredCustom(entity, custom as StoredPlugin) : undefined;
 
 // Customize (ORC-134): a character's copy of one option, such as a feat. The
 // copy is an item of custom, and the character selects it in place of the
@@ -108,7 +66,7 @@ export const customName = (name: string) => `${name} (Custom)`;
  * (Custom)" is sage-custom-. A copy of each other type has the nameToKw key
  * without a "-" at the start or the end: "Skill Expert (Custom)" is
  * skill-expert-custom. The engine keys a feat or a race by its stored key,
- * which customizeOption sets to this key. "" for a name without letters or
+ * which saveCopy sets to this key. "" for a name without letters or
  * digits.
  */
 export function copyKey(contentType: ContentType, name: string): string {
@@ -165,29 +123,6 @@ export function optionOrigin(homebrew: Content["homebrew"], custom: object | und
   return { from: "built-in" };
 }
 
-/**
- * The item of the last enabled pack that gives the option of the content type with the key, matched by the option key
- * that the engine makes from the item (optionKeyOf), as for a subrace, which the engine keys by its name (ORC-435).
- * `where` narrows the items, such as to the subraces of one race: two races can each have a subrace of the same name.
- * undefined when no enabled pack has it.
- */
-export function packItemByOptionKey(
-  homebrew: Content["homebrew"],
-  contentType: ContentType,
-  key: string,
-  where: (item: Record<string, unknown>) => boolean = () => true,
-): Record<string, unknown> | undefined {
-  if (!isMap(homebrew)) return undefined;
-  for (const plugin of Object.values(homebrew).reverse()) {
-    if (!isMap(plugin) || disabledInFile(plugin)) continue;
-    const found = Object.entries(itemsAt(plugin, tag(contentType)) ?? {}).findLast(
-      ([tagged, item]) => isMap(item) && !disabledInFile(item) && optionKeyOf(contentType, item, tagged) === key && where(item),
-    )?.[1];
-    if (isMap(found)) return found;
-  }
-  return undefined;
-}
-
 const KEY = tag("key");
 
 /** The item as the form edits it: without its key and its option source, which the save sets. */
@@ -196,35 +131,39 @@ export function formRecord(item: Record<string, unknown>): Record<string, unknow
   return rest;
 }
 
-/** The character's features: its traits, actions, bonus actions and reactions, in this order. */
-export const features = (built: Built2014) => [built.traits, built.actions, built["bonus-actions"], built.reactions].flatMap((list) => list ?? []);
+/** The types of the options that the builder customizes, with the name of their records in the engine. */
+const COPIED_TYPES = { "orcpub.dnd.e5/feats": "feats", "orcpub.dnd.e5/backgrounds": "backgrounds", "orcpub.dnd.e5/races": "races" } as const;
+export type CopiedType = keyof typeof COPIED_TYPES;
 
 /**
- * The text of a built-in option, such as an SRD feat, for its copy: the
- * description, or else the summary, of the character's feature with the
- * option's name, with a capital first letter. "" when the character has no
- * such feature. The engine gives no other text for a built-in option.
- * built is the character as the engine builds it (useBuilderEvaluation).
+ * The item that the form of a new copy of the option opens with: the pack item, or the stored form of an SRD record,
+ * with the name of a copy. It names its original, so the engine gives the copy what the stored form cannot hold, such as
+ * the tool of the Dwarf. The copy of a pack item also names the pack. A copy of a copy names the first original. Undefined when no content has the option.
  */
-export function builtInText(built: Built2014, name: string): string {
-  const feature = features(built).find((f) => f.name === name);
-  return capitalized((feature?.description ?? feature?.summary ?? "").trim());
+export function newCopy(content: Content, contentType: CopiedType, key: string, name: string): Record<string, unknown> | undefined {
+  const { COPY_OF, COPY_OF_PACK, contentFor2014, getRecord, storedRecordOf } = engine2014();
+  const origin = optionOrigin(content.homebrew, content.custom, contentType, key);
+  let item: Record<string, unknown>;
+  if (origin.from !== "built-in") item = formRecord(origin.item);
+  else {
+    const options = optionsOf(content);
+    const type = COPIED_TYPES[contentType];
+    const record = getRecord(type, key, options);
+    if (record === undefined) return undefined;
+    item = storedRecordOf(type, record, contentFor2014(options));
+  }
+  const original = item[COPY_OF] === undefined ? { [COPY_OF]: tag(key), ...(origin.from === "pack" && { [COPY_OF_PACK]: origin.pack }) } : {};
+  return { ...item, ...original, [tag("name")]: customName(name) };
 }
 
 export interface Customization {
   contentType: ContentType;
-  /** The path of the option that the character selects now, as remapOption takes it, such as ["feats", "skill-expert"]. */
+  /** The path of the option that the character selects now, such as ["feats", "skill-expert"]. */
   path: string[];
   /** The copy, as the form's validator returned it. Its key comes from its name (copyKey). */
   item: object;
   /** The key of the copy in custom that item replaces, when the user edits a copy. */
   replacedKey?: string;
-  /**
-   * The paths of the picks under the option whose values the copy has
-   * (BuiltInCopy held). The save removes them, and saveCopy does not list
-   * them as removed.
-   */
-  held?: string[][];
 }
 
 /**
@@ -232,7 +171,7 @@ export interface Customization {
  * of its name, with CUSTOM_PACK as its option source. key is "" for a name
  * without letters or digits.
  */
-export function storedCopy(contentType: ContentType, item: object): { key: string; stored: Record<string, unknown> } {
+function storedCopy(contentType: ContentType, item: object): { key: string; stored: Record<string, unknown> } {
   const key = copyKeyOf(contentType, item);
   return { key, stored: { ...item, [KEY]: tag(key), [OPTION_PACK]: CUSTOM_PACK } };
 }
@@ -241,122 +180,52 @@ export function storedCopy(contentType: ContentType, item: object): { key: strin
 export const isCustomCopy = (homebrew: Content["homebrew"], custom: object | undefined, contentType: ContentType, key: string) =>
   optionOrigin(homebrew, custom, contentType, key).from === "custom";
 
-/**
- * Saves a copy in one change: writes item into custom under its content
- * type, keyed by copyKey of its name, with CUSTOM_PACK as its option
- * source, and gives the option at path the copy's key (remapOption), so its
- * own selections stay. An edit with replacedKey replaces that item; when the
- * name gives a new key, the old item goes and the option is remapped again.
- * Throws if the name gives no key, or as remapOption throws.
- */
-export function customizeOption(
-  entity: StrictEntity,
-  custom: object | undefined,
-  { contentType, path, item, replacedKey }: Customization,
-): { entity: StrictEntity; custom: object } {
-  const { key, stored } = storedCopy(contentType, item);
-  if (key === "") throw new Error("The copy needs a name with a letter or a digit");
-  const type = tag(contentType);
-  const without = replacedKey === undefined || replacedKey === key ? (custom ?? {}) : withoutItem(custom ?? {}, type, tag(replacedKey));
-  const next = withItem(without, type, tag(key), stored);
-  return { entity: untag(path.at(-1)) === key ? entity : remapOption(entity, path, key), custom: next };
-}
-
-/** The value with each key of each map at any depth as a Transit keyword, as a pack item has its keys. */
-export const tagKeys = (value: unknown): unknown =>
-  Array.isArray(value) ? value.map(tagKeys) : isMap(value) ? Object.fromEntries(Object.entries(value).map(([k, v]) => [tag(k), tagKeys(v)])) : value;
-
-/**
- * The features of an SRD option in the engine's content list, as a form
- * edits them: the summary of a feature without a description is its
- * description, the field that the form edits. [] when traits is not a list.
- */
-export function formTraits(traits: unknown): unknown[] {
-  return (Array.isArray(traits) ? traits : []).map((trait: Record<string, unknown>) => {
-    const { summary, ...more } = trait;
-    return more.description === undefined && typeof summary === "string" ? { ...more, description: summary } : trait;
-  });
-}
-
-/** The options under the option at path that do not resolve against the content, as missingContent gives them. */
-function unresolvedUnder(entity: StrictEntity, path: string[], content: Content) {
-  return missingContent(entity, content).filter((u) => u.path.length > path.length && path.every((key, i) => u.path[i] === key));
-}
-
-/** The entity without the options at the paths of the unresolved options. */
-const withoutAll = (entity: StrictEntity, unresolved: { path: string[] }[]) => unresolved.reduce((result, u) => withoutOption(result, u.path), entity);
-
-/**
- * The entity without the options under the option at path that do not
- * resolve against the content, such as a choice that the original offers
- * and its copy does not. A save of a copy drops them, so the sheet does not
- * show them as content to load. This also drops a pick that is unresolved
- * only because its pack is turned off now. entity itself when there are
- * none.
- */
-export function withoutUnresolvedUnder(entity: StrictEntity, path: string[], content: Content): StrictEntity {
-  return withoutAll(entity, unresolvedUnder(entity, path, content));
-}
-
 export interface SavedCopy {
   /** The entity with the copy selected, and without the picks that the save removes (removed). */
-  entity: StrictEntity;
+  entity: Entity2014;
   custom: object;
   /** The key of the copy (copyKeyOf). */
   key: string;
   /** What the character builds against with the new custom content. */
   content: Content;
   /**
-   * The picks that the save removed, as their paths in the entity before
-   * the save, such as ["race", "dwarf", "subrace", "custom"]. A pick
-   * under a listed pick is not listed. A pick whose value the copy has
-   * (Customization held) is not listed. A pick over the max of a
-   * selection at the top of the character is listed, such as
-   * ["languages", "draconic"].
+   * The picks that the save removes, as their paths in the entity before the save, such as
+   * ["background", "sage", "tool-proficiency-artisans-tools", "smiths-tools"]. A pick under a listed pick is not listed.
    */
   removed: string[][];
+  /** The id that the copy gives to a feature or a count of the option that it replaces. The spent uses need it (withCopiedIds). */
+  idOf: (id: string) => string;
 }
 
 /**
- * The save of a copy: customizeOption, then the picks under the copy that
- * do not resolve go, and the picks in a selection at the top of the
- * character that cannot stay when the copy drops their choice
- * (picksOverMax). content is what the character builds against, without
- * custom. The dialog's Save stores the result, and its line of removed
- * picks shows `removed` before Save. Throws as customizeOption throws.
+ * Saves a copy in one change. It writes the item into custom under its content type, with the key of its name and with
+ * CUSTOM_PACK as its option source, and the option at the path becomes the copy (pickCopy of the engine): its picks stay,
+ * but for those that the copy does not offer. The closed entries and the organization of the sheet stay too. An edit with replacedKey replaces that item. content is what the character
+ * builds against, without custom. The dialog's Save stores the result, and its line of removed picks shows `removed`
+ * before Save. Throws if the name gives no key.
  */
-export function saveCopy(entity: StrictEntity, custom: object | undefined, content: Content, customization: Customization): SavedCopy {
-  const next = customizeOption(entity, custom, customization);
-  const key = copyKeyOf(customization.contentType, customization.item);
-  const { path } = customization;
-  const at = path.length - 1;
-  const copyPath = [...path.slice(0, at), key];
-  const withCopy = characterContent(content, next.custom);
-  const under = unresolvedUnder(next.entity, copyPath, withCopy);
-  const resolved = withoutAll(next.entity, under);
-  // A pick in a selection at the top of the character, such as ["languages"], that the copy no longer opens (ORC-356).
-  // The selections under the copy are not compared: their paths have the key of the copy after the save.
-  const e = engine();
-  const underCopy = ({ actualPath }: BuilderSelection) =>
-    actualPath.length > at + 1 && path.slice(0, at).every((k, i) => actualPath[i] === k) && (actualPath[at] === path[at] || actualPath[at] === key);
-  const outside = (selections: Map<string, BuilderSelection>) => new Map([...selections].filter(([, node]) => !underCopy(node)));
-  const was = outside(selectionsByPath({ engine: e, entity, content: characterContent(content, custom) }));
-  // As in planChange, a pick counts only when its selection was in the steps before the save.
-  const over = picksOverMax(was, outside(selectionsByPath({ engine: e, entity: resolved, content: withCopy })), resolved).filter((p) =>
-    was.has(p.slice(0, -1).join("/")),
-  );
-  const kept = withoutAll(
-    resolved,
-    over.map((p) => ({ path: p })),
-  );
-  const held = new Set((customization.held ?? []).map((p) => p.join("/")));
-  // The picks that do not resolve, the picks under a held pick, which goes with all its picks, and the picks over a max.
-  const lost = [
-    ...under.map((u) => u.path.map((k, i) => (i === at ? path[at] : k))),
-    ...(customization.held ?? []).flatMap((p) => picksUnder(entity, p)),
-    ...over,
-  ];
-  const paths = lost.filter((p) => !held.has(p.join("/")));
-  const removed = paths.filter((p) => !paths.some((q) => q.length < p.length && q.every((k, i) => p[i] === k)));
-  return { entity: kept, custom: next.custom, key, content: withCopy, removed };
+export function saveCopy(entity: Entity2014, custom: object | undefined, content: Content, { contentType, path, item, replacedKey }: Customization): SavedCopy {
+  const { key, stored } = storedCopy(contentType, item);
+  if (key === "") throw new Error("The copy needs a name with a letter or a digit");
+  const type = tag(contentType);
+  const without = replacedKey === undefined || replacedKey === key ? (custom ?? {}) : withoutItem(custom ?? {}, type, tag(replacedKey));
+  const next = withItem(without, type, tag(key), stored);
+  const withCopy = characterContent(content, next);
+  const picked = engine2014().pickCopy(entity, path, key, optionsOf(characterContent(content, custom)), optionsOf(withCopy));
+  const idOf = engine2014().copiedId(path, key);
+  return { ...picked, entity: withSheetIds(picked.entity, idOf), custom: next, key, content: withCopy, idOf };
 }
+
+/** The entity with other ids for its closed entries and for the entries of its organization. */
+function withSheetIds(entity: Entity2014, idOf: (id: string) => string): Entity2014 {
+  const closed = closedIds(entity);
+  const next = closed.some((id) => idOf(id) !== id) ? setClosedIds(entity, closed.map(idOf)) : entity;
+  const [now, moved] = [organization(next), organization(next, idOf)];
+  return sameJson(now, moved) ? next : setOrganization(next, moved);
+}
+
+/** The play state after a copy took the place of an option (SavedCopy.idOf): the spent uses stay spent. */
+export const withCopiedIds = (play: StoredPlay, idOf: (id: string) => string): StoredPlay => ({
+  ...play,
+  spent: Object.fromEntries(Object.entries(play.spent).map(([id, count]) => [idOf(id), count])),
+});

@@ -1,8 +1,7 @@
 // The content of one homebrew pack, as the old My Content page lists it
 // (views.cljs my-content-item): one list per content type, in its order.
 import type { ContentType } from "@pubdoor/dmv";
-import type { Engine, StrictEntity } from "./engine.ts";
-import { rootOf, unkeyword, VALUES } from "./strict.ts";
+import type { Engine } from "./engine.ts";
 
 /** The old page's lists, in its order, with the name for one item and for more, and the validator of an item. */
 export const CONTENT_TYPES: { type: ContentType; one: string; many: string; validator: keyof Engine["validate"] }[] = [
@@ -42,7 +41,7 @@ export const DEFAULT_PACK = "Default Option Source";
 export const tag = (name: string) => `~:${name}`;
 
 /** The name of a tagged keyword, without its "~:": the reverse of tag. A value that is not a string gives its text, or "" for none. */
-export const untag = (value: unknown) => unkeyword(String(value ?? ""));
+export const untag = (value: unknown) => String(value ?? "").replace(/^~:/, "");
 
 /** The name part of a keyword string: "orcpub.dnd.e5.units/long-rest" → "long-rest". */
 export const unqualify = (key: string) => key.slice(key.lastIndexOf("/") + 1);
@@ -172,7 +171,7 @@ export function packContents(pack: string, plugin: object): string {
 export const nameToKw = (name: string) => name.toLowerCase().replace(/'/g, "").replace(/\W+/g, "-");
 
 /** The content type of the backgrounds, whose option key comes from the name (optionKeyOf). */
-export const BACKGROUND_TYPE: ContentType = "orcpub.dnd.e5/backgrounds";
+export const BACKGROUND_TYPE = "orcpub.dnd.e5/backgrounds" satisfies ContentType;
 
 /** The namespace of the weapon fields of a weapon and of a magic weapon, such as "orcpub.dnd.e5.weapons/damage-die". */
 export const WEAPON_NS = "orcpub.dnd.e5.weapons/";
@@ -275,11 +274,6 @@ export function sameRecord(a: unknown, b: unknown): boolean {
   const left = filled(a);
   const right = new Map(filled(b));
   return left.length === right.size && left.every(([key, value]) => right.has(key) && sameRecord(value, right.get(key)));
-}
-
-/** The values map of a strict entity, from its object or its JSON text; {} without one. */
-export function strictValues(entity: StrictEntity): Record<string, unknown> {
-  return (rootOf(entity)[VALUES] ?? {}) as Record<string, unknown>;
 }
 
 /**

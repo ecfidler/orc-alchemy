@@ -3,18 +3,20 @@ import { join } from "node:path";
 import type { Built2014 } from "@pubdoor/dmv";
 import { beforeAll, expect, test } from "vitest";
 import { withAcPick } from "../components/test-sheet.ts";
-import { engine, loadEngine } from "./engine.ts";
+import type { PlayedEntity } from "./character-2014.ts";
+import { loadEngine } from "./engine.ts";
+import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import type { AcPick } from "./play.ts";
 import { type Sheet, sheetOf } from "./sheet.ts";
+import { ALL_15, buildCharacter, fromStrict, strictCharacter, strictEntity, withItem, withOldValues } from "./test-characters.ts";
+import { withPlay } from "./test-play.ts";
 
 beforeAll(() => loadEngine());
 
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
 const readFixture = (file: string) => JSON.parse(readFileSync(join(charactersDir, file), "utf8"));
-const strictOf = (name: string) => readFixture(`${name}.strict.json`);
 /** What the old engine builds from the character: the oracle of the numbers. */
 const builtOf = (name: string): Built2014 => readFixture(`${name}.expected.json`);
-
-const VALUES = "~:orcpub.entity.strict/values";
 
 const srdGolden = readdirSync(charactersDir)
   .filter((file) => file.endsWith(".meta.json"))
@@ -22,14 +24,14 @@ const srdGolden = readdirSync(charactersDir)
   .filter((name) => readFixture(`${name}.meta.json`).orcbrew.length === 0);
 
 test.each(srdGolden)("sheetOf(%s) maps without throwing", (name) => {
-  const sheet = sheetOf(strictOf(name));
+  const sheet = sheetOf(strictCharacter(name));
   expect(sheet.abilities).toHaveLength(6);
   expect(sheet.skills).toHaveLength(18);
 });
 
 test("fighter-20", () => {
   const built = builtOf("fighter-20");
-  const sheet = sheetOf(strictOf("fighter-20"));
+  const sheet = sheetOf(strictCharacter("fighter-20"));
 
   expect(sheet.name).toBe(built["character-name"]);
   expect(sheet.classes).toEqual([{ key: "fighter", name: "Fighter", level: 20, hitDie: 10, subclass: "Champion" }]);
@@ -113,7 +115,7 @@ test("fighter-20", () => {
 
 test("wizard-20 spellcasting", () => {
   const built = builtOf("wizard-20");
-  const sheet = sheetOf(strictOf("wizard-20"));
+  const sheet = sheetOf(strictCharacter("wizard-20"));
   const spellcasting = sheet.spellcasting!;
 
   expect(spellcasting.slots).toEqual(Object.entries(built["spell-slots"]).map(([level, count]) => ({ level: Number(level), count, spent: 0 })));
@@ -149,12 +151,12 @@ test("wizard-20 spellcasting", () => {
 });
 
 test("wizard-1 knows spells through its race, which does not prepare", () => {
-  const casters = sheetOf(strictOf("wizard-1")).spellcasting!.casters;
+  const casters = sheetOf(strictCharacter("wizard-1")).spellcasting!.casters;
   expect(casters.find((c) => c.name === "High Elf")).toMatchObject({ ability: "int", prepares: false, canPrepare: null });
 });
 
 test("barbarian-5 speed depends on armor", () => {
-  expect(sheetOf(strictOf("barbarian-5")).speeds).toEqual([
+  expect(sheetOf(strictCharacter("barbarian-5")).speeds).toEqual([
     { feet: 40, label: "unarmored" },
     { feet: 30, label: "Chain mail armor" },
     { feet: 40, label: "Hide armor" },
@@ -162,109 +164,95 @@ test("barbarian-5 speed depends on armor", () => {
 });
 
 test("fighter-1 armor class and hit points", () => {
-  const sheet = sheetOf(strictOf("fighter-1"));
+  const sheet = sheetOf(strictCharacter("fighter-1"));
   expect(sheet.armorClass).toBe(19);
   expect(sheet.maxHitPoints).toBe(12);
 });
 
-/** The entity with these stored values set. */
-const withValues = (entity: Record<string, object>, values: Record<string, unknown>) => ({ ...entity, [VALUES]: { ...entity[VALUES], ...values } });
-
 test("the play state: the hit points show at most the maximum, with the temporary hit points and the death saves (ORC-119, ORC-314)", () => {
-  const values = (play: Record<string, unknown>) => withValues(strictOf("fighter-1"), play);
-  const empty = sheetOf(strictOf("fighter-1"));
+  const empty = sheetOf(strictCharacter("fighter-1"));
   expect([empty.currentHitPoints, empty.tempHitPoints, empty.deathSaves]).toEqual([null, 0, { successes: 0, failures: 0 }]);
-  const hurt = sheetOf(
-    values({
-      "~:orcpub.dnd.e5.character/current-hit-points": 5,
-      "~:orc-alchemy.play/temp-hit-points": 4,
-      "~:orc-alchemy.play/death-saves": { "~:successes": 1, "~:failures": 2 },
-    }),
-  );
+  const hurt = sheetOf(withPlay(strictCharacter("fighter-1"), { currentHp: 5, tempHp: 4, deathSaves: { successes: 1, failures: 2 } }));
   expect([hurt.currentHitPoints, hurt.tempHitPoints, hurt.deathSaves]).toEqual([5, 4, { successes: 1, failures: 2 }]);
   // A stored value above the maximum of 12, for example after a level goes, shows as full hit points. The record keeps it.
-  expect(sheetOf(values({ "~:orcpub.dnd.e5.character/current-hit-points": 30 })).currentHitPoints).toBeNull();
+  expect(sheetOf(withPlay(strictCharacter("fighter-1"), { currentHp: 30 })).currentHitPoints).toBeNull();
 });
 
 test("inspiration shows only for a stored true (ORC-324)", () => {
-  const values = (play: Record<string, unknown>) => withValues(strictOf("fighter-1"), play);
-  const shown = (value: unknown) => sheetOf(values({ "~:orc-alchemy.play/inspiration": value })).inspiration;
-  expect([sheetOf(strictOf("fighter-1")).inspiration, shown(true), shown(false), shown("true")]).toEqual([false, true, false, false]);
+  const shown = (value: unknown) => sheetOf(fromStrict(withOldValues(strictEntity("fighter-1"), { "orc-alchemy.play/inspiration": value }))).inspiration;
+  expect([sheetOf(strictCharacter("fighter-1")).inspiration, shown(true), shown(false), shown("true")]).toEqual([false, true, false, false]);
 });
 
 test("with no worn pair stored, a stored AC pick is the worn pair; a pair that is not in the table is ignored (ORC-325, ORC-557)", () => {
-  const withPick = (pick: unknown) => sheetOf(withAcPick(strictOf("fighter-20"), pick));
+  const withPick = (pick: AcPick) => sheetOf(withAcPick(strictCharacter("fighter-20"), pick));
   const marks = (sheet: Sheet) => sheet.armorClassOptions.flatMap((o, i) => (o.worn || o.shown ? [[i, o.worn, o.shown]] : []));
-  const picked = withPick({ "~:armor": "~:chain-mail", "~:shield": null });
+  const picked = withPick({ armor: "chain-mail", shield: null });
   expect([picked.armorClass, marks(picked)]).toEqual([16, [[1, true, true]]]);
-  const unarmored = withPick({ "~:armor": null, "~:shield": null });
+  const unarmored = withPick({ armor: null, shield: null });
   expect(unarmored.armorClass).toBe(13);
   expect(marks(unarmored)).toEqual([[unarmored.armorClassOptions.findIndex((o) => o.armor === null && o.shield === null), true, true]]);
   // A pair that is not in the table: the best pair shows, as with no pick, and no row is worn.
-  for (const pick of [{ "~:armor": "~:leather", "~:shield": null }, { "~:armor": "~:plate", "~:shield": "~:buckler" }, "~:plate"]) {
+  for (const pick of [
+    { armor: "leather", shield: null },
+    { armor: "plate", shield: "buckler" },
+  ]) {
     const ignored = withPick(pick);
     expect([ignored.armorClass, marks(ignored)], JSON.stringify(pick)).toEqual([20, [[2, false, true]]]);
   }
 });
 
 test("resistances and immunities become display strings", () => {
-  expect(sheetOf(strictOf("fighter-5")).resistances).toEqual(["Poison"]);
-  expect(sheetOf(strictOf("wizard-1")).immunities).toEqual(["Magical Sleep"]);
+  expect(sheetOf(strictCharacter("fighter-5")).resistances).toEqual(["Poison"]);
+  expect(sheetOf(strictCharacter("wizard-1")).immunities).toEqual(["Magical Sleep"]);
 });
 
 test("with nothing worn or wielded, AC is the best combination; armor or a shield set to none counts as none, as in the old app", () => {
-  const worn = (armor: string | null, shield: string | null) => {
-    const stored = { "~:orcpub.dnd.e5.character/worn-armor": armor, "~:orcpub.dnd.e5.character/wielded-shield": shield };
-    const set = Object.entries(stored).flatMap(([key, value]) => (value === null ? [] : [[key, `~:${value}`]]));
-    return sheetOf(withValues(withAcPick(strictOf("fighter-1")) as Record<string, object>, Object.fromEntries(set))).armorClass;
+  const worn = (armor: string | null | undefined, shield: string | null | undefined) => {
+    const { entity, play } = withAcPick(strictCharacter("fighter-1"));
+    return sheetOf({ entity: { ...entity, values: { ...entity.values, wornArmor: armor, wieldedShield: shield } }, play }).armorClass;
   };
   const option = (armor: string | null, shield: string | null) =>
     builtOf("fighter-1")["armor-class-with-armor"].find((o) => o.armor === armor && o.shield === shield)!.ac;
-  expect(worn(null, null)).toBe(19);
-  expect(worn("none", "shield")).toBe(option(null, "shield"));
-  expect(worn("chain-mail", "none")).toBe(option("chain-mail", null));
-  expect(worn("none", "none")).toBe(option(null, null));
+  expect(worn(undefined, undefined)).toBe(19);
+  expect(worn(null, "shield")).toBe(option(null, "shield"));
+  expect(worn("chain-mail", null)).toBe(option("chain-mail", null));
+  expect(worn(null, null)).toBe(option(null, null));
 });
 
-// Prepared spells come from the strict entity (ORC-104).
-const BY_CLASS = "~:orcpub.dnd.e5.character/prepared-spells-by-class";
-const CLASS_NAME = "~:orcpub.dnd.e5.character/class-name";
-const SPELLS = "~:orcpub.dnd.e5.character/prepared-spells";
-type PreparedEntry = { [CLASS_NAME]: string; [SPELLS]: { "~#set": string[] } };
+// Prepared spells come from the entity (ORC-104).
 /** The spells the sheet marks prepared, as "Class/spell-key", sorted. */
 const markedPrepared = (sheet: Sheet) =>
   (sheet.spellcasting?.byLevel ?? []).flatMap(({ spells }) => spells.filter((s) => s.prepared).map((s) => `${s.source}/${s.key}`)).sort();
-/** The entity with its prepared spells replaced by these keys for one class. */
-const preparing = (entity: Record<string, object>, className: string, keys: string[]) => ({
-  ...entity,
-  [VALUES]: { ...entity[VALUES], [BY_CLASS]: [{ [CLASS_NAME]: className, [SPELLS]: { "~#set": keys.map((key) => `~:${key}`) } }] },
+/** The character with its prepared spells replaced by these keys for one class. */
+const preparing = ({ entity, play }: PlayedEntity, classKey: string, keys: string[]) => ({
+  entity: engine2014().setValue(entity, "preparedSpells", { [classKey]: keys }),
+  play,
 });
-
-const withPrepared = srdGolden.filter((name) => BY_CLASS in strictOf(name)[VALUES]);
+const preparedOf = (entity: Entity2014) => Object.entries(entity.values?.preparedSpells ?? {});
 
 test("the SRD golden characters with prepared spells are the wizards", () => {
-  expect(withPrepared).toEqual(["fighter-3-wizard-2", "wizard-1", "wizard-11", "wizard-20", "wizard-5"]);
+  expect(srdGolden.filter((name) => preparedOf(strictCharacter(name).entity).length > 0)).toEqual(WIZARDS);
 });
 
-test.each(withPrepared)("%s marks exactly the entity's prepared spells, and no cantrip", (name) => {
-  const entity = strictOf(name);
-  const fromEntity = (entity[VALUES][BY_CLASS] as PreparedEntry[])
-    .flatMap((entry) => entry[SPELLS]["~#set"].map((key) => `${entry[CLASS_NAME]}/${key.slice(2)}`))
+const WIZARDS = ["fighter-3-wizard-2", "wizard-1", "wizard-11", "wizard-20", "wizard-5"];
+test.each(WIZARDS)("%s marks exactly the entity's prepared spells, and no cantrip", (name) => {
+  const character = strictCharacter(name);
+  const fromEntity = preparedOf(character.entity)
+    .flatMap(([, keys]) => keys.map((key) => `Wizard/${key}`))
     .sort();
-  const sheet = sheetOf(entity);
+  const sheet = sheetOf(character);
+  expect(fromEntity.length).toBeGreaterThan(0);
   expect(markedPrepared(sheet)).toEqual(fromEntity);
   expect(sheet.spellcasting!.byLevel[0]!.spells.some((s) => s.prepared)).toBe(false);
-  // The entity as JSON text, which StrictEntity also allows, reads the same.
-  expect(markedPrepared(sheetOf(JSON.stringify(entity)))).toEqual(fromEntity);
 });
 
 test("wizard-1 marks its four prepared spells, and none for an entity without prepared spells", () => {
-  expect(markedPrepared(sheetOf(strictOf("wizard-1")))).toEqual(["Wizard/alarm", "Wizard/burning-hands", "Wizard/charm-person", "Wizard/color-spray"]);
-  expect(markedPrepared(sheetOf(preparing(strictOf("wizard-1"), "Wizard", [])))).toEqual([]);
+  expect(markedPrepared(sheetOf(strictCharacter("wizard-1")))).toEqual(["Wizard/alarm", "Wizard/burning-hands", "Wizard/charm-person", "Wizard/color-spray"]);
+  expect(markedPrepared(sheetOf(preparing(strictCharacter("wizard-1"), "wizard", [])))).toEqual([]);
 });
 
 test("a cantrip in the prepared spells is not marked", () => {
-  const sheet = sheetOf(preparing(strictOf("wizard-1"), "Wizard", ["acid-splash", "alarm"]));
+  const sheet = sheetOf(preparing(strictCharacter("wizard-1"), "wizard", ["acid-splash", "alarm"]));
   expect(markedPrepared(sheet)).toEqual(["Wizard/alarm"]);
 });
 
@@ -272,11 +260,11 @@ test("a class that does not prepare never marks a spell", () => {
   const built = builtOf("warlock-10-drow");
   expect(built["prepares-spells"]).toBeNull();
   const keys = Object.values(built["spells-known"]).flatMap((level) => level.__entries.map(([[, key]]) => key));
-  expect(markedPrepared(sheetOf(preparing(strictOf("warlock-10-drow"), "Warlock", keys)))).toEqual([]);
+  expect(markedPrepared(sheetOf(preparing(strictCharacter("warlock-10-drow"), "warlock", keys)))).toEqual([]);
 });
 
 test("the cast note of a spell with a rule of its own: a ritual only, at will, and once for each rest (ORC-280)", () => {
-  const spells = sheetOf(strictOf("warlock-10-drow")).spellcasting!.byLevel.flatMap((level) => level.spells);
+  const spells = sheetOf(strictCharacter("warlock-10-drow")).spellcasting!.byLevel.flatMap((level) => level.spells);
   expect(Object.fromEntries(spells.filter((s) => s.castNote !== null).map((s) => [s.key, s.castNote]))).toEqual({
     "detect-poison-and-disease": "ritual only",
     "illusory-script": "ritual only",
@@ -290,7 +278,7 @@ test("the cast note of a spell with a rule of its own: a ritual only, at will, a
 });
 
 test("each Mystic Arcanum has a count of its own on its spell", () => {
-  const warlock = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/warlock-20.strict.json"), "utf8"));
+  const warlock = strictCharacter("warlock-20");
   const spells = sheetOf(warlock).spellcasting!.byLevel.flatMap((level) => level.spells);
   const arcana = spells.filter((s) => s.castNote === "uses Mystic Arcanum");
   expect(arcana.length).toBeGreaterThan(0);
@@ -303,7 +291,7 @@ test("each Mystic Arcanum has a count of its own on its spell", () => {
 
 // ORC-322 (sheet-interactivity.md, "Conditions and statuses"): an immune condition has the note "immune" in the menu.
 test("the menu of the conditions has the note immune for the condition immunities of the character", () => {
-  const druid = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/monk-20.strict.json"), "utf8"));
+  const druid = strictCharacter("monk-20");
   const sheet = sheetOf(druid);
   expect(sheet.conditionImmunities).toContain("Poisoned");
   const notes = Object.fromEntries(sheet.conditionMenu.map((entry) => [entry.condition, entry.note]));
@@ -311,8 +299,7 @@ test("the menu of the conditions has the note immune for the condition immunitie
 });
 
 test("a weapon with no dice, the Net, has only its damage modifier", () => {
-  const e = engine();
-  const [net] = sheetOf(e.addInventoryItem(strictOf("fighter-1"), "weapons", "net")).weaponAttacks.filter((w) => w.key === "net");
+  const [net] = sheetOf(withItem(strictCharacter("fighter-1"), "weapons", "net", true)).weaponAttacks.filter((w) => w.key === "net");
   expect(net).toMatchObject({ name: "Net" });
   expect(net?.damage).toBeUndefined();
 });
@@ -326,8 +313,8 @@ test("a custom magic weapon has its own name, and the dice of its base weapon wi
     [`${MI}magical-damage-type`]: "~:cold",
   };
   const content = { homebrew: undefined, magicItems: [frostFang] };
-  const entity = engine().addInventoryItem(strictOf("fighter-1"), "magic-weapons", "frost-fang");
-  expect(sheetOf(entity, content).weaponAttacks.find((w) => w.key === "frost-fang")).toMatchObject({
+  const armed = withItem(strictCharacter("fighter-1"), "magic-weapons", "frost-fang", true, content);
+  expect(sheetOf(armed, content).weaponAttacks.find((w) => w.key === "frost-fang")).toMatchObject({
     name: "Frost Fang",
     damage: expect.stringMatching(/^1d8.* Cold$/),
   });
@@ -344,6 +331,6 @@ test("the languages of a loaded pack give their names", () => {
       },
     },
   };
-  const e = engine();
-  expect(sheetOf(e.select(e.emptyCharacter(), ["race"], "tidefolk", { homebrew }), { homebrew }).languages).toEqual(["The Old Tongue"]);
+  const content = { homebrew };
+  expect(sheetOf(buildCharacter([], [[["race"], "tidefolk"]], ALL_15, content), content).languages).toEqual(["The Old Tongue"]);
 });

@@ -1,32 +1,29 @@
 // Customize (ORC-134): a character's own copy of a selected option, such as
 // a feat, made with the type's homebrew form (builders/) in a dialog. The
 // copy goes in the character's custom content, and the character selects it
-// in place of the option (customizeOption in engine/custom.ts). The parts
+// in place of the option (saveCopy in engine/custom.ts). The parts
 // here take a Customizable, so a type adds one entry to CUSTOMIZABLE: the
 // feat (ORC-134), the background (ORC-135) and the race (ORC-136).
 
 import { Button, Dialog, useConfirm } from "@orc-alchemy/ui";
-import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { type BuilderSelection, pickName } from "../engine/builder.ts";
-import { type Choice, useBuilderChoices } from "../engine/builder-choices.ts";
-import { tag } from "../engine/content.ts";
+import { useBuilderChoices } from "../engine/builder-choices.ts";
+import type { CharacterBuild } from "../engine/character-2014.ts";
 import {
-  builtInText,
+  type CopiedType,
   CUSTOM_PACK,
   characterContent,
   copyKeyOf,
-  customName,
   formRecord,
   isCustomCopy,
+  newCopy,
   optionOrigin,
   type SavedCopy,
   saveCopy,
+  withCopiedIds,
 } from "../engine/custom.ts";
-import { srdBackgroundRecord, withCopyStartingEquipment } from "../engine/custom-background.ts";
-import { addedHeldElsewhere, heldElsewhereOrNone, slotValueName } from "../engine/custom-origin.ts";
-import { srdRaceCopy } from "../engine/custom-race.ts";
-import { withPickedSubrace } from "../engine/custom-subrace.ts";
-import { type Built2014, type Content, type ContentType, engine, type StrictEntity } from "../engine/engine.ts";
+import { addedHeldElsewhere } from "../engine/held-elsewhere.ts";
 import { withoutLostItems } from "../items/starting-picks.ts";
 import { useBuilderCharacter, useBuilderCharacterStore, useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -34,46 +31,19 @@ import { useBuilderStatus } from "./builder-context.tsx";
 import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
 import { FormProblems, useCheckedRecord, useShownProblems } from "./builders/checked-form.tsx";
 import { featBuilder } from "./builders/FeatForm.tsx";
-import type { BuilderType, ItemRecord, Problem } from "./builders/fields.tsx";
-import { originLists, weaponChoices } from "./builders/modifier-kinds.tsx";
+import { type BuilderType, type ItemRecord, type Problem, SKILLS } from "./builders/fields.tsx";
+import { TOOL_ITEMS, weaponChoices } from "./builders/modifier-kinds.tsx";
 import { raceBuilder } from "./builders/RaceForm.tsx";
 import { STAY_IS_STRONG, useUnloadWarning } from "./leave-guard.tsx";
 
-/** What the copy of a built-in option opens with. */
-export interface BuiltInCopy {
-  record: ItemRecord;
-  /** The paths of the character's picks under the option whose values the record has (Customization held). */
-  held?: string[][];
-}
-
-/** A type of option that the builder can customize: the top-level selection that picks it, its form, and what differs by type. */
+/** A type of option that the builder can customize: the selection that picks it, its form, and what differs by type. */
 export interface Customizable {
-  /** The selection's actualPath, one key, such as "feats". */
+  /** The key of the selection, such as "feats". */
   selection: string;
   builder: BuilderType;
-  /**
-   * The record that the copy of a built-in (SRD) option opens with, before
-   * its name: the engine gives no pack item for a built-in option. built is
-   * the character as the engine builds it, null before it builds, and
-   * entity is the character.
-   */
-  builtIn: (option: { key: string; name: string }, built: Built2014 | null, entity: StrictEntity | null) => Promise<BuiltInCopy>;
-  /**
-   * The copy of a pack or built-in option with the values of the
-   * character's picks under the option with the key that the copy does
-   * not have yet, such as those of a pack subrace. homebrew is the loaded
-   * content's.
-   */
-  withPicks?: (copy: Required<BuiltInCopy>, key: string, entity: StrictEntity | null, homebrew: Content["homebrew"]) => BuiltInCopy;
-  /**
-   * Changes the entity after a save selects the copy with the key. before
-   * is the record that the dialog opened with, and after the saved item.
-   * content is what the character builds against with the new custom content.
-   */
-  afterSave?: (entity: StrictEntity, key: string, before: ItemRecord, after: ItemRecord, content: Content) => StrictEntity;
   /** A short note that the dialog shows above the form. */
   note?: ReactNode;
-  /** True when the dialog names each language and proficiency that the form adds and the character holds from another pick (HeldTwice). */
+  /** True when the dialog names each language and proficiency that the form adds and the character has from another pick (HeldTwice). */
   signsHeld?: boolean;
 }
 
@@ -82,24 +52,14 @@ const CUSTOMIZABLE: Customizable[] = [
   {
     selection: "feats",
     builder: featBuilder,
-    // The text of the character's feature with the feat's name (builtInText).
-    builtIn: async ({ name }, built) => ({ record: { ...featBuilder.empty, [tag("description")]: built === null ? "" : builtInText(built, name) } }),
   },
   {
     selection: "background",
     builder: backgroundBuilder,
-    // The engine's content list has each SRD background with the fields of a pack background.
-    builtIn: async ({ key }) => ({ record: (await srdBackgroundRecord(key)) ?? backgroundBuilder.empty }),
-    // Selecting a background gives its starting equipment, so a copy with other starting equipment gives its own.
-    afterSave: withCopyStartingEquipment,
   },
   {
     selection: "race",
     builder: raceBuilder,
-    // The engine's content list has each SRD race with most fields of a pack race. The copy also gets the values of the character's picks under the race.
-    builtIn: async ({ key }, _built, entity) => (await srdRaceCopy(key, entity)) ?? { record: raceBuilder.empty },
-    // The values of an SRD subrace come with the SRD race. The values of a pack subrace come from its record.
-    withPicks: withPickedSubrace,
     signsHeld: true,
     // Our own words for the optional rule; Tasha's Cauldron of Everything is not SRD content.
     note: (
@@ -112,10 +72,10 @@ const CUSTOMIZABLE: Customizable[] = [
   },
 ];
 
-/** What the builder customizes of the selection's options, if it can customize them. */
-export function customizableFor(selection: BuilderSelection): Customizable | undefined {
-  const { actualPath } = selection;
-  return actualPath.length === 1 ? CUSTOMIZABLE.find((c) => c.selection === actualPath[0]) : undefined;
+/** What the builder customizes of the selection's options, if it can customize them: the background, the race, or the feats of any source. */
+export function customizableFor({ key, actualPath, tags }: BuilderSelection): Customizable | undefined {
+  const isOwn = actualPath.length === 1 || (key === "feats" && tags.includes("feats"));
+  return isOwn ? CUSTOMIZABLE.find((c) => c.selection === key) : undefined;
 }
 
 export interface CustomizeDialogProps {
@@ -135,11 +95,8 @@ export interface CustomizeDialogProps {
    * them on a line above the form, for the record as it is now.
    */
   removedPicks?: (item: ItemRecord) => string[];
-  /**
-   * The picks that the character holds without the option of the dialog (heldElsewhere). With it, the dialog names
-   * each one that the form adds to the record (HeldTwice).
-   */
-  elsewhere?: (languages: Choice[]) => ReadonlySet<string>;
+  /** What gives the character its values. With it, the dialog names each one that the form adds and that the character has from another pick (HeldTwice). */
+  contributions?: CharacterBuild["contributions"];
   /** Stores the item as the validator returned it. A throw shows its message, and the dialog stays open. */
   onSave: (item: ItemRecord) => void;
   /** Closes the dialog without a save. With changes, the dialog asks first. */
@@ -157,7 +114,19 @@ export interface CustomizeDialogProps {
  * item goes in the character's custom content. Mount it again (a new key)
  * for each open, so the form starts from initial.
  */
-export function CustomizeDialog({ open, builder, initial, title, check, note, removedPicks, elsewhere, onSave, onClose, finalFocus }: CustomizeDialogProps) {
+export function CustomizeDialog({
+  open,
+  builder,
+  initial,
+  title,
+  check,
+  note,
+  removedPicks,
+  contributions,
+  onSave,
+  onClose,
+  finalFocus,
+}: CustomizeDialogProps) {
   const { one, fields, Form } = builder;
   const [record, setRecord] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -216,7 +185,7 @@ export function CustomizeDialog({ open, builder, initial, title, check, note, re
             Save removes these picks of the character: {removes.join(", ")}.
           </p>
         )}
-        {elsewhere && <HeldTwice record={record} initial={initial} elsewhere={elsewhere} />}
+        {contributions && <HeldTwice record={record} initial={initial} contributions={contributions} />}
         <FormProblems problems={gate.shown} fields={fields} />
         <Form record={record} onChange={setRecord} problems={gate.shown} />
         {error && <p role="alert">{error}</p>}
@@ -233,18 +202,16 @@ export function CustomizeDialog({ open, builder, initial, title, check, note, re
  * before gets no line. The Custom Origin dialog leaves such a value out of its lists; this form is also the homebrew
  * form, which has no character, so it keeps its lists.
  */
-function HeldTwice({ record, initial, elsewhere }: { record: ItemRecord; initial: ItemRecord; elsewhere: (languages: Choice[]) => ReadonlySet<string> }) {
+function HeldTwice({ record, initial, contributions }: { record: ItemRecord; initial: ItemRecord; contributions: CharacterBuild["contributions"] }) {
   // The form shows the status line while the content lists load, so this line waits with no text.
   const choices = useBuilderChoices(useHomebrew((state) => state.homebrew));
-  const held = useMemo(() => (choices === null ? new Set<string>() : elsewhere(choices.languages)), [elsewhere, choices]);
-  // The weapons with their groups, as the form offers them: a class gives "simple" and "martial".
-  const lists = useMemo(() => choices && { ...originLists(choices), weapon: weaponChoices(choices) }, [choices]);
-  if (lists === null) return null;
-  const names = addedHeldElsewhere(record, initial, held).map((id) => slotValueName(id, lists));
+  if (choices === null) return null;
+  const lists = { languages: choices.languages, skillProficiencies: SKILLS, toolProficiencies: TOOL_ITEMS, weaponProficiencies: weaponChoices(choices) };
+  const names = addedHeldElsewhere(record, initial, contributions, lists);
   if (names.length === 0) return null;
   return (
     <p role="note" className="text-warning">
-      The character has {names.length === 1 ? "this" : "these"} from another pick also: {names.join(", ")}. The builder can ask you to remove a selection.
+      The character has {names.length === 1 ? "this" : "these"} from another pick also: {names.join(", ")}.
     </p>
   );
 }
@@ -257,10 +224,9 @@ const REMOVED_PICKS_DELAY = 300;
  * The first item counts at once, so the line shows when the dialog opens.
  * A later item counts when the form has not changed for
  * REMOVED_PICKS_DELAY. While the record has problems (item null), the last
- * names stay. The Custom Origin dialog (CustomOriginDialog.tsx) shows its
- * line with this hook too.
+ * names stay.
  */
-export function useRemovedPicks(
+function useRemovedPicks(
   item: ItemRecord | null,
   removedPicks: ((item: ItemRecord) => string[]) | undefined,
 ): [removes: string[], removesNow: (item: ItemRecord) => boolean] {
@@ -288,11 +254,10 @@ export function useRemovedPicks(
 /**
  * The names of the picks that a save removes, such as "Subrace
  * (Custom)", as the line above the form shows them. save does the test save
- * with the character as it is now. [] when it throws: remapOption throws
- * when the selection has an option with the copy's key already, and the
- * dialog shows that case another way.
+ * with the character as it is now. [] when it throws, as for a name
+ * with no key, which the form shows as a problem.
  */
-export function removedPickNames(selection: BuilderSelection, save: () => SavedCopy): string[] {
+function removedPickNames(selection: BuilderSelection, save: () => SavedCopy): string[] {
   try {
     return save().removed.map((p) => pickName(selection, p));
   } catch {
@@ -300,13 +265,17 @@ export function removedPickNames(selection: BuilderSelection, save: () => SavedC
   }
 }
 
-/** A line's other button for a copy that another dialog edits, such as "Edit custom origin" for a Custom Origin copy (CustomOriginDialog.tsx). */
+/** The other button of an option that another dialog edits, such as "Edit custom origin" for a race with a swap (CustomOriginDialog.tsx). */
 export interface GuidedEdit {
   /** The button's text. */
   label: string;
   /** True when this dialog edits the selected option with the key. */
   owns: (key: string) => boolean;
+  /** The name of the picked option in its block, from the name in the list. */
+  title: (name: string) => string;
   open: (key: string) => void;
+  /** The number of saves of the dialog. The list of the options closes when it changes. */
+  saves: number;
 }
 
 /** The open dialog: what it edits, and a number that mounts a new dialog at each open. */
@@ -319,76 +288,51 @@ interface Session {
   initial: ItemRecord;
   /** The key of the copy in custom, when the dialog edits a copy. */
   replacedKey?: string;
-  /** The picks whose values initial has (BuiltInCopy held). */
-  held?: string[][];
 }
 
 /** What useCustomize gives: the text of the button of an option, the open of its dialog, and the element to render. */
 export interface Customize {
-  /** The button text for the selected option with the key: Customize, Edit custom, or the guided label for a copy that another dialog edits. */
+  /** The button text for the selected option with the key: Customize, Edit custom, or the guided label for an option that another dialog edits. */
   label: (key: string) => string;
-  /** Opens the dialog for the selected option with the key and the name, or the guided dialog of a copy that it owns. */
+  /** Opens the dialog for the selected option with the key and the name, or the guided dialog of an option that it owns. */
   open: (key: string, name: string) => void;
-  /** The dialog, and the line of an error at the open. Render it in the component. */
+  /** The dialog. Render it in the component. */
   element: ReactNode;
 }
 
 /**
  * The Customize dialog of a selection's options (ORC-134). Customize opens the form on a copy of the option, named
- * customName of it; Edit custom opens it on the copy. A save writes the copy and selects it, drops the picks under it
- * that do not resolve (saveCopy), and then does the type's afterSave. Before Save, the dialog names the picks that a
- * save of the form's record removes, such as a subrace. A copy that guided owns has the guided button in place of Edit
- * custom. When the dialog closes, the focus goes to the button in `scope` whose data-customize is the key of the
+ * customName of it; Edit custom opens it on the copy. A save writes the copy and selects it, and drops the picks that the
+ * copy does not offer (saveCopy). Before Save, the dialog names the picks that a
+ * save of the form's record removes, such as a subrace. An option that guided owns has the guided button instead. When the dialog closes, the focus goes to the button in `scope` whose data-customize is the key of the
  * option, the copy's key after a save: give each button `data-customize={key}`.
  */
 export function useCustomize(selection: BuilderSelection, customizable: Customizable, scope: RefObject<HTMLElement | null>, guided?: GuidedEdit): Customize {
   const { builder } = customizable;
-  const contentType = builder.contentType as ContentType;
+  const contentType = builder.contentType as CopiedType;
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const character = useBuilderCharacterStore();
   const custom = useBuilderCharacter((state) => state.custom);
-  const { built } = useBuilderEvaluation();
+  const { contributions } = useBuilderEvaluation();
   const say = useBuilderStatus();
   const [session, setSession] = useState<Session | null>(null);
-  const [error, setError] = useState<string | null>(null);
   // The key of the button to give the focus to when the dialog closes. A save changes the button's key.
   const focusKey = useRef<string | null>(null);
 
   function label(key: string) {
-    const isCopy = isCustomCopy(homebrew, custom, contentType, key);
-    if (isCopy && guided?.owns(key)) return guided.label;
-    return isCopy ? "Edit custom" : "Customize";
+    if (guided?.owns(key)) return guided.label;
+    return isCustomCopy(homebrew, custom, contentType, key) ? "Edit custom" : "Customize";
   }
 
-  async function openDialog(key: string, name: string) {
-    if (isCustomCopy(homebrew, custom, contentType, key) && guided?.owns(key)) {
+  function open(key: string, name: string) {
+    if (guided?.owns(key)) {
       guided.open(key);
       return;
     }
-    setError(null);
     const origin = optionOrigin(homebrew, custom, contentType, key);
     focusKey.current = key;
-    let initial: ItemRecord;
-    let held: string[][] | undefined;
-    if (origin.from === "custom") initial = formRecord(origin.item);
-    else {
-      const { entity } = character.getState();
-      let copy: BuiltInCopy;
-      if (origin.from === "pack") copy = { record: formRecord(origin.item) };
-      else {
-        // The engine cannot give a built-in as a pack item: the copy starts from what the type has for it, with the name.
-        // That can load a content list, which can fail, for example offline.
-        try {
-          copy = await customizable.builtIn({ key, name }, built, entity);
-        } catch (e) {
-          setError(`Could not open ${name} to customize: ${e instanceof Error ? e.message : String(e)}`);
-          return;
-        }
-      }
-      copy = customizable.withPicks?.({ record: copy.record, held: copy.held ?? [] }, key, entity, homebrew) ?? copy;
-      initial = { ...copy.record, [tag("name")]: customName(name) };
-      held = copy.held;
-    }
+    const { content } = useHomebrew.getState();
+    const initial = origin.from === "custom" ? formRecord(origin.item) : (newCopy(content, contentType, key, name) ?? builder.empty);
     setSession((last) => ({
       id: (last?.id ?? 0) + 1,
       open: true,
@@ -396,7 +340,6 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
       title: origin.from === "custom" ? `Edit custom ${builder.one}` : `Customize ${name}`,
       initial,
       replacedKey: origin.from === "custom" ? key : undefined,
-      held,
     }));
   }
 
@@ -412,7 +355,6 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
         path,
         item,
         replacedKey: session.replacedKey,
-        held: session.held,
       });
     },
     [session, selection.actualPath, contentType, character],
@@ -435,57 +377,41 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
     [replacedKey, options, builder.one, homebrew, custom, contentType],
   );
 
-  // The picks that the character holds without the option of the dialog, for the sign of the form (HeldTwice).
-  const sessionKey = session?.key;
-  const elsewhere = useCallback(
-    (languages: Choice[]): ReadonlySet<string> => {
-      const { entity, custom: now } = character.getState();
-      return heldElsewhereOrNone(entity, now, useHomebrew.getState().content, sessionKey, languages);
-    },
-    [sessionKey, character],
-  );
-
   function save(item: ItemRecord) {
     if (session === null) return;
-    // A pick under the original that does not resolve under the copy goes, so the sheet does not ask to load content for it.
     const next = saved(item);
     const { key } = next;
-    const after = customizable.afterSave?.(next.entity, key, session.initial, item, next.content) ?? next.entity;
     // A starting equipment pick that the copy does not offer goes with the changes of its items from the Inventory (ORC-565).
-    const { entity: old, custom: oldCustom } = character.getState();
-    const before = old && { engine: engine(), entity: old, content: characterContent(useHomebrew.getState().content, oldCustom) };
-    const entity = before ? withoutLostItems({ before, after, afterContent: next.content }) : after;
+    const { entity, play, custom: oldCustom } = character.getState();
+    if (entity === null || play === null) return;
+    const before = { entity, play: withCopiedIds(play, next.idOf), content: characterContent(useHomebrew.getState().content, oldCustom) };
+    const after = withoutLostItems({ before, after: next.entity, afterContent: next.content });
     // The Undo of the toast would write the old facts of those items back.
-    if (entity !== after) say("");
-    character.getState().updateWithCustom(next.custom, () => entity);
+    if (after.entity !== next.entity) say("");
+    character.getState().updateWithCustom(next.custom, () => after);
     focusKey.current = key;
     setSession({ ...session, open: false });
   }
 
   const finalFocus = () => scope.current?.querySelector<HTMLElement>(`[data-customize="${CSS.escape(focusKey.current ?? "")}"]`) ?? null;
 
-  const element = (
-    <>
-      {error && <p role="alert">{error}</p>}
-      {session && (
-        <CustomizeDialog
-          key={session.id}
-          open={session.open}
-          builder={builder}
-          initial={session.initial}
-          title={session.title}
-          check={check}
-          note={customizable.note}
-          removedPicks={removedPicks}
-          elsewhere={customizable.signsHeld ? elsewhere : undefined}
-          onSave={save}
-          onClose={() => setSession({ ...session, open: false })}
-          finalFocus={finalFocus}
-        />
-      )}
-    </>
+  const element = session && (
+    <CustomizeDialog
+      key={session.id}
+      open={session.open}
+      builder={builder}
+      initial={session.initial}
+      title={session.title}
+      check={check}
+      note={customizable.note}
+      removedPicks={removedPicks}
+      contributions={customizable.signsHeld ? (contributions ?? {}) : undefined}
+      onSave={save}
+      onClose={() => setSession({ ...session, open: false })}
+      finalFocus={finalFocus}
+    />
   );
-  return { label, open: (key, name) => void openDialog(key, name), element };
+  return { label, open, element };
 }
 
 /**

@@ -3,9 +3,8 @@
 
 import type { Built2014 } from "@pubdoor/dmv";
 import { beforeAll, describe, expect, test } from "vitest";
-import { type LevelColumn, subclassChoice } from "../engine/class-detail.ts";
+import { type LevelColumn, subclassChoice, trialCharacter } from "../engine/class-steps.ts";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addFirstClass, newCharacter } from "../engine/new-character.ts";
 import { loadSrd, makeIndex, TYPES, type TypeWord } from "./index.ts";
 import { loadSrdClass, MARKED_LINK, SRD_CLASS_KEYS, type SrdClass } from "./srd-text.ts";
 
@@ -24,7 +23,7 @@ beforeAll(async () => {
   const e = engine();
   for (const { key, subclasses } of classes) {
     const choice = subclassChoice(key, { homebrew: undefined })!;
-    let entity = addFirstClass(e, newCharacter(e), key);
+    let entity = trialCharacter({ engine: e, content: { homebrew: undefined } }, key);
     const levels: Built2014[] = [];
     for (let level = 1; level <= 20; level++) {
       if (level > 1) entity = e.addLevel(entity, key) as StrictEntity;

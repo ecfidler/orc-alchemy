@@ -8,6 +8,7 @@
 
 export { type CheckedCustom, type CustomContentProblem, checkCustom } from "./character-custom.ts";
 export { type CharacterData, type CharacterFile2014, exportCharacter } from "./character-file.ts";
+export { type CharacterLimits, characterLimits, readStoredPlay } from "./character-limits.ts";
 export {
   type BackgroundKeyWarning,
   backgroundKeyWarnings,
@@ -23,6 +24,7 @@ export {
   withItem,
   withoutItem,
 } from "./content.ts";
+export { COPY_OF, COPY_OF_PACK } from "./convert/context.ts";
 export { type ConvertedHomebrew, type ConvertOptions, convertHomebrew, type OrcbrewPack2014 } from "./convert/index.ts";
 export type { ConvertIssue } from "./convert/item.ts";
 export { type ConvertedMagicItems, convertMagicItems } from "./convert/magic-items.ts";
@@ -42,6 +44,7 @@ export {
 } from "./export.ts";
 export {
   type CharacterImportIssue,
+  characterOptions,
   type ImportCharacterOptions,
   type ImportedCharacter,
   importCharacter,
@@ -84,6 +87,8 @@ export {
   textOf,
   untag,
 } from "./stored.ts";
+export { type StoredRecordTypes, storedRecordOf } from "./stored-record.ts";
+export { placeMarkedFeats, type UNPLACED_FEATS } from "./strict-feats.ts";
 export type {
   ConflictSource,
   ExternalConflict,

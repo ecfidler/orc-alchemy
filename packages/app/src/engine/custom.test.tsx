@@ -1,197 +1,66 @@
-// Character-local content (ORC-133): the helpers of custom.ts, and a custom
-// feat with scaled uses on the open character's sheet.
-import "fake-indexeddb/auto";
-import { act, cleanup, render, renderHook, screen, within } from "@testing-library/react";
-import { afterEach, beforeAll, expect, test } from "vitest";
-import { CharacterSheet } from "../components/CharacterSheet.tsx";
-import { useCharacter, useOpenCharacter } from "../state/character.ts";
-import { customHash, summaryFingerprint } from "../storage/characters.ts";
+// Customize (ORC-134): the save step and the origin of an option, without React.
+import { beforeAll, expect, test } from "vitest";
+import { evaluationOf } from "./character-2014.ts";
 import { BACKGROUND_TYPE, optionKeyOf } from "./content.ts";
-import {
-  builtInText,
-  CUSTOM_PACK,
-  characterContent,
-  copyKey,
-  customizeOption,
-  formRecord,
-  hasCustomItems,
-  optionOrigin,
-  pruneCustom,
-  saveCopy,
-  withoutUnresolvedUnder,
-} from "./custom.ts";
-import { buildTemplate, type Content, engine, loadEngine, type StrictEntity } from "./engine.ts";
-import { missingContent, remapOption, withoutOption } from "./reconcile.ts";
+import { CUSTOM_PACK, copyKey, formRecord, newCopy, optionOrigin, pruneCustom, saveCopy } from "./custom.ts";
+import { type Content, loadEngine } from "./engine.ts";
+import { type Entity2014, engine2014 } from "./engine-2014.ts";
 import { ARTISAN, BACKGROUND_PACK, SAGE, SAGE_PACKS, TAGGED_BACKGROUNDS, withSage } from "./test-backgrounds.ts";
-import { backgroundParts, evaluateWith, raceParts, SRD } from "./test-customize.ts";
-import { FEAT_PACK, fighter20, SKILL, SKILL_EXPERT } from "./test-feats.ts";
-import { RACE_PACKS, RACE_TYPE, SYLVAR, TAGGED_RACES, withSylvar } from "./test-races.ts";
+import { withPicks } from "./test-characters.ts";
+import { backgroundParts, buildWith, noEditCopy, raceParts, SRD } from "./test-customize.ts";
+import { FEAT_PACK, FEATS_AT, fighter20, SKILL, SKILL_EXPERT } from "./test-feats.ts";
+import { RACE_PACKS, RACE_TYPE, SYLVAR, TAGGED_RACES, withHillDwarf, withSylvar, wizard1 } from "./test-races.ts";
 
 beforeAll(() => loadEngine());
-afterEach(() => {
-  cleanup();
-  useCharacter.setState({ id: null, entity: null, custom: undefined, dirty: false });
-});
-
 const FEATS = "~:orcpub.dnd.e5/feats";
-const RACES = "~:orcpub.dnd.e5/races";
-const LANGUAGES = "~:orcpub.dnd.e5/languages";
-const SELECTIONS = "~:orcpub.entity.strict/selections";
-const KEY = "~:orcpub.entity.strict/key";
-
-const feat = (key: string, name: string, more: object = {}) => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": CUSTOM_PACK, ...more });
-const CUSTOM = {
-  [FEATS]: { "~:skill-expert-custom": feat("skill-expert-custom", "Skill Expert Custom", { "~:description": "You are an expert." }) },
-  [TAGGED_BACKGROUNDS]: { "~:sage-custom": feat("sage-custom", "Sage Custom") },
-  [RACES]: { "~:gnome-custom": feat("gnome-custom", "Gnome Custom", { "~:speed": 30 }) },
-  [LANGUAGES]: { "~:sylvan-custom": feat("sylvan-custom", "Sylvan Custom") },
-};
-
-/** The entity with a top-level selection of these options; :feats is where a human takes a feat (see feat-uses.test.tsx). */
-const withOptions = (entity: StrictEntity, selection: string, ...keys: string[]): StrictEntity => {
-  const e = entity as Record<string, object[]>;
-  return { ...e, [SELECTIONS]: [...e[SELECTIONS], { [KEY]: `~:${selection}`, "~:orcpub.entity.strict/options": keys.map((k) => ({ [KEY]: `~:${k}` })) }] };
-};
-const withFeats = (entity: StrictEntity, ...keys: string[]) => withOptions(entity, "feats", ...keys);
-
-test("characterContent adds custom as the reserved pack, and gives the same object for the same pair", () => {
-  const pack = { "Some Pack": { [FEATS]: {} } };
-  const content: Content = { homebrew: pack };
-  expect(characterContent(content, undefined)).toBe(content);
-  expect(characterContent(content, { [FEATS]: {} })).toBe(content);
-  const custom = { [FEATS]: CUSTOM[FEATS] };
-  const result = characterContent(content, custom);
-  expect(result).toEqual({ homebrew: { ...pack, [CUSTOM_PACK]: custom } });
-  expect(characterContent(content, custom)).toBe(result);
-  expect(characterContent(content, { ...custom })).not.toBe(result);
-  expect(characterContent(SRD, custom)).toEqual({ homebrew: { [CUSTOM_PACK]: custom } });
-  expect(hasCustomItems(undefined)).toBe(false);
-  expect(hasCustomItems(custom)).toBe(true);
-});
-
-test("pruneCustom keeps the feat, background, race and language that the character selects, and drops the others", () => {
-  const e = engine();
-  const options = characterContent(SRD, CUSTOM);
-  let entity: StrictEntity = e.select(e.emptyCharacter(), ["race"], "gnome-custom", options);
-  entity = e.select(entity, ["background"], "sage-custom", options);
-  entity = withFeats(entity, "skill-expert-custom");
-  // A language option elsewhere in the entity, at any depth.
-  const all = withOptions(entity, "languages", "sylvan-custom");
-
-  expect(pruneCustom(all, CUSTOM)).toBe(CUSTOM);
-  // The report gives each content type and its bare key.
-  expect(
-    e
-      .reconcileMissingContent(entity)
-      .items.map(({ contentType, key, path }) => ({ contentType, key, path }))
-      .sort((a, b) => a.key.localeCompare(b.key)),
-  ).toEqual([
-    { contentType: "race", key: "gnome-custom", path: ["race", "gnome-custom"] },
-    { contentType: "background", key: "sage-custom", path: ["background", "sage-custom"] },
-    { contentType: "feat", key: "skill-expert-custom", path: ["feats", "skill-expert-custom"] },
-  ]);
-  const { [LANGUAGES]: _, ...withoutLanguage } = CUSTOM;
-  expect(pruneCustom(entity, CUSTOM)).toEqual(withoutLanguage);
-  expect(pruneCustom(e.emptyCharacter(), CUSTOM)).toBeUndefined();
-  expect(pruneCustom(entity, undefined)).toBeUndefined();
-  // A selected item stays when a loaded pack has its key too: the check does not read the loaded content.
-  expect(pruneCustom(entity, { [FEATS]: CUSTOM[FEATS] })).toEqual({ [FEATS]: CUSTOM[FEATS] });
-});
-
-test("customHash is short and the same for the same content; summaryFingerprint adds it to the homebrew fingerprint", () => {
-  expect(customHash(undefined)).toBeUndefined();
-  expect(customHash({ [FEATS]: {} })).toBeUndefined();
-  const hash = customHash(CUSTOM)!;
-  expect(hash).toMatch(/^[0-9a-z]{1,7}$/);
-  expect(customHash(structuredClone(CUSTOM))).toBe(hash);
-  expect(customHash({ ...CUSTOM, [LANGUAGES]: {} })).not.toBe(hash);
-  expect(summaryFingerprint("abc", undefined)).toBe("abc");
-  expect(summaryFingerprint("abc", hash)).not.toBe("abc");
-  expect(summaryFingerprint("abc", hash)).not.toBe(summaryFingerprint("", hash));
-});
-
-test("a custom feat with scaled uses shows its bubble on the open character's sheet", () => {
-  const custom = {
-    [FEATS]: {
-      "~:tireless-custom": feat("tireless-custom", "Tireless Custom", {
-        "~:description": "You keep going.",
-        "~:type": "~:b-action",
-        // One use for each character level, back on a short rest (engine 0.4.0 :frequency).
-        "~:frequency": { "~:units": "~:orcpub.dnd.e5.units/short-rest", "~:amount": { "~:level": true } },
-      }),
-    },
-  };
-  const e = engine();
-  let entity: StrictEntity = e.select(e.emptyCharacter(), ["race"], "human");
-  for (let level = 1; level < 3; level++) entity = e.addLevel(entity, "barbarian");
-  entity = withFeats(entity, "tireless-custom");
-
-  const { result } = renderHook(() => useOpenCharacter());
-  act(() => useCharacter.getState().load("t", entity, false, custom));
-  const sheet = result.current.sheet!;
-  expect(sheet.features.bonusActions.filter((f) => f.name === "Tireless Custom")).toEqual([
-    {
-      name: "Tireless Custom",
-      text: "You keep going.",
-      id: "feat/tireless-custom",
-      source: { kind: "feat", key: "tireless-custom" },
-      level: null,
-      type: "bonus action",
-      uses: { amount: 3, recharge: "Short rest", units: "short-rest", name: "Tireless Custom", spent: 0 },
-    },
-  ]);
-  render(<CharacterSheet sheet={sheet} />);
-  const bubble = within(screen.getByRole("group", { name: "Features & traits" })).getByRole("group", { name: "Tireless Custom" });
-  expect(within(bubble).getByRole("img", { name: "Tireless Custom uses spent: 0 of 3" }).querySelectorAll(".ui-slot-circle")).toHaveLength(3);
-  expect(within(bubble).getByText("Short rest")).toBeTruthy();
-
-  // Without its custom content, the character has no such feat.
-  act(() => useCharacter.getState().load("t", entity));
-  expect(
-    Object.values(result.current.sheet!.features)
-      .flat()
-      .some((f) => f.name === "Tireless Custom"),
-  ).toBe(false);
-});
-
-// Customize (ORC-134): the save step and the origin of an option, without React.
+const FEAT_TYPE = "orcpub.dnd.e5/feats" as const;
+const COPY_OF = "~:orc-alchemy.content/copy-of";
+const LANGUAGES = { "~:orcpub.dnd.e5/languages": { "~:sylvan-custom": { "~:key": "~:sylvan-custom", "~:name": "Sylvan Custom" } } };
 
 const PACKS = { [FEAT_PACK]: { [FEATS]: { "~:skill-expert": SKILL_EXPERT } } };
+const SAGES: Content = { homebrew: SAGE_PACKS };
+const RACES: Content = { homebrew: RACE_PACKS };
 
 /** fighter-20 with the pack feat Skill Expert in place of Grappler, and Arcana for its skill choice. */
-function withSkillExpert(): StrictEntity {
-  const e = engine();
-  const options = { homebrew: PACKS };
-  let entity = e.deselect(fighter20(), ["feats"], "grappler", options);
-  entity = e.select(entity, ["feats"], "skill-expert", options);
-  entity = e.select(entity, SKILL, "skill", options);
-  return e.select(entity, [...SKILL, "skill", "skill-proficiency"], "arcana", options);
+function withSkillExpert(): Entity2014 {
+  const content = { homebrew: PACKS };
+  return withPicks(
+    { entity: engine2014().removeOption(fighter20(), FEATS_AT, "grappler") },
+    [
+      [FEATS_AT, "skill-expert"],
+      [SKILL, "skill"],
+      [[...SKILL, "skill", "skill-proficiency"], "arcana"],
+    ],
+    content,
+  ).entity;
 }
-const skills = (entity: StrictEntity, custom: object | undefined) =>
-  Object.keys(engine().evaluate(entity, characterContent({ homebrew: PACKS }, custom)).built["skill-profs"] ?? {});
-const feats = (entity: StrictEntity, custom: object | undefined) =>
-  engine()
-    .evaluate(entity, characterContent({ homebrew: PACKS }, custom))
-    .selections.find((s) => s.key === "feats")!.selected;
+const skills = (entity: Entity2014, custom?: object) => buildWith(entity, { homebrew: PACKS }, custom).built.skillProficiencies;
+const optionsAt = (entity: Entity2014, path: string[]) =>
+  engine2014()
+    .optionsAt(entity, path)
+    .map(({ key }) => key);
+const offered = (entity: Entity2014, content: Content, custom: object, path: string) =>
+  buildWith(entity, content, custom)
+    .selections.find((s) => s.actualPath.join("/") === path)
+    ?.options.map(({ key }) => key);
 
 test("copyKey of a feat is the key of the name without a dash at either end", () => {
-  const feat = "orcpub.dnd.e5/feats";
-  expect(copyKey(feat, "Skill Expert (Custom)")).toBe("skill-expert-custom");
-  expect(copyKey(feat, "Grappler's Edge!")).toBe("grapplers-edge");
-  expect(copyKey(feat, "()")).toBe("");
+  expect(copyKey(FEAT_TYPE, "Skill Expert (Custom)")).toBe("skill-expert-custom");
+  expect(copyKey(FEAT_TYPE, "Grappler's Edge!")).toBe("grapplers-edge");
+  expect(copyKey(FEAT_TYPE, "()")).toBe("");
 });
 
 test("optionOrigin tells a custom copy, a pack item and a built-in apart", () => {
   const custom = { [FEATS]: { "~:skill-expert": { "~:name": "Mine" } } };
-  expect(optionOrigin(PACKS, custom, "orcpub.dnd.e5/feats", "skill-expert")).toEqual({ from: "custom", item: { "~:name": "Mine" } });
-  expect(optionOrigin(PACKS, undefined, "orcpub.dnd.e5/feats", "skill-expert")).toEqual({ from: "pack", pack: FEAT_PACK, item: SKILL_EXPERT });
-  expect(optionOrigin(PACKS, undefined, "orcpub.dnd.e5/feats", "grappler")).toEqual({ from: "built-in" });
-  expect(optionOrigin(undefined, undefined, "orcpub.dnd.e5/feats", "skill-expert")).toEqual({ from: "built-in" });
+  expect(optionOrigin(PACKS, custom, FEAT_TYPE, "skill-expert")).toEqual({ from: "custom", item: { "~:name": "Mine" } });
+  expect(optionOrigin(PACKS, undefined, FEAT_TYPE, "skill-expert")).toEqual({ from: "pack", pack: FEAT_PACK, item: SKILL_EXPERT });
+  expect(optionOrigin(PACKS, undefined, FEAT_TYPE, "grappler")).toEqual({ from: "built-in" });
+  expect(optionOrigin(undefined, undefined, FEAT_TYPE, "skill-expert")).toEqual({ from: "built-in" });
   // The last pack with the key wins; an item with the old app's off flag is not there.
   const two = { ...PACKS, Later: { [FEATS]: { "~:skill-expert": { "~:name": "Later" } } } };
-  expect(optionOrigin(two, undefined, "orcpub.dnd.e5/feats", "skill-expert")).toMatchObject({ pack: "Later" });
+  expect(optionOrigin(two, undefined, FEAT_TYPE, "skill-expert")).toMatchObject({ pack: "Later" });
   const off = { ...PACKS, Later: { [FEATS]: { "~:skill-expert": { "~:name": "Later", "~:disabled?": true } } } };
-  expect(optionOrigin(off, undefined, "orcpub.dnd.e5/feats", "skill-expert")).toMatchObject({ pack: FEAT_PACK });
+  expect(optionOrigin(off, undefined, FEAT_TYPE, "skill-expert")).toMatchObject({ pack: FEAT_PACK });
   expect(formRecord(SKILL_EXPERT)).toEqual({
     "~:name": "Skill Expert",
     "~:description": "You know skills.",
@@ -200,89 +69,80 @@ test("optionOrigin tells a custom copy, a pack item and a built-in apart", () =>
   });
 });
 
-test("customizeOption writes the copy and selects it in place of the pack feat, and the feat's choices stay", () => {
+test("newCopy opens with the pack item or the stored form of the SRD record, with the name of a copy and the key of the original", () => {
+  expect(newCopy({ homebrew: PACKS }, FEAT_TYPE, "skill-expert", "Skill Expert")).toEqual({
+    ...formRecord(SKILL_EXPERT),
+    "~:name": "Skill Expert (Custom)",
+    "~:orc-alchemy.content/copy-of-pack": FEAT_PACK,
+    [COPY_OF]: "~:skill-expert",
+  });
+  const grappler = newCopy(SRD, FEAT_TYPE, "grappler", "Grappler")!;
+  expect(grappler).toMatchObject({ "~:name": "Grappler (Custom)", [COPY_OF]: "~:grappler" });
+  expect(grappler["~:description"]).toMatch(/advantage on attack rolls against a creature you are grappling/);
+  expect(grappler).not.toHaveProperty("~:key");
+  expect(newCopy(SRD, FEAT_TYPE, "no-such-feat", "No Such Feat")).toBeUndefined();
+});
+
+test("newCopy of a pack item that is a copy names the first original", () => {
+  const stone = { ...newCopy(SRD, RACE_TYPE, "dwarf", "Dwarf"), "~:key": "~:stone-dwarf", "~:name": "Stone Dwarf" };
+  const content = { homebrew: { Stone: { [TAGGED_RACES]: { "~:stone-dwarf": stone } } } };
+  expect(newCopy(content, RACE_TYPE, "stone-dwarf", "Stone Dwarf")).toMatchObject({ "~:name": "Stone Dwarf (Custom)", [COPY_OF]: "~:dwarf" });
+});
+
+test("saveCopy writes the copy and selects it in place of the feat of a class level, and the feat's choices stay", () => {
   const entity = withSkillExpert();
-  expect(skills(entity, undefined)).toContain("arcana");
-  const item = { ...formRecord(SKILL_EXPERT), "~:name": "Skill Expert (Custom)" };
-  const result = customizeOption(entity, undefined, { contentType: "orcpub.dnd.e5/feats", path: ["feats", "skill-expert"], item });
-  expect(result.custom).toEqual({
+  expect(skills(entity)).toContain("arcana");
+  const { item, saved } = noEditCopy({ entity }, FEAT_TYPE, [...FEATS_AT, "skill-expert"], "Skill Expert", { homebrew: PACKS });
+  expect(saved.custom).toEqual({
     [FEATS]: { "~:skill-expert-custom": { ...item, "~:key": "~:skill-expert-custom", "~:option-pack": CUSTOM_PACK } },
   });
-  expect(feats(result.entity, result.custom)).toEqual(["skill-expert-custom"]);
-  expect(skills(result.entity, result.custom)).toContain("arcana");
+  expect(optionsAt(saved.entity, FEATS_AT)).toEqual(["skill-expert-custom"]);
+  expect(saved.removed).toEqual([]);
+  expect(skills(saved.entity, saved.custom)).toContain("arcana");
   // The original is still a feat to pick.
-  const template = buildTemplate(characterContent({ homebrew: PACKS }, result.custom).homebrew).shape.find((s) => s.key === "feats")!;
-  expect(template.options.map((o) => o.key)).toEqual(expect.arrayContaining(["skill-expert", "skill-expert-custom", "grappler"]));
+  expect(offered(saved.entity, { homebrew: PACKS }, saved.custom, FEATS_AT.join("/"))).toEqual(
+    expect.arrayContaining(["skill-expert", "skill-expert-custom", "grappler"]),
+  );
 });
 
-test("customizeOption replaces an edited copy, and with a new name removes the old item and remaps again", () => {
-  const first = customizeOption(
-    withSkillExpert(),
-    { [LANGUAGES]: CUSTOM[LANGUAGES] },
-    {
-      contentType: "orcpub.dnd.e5/feats",
-      path: ["feats", "skill-expert"],
-      item: { ...formRecord(SKILL_EXPERT), "~:name": "Skill Expert (Custom)" },
-    },
-  );
-  const path = ["feats", "skill-expert-custom"];
-  const same = customizeOption(first.entity, first.custom, {
-    contentType: "orcpub.dnd.e5/feats",
-    path,
-    item: { ...formRecord(SKILL_EXPERT), "~:name": "Skill Expert (Custom)", "~:description": "Changed." },
-    replacedKey: "skill-expert-custom",
-  });
-  expect(same.entity).toBe(first.entity);
+test("saveCopy replaces an edited copy, and with a new name removes the old item and remaps again", () => {
+  const content = { homebrew: PACKS };
+  const item = { ...formRecord(SKILL_EXPERT), "~:name": "Skill Expert (Custom)" };
+  const first = saveCopy(withSkillExpert(), LANGUAGES, content, { contentType: FEAT_TYPE, path: [...FEATS_AT, "skill-expert"], item });
+  const edit = { contentType: FEAT_TYPE, path: [...FEATS_AT, "skill-expert-custom"], replacedKey: "skill-expert-custom" };
+  const same = saveCopy(first.entity, first.custom, content, { ...edit, item: { ...item, "~:description": "Changed." } });
+  expect(same.entity).toEqual(first.entity);
   expect(same.custom).toEqual({
-    [LANGUAGES]: CUSTOM[LANGUAGES],
-    [FEATS]: {
-      "~:skill-expert-custom": {
-        ...formRecord(SKILL_EXPERT),
-        "~:name": "Skill Expert (Custom)",
-        "~:description": "Changed.",
-        "~:key": "~:skill-expert-custom",
-        "~:option-pack": CUSTOM_PACK,
-      },
-    },
+    ...LANGUAGES,
+    [FEATS]: { "~:skill-expert-custom": { ...item, "~:description": "Changed.", "~:key": "~:skill-expert-custom", "~:option-pack": CUSTOM_PACK } },
   });
 
-  const renamed = customizeOption(same.entity, same.custom, {
-    contentType: "orcpub.dnd.e5/feats",
-    path,
-    item: { ...formRecord(SKILL_EXPERT), "~:name": "Skill Savant" },
-    replacedKey: "skill-expert-custom",
-  });
+  const renamed = saveCopy(same.entity, same.custom, content, { ...edit, item: { ...item, "~:name": "Skill Savant" } });
   // The old item goes, and other content types stay.
   expect(renamed.custom).toEqual({
-    [LANGUAGES]: CUSTOM[LANGUAGES],
-    [FEATS]: { "~:skill-savant": { ...formRecord(SKILL_EXPERT), "~:name": "Skill Savant", "~:key": "~:skill-savant", "~:option-pack": CUSTOM_PACK } },
+    ...LANGUAGES,
+    [FEATS]: { "~:skill-savant": { ...item, "~:name": "Skill Savant", "~:key": "~:skill-savant", "~:option-pack": CUSTOM_PACK } },
   });
-  expect(feats(renamed.entity, renamed.custom)).toEqual(["skill-savant"]);
+  expect(optionsAt(renamed.entity, FEATS_AT)).toEqual(["skill-savant"]);
   expect(skills(renamed.entity, renamed.custom)).toContain("arcana");
-  expect(() =>
-    customizeOption(renamed.entity, renamed.custom, { contentType: "orcpub.dnd.e5/feats", path: ["feats", "skill-savant"], item: { "~:name": "!" } }),
-  ).toThrow("The copy needs a name");
-});
-
-test("builtInText gives the text of the SRD feat's feature", () => {
-  const { built } = engine().evaluate(fighter20());
-  expect(builtInText(built, "Grappler")).toBe("Restrain a creature you are grappling");
-  expect(builtInText(built, "No Such Feat")).toBe("");
+  expect(() => saveCopy(renamed.entity, renamed.custom, content, { ...edit, path: [...FEATS_AT, "skill-savant"], item: { "~:name": "!" } })).toThrow(
+    "The copy needs a name",
+  );
 });
 
 // Customize a background (ORC-135). The engine keys a background by the name, not by the stored key.
 
 test("copyKey gives a background copy the engine's key of its name, with its dashes, and a feat copy the key without the dashes", () => {
   expect(copyKey(BACKGROUND_TYPE, "Sage (Custom)")).toBe("sage-custom-");
-  expect(copyKey("orcpub.dnd.e5/feats", "Sage (Custom)")).toBe("sage-custom");
+  expect(copyKey(FEAT_TYPE, "Sage (Custom)")).toBe("sage-custom");
   expect(copyKey(BACKGROUND_TYPE, "Sage")).toBe("sage");
   expect(copyKey(BACKGROUND_TYPE, "()")).toBe("");
   // The engine gives the option the key of the name and ignores the stored key.
   for (const stored of ["sage-custom", "sage-custom-"]) {
     const custom = { [TAGGED_BACKGROUNDS]: { [`~:${stored}`]: { ...SAGE, "~:key": `~:${stored}`, "~:name": "Sage (Custom)", "~:option-pack": CUSTOM_PACK } } };
-    const shape = buildTemplate(characterContent({ homebrew: undefined }, custom).homebrew).shape;
-    expect(shape.find((s) => s.key === "background")!.options.map((o) => o.key)).toContain("sage-custom-");
-    expect(shape.find((s) => s.key === "background")!.options.map((o) => o.key)).not.toContain("sage-custom");
+    const keys = offered(fighter20(), SRD, custom, "background");
+    expect(keys).toContain("sage-custom-");
+    expect(keys).not.toContain("sage-custom");
   }
 });
 
@@ -297,80 +157,75 @@ test("optionOrigin finds a background by the key of its name, as the engine does
   expect(optionOrigin(packs, undefined, BACKGROUND_TYPE, "acolyte")).toEqual({ from: "built-in" });
 });
 
-test("customizeOption selects a background copy by the engine's key; its tool choice stays, and an edit and a rename keep the sheet", () => {
+test("saveCopy selects a background copy by the engine's key; its tool choice stays, and an edit and a rename keep the sheet", () => {
   const entity = withSage();
-  const original = backgroundParts(entity, undefined);
+  const original = backgroundParts(entity, SAGES);
   expect(original).toEqual({
-    background: "Sage",
+    background: "sage",
     skills: ["arcana", "history"],
     tools: ["smiths-tools", "thieves-tools"],
-    languages: 1,
+    languages: 2,
     equipment: ["ink", "ink-pen"],
-    gold: 10,
+    gold: ["gp ×10"],
     features: ["Researcher"],
   });
-  const item = { ...formRecord(SAGE), "~:name": "Sage (Custom)" };
-  const first = customizeOption(entity, undefined, { contentType: BACKGROUND_TYPE, path: ["background", "sage"], item });
+  const { item, saved: first } = noEditCopy({ entity }, BACKGROUND_TYPE, ["background", "sage"], "Sage", SAGES);
   expect(first.custom).toEqual({ [TAGGED_BACKGROUNDS]: { "~:sage-custom-": { ...item, "~:key": "~:sage-custom-", "~:option-pack": CUSTOM_PACK } } });
-  expect(backgroundParts(first.entity, first.custom)).toEqual({ ...original, background: "Sage (Custom)" });
-  expect(
-    evaluateWith(first.entity, first.custom).selections.find((s) => s.actualPath.join("/") === "background/sage-custom-/tool-proficiency-artisans-tools")!
-      .selected,
-  ).toEqual(["smiths-tools"]);
-  expect(missingContent(first.entity, characterContent({ homebrew: SAGE_PACKS }, first.custom))).toEqual([]);
+  expect(backgroundParts(first.entity, SAGES, first.custom)).toEqual({ ...original, background: "sage-custom-" });
+  expect(optionsAt(first.entity, ["background", "sage-custom-", ARTISAN[2]])).toEqual(["smiths-tools"]);
+  expect(evaluationOf(first.entity, first.content).unresolved).toEqual([]);
   expect(pruneCustom(first.entity, first.custom)).toBe(first.custom);
 
+  const edit = { contentType: BACKGROUND_TYPE, path: ["background", "sage-custom-"], replacedKey: "sage-custom-" } as const;
   const edited = { ...item, "~:help": "Changed." };
-  const same = customizeOption(first.entity, first.custom, {
-    contentType: BACKGROUND_TYPE,
-    path: ["background", "sage-custom-"],
-    item: edited,
-    replacedKey: "sage-custom-",
-  });
-  expect(same.entity).toBe(first.entity);
+  const same = saveCopy(first.entity, first.custom, SAGES, { ...edit, path: [...edit.path], item: edited });
+  expect(same.entity).toEqual(first.entity);
   expect(same.custom).toEqual({ [TAGGED_BACKGROUNDS]: { "~:sage-custom-": { ...edited, "~:key": "~:sage-custom-", "~:option-pack": CUSTOM_PACK } } });
 
-  const renamed = customizeOption(same.entity, same.custom, {
-    contentType: BACKGROUND_TYPE,
-    path: ["background", "sage-custom-"],
-    item: { ...edited, "~:name": "Loremaster!" },
-    replacedKey: "sage-custom-",
-  });
+  const renamed = saveCopy(same.entity, same.custom, SAGES, { ...edit, path: [...edit.path], item: { ...edited, "~:name": "Loremaster!" } });
   expect(renamed.custom).toEqual({
     [TAGGED_BACKGROUNDS]: { "~:loremaster-": { ...edited, "~:name": "Loremaster!", "~:key": "~:loremaster-", "~:option-pack": CUSTOM_PACK } },
   });
-  expect(backgroundParts(renamed.entity, renamed.custom)).toEqual({ ...original, background: "Loremaster!" });
+  expect(backgroundParts(renamed.entity, SAGES, renamed.custom)).toEqual({ ...original, background: "loremaster-" });
   expect(pruneCustom(renamed.entity, renamed.custom)).toBe(renamed.custom);
   // The original stays a background to pick.
-  expect(
-    buildTemplate(characterContent({ homebrew: SAGE_PACKS }, renamed.custom).homebrew)
-      .shape.find((s) => s.key === "background")!
-      .options.map((o) => o.key),
-  ).toEqual(expect.arrayContaining(["sage", "loremaster-", "acolyte"]));
+  expect(offered(renamed.entity, SAGES, renamed.custom, "background")).toEqual(expect.arrayContaining(["sage", "loremaster-", "acolyte"]));
 });
 
-test("a choice under the background that the copy does not offer is unresolved after the remap, and withoutUnresolvedUnder drops it", () => {
+test("saveCopy of an edit names a pick that the edited copy no longer offers, by its path before the save, and removes it", () => {
+  const { item, saved: first } = noEditCopy({ entity: withSage() }, BACKGROUND_TYPE, ["background", "sage"], "Sage", SAGES);
+  expect(first.removed).toEqual([]);
+  // Edit custom removes the artisan's tool choice of the copy.
   const { "~:tool-options": _, ...profs } = SAGE["~:profs"];
-  const item = { ...formRecord(SAGE), "~:name": "Sage (Custom)", "~:profs": profs };
-  const next = customizeOption(withSage(), undefined, { contentType: BACKGROUND_TYPE, path: ["background", "sage"], item });
-  const content = characterContent({ homebrew: SAGE_PACKS }, next.custom);
-  expect(missingContent(next.entity, content).map((u) => u.path)).toEqual([[...ARTISAN.slice(0, 1), "sage-custom-", ARTISAN[2], "smiths-tools"]]);
-  const kept = withoutUnresolvedUnder(next.entity, ["background", "sage-custom-"], content);
-  // The entity is the one with Sage picked and no artisan's tool, with the pick moved to the copy: only the tool choice goes.
-  const e = engine();
-  const expected = remapOption(e.select(fighter20(), ["background"], "sage", { homebrew: SAGE_PACKS }), ["background", "sage"], "sage-custom-");
-  expect(kept).toEqual(expected);
-  expect(missingContent(kept, content)).toEqual([]);
-  expect(backgroundParts(kept, next.custom).tools).toEqual(["thieves-tools"]);
-  // An entity without unresolved options is returned as it is.
-  expect(withoutUnresolvedUnder(kept, ["background", "sage-custom-"], content)).toBe(kept);
+  const edited = saveCopy(first.entity, first.custom, SAGES, {
+    contentType: BACKGROUND_TYPE,
+    path: ["background", "sage-custom-"],
+    item: { ...item, "~:profs": profs },
+    replacedKey: "sage-custom-",
+  });
+  const tool = ["background", "sage-custom-", ARTISAN[2]];
+  expect(edited.removed).toEqual([[...tool, "smiths-tools"]]);
+  expect(edited.entity).toEqual(engine2014().removeOption(first.entity, tool, "smiths-tools"));
+  expect(backgroundParts(edited.entity, SAGES, edited.custom).tools).toEqual(["thieves-tools"]);
+  expect(evaluationOf(edited.entity, edited.content).unresolved).toEqual([]);
+});
+
+test("a background copy that drops the language choice removes the last language pick over the maximum (ORC-356)", () => {
+  // The Human gives one pick and Sage one, and the character has these two.
+  const entity = withSage();
+  expect(optionsAt(entity, ["languages"])).toEqual(["elvish", "draconic"]);
+  const { "~:language-options": _, ...profs } = SAGE["~:profs"];
+  const item = { ...newCopy(SAGES, BACKGROUND_TYPE, "sage", "Sage"), "~:profs": profs };
+  const saved = saveCopy(entity, undefined, SAGES, { contentType: BACKGROUND_TYPE, path: ["background", "sage"], item });
+  expect(saved.removed).toEqual([["languages", "draconic"]]);
+  expect(optionsAt(saved.entity, ["languages"])).toEqual(["elvish"]);
 });
 
 test("optionKeyOf gives a background the key of its name, with its dashes, and another item its stored key", () => {
   expect(optionKeyOf(BACKGROUND_TYPE, { "~:key": "~:old-sage", "~:name": "Sage (Custom)" })).toBe("sage-custom-");
   expect(optionKeyOf(BACKGROUND_TYPE, { "~:key": "~:old-sage" })).toBe("old-sage");
   expect(optionKeyOf(BACKGROUND_TYPE, {}, "~:at-key")).toBe("at-key");
-  expect(optionKeyOf("orcpub.dnd.e5/feats", { "~:key": "~:skill-expert", "~:name": "Other Name" })).toBe("skill-expert");
+  expect(optionKeyOf(FEAT_TYPE, { "~:key": "~:skill-expert", "~:name": "Other Name" })).toBe("skill-expert");
 });
 
 // Customize a race (ORC-136). The engine keys a race, as a feat, by its stored key.
@@ -379,105 +234,51 @@ test("a race copy has the key of its name without the dashes, and the engine key
   expect(copyKey(RACE_TYPE, "Dwarf")).toBe("dwarf");
   // The stored key, not the key of the name, is the option's key.
   const custom = { [TAGGED_RACES]: { "~:other-key": { ...SYLVAR, "~:key": "~:other-key", "~:name": "Sylvar (Custom)", "~:option-pack": CUSTOM_PACK } } };
-  const keys = buildTemplate(characterContent({ homebrew: undefined }, custom).homebrew)
-    .shape.find((s) => s.key === "race")!
-    .options.map((o) => o.key);
+  const keys = offered(fighter20(), SRD, custom, "race");
   expect(keys).toContain("other-key");
   expect(keys).not.toContain("sylvar-custom");
   expect(optionOrigin(RACE_PACKS, undefined, RACE_TYPE, "sylvar")).toEqual({ from: "pack", pack: "Race Pack", item: SYLVAR });
   expect(optionOrigin(RACE_PACKS, undefined, RACE_TYPE, "dwarf")).toEqual({ from: "built-in" });
 });
 
-test("saveCopy selects a pack race copy, and the sheet shows its abilities, speed, languages and the feature with its uses", () => {
-  const entity = withSylvar();
-  const original = raceParts(entity, undefined);
-  expect(original).toEqual({
-    race: "Sylvar",
-    subrace: null,
-    abilities: {
-      "orcpub.dnd.e5.character/str": 19,
-      "orcpub.dnd.e5.character/dex": 17,
-      "orcpub.dnd.e5.character/con": 19,
-      "orcpub.dnd.e5.character/int": 12,
-      "orcpub.dnd.e5.character/wis": 14,
-      "orcpub.dnd.e5.character/cha": 9,
-    },
+test("saveCopy selects a pack race copy, and the sheet keeps its abilities, speed, languages, its subrace and the feature with its uses", () => {
+  const entity = withSylvar(true);
+  const original = raceParts(entity, RACES);
+  expect(original).toMatchObject({
+    race: "sylvar",
+    subrace: "deep-sylvar",
+    abilities: { str: 19, dex: 17, con: 19, int: 13, wis: 14, cha: 9 },
     speed: 35,
     darkvision: 60,
-    languages: ["common", "draconic", "elvish", "sylvan"],
-    weapons: ["simple", "martial"],
-    resistances: [],
-    features: [{ name: "Leafstep", frequency: { units: "orcpub.dnd.e5.units/long-rest", amount: 1 } }],
+    features: [{ name: "Leafstep", uses: 1 }],
   });
-  const item = { ...formRecord(SYLVAR), "~:name": "Sylvar (Custom)" };
-  const next = saveCopy(entity, undefined, { homebrew: RACE_PACKS }, { contentType: RACE_TYPE, path: ["race", "sylvar"], item });
-  expect(next.key).toBe("sylvar-custom");
-  expect(next.removed).toEqual([]);
-  expect(next.custom).toEqual({ [TAGGED_RACES]: { "~:sylvar-custom": { ...item, "~:key": "~:sylvar-custom", "~:option-pack": CUSTOM_PACK } } });
-  expect(next.content).toEqual(characterContent({ homebrew: RACE_PACKS }, next.custom));
-  expect(next.entity).toEqual(remapOption(entity, ["race", "sylvar"], "sylvar-custom"));
-  expect(raceParts(next.entity, next.custom)).toEqual({ ...original, race: "Sylvar (Custom)" });
-  expect(missingContent(next.entity, next.content)).toEqual([]);
-  expect(pruneCustom(next.entity, next.custom)).toBe(next.custom);
+  const { item, saved } = noEditCopy({ entity }, RACE_TYPE, ["race", "sylvar"], "Sylvar", RACES);
+  expect(saved.key).toBe("sylvar-custom");
+  expect(saved.removed).toEqual([]);
+  expect(saved.custom).toEqual({ [TAGGED_RACES]: { "~:sylvar-custom": { ...item, "~:key": "~:sylvar-custom", "~:option-pack": CUSTOM_PACK } } });
+  expect(raceParts(saved.entity, RACES, saved.custom)).toEqual({ ...original, race: "sylvar-custom" });
+  expect(evaluationOf(saved.entity, saved.content).unresolved).toEqual([]);
+  expect(pruneCustom(saved.entity, saved.custom)).toBe(saved.custom);
 });
 
-test("a pack subrace names its race by key, so it does not attach to the copy: saveCopy removes it and names it", () => {
-  const entity = withSylvar(true);
-  expect(raceParts(entity, undefined).subrace).toBe("Deep Sylvar");
-  const item = { ...formRecord(SYLVAR), "~:name": "Sylvar (Custom)" };
-  const next = saveCopy(entity, undefined, { homebrew: RACE_PACKS }, { contentType: RACE_TYPE, path: ["race", "sylvar"], item });
-  expect(next.removed).toEqual([["race", "sylvar", "subrace", "deep-sylvar"]]);
-  // Only the subrace goes, with the pick moved to the copy.
-  expect(next.entity).toEqual(remapOption(withoutOption(entity, ["race", "sylvar", "subrace", "deep-sylvar"]), ["race", "sylvar"], "sylvar-custom"));
-  expect(missingContent(next.entity, next.content)).toEqual([]);
-  // The copy keeps the race's values; the subrace's +1 Intelligence goes.
-  expect(raceParts(next.entity, next.custom)).toEqual({ ...raceParts(withSylvar(), undefined), race: "Sylvar (Custom)" });
+test("a copy of an SRD race with no edits keeps the subrace, the picks under it and the sheet", () => {
+  const dwarf = withPicks({ entity: withHillDwarf() }, [[["race", "dwarf", "tool-proficiency"], "smiths-tools"]]).entity;
+  const cases: [entity: Entity2014, race: string, name: string][] = [
+    [dwarf, "dwarf", "Dwarf"],
+    [wizard1(), "elf", "Elf"],
+    // Without his pick of Common, which the Human gives him already.
+    [engine2014().removeOption(fighter20(), ["languages"], "common"), "human", "Human"],
+  ];
+  for (const [entity, race, name] of cases) {
+    const { saved } = noEditCopy({ entity }, RACE_TYPE, ["race", race], name);
+    expect(saved.removed, race).toEqual([]);
+    expect(raceParts(saved.entity, SRD, saved.custom), race).toEqual({ ...raceParts(entity, SRD), race: `${race}-custom` });
+  }
 });
 
-test("saveCopy of an edit names a pick that the edited copy no longer offers, by its path before the save", () => {
-  const first = saveCopy(
-    withSage(),
-    undefined,
-    { homebrew: SAGE_PACKS },
-    {
-      contentType: BACKGROUND_TYPE,
-      path: ["background", "sage"],
-      item: { ...formRecord(SAGE), "~:name": "Sage (Custom)" },
-    },
-  );
-  expect(first.removed).toEqual([]);
-  // Edit custom removes the artisan's tool choice of the copy.
-  const { "~:tool-options": _, ...profs } = SAGE["~:profs"];
-  const edited = saveCopy(
-    first.entity,
-    first.custom,
-    { homebrew: SAGE_PACKS },
-    {
-      contentType: BACKGROUND_TYPE,
-      path: ["background", "sage-custom-"],
-      item: { ...formRecord(SAGE), "~:name": "Sage (Custom)", "~:profs": profs },
-      replacedKey: "sage-custom-",
-    },
-  );
-  expect(edited.removed).toEqual([["background", "sage-custom-", "tool-proficiency-artisans-tools", "smiths-tools"]]);
-  expect(edited.entity).toEqual(withoutOption(first.entity, ["background", "sage-custom-", "tool-proficiency-artisans-tools", "smiths-tools"]));
-});
-
-test("a background copy that drops the language choice removes the pick at the top-level languages that it adds over the max (ORC-356)", () => {
-  const languagesOf = (entity: StrictEntity, content: Content) =>
-    engine()
-      .evaluate(entity, content)
-      .selections.find((s) => s.key === "languages")!.selected;
-  // fighter-20 has three language picks. Sage and the Human give one pick each, so one pick is over the max before the save.
-  expect(languagesOf(withSage(), { homebrew: SAGE_PACKS })).toEqual(["common", "elvish", "draconic"]);
-  const { "~:language-options": _, ...profs } = SAGE["~:profs"];
-  const saved = saveCopy(
-    withSage(),
-    undefined,
-    { homebrew: SAGE_PACKS },
-    { contentType: BACKGROUND_TYPE, path: ["background", "sage"], item: { ...formRecord(SAGE), "~:name": "Sage (Custom)", "~:profs": profs } },
-  );
-  // The save adds one pick over the max, so only the last pick goes.
-  expect(saved.removed).toEqual([["languages", "draconic"]]);
-  expect(languagesOf(saved.entity, saved.content)).toEqual(["common", "elvish"]);
+test("a race copy that was saved with no name of its original has only what it holds: the subrace goes, and saveCopy names it", () => {
+  const { [COPY_OF]: _, ...item } = newCopy(RACES, RACE_TYPE, "sylvar", "Sylvar")!;
+  const saved = saveCopy(withSylvar(true), undefined, RACES, { contentType: RACE_TYPE, path: ["race", "sylvar"], item });
+  expect(saved.removed).toEqual([["race", "sylvar", "subrace", "deep-sylvar"]]);
+  expect(raceParts(saved.entity, RACES, saved.custom)).toEqual({ ...raceParts(withSylvar(), RACES), race: "sylvar-custom" });
 });

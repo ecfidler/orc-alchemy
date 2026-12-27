@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { itemAt } from "../engine/content.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
+import { buildCharacter } from "../engine/test-characters.ts";
 import { useCharacter } from "../state/character.ts";
 import { useFlash } from "../state/flash.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -218,8 +219,7 @@ test("an edit of an item that is not stored says so", async () => {
 test("a spell authored in the form is in a wizard's spell selection, and its pack passes validateForExport", async () => {
   await authorFirePop();
   cleanup();
-  const e = engine();
-  useCharacter.getState().load("homebrew-spell-wizard", e.setClass(e.emptyCharacter(), 0, "wizard"));
+  useCharacter.getState().load("homebrew-spell-wizard", buildCharacter([["wizard", 1]]));
   render(<Builder />);
   fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Spells/ }));
   // The spell is an option of the "Add spells" popup of the selection (ORC-357). The step shows its spell selections
@@ -227,5 +227,5 @@ test("a spell authored in the form is in a wizard's spell selection, and its pac
   fireEvent.click(await screen.findByRole("button", { name: "Add spells: Wizard Spells Known" }));
   expect(await within(screen.getByRole("dialog", { name: "Wizard Spells Known" })).findByRole("checkbox", { name: "Chosen: Fire Pop" })).toBeTruthy();
 
-  expect(e.validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 });

@@ -4,7 +4,7 @@ import "fake-indexeddb/auto";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
-import { classEntrySteps, knownClassEntry } from "../engine/class-detail.ts";
+import { classEntrySteps, knownClassEntry } from "../engine/class-steps.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { routes } from "../routes/routes.tsx";
 import { CLASS_TABLES_KEY, storedClassEntry } from "../state/class-tables.ts";

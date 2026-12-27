@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { evaluate as evaluateDmv, importCharacter as importDmvCharacter } from "@pubdoor/dmv";
@@ -447,7 +447,13 @@ describe("2014 difference report end-to-end (ORC-239 scenarios)", () => {
 
   it("exits non-zero and names the failing character and error when evaluate() throws", () => {
     const failingName = "srd-fighter-1-half-elf";
+    // Three characters are sufficient here: the first test of this group evaluates the full corpus.
+    const corpusDir = makeTempDir();
+    for (const name of [failingName, "srd-wizard-1-elf", "srd-wizard-5-gnome"]) {
+      for (const file of [`${name}.strict.json`, `${name}.meta.json`]) copyFileSync(join(REPO_ROOT, "fixtures/corpus", file), join(corpusDir, file));
+    }
     const options: RunDiffReportOptions = {
+      corpusDir,
       suite: "corpus",
       evaluateEngine: (entity, fixture) => {
         if (fixture.name === failingName) {
@@ -458,6 +464,7 @@ describe("2014 difference report end-to-end (ORC-239 scenarios)", () => {
     };
 
     const report = runDiffReport(options);
+    expect(report.characters).toHaveLength(3);
     expect(report.errors).toHaveLength(1);
     expect(report.errors[0]).toMatchObject({
       suite: "corpus",
@@ -467,7 +474,7 @@ describe("2014 difference report end-to-end (ORC-239 scenarios)", () => {
       message: "Simulated evaluation explosion",
     });
 
-    const cliResult = executeDiffCli(["--suite", "corpus", "--quiet"], { evaluateEngine: options.evaluateEngine });
+    const cliResult = executeDiffCli(["--suite", "corpus", "--corpus-dir", corpusDir, "--quiet"], { evaluateEngine: options.evaluateEngine });
     expect(cliResult.exitCode).toBe(1);
     expect(cliResult.stderr).toContain(`corpus/${failingName}`);
     expect(cliResult.stderr).toContain("Simulated evaluation explosion");

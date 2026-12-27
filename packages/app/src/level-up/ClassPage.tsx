@@ -6,7 +6,6 @@ import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "rea
 import { OtherClassCards, useSplitClassName } from "../components/ClassCards.tsx";
 import { classIcon } from "../components/class-icons.ts";
 import { characterClasses, classLevel, classSelection } from "../engine/class-block.ts";
-import { shownOptions } from "../engine/selection-control.ts";
 import type { LevelUpOpening } from "./run.ts";
 
 export interface ClassPageProps {
@@ -22,10 +21,10 @@ export interface ClassPageProps {
 const PICKED = "[data-pressed]";
 
 export function ClassPage({ opening, classKey, pending, onPick }: ClassPageProps) {
-  const { before, content } = opening;
+  const { before } = opening;
   const splitClass = useSplitClassName();
   const own = useMemo(() => characterClasses(before.steps), [before]);
-  const others = useMemo(() => shownOptions(classSelection(before.steps)!).filter(({ selected }) => !selected), [before]);
+  const others = useMemo(() => classSelection(before.steps)!.options.filter(({ selected }) => !selected), [before]);
   const page = useRef<HTMLDivElement>(null);
   /** The picked card, for the focus after the modal of a new class and its question. */
   const picked = useMemo<RefObject<HTMLElement | null>>(
@@ -90,15 +89,7 @@ export function ClassPage({ opening, classKey, pending, onPick }: ClassPageProps
           <h3 ref={heading} id={headingId} tabIndex={-1} className="font-sans text-[15px] font-bold outline-none">
             Or start a new class
           </h3>
-          <OtherClassCards
-            options={others}
-            pending={pending}
-            entity={before.entity}
-            content={content}
-            verb="Choose"
-            focusAfterAction={picked}
-            onChoose={(key) => onPick(key, picked)}
-          />
+          <OtherClassCards options={others} pending={pending} verb="Choose" focusAfterAction={picked} onChoose={(key) => onPick(key, picked)} />
         </section>
       ) : (
         others.length > 0 && (

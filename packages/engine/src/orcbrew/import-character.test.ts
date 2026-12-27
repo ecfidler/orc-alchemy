@@ -9,8 +9,10 @@ import { describe, expect, it } from "vitest";
 import { loadStoredPacks } from "../../scripts/stored-packs.ts";
 import { optionsAt } from "../core/entity.ts";
 import { evaluate } from "../facade.ts";
+import { NEW_PLAY } from "../play/state.ts";
 import {
   type CharacterImportError,
+  characterLimits,
   convertMagicItems,
   exportCharacter,
   featureIdOf,
@@ -18,6 +20,7 @@ import {
   type ImportedCharacter,
   importCharacter,
   readServerEdn,
+  readStoredPlay,
 } from "./index.ts";
 import type { StoredMap } from "./stored.ts";
 import { type CharacterFolder, CUSTOM_ITEMS_EDN, characterNames, EQUIPMENT, readStrict, strictOfClass, withItems, withValues } from "./testing.ts";
@@ -66,11 +69,13 @@ describe.each(FIXTURES)("the fixture %s/%s", (folder, name) => {
   it("has the unresolved keys of the old engine", () => {
     const oracle = reconcileMissingContent(importOracle(strict).entity, homebrew, { magicItems });
     const expected = [...oracle.items, ...oracle.unresolvedOptions].map(({ path }) => path.join("/")).sort();
-    expect(imported.unresolved.map(({ path }) => path.join("/")).sort()).toEqual(expected);
+    // The old engine keeps each feat at the root.
+    const oldPath = (path: readonly string[]) => path.join("/").replace(/^.*\/feats\//, "feats/");
+    expect(imported.unresolved.map(({ path }) => oldPath(path)).sort()).toEqual(expected);
   });
 
   it("comes back from its file", () => {
-    const file = exportCharacter(imported);
+    const file = exportCharacter({ ...imported, play: imported.storedPlay });
     expect(JSON.stringify(file)).not.toContain("~:");
     expect(importCharacter(file, { packs })).toEqual(imported);
     expect(importCharacter(JSON.stringify(file), { packs })).toEqual(imported);
@@ -85,12 +90,13 @@ describe("the evaluation of an imported character", () => {
     expect(evaluation.built).toEqual(evaluate(entity, { ...options, rules: "2014" }).built);
   });
 
-  it("is the same object after a change of the play state, and another one after a change of a choice", () => {
-    const { evaluation } = importCharacter(strict());
-    const hurt = importCharacter(withValues(strict(), { "current-hit-points": 3 }));
-    expect(hurt.play.currentHp).toBe(3);
-    expect(hurt.evaluation).toBe(evaluation);
-    expect(importCharacter(readStrict("characters", "fighter-5")).evaluation).not.toBe(evaluation);
+  it("gives the same limits as characterLimits, and the same play state as readStoredPlay", () => {
+    const imported = importCharacter(withValues(strict(), { "current-hit-points": 3, "orc-alchemy.play/hit-dice-spent": { "~i10": 99 } }));
+    const { entity, evaluation, options, storedPlay, unresolved, hasLimits } = imported;
+    const limits = characterLimits(entity, evaluation, options);
+    expect(limits).toMatchObject({ unresolved, hasLimits });
+    expect(readStoredPlay(storedPlay, evaluation.built, limits)).toEqual(imported.play);
+    expect([storedPlay.hitDiceSpent, imported.play.hitDiceSpent]).toEqual([{ d10: 99 }, { d10: 20 }]);
   });
 });
 
@@ -150,6 +156,24 @@ describe("the quirks of old records", () => {
     expect(built.classes).toEqual(["artificer"]);
     expect(preparedOf("Artificer (Any Pack)", { packs })).toEqual({ artificer: ["alarm"] });
     expect(preparedOf("Artificer (Any Pack)")).toEqual({ artificer: ["alarm"] });
+  });
+
+  it("R2: gives a name that no class has to the one class that no content has", () => {
+    const preparedOf = (classes: string[], name: string) => {
+      const strict = readStrict("legacy", "r8-unresolved-keys");
+      const options = classes.map((key) => ({ "~:orcpub.entity.strict/key": `~:${key}` }));
+      const entity = {
+        ...strict,
+        "~:orcpub.entity.strict/selections": [{ "~:orcpub.entity.strict/key": "~:class", "~:orcpub.entity.strict/options": options }],
+      };
+      const value = [{ "~:class-name": name, "~:prepared-spells": ["~:alarm"] }];
+      return importCharacter(withValues(entity, { "prepared-spells-by-class": value })).entity.values?.preparedSpells;
+    };
+    expect(preparedOf(["wizard", "tinkerer-2"], "Tinkerer (Any Pack)")).toEqual({ "tinkerer-2": ["alarm"] });
+    expect(preparedOf(["tinkerer-2", "gone"], "Tinkerer")).toEqual({ tinkerer: ["alarm"] });
+    expect(preparedOf(["wizard"], "Tinkerer")).toEqual({ tinkerer: ["alarm"] });
+    // A class of the content that the character does not have now.
+    expect(preparedOf(["tinkerer-2"], "Cleric")).toEqual({ cleric: ["alarm"] });
   });
 
   it("R3: reads the spent slots from vectors with integer keys", () => {
@@ -335,8 +359,34 @@ describe("the custom content of a character", () => {
   });
 });
 
+describe("a new character, which has no choices", () => {
+  const entity = { selections: [] };
+
+  it.each([
+    ["a strict entity", { "~:orcpub.entity.strict/selections": [] }],
+    ["a file of version 3", exportCharacter({ entity, play: NEW_PLAY })],
+  ])("imports from %s with full hit points", (_, input) => {
+    const imported = importCharacter(input);
+    expect(imported).toMatchObject({ entity, storedPlay: NEW_PLAY, name: null, unresolved: [], issues: [] });
+    expect(importCharacter(exportCharacter({ entity, play: imported.storedPlay })).storedPlay).toEqual(NEW_PLAY);
+  });
+});
+
+describe("the hit points to store", () => {
+  const storedHp = (name: string, hitPoints?: number) =>
+    importCharacter(withValues(readStrict("characters", name), { "current-hit-points": hitPoints })).storedPlay.currentHp;
+
+  it("are null for full ones, and a number below the maximum", () => {
+    expect([undefined, 999, 5, 0].map((hitPoints) => storedHp("fighter-20", hitPoints))).toEqual([null, null, 5, 0]);
+  });
+
+  it("stay a number when the race is missing, because the maximum is not known", () => {
+    expect([undefined, 999, 5].map((hitPoints) => storedHp("ironwrought-artificer-3", hitPoints))).toEqual([null, 999, 5]);
+  });
+});
+
 describe("the errors", () => {
-  it.each([[{ hello: "world" }], [null], [[]], [{}], [42], ["42"], ["{}"], ["hello"], ["()"], ["[:a]"], [{ "~:selections": [] }], [{ selections: [] }]])(
+  it.each([[{ hello: "world" }], [null], [[]], [{}], [42], ["42"], ["{}"], ["hello"], ["()"], ["[:a]"], [{ selections: [] }]])(
     "refuses %j, which is not a character",
     (input) => {
       expect(errorOf(input)).toMatchObject({ name: "CharacterImportError", code: "not-a-character" });
@@ -368,7 +418,7 @@ describe("the errors", () => {
     expect(errorOf({ ...file, ...change })).toMatchObject({ code: "damaged-character", path });
   });
 
-  it("refuses a file of version 3 with no character", () => {
-    for (const empty of [undefined, {}, { selections: [] }]) expect(errorOf({ ...file, entity: empty })).toMatchObject({ code: "not-a-character" });
+  it("refuses a file of version 3 with no entity", () => {
+    for (const empty of [undefined, {}]) expect(errorOf({ ...file, entity: empty })).toMatchObject({ code: "not-a-character" });
   });
 });

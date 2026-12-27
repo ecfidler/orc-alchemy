@@ -78,7 +78,7 @@ test("fighter-20 without armor or magic items is equipped on the Equipment step"
 });
 
 test("fighter-1 built from New character through the steps matches its expected values", async ({ page }) => {
-  // The picks of fighter-1.strict.json. The golden test (parity.test.ts) checks the whole entity.
+  // The picks of fighter-1.strict.json.
   const expected = JSON.parse(readFileSync(join(charactersDir, "fighter-1.expected.json"), "utf8"));
   await newCharacter(page);
   const builder = page.getByRole("region", { name: "Builder" });

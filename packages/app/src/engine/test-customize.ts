@@ -1,85 +1,62 @@
-// Shared helpers of the Customize tests of custom.ts and its modules: the parts
-// of the sheet that a test compares, and the save of a copy with no edits.
-import type { Inventory } from "@pubdoor/dmv";
-import { characterContent, features, saveCopy } from "./custom.ts";
-import { srdRaceCopy } from "./custom-race.ts";
-import { type Content, engine, type StrictEntity } from "./engine.ts";
-import { SAGE_PACKS } from "./test-backgrounds.ts";
-import { fighter20 } from "./test-feats.ts";
-import { RACE_PACKS, RACE_TYPE } from "./test-races.ts";
+// Shared helpers of the Customize tests of custom.ts: the parts of the build that a test compares, and the save of a copy.
+import { evaluationOf, type UnbuiltCharacter } from "./character-2014.ts";
+import { type CopiedType, characterContent, newCopy, saveCopy } from "./custom.ts";
+import type { Content } from "./engine.ts";
+import type { Entity2014 } from "./engine-2014.ts";
+import { storedItems } from "./equipment.ts";
 
 /** The content with no homebrew: the SRD only. */
 export const SRD: Content = { homebrew: undefined };
 
-export const evaluateWith = (entity: StrictEntity, custom: object | undefined) => engine().evaluate(entity, characterContent({ homebrew: SAGE_PACKS }, custom));
-/** What the sheet shows of a background: the background, the skills and tools, the language picks, the starting equipment and the features. */
-export function backgroundParts(entity: StrictEntity, custom: object | undefined) {
-  const { built, selections } = evaluateWith(entity, custom);
-  const fromBackground = (items: Inventory) =>
-    Object.keys(items ?? {}).filter((key) => items?.[key]["orcpub.dnd.e5.character.equipment/background-starting-equipment?"]);
+export const buildWith = (entity: Entity2014, content: Content, custom?: object) => evaluationOf(entity, characterContent(content, custom));
+
+/** The items of a background in the list, as "ink" or "gp ×10". The class of fighter-20 has no starting mark on its items. */
+const startingItems = (entity: Entity2014, list: Parameters<typeof storedItems>[1]) =>
+  storedItems(entity, list)
+    .filter(({ starting }) => starting)
+    .map(({ key, quantity }) => (quantity === 1 ? key : `${key} ×${quantity}`))
+    .sort();
+
+/** What the sheet shows of a background: the background, its skills, its tools, the count of the language picks, its starting equipment and its features. */
+export function backgroundParts(entity: Entity2014, content: Content, custom?: object) {
+  const { built, selections, contributions } = buildWith(entity, content, custom);
+  const ofBackground = ({ grant }: { grant?: { recordType?: string } }) => grant?.recordType === "backgrounds";
   return {
     background: built.background,
-    // The skills that the background gives, by their source.
-    skills: Object.entries(built["skill-profs"] ?? {})
-      .filter(([, sources]) => built.background !== null && Object.keys(sources as object).includes(built.background))
-      .map(([key]) => key)
+    skills: (contributions.skillProficiencies ?? [])
+      .filter(ofBackground)
+      .flatMap(({ grant }) => grant?.grantKey?.replace("skill:", "") ?? [])
       .sort(),
-    tools: Object.keys(built["tool-profs"] ?? {}).sort(),
-    languages: selections.find((s) => s.key === "languages")!.max,
-    equipment: fromBackground(built.equipment).sort(),
-    gold: built.treasure?.gp?.["orcpub.dnd.e5.character.equipment/quantity"],
-    features: (built.traits ?? []).map((t) => t.name).filter((name) => !["Grappler Feat", "Remarkable Athlete", "Survivor", "Indomitable"].includes(name)),
+    tools: [...built.toolProficiencies].sort(),
+    languages: selections.find((s) => s.key === "languages")?.max ?? 0,
+    equipment: startingItems(entity, "equipment"),
+    gold: startingItems(entity, "treasure"),
+    features: built.features.flatMap(({ id, name }) => (id.startsWith("background/") ? [name] : [])),
   };
 }
 
-/**
- * What the sheet shows of a race: the race and subrace, the ability scores, the speed, darkvision, languages,
- * weapon proficiencies, resistances, and the race's features with their uses. base is the character before his race changed.
- */
-export function raceParts(entity: StrictEntity, custom: object | undefined, base: StrictEntity = fighter20()) {
-  // The character's own features, from his class, feat and background.
-  const own = new Set(features(engine().evaluate(base).built).map((f) => f.name));
-  const { built } = engine().evaluate(entity, characterContent({ homebrew: RACE_PACKS }, custom));
+/** What the sheet shows of a race: the race, the ability scores, the speed, darkvision, the proficiencies, the resistances and the features with their uses. */
+export function raceParts(entity: Entity2014, content: Content, custom?: object) {
+  const { built } = buildWith(entity, content, custom);
   return {
     race: built.race,
     subrace: built.subrace,
     abilities: built.abilities,
-    speed: built["base-land-speed"],
+    speed: built.speed,
     darkvision: built.darkvision,
-    languages: built.languages,
-    weapons: built["weapon-profs"],
+    hitPoints: built.maxHitPoints,
+    languages: [...built.languages].sort(),
+    skills: [...built.skillProficiencies].sort(),
+    tools: [...built.toolProficiencies].sort(),
+    weapons: [...built.weaponProficiencies].sort(),
     resistances: built.resistances,
-    features: features(built)
-      .filter((f) => !own.has(f.name))
-      .map((f) => ({ name: f.name, frequency: f.frequency ?? null })),
+    features: built.features.filter(({ id }) => /^(sub)?race\//.test(id)).map(({ name, uses }) => ({ name, uses: uses?.amount ?? null })),
   };
 }
 
-/** The options of the language choice of an SRD race, as a record has them: each SRD language. */
-export const ALL_LANGUAGES = Object.fromEntries(
-  [
-    "draconic",
-    "deep-speech",
-    "orc",
-    "dwarvish",
-    "gnomish",
-    "sylvan",
-    "elvish",
-    "abyssal",
-    "infernal",
-    "celestial",
-    "common",
-    "undercommon",
-    "primordial",
-    "giant",
-    "halfling",
-    "goblin",
-  ].map((key) => [`~:${key}`, true]),
-);
-
-/** The save of a copy with no edits of the character's SRD race, as the dialog does it. */
-export async function noEditCopy(entity: StrictEntity, key: string, name: string) {
-  const copy = (await srdRaceCopy(key, entity))!;
-  const saved = saveCopy(entity, undefined, SRD, { contentType: RACE_TYPE, path: ["race", key], item: { ...copy.record, "~:name": name }, held: copy.held });
-  return { copy, saved };
+/** The save of a copy with no edits of the option at the path, as the dialog does it. */
+export function noEditCopy({ entity }: Pick<UnbuiltCharacter, "entity">, contentType: CopiedType, path: string[], name: string, content = SRD) {
+  const item = newCopy(content, contentType, path.at(-1) as string, name);
+  if (item === undefined) throw new Error(`No content has ${path.at(-1)}`);
+  return { item, saved: saveCopy(entity, undefined, content, { contentType, path, item }) };
 }

@@ -4,12 +4,15 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { beforeAll, expect, test } from "vitest";
+import type { PlayedEntity } from "../engine/character-2014.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
+import type { Entity2014 } from "../engine/engine-2014.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
-import { setSpentCounts, spentCounts } from "../engine/spent.ts";
+import { withPicks } from "../engine/test-characters.ts";
+import { withSpent } from "../engine/test-play.ts";
 import { clericPaladin } from "../resources/test-characters.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { playMocks, sheetTestHooks } from "./test-sheet.ts";
@@ -19,25 +22,30 @@ beforeAll(() => loadEngine());
 
 /** A cleric 6 / paladin 4 with a race and a background, and the organization `org`. */
 const character = (org: Organization = {}) => {
-  const e = engine();
-  return setOrganization(e, e.select(e.select(clericPaladin(), ["race"], "elf"), ["background"], "acolyte"), org) as StrictEntity;
+  const start = withPicks(clericPaladin(), [
+    [["race"], "elf"],
+    [["background"], "acolyte"],
+  ]);
+  return { ...start, entity: setOrganization(start.entity, org) };
 };
 
-let record: StrictEntity | null = null;
-const saved = () => organization(record as StrictEntity);
+let record: PlayedEntity | null = null;
+const saved = () => organization(record!.entity);
 
 /** The sheet page in small: the closed ids and the organization change with the controls. */
-function PlaySheet({ start }: { start: StrictEntity }) {
-  const [entity, setEntity] = useState(start);
-  record = entity;
+function PlaySheet({ start }: { start: PlayedEntity }) {
+  const [character, setCharacter] = useState(start);
+  const { entity } = character;
+  record = character;
+  const setEntity = (change: (entity: Entity2014) => Entity2014) => setCharacter((now) => ({ ...now, entity: change(now.entity) }));
   const play: SheetPlay = {
     ...playMocks(),
     closed: closedIds(entity),
-    onClosed: (ids) => setEntity((now) => setClosedIds(engine(), now, ids)),
+    onClosed: (ids) => setEntity((now) => setClosedIds(now, ids)),
     organization: organization(entity),
-    onOrganization: (next) => setEntity((now) => setOrganization(engine(), now, next)),
+    onOrganization: (next) => setEntity((now) => setOrganization(now, next)),
   };
-  return <CharacterSheet sheet={sheetOf(entity)} play={play} characterId="c1" />;
+  return <CharacterSheet sheet={sheetOf(character)} play={play} characterId="c1" />;
 }
 
 // A modal dialog hides the rest of the page from the queries; `hidden` reads the box behind it too.
@@ -251,9 +259,9 @@ test("Reset is off with no organization", () => {
 });
 
 test("Reset lists the lines that apply, removes the whole key, keeps closed entries and spent uses, and opens All from a user tab", async () => {
-  const e = engine();
   const org: Organization = { hidden: ["background"], userTabs: [{ id: "user/1", name: "Combat" }], orders: { "class/cleric": ["x"] } };
-  const start = setSpentCounts(e, setClosedIds(e, character(org), ["class/paladin/divine-sense"]), new Map([["shared/channel-divinity", 1]])) as StrictEntity;
+  const { entity, ...rest } = character(org);
+  const start = withSpent({ ...rest, entity: setClosedIds(entity, ["class/paladin/divine-sense"]) }, ["shared/channel-divinity", 1]);
   render(<PlaySheet start={start} />);
   click(box().getByRole("button", { name: "Organize" }));
   click(box().getByRole("tab", { name: "Combat" }));
@@ -270,9 +278,9 @@ test("Reset lists the lines that apply, removes the whole key, keeps closed entr
   click(ask.getByRole("button", { name: "Reset" }));
   await act(async () => {});
   expect(saved()).toEqual({});
-  expect(record?.["orc-alchemy.sheet/organization" as keyof StrictEntity]).toBeUndefined();
-  expect(closedIds(record as StrictEntity)).toEqual(["class/paladin/divine-sense"]);
-  expect(spentCounts(record as StrictEntity).get("shared/channel-divinity")).toBe(1);
+  expect(Object.keys(record?.entity.values?.other ?? {}).filter((key) => key.includes("organization"))).toEqual([]);
+  expect(closedIds(record!.entity)).toEqual(["class/paladin/divine-sense"]);
+  expect(record?.play.spent).toEqual({ "shared/channel-divinity": 1 });
   expect(openTab()).toBe("All");
   expect(tabNames()).toEqual(["All", "Cleric", "Paladin", "Race", "Background"]);
   expect(statusLine()).toBe("Features & traits has the layout of the app again.");

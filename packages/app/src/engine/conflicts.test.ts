@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { applyResolutions, conflictSources, conflictsToChoose, internalCopies, type KeyConflict, type Resolution, settledBy } from "./conflicts.ts";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "./engine.ts";
-import { missingContent } from "./reconcile.ts";
 
 beforeAll(() => loadEngine());
 
@@ -147,6 +146,12 @@ const withFeat = (key: string) =>
     ],
   }) as unknown as StrictEntity;
 
+/** The keys of the entity that the packs do not have. */
+const missing = (entity: StrictEntity, homebrew: Record<string, object>) =>
+  engine()
+    .reconcileMissingContent(entity, homebrew)
+    .items.map(({ key }) => key);
+
 describe("an internal conflict where a copy has the old app's off flag (ORC-131)", () => {
   test.each(["rename", "skip"] as const)("%s all keeps the keys on the pack that is on, and a character that uses its feat builds the same", (choice) => {
     const { homebrew, conflicts } = parsePacks(packEdn("A"), packEdn("B", { off: true }));
@@ -154,7 +159,7 @@ describe("an internal conflict where a copy has the old app's off flag (ORC-131)
       ["internal", "keen"],
       ["internal", "zap"],
     ]);
-    expect(missingContent(withFeat("no-such-feat"), { homebrew })).not.toEqual([]);
+    expect(missing(withFeat("no-such-feat"), homebrew)).toEqual(["no-such-feat"]);
 
     const { homebrew: resolved, renames } = applyResolutions(homebrew, conflicts, all(conflicts, choice));
     expect(item(resolved, "A", "feats", "keen")).toBeDefined();
@@ -163,7 +168,7 @@ describe("an internal conflict where a copy has the old app's off flag (ORC-131)
     expect(item(resolved, "B", "spells", "zap")).toBeUndefined();
     expect(renames.map((r) => `${r.pack}: ${r.from} -> ${r.to}`)).toEqual(choice === "rename" ? ["B: keen -> keen-b", "B: zap -> zap-b"] : []);
 
-    expect(missingContent(withFeat("keen"), { homebrew: resolved })).toEqual([]);
+    expect(missing(withFeat("keen"), resolved)).toEqual([]);
     expect(engine().evaluate(withFeat("keen"), { homebrew: resolved }).built).toEqual(engine().evaluate(withFeat("keen"), { homebrew }).built);
     expect(reparse(resolved).conflicts).toEqual([]);
   });

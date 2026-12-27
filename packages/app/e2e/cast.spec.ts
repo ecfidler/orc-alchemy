@@ -7,7 +7,7 @@
 // with their own uses, Mystic Arcanum and the invocation spells.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { openWithValues, statusLine, storedValues } from "./play-helpers.ts";
+import { openWithValues, statusLine, storedPlay } from "./play-helpers.ts";
 import { showSpellView } from "./spell-view-page.ts";
 
 /** Life cleric 9: 4 1st-, 3 2nd-, 3 3rd-, 3 4th- and 1 5th-level slots; Bless, Shield of Faith and Guidance need concentration. */
@@ -22,12 +22,11 @@ const WARLOCK = join(import.meta.dirname, "warlock-20.strict.json");
 
 const SLOTS_USED = "~:orcpub.dnd.e5.spells/slots-used";
 const CONCENTRATION = "~:orc-alchemy.play/concentration";
-/** The old key of the spent uses, of a record saved before ORC-467, and the key of the counts by id. */
+/** The old key of the spent uses, of a record saved before ORC-467. */
 const USES_SPENT = "~:orc-alchemy.play/uses-spent";
-const SPENT = "~:orc-alchemy.play/spent";
 const LONG_REST = "~:orcpub.dnd.e5.units/long-rest";
-/** The stored spent pact slots of the warlock 20: the first `n` of the 5th level. */
-const pactSpent = (n: number) => ({ "~:orcpub.dnd.e5.spells/slots-5": { "~#set": [...Array(n).keys()] } });
+/** The stored spent slots of a character with no spent slot. */
+const NO_SLOTS = { regular: {}, pact: 0 };
 
 const panel = (page: Page) => page.getByRole("dialog", { name: "Spells" });
 const spellPane = (page: Page) => panel(page).locator("[data-pane=spell]");
@@ -102,7 +101,7 @@ test("Cast beside the name spends a slot of the spell level; the hint and the to
   await expect(panel(page).getByRole("slider", { name: "1st-level slots" })).toHaveAttribute("aria-valuetext", "1 of 4 spent");
   expect(await layout(page)).toEqual(before);
   // The record has the spent slot, and keeps it after a reload.
-  await expect.poll(async () => (await storedValues(page))[SLOTS_USED]).toEqual({ "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0] } });
+  await expect.poll(async () => (await storedPlay(page)).slotsSpent).toEqual({ regular: { 1: 1 }, pact: 0 });
   await page.reload();
   await openSpell(page, "Cure Wounds");
   await expect(castButton(page, "Cure Wounds")).toHaveAccessibleDescription("1st-level slot · 3 left");
@@ -139,9 +138,7 @@ test("the menu lists each higher level with its calculated amount and the slots 
   // Cast still spends the spell level: the 1st-level slots are as they were.
   await expect(castButton(page, "Cure Wounds")).toHaveAccessibleDescription("1st-level slot · 4 left");
   expect(await layout(page)).toEqual(before);
-  await expect
-    .poll(async () => (await storedValues(page))[SLOTS_USED])
-    .toEqual({ "~:orcpub.dnd.e5.spells/slots-2": { "~#set": [0, 1, 2] }, "~:orcpub.dnd.e5.spells/slots-3": { "~#set": [0] } });
+  await expect.poll(async () => (await storedPlay(page)).slotsSpent).toEqual({ regular: { 2: 3, 3: 1 }, pact: 0 });
 });
 
 test("the keyboard opens the menu from the arrow part and casts at a higher level; the focus goes back to the arrow part", async ({ page }) => {
@@ -204,7 +201,7 @@ test("a cast that needs concentration sets the mark; a second one asks first, Ca
   await openSpell(page, "Bless");
   await castButton(page, "Bless").click();
   await expect(status(page)).toHaveText("Cast Bless. 1st-level slots −1 (3 left).");
-  await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:bless");
+  await expect.poll(async () => (await storedPlay(page)).concentration).toBe("bless");
   // Bless again: the same spell does not ask.
   await castButton(page, "Bless").click();
   await expect(status(page)).toHaveText("Cast Bless. 1st-level slots −1 (2 left).");
@@ -220,15 +217,15 @@ test("a cast that needs concentration sets the mark; a second one asks first, Ca
   await expect(ask).toBeHidden();
   // Cancel casts nothing, so the toast has no text of a new cast. The text of the last cast can hide with the time.
   await expect(status(page)).not.toContainText("Shield of Faith");
-  await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:bless");
+  await expect.poll(async () => (await storedPlay(page)).concentration).toBe("bless");
   await expect(castButton(page, "Shield of Faith")).toBeFocused();
   await castButton(page, "Shield of Faith").click();
   await ask.getByRole("button", { name: "Cast and end Bless" }).click();
   await expect(ask).toBeHidden();
   await expect(status(page)).toHaveText("Cast Shield of Faith. 1st-level slots −1 (1 left).");
   expect(await layout(page)).toEqual(before);
-  await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:shield-of-faith");
-  await expect.poll(async () => (await storedValues(page))[SLOTS_USED]).toEqual({ "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0, 1, 2] } });
+  await expect.poll(async () => (await storedPlay(page)).concentration).toBe("shield-of-faith");
+  await expect.poll(async () => (await storedPlay(page)).slotsSpent).toEqual({ regular: { 1: 3 }, pact: 0 });
   // The Undo button of the toast gives back the slot and the concentration on Bless, as one saved change (ORC-502).
   const undo = page.getByRole("button", { name: "Undo", exact: true });
   await undo.click();
@@ -236,8 +233,8 @@ test("a cast that needs concentration sets the mark; a second one asks first, Ca
   await expect(undo).toBeHidden();
   await expect(castButton(page, "Shield of Faith")).toBeFocused();
   await expect(castButton(page, "Shield of Faith")).toHaveAccessibleDescription("1st-level slot · 2 left");
-  await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:bless");
-  await expect.poll(async () => (await storedValues(page))[SLOTS_USED]).toEqual({ "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0, 1] } });
+  await expect.poll(async () => (await storedPlay(page)).concentration).toBe("bless");
+  await expect.poll(async () => (await storedPlay(page)).slotsSpent).toEqual({ regular: { 1: 2 }, pact: 0 });
   // The spell view of Bless says the mark again.
   await openSpell(page, "Bless");
   await expect(control(page)).toContainText("You are concentrating on this spell.");
@@ -255,8 +252,8 @@ test("a cantrip that needs concentration has the Concentrate button; a cantrip w
   await expect(status(page)).toHaveText("Concentrating on Guidance.");
   await expect(concentrate).toBeDisabled();
   await expect(concentrate).toHaveAccessibleDescription("You are concentrating on this spell.");
-  await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:guidance");
-  await expect.poll(async () => (await storedValues(page))[SLOTS_USED]).toBeUndefined();
+  await expect.poll(async () => (await storedPlay(page)).concentration).toBe("guidance");
+  await expect.poll(async () => (await storedPlay(page)).slotsSpent).toEqual(NO_SLOTS);
   await openSpell(page, "Sacred Flame");
   await expect(view(page).getByRole("button", { name: /^(Cast|Concentrate)/ })).toHaveCount(0);
   await expect(nameBlock(page)).toHaveCount(0);
@@ -329,8 +326,8 @@ test("a Mystic Arcanum spell spends its one use, and the use of another spell st
   // Another Mystic Arcanum spell has its own count.
   await openSpell(page, "Imprisonment");
   await expect(castButton(page, "Imprisonment")).toHaveAccessibleDescription("Spends Mystic Arcanum (1 of 1 left).");
-  await expect.poll(async () => (await storedValues(page))[SPENT]).toEqual({ "class/warlock/mystic-arcanum-spell-level-6/mass-suggestion": 1 });
-  await expect.poll(async () => (await storedValues(page))[SLOTS_USED]).toBeUndefined();
+  await expect.poll(async () => (await storedPlay(page)).spent).toEqual({ "class/warlock/mystic-arcanum-spell-level-6/mass-suggestion": 1 });
+  await expect.poll(async () => (await storedPlay(page)).slotsSpent).toEqual(NO_SLOTS);
 });
 
 test("an invocation spell spends a pact slot and the use of its invocation; then Cast is disabled with its hint", async ({ page }) => {
@@ -350,17 +347,20 @@ test("an invocation spell spends a pact slot and the use of its invocation; then
   expect(await layout(page)).toEqual(before);
   await expect
     .poll(async () => {
-      const values = await storedValues(page);
-      return [values[SPENT], values[SLOTS_USED], values[CONCENTRATION]];
+      const play = await storedPlay(page);
+      return [play.spent, play.slotsSpent, play.concentration];
     })
-    .toEqual([{ "class/warlock/invocation/thief-of-five-fates": 1 }, pactSpent(1), "~:bane"]);
+    .toEqual([{ "class/warlock/invocation/thief-of-five-fates": 1 }, { regular: {}, pact: 1 }, "bane"]);
   // The slot block of the panel shows the spent pact slot.
   await expect(panel(page).getByRole("slider", { name: "Pact slots" })).toHaveAttribute("aria-valuetext", "1 of 4 spent");
 });
 
 test("Cast is disabled when the use or the pact slot is not there", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await openWithValues(page, WARLOCK, { [USES_SPENT]: { [LONG_REST]: { "Mystic Arcanum": 4 } }, [SLOTS_USED]: pactSpent(4) });
+  await openWithValues(page, WARLOCK, {
+    [USES_SPENT]: { [LONG_REST]: { "Mystic Arcanum": 4 } },
+    [SLOTS_USED]: { "~:orcpub.dnd.e5.spells/slots-5": { "~#set": [0, 1, 2, 3] } },
+  });
   await openSpell(page, "Glibness");
   await expect(castButton(page, "Glibness")).toBeDisabled();
   await expect(castButton(page, "Glibness")).toHaveAccessibleDescription("Mystic Arcanum has no use left.");

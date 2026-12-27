@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { storedPlay } from "./play-helpers.ts";
 import { importFile, listPane, panel, row, rows, spellPane, viewHeading } from "./spells-panel-helpers.ts";
 
 // The Spells panel: spell slots and a failed save (docs/design/spells-panel.md). The other topics of the panel are in
@@ -106,32 +107,14 @@ test("a slot change that fails to save shows the note with Try again under the h
   await expect(sheetSlider(page, "1st-level slots")).toHaveAttribute("aria-valuetext", "1 of 4 spent");
 });
 
-/** The stored character records, as JSON text. */
-const storedRecords = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<string>((resolve, reject) => {
-        const open = indexedDB.open("alchemy-5e");
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const all = open.result.transaction("characters").objectStore("characters").getAll();
-          all.onerror = () => reject(all.error);
-          all.onsuccess = () => {
-            open.result.close();
-            resolve(JSON.stringify(all.result));
-          };
-        };
-      }),
-  );
-
 test("a slot change that saves shows no note in the panel", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await importFile(page, "life-cleric-9.strict.json");
   await page.getByRole("button", { name: "All spells" }).click();
   await expect(rows(page).first()).toBeFocused();
-  expect(await storedRecords(page)).not.toContain("slots-1");
+  expect(await storedPlay(page)).toMatchObject({ slotsSpent: { regular: {} } });
   await blockSlider(page, "1st-level slots").locator(".ui-slot-circle").first().click();
-  await expect.poll(() => storedRecords(page)).toContain("slots-1");
+  await expect.poll(() => storedPlay(page)).toMatchObject({ slotsSpent: { regular: { 1: 1 } } });
   await expect(panel(page).getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("alert", { includeHidden: true })).toHaveCount(0);
   await expect(page.getByRole("status", { name: "Save status", includeHidden: true })).toHaveText("Saved");

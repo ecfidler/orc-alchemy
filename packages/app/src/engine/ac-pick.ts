@@ -1,12 +1,7 @@
 // The Armor Class box (ORC-325, ORC-557, docs/design/sheet-interactivity.md "The Show AC for menu"): the AC that the
 // box shows, the marks of the table "AC by armor", and the entries of the menu "Show AC for". A pick equips the pair
-// of its row (items/equipped.ts setWornPair).
+// of its row (items/equipped.ts equipPair).
 import type { AcPick } from "./play.ts";
-
-/** A row of the table "AC by armor": a pair and its AC. */
-export interface AcRow extends AcPick {
-  ac: number;
-}
 
 /** A pair with the names of its items, as the sheet gives the rows of the table. */
 export interface NamedAcRow {

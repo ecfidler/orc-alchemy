@@ -5,7 +5,6 @@
 
 import { type BuilderOption, type BuilderSelection, type BuilderStep, levelOfKey, movedStep, type StepName, treeNodes } from "./builder.ts";
 import { isHitPoints } from "./classes.ts";
-import { unqualify } from "./content.ts";
 import type { Ability } from "./sheet.ts";
 import { ABILITY_NAMES } from "./sheet-text.ts";
 
@@ -98,7 +97,7 @@ export function asksBeforeClassPick({ actualPath, multiselect, max, tags }: Buil
 /** The line of the row "Ability Score Improvement or Feat" after its pick: the step that has the pick, and its state. */
 export interface ImprovementLine {
   step: StepName;
-  /** "Place 2 points on the Ability scores step", or "Pick the feat on the Feats step" ("the feats" for more than one pick). */
+  /** "Place 2 points on the Ability scores step", or "Pick the feat on the Feats step". */
   text: string;
   /** The picks on that step, such as ["+1 Strength", "+1 Dexterity"] or ["Grappler"]. */
   picks: string[];
@@ -109,15 +108,14 @@ export interface ImprovementLine {
 /** The points of an Ability Score Improvement as text, in the order of the abilities: "+2 Strength", "+1 Dexterity". */
 export function pointsText(keys: string[]): string[] {
   const count = new Map<string, number>();
-  for (const key of keys) count.set(unqualify(key), (count.get(unqualify(key)) ?? 0) + 1);
+  for (const key of keys) count.set(key, (count.get(key) ?? 0) + 1);
   return (Object.keys(ABILITY_NAMES) as Ability[]).filter((a) => count.has(a)).map((a) => `+${count.get(a)} ${ABILITY_NAMES[a]}`);
 }
 
 /**
  * The line of the row "Ability Score Improvement or Feat" (IMPROVEMENT_KEY) after its pick, or null before the pick:
  * the selection that the pick opens on the Ability scores step or the Feats step of `steps`, with its picks and the picks
- * left. The feats of all sources are one selection of the engine, so the line of a feat shows the picks and the mark
- * of that one selection.
+ * left.
  */
 export function improvementLine(selection: BuilderSelection, steps: BuilderStep[]): ImprovementLine | null {
   const picked = selection.selected[0];
@@ -126,12 +124,15 @@ export function improvementLine(selection: BuilderSelection, steps: BuilderStep[
   if (node === undefined) return null;
   const step = steps.find((s) => treeNodes(s.selections).includes(node))?.name;
   if (step === undefined) return null;
+  const { remaining } = node;
   if (picked === IMPROVEMENT_OPTION) {
-    const n = node.max ?? node.min ?? 0;
-    return { step, text: `Place ${n} ${n === 1 ? "point" : "points"} on the ${step} step`, picks: pointsText(node.selected), remaining: node.remaining };
+    const n = node.max ?? node.min;
+    return { step, text: `Place ${n} ${n === 1 ? "point" : "points"} on the ${step} step`, picks: pointsText(node.selected), remaining };
   }
-  const picks = node.selected.map((key) => node.options.find((o) => o.key === key)?.name ?? key);
-  // The one selection of the feats can have more than one pick in all, such as two rows of a Fighter 6.
-  const many = (node.max ?? node.min ?? 1) > 1;
-  return { step, text: `Pick the ${many ? "feats" : "feat"} on the ${step} step`, picks, remaining: node.remaining };
+  return {
+    step,
+    text: `Pick the feat on the ${step} step`,
+    picks: node.selected.map((key) => node.options.find((o) => o.key === key)?.name ?? key),
+    remaining,
+  };
 }

@@ -11,7 +11,7 @@ import { isNothing, isStoredMap, type StoredMap, type StoredValue } from "../sto
 import { asAbility, asInt, asKey, asText, given, intFrom, mapsAt, type PackItem, readValue, report } from "./item.ts";
 
 /** The app's own amount of a plain use, which wins over the amount of the "~:frequency". */
-const AMOUNT_KEY = "~:orc-alchemy.content/amount";
+export const AMOUNT_KEY = "~:orc-alchemy.content/amount";
 
 /** Each unit whose name is not the name of the recharge. A "rest" is a short or a long rest, and a day ends at dawn. */
 const RECHARGES: Readonly<Record<string, string>> = { rest: "short-rest", day: "dawn" };

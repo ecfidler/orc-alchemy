@@ -1,12 +1,13 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { flattenOptions } from "@orc-alchemy/engine/2014";
 import { beforeAll, expect, test } from "vitest";
 import { asksFirst, type CastAction, type CastSpell, castChoices, castStatus, concentrationQuestion } from "./cast.ts";
-import { loadEngine, type StrictEntity } from "./engine.ts";
+import { optionsOf, type UnbuiltCharacter } from "./character-2014.ts";
+import { loadEngine } from "./engine.ts";
 import { type Built2014, type CastWay, engine2014, type PlayState } from "./engine-2014.ts";
 import { type SpellUses, sheetOf } from "./sheet.ts";
 import type { SpellRecord } from "./spell-records.ts";
 import { loadSpellContent, type SpellContent } from "./spells.ts";
+import { strictCharacter } from "./test-characters.ts";
 import { testCharacter } from "./test-play.ts";
 
 let srd: SpellContent;
@@ -241,26 +242,12 @@ const own = (key: string, uses: Pick<SpellUses, "id" | "name"> & { amount?: numb
 const arcanum = (left: number, amount = 1) => own("circle-of-death", { id: ARCANUM_KEY, name: "Mystic Arcanum", left, amount });
 const fates = (left: number, slotsLeft: number) => own("bane", { id: FATES_KEY, name: "Thief of Five Fates", left }, { level: 5, left: slotsLeft });
 
-const KEY = "~:orcpub.entity.strict/key";
-type Node = Record<string, unknown>;
-/** The options of the first selection with the key `key` in the strict entity, found at any depth, or null. */
-function selectionOptions(node: unknown, key: string): Node[] | null {
-  if (!node || typeof node !== "object") return null;
-  const n = node as Node;
-  if (n[KEY] === key && Array.isArray(n["~:orcpub.entity.strict/options"])) return n["~:orcpub.entity.strict/options"] as Node[];
-  for (const value of Object.values(n)) {
-    const found = selectionOptions(value, key);
-    if (found) return found;
-  }
-  return null;
-}
-
 /** Warlock 20 (e2e/warlock-20.strict.json): a tiefling with pact slots of the 5th level. */
-const warlock20 = (): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/warlock-20.strict.json"), "utf8"));
+const warlock20 = () => strictCharacter("warlock-20");
 
 /** The spells with their levels that a pact slot and a use cast, or a use alone. */
-const useSpells = (entity: StrictEntity, pact: boolean) =>
-  sheetOf(entity).spellcasting!.byLevel.flatMap(({ level, spells }) =>
+const useSpells = (character: UnbuiltCharacter, pact: boolean) =>
+  sheetOf(character).spellcasting!.byLevel.flatMap(({ level, spells }) =>
     spells.flatMap((spell) => {
       const choices = castChoices({ ...spell, level }, record(spell.key), null);
       return choices.kind === "uses" && choices.pact === pact ? [{ spell, choices }] : [];
@@ -279,10 +266,12 @@ const INVOCATION_SPELLS = {
 };
 
 test.each(Object.entries(INVOCATION_SPELLS))("with only the invocation %s, only its spell spends a use and a pact slot", (invocation, key) => {
-  const entity = warlock20();
-  const options = selectionOptions(entity, "~:eldritch-invocations")!;
-  options.splice(0, options.length, { [KEY]: `~:${invocation}` });
-  const [found, ...others] = useSpells(entity, true);
+  const { removeOption, select } = engine2014();
+  const { entity } = warlock20();
+  const chosen = flattenOptions(entity).filter(({ path }) => path.at(-2) === "eldritch-invocations");
+  const selection = chosen[0]!.path.slice(0, -1);
+  const none = chosen.reduce((next, { path }) => removeOption(next, selection, path.at(-1)!), entity);
+  const [found, ...others] = useSpells({ entity: select(none, selection, invocation, optionsOf()) }, true);
   expect([found?.spell.key, others]).toEqual([key, []]);
   expect(found?.spell.uses).toMatchObject({ amount: 1, spent: 0, recharge: "Long rest" });
   expect(found?.choices).toMatchObject({ feature: found?.spell.uses?.id, disabled: false });

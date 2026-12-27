@@ -4,41 +4,39 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, vi } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
-import { engine, type StrictEntity } from "../engine/engine.ts";
-import { addAClass } from "../engine/new-character.ts";
-import { character, type Picks, pick } from "../engine/test-level-up.ts";
+import { evaluationOf, optionsOf, type PlayedEntity } from "../engine/character-2014.ts";
+import { addAClass } from "../engine/class-block.ts";
+import type { Entity2014 } from "../engine/engine-2014.ts";
+import { character, type Picks, pick, played, withClassAt, withHitPoints } from "../engine/test-level-up.ts";
 import { routes } from "../routes/routes.tsx";
 import { createDraft } from "../state/builder-character.tsx";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
+import { named } from "../state/test-open-character.ts";
 import { getCharacter, getDraft } from "../storage/characters.ts";
+
+export { named, withHitPoints };
 
 /** For afterEach: unmounts the app, and saves and closes the character. */
 export async function closeApp() {
   cleanup();
   vi.restoreAllMocks();
   await flushAutosave();
-  useCharacter.setState({ id: null, entity: null, custom: undefined, dirty: false, unsaved: false });
+  useCharacter.setState({ id: null, entity: null, play: null, custom: undefined, dirty: false, unsaved: false });
 }
-
-export const named = (entity: StrictEntity, name: string) => engine().setValue(entity, "character-name", name) as StrictEntity;
-
-/** The hit points of a level of a class, as the builder stores them. */
-export const withHitPoints = (entity: StrictEntity, classKey: string, level: number, method: "average" | "roll", value: number) =>
-  engine().setField(entity, ["class", classKey, "levels", `level-${level}`, "hit-points", method], value) as StrictEntity;
 
 /** A Bard 2 with its average hit points. */
 export const bard2 = () => withHitPoints(character("bard", 2), "bard", 2, "average", 5);
 
 /** Stores the character and opens its page. `built` gives what the engine makes of the open character. */
-export async function openPage(entity: StrictEntity, path: "sheet" | "build" = "sheet", custom?: object) {
-  const id = await addCharacter(entity, "2014", null, custom);
+export async function openPage(start: Entity2014 | PlayedEntity, path: "sheet" | "build" = "sheet", custom?: object) {
+  const id = await addCharacter({ ...played(start), custom });
   const router = createMemoryRouter(routes, { initialEntries: [`/${path}/${id}`] });
   render(<RouterProvider router={router} />);
   await screen.findByRole("status", { name: "Save status" });
   return {
     id,
     router,
-    built: () => engine().evaluate(useCharacter.getState().entity!).built,
+    built: () => evaluationOf(useCharacter.getState().entity!).built,
     record: () => getCharacter(id),
     draft: () => getDraft(id),
   };
@@ -113,7 +111,7 @@ export const hero = (classKey: string, level: number, picks: Picks = {}) =>
   setBaseScores(character(classKey, level, picks), "standard-scores", STANDARD_SCORES);
 
 /** Opens the Summary of the next level of the character, with the picks in the draft (pickInDraft). */
-export async function summaryOf(entity: StrictEntity, picks: Picks = {}) {
+export async function summaryOf(entity: Entity2014, picks: Picks = {}) {
   await openPage(entity);
   await openHitPoints();
   pickInDraft(picks);
@@ -138,14 +136,12 @@ export const LORE: Picks = { "class/bard/levels/level-3/bard-college": ["college
 // A character with two classes, and the class blocks of the builder.
 
 /** The character with these ability scores, for the prerequisites of a second class. */
-export const able = (entity: StrictEntity, scores: Partial<typeof STANDARD_SCORES>) =>
+export const able = (entity: Entity2014, scores: Partial<typeof STANDARD_SCORES>) =>
   setBaseScores(entity, "standard-scores", { ...STANDARD_SCORES, ...scores });
 
 /** The character with the class added, at the level. */
-export function withClass(entity: StrictEntity, classKey: string, level: number): StrictEntity {
-  let next = addAClass(engine(), entity, classKey);
-  for (let n = 1; n < level; n++) next = engine().addLevel(next, classKey) as StrictEntity;
-  return next;
+export function withClass(entity: Entity2014, classKey: string, level: number): Entity2014 {
+  return withClassAt(addAClass(entity, classKey, optionsOf()), classKey, level);
 }
 
 export const fighterRogue = (fighter: number, rogue: number) => withClass(able(character("fighter", fighter), { str: 14, dex: 15 }), "rogue", rogue);
@@ -153,7 +149,7 @@ export const block = (name: string) => within(screen.getByRole("region", { name,
 export const blockButton = (name: string) => block(name).getByRole<HTMLButtonElement>("button", { name: `Level up ${name}`, hidden: true });
 
 /** Opens the character on the step Class of the builder. */
-export async function openBuilder(entity: StrictEntity) {
+export async function openBuilder(entity: Entity2014) {
   const page = await openPage(entity, "build");
   await act(() => page.router.navigate(`/build/${page.id}#class`));
   return page;

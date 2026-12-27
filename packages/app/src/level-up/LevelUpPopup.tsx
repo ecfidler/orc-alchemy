@@ -8,11 +8,10 @@ import { BuilderStatusToast, StepFrameProvider, useBuilderStatus } from "../comp
 import { UNNAMED } from "../components/CharacterList.tsx";
 import { usePhoneTaps } from "../components/phone-taps.ts";
 import { usePendingMutation } from "../components/use-mutation.ts";
-import { engine } from "../engine/engine.ts";
 import type { LevelUpPageId } from "../engine/level-up.ts";
 import { levelUpEnd } from "../engine/level-up-end.ts";
 import { keptReplacements, type LevelUpDraft } from "../engine/level-up-replacement.ts";
-import { BuilderCharacterProvider, useBuilderCharacter, useBuilderContent } from "../state/builder-character.tsx";
+import { BuilderCharacterProvider, useBuilderCharacter } from "../state/builder-character.tsx";
 import { ClassChoicesPage } from "./ClassChoicesPage.tsx";
 import { ClassPage } from "./ClassPage.tsx";
 import { useLevelUpFrame } from "./frame.ts";
@@ -71,7 +70,6 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange, onRep
     if (kept !== frame.replacements) onReplace({ entity: frame.after.entity, replacements: kept });
   }, [frame, onReplace]);
   const custom = useBuilderCharacter((character) => character.custom);
-  const content = useBuilderContent();
   const [confirm, question] = useConfirm();
   const say = useBuilderStatus();
   const { pending, whileBusy } = usePendingMutation();
@@ -106,13 +104,13 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange, onRep
   // Without the page Class, Back on the first page opens it.
   const back = pages[at - 1]?.id ?? (page.id === "class" ? undefined : "class");
 
-  const name = before.built["character-name"]?.trim() || UNNAMED;
+  const name = before.build.built.name.trim() || UNNAMED;
   const picksToLose = () => lostPicks(frame.choices, run.replacements, frame.after.steps);
   /** True when the draft can go: it has no picks, or the player says so. */
   const canStop = async () => {
     const picks = picksToLose();
     if (picks.length === 0) return true;
-    return confirm(`Stop leveling up? ${name} stays at level ${before.built["total-levels"]}.`, "Stop leveling up", "Continue", {
+    return confirm(`Stop leveling up? ${name} stays at level ${before.build.built.totalLevel}.`, "Stop leveling up", "Continue", {
       strong: "cancel",
       body: (
         <div className="space-y-1.5 text-[15px]">
@@ -151,8 +149,8 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange, onRep
     navigate(path, { replace: path === here });
   };
   const end = () => {
-    const text = `${name} is now level ${frame.after.built["total-levels"]}.`;
-    onEnd({ entity: levelUpEnd(engine(), before, frame.after, content), custom, text });
+    const text = `${name} is now level ${frame.after.build.built.totalLevel}.`;
+    onEnd({ ...levelUpEnd(before, frame.after), custom, text });
     onClose();
   };
 

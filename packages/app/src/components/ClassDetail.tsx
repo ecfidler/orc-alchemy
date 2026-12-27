@@ -2,21 +2,12 @@
 // "Choices"): the parts of the detail of an option (OptionDetailView), with the class icon and the features table.
 // The rules of what it shows are in engine/class-detail.ts.
 import { type ListPanelPlace, PixelIcon } from "@orc-alchemy/ui";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 import { PlainText } from "../compendium/entry-parts.tsx";
 import type { SubclassText } from "../compendium/option-text.ts";
-import {
-  CLASS_TYPE,
-  type ClassFeatureRow,
-  classFacts,
-  classFeatureSteps,
-  knownClassFeatures,
-  knownSubclassFeatures,
-  SUBCLASS_TYPE,
-  subclassDescription,
-  subclassFeatureSteps,
-} from "../engine/class-detail.ts";
-import { type Content, type ContentType, engine } from "../engine/engine.ts";
+import { optionsOf } from "../engine/character-2014.ts";
+import { CLASS_TYPE, type ClassFeatureRow, classFacts, classFeatures, SUBCLASS_TYPE, subclassDescription, subclassFeatures } from "../engine/class-detail.ts";
+import type { ContentType } from "../engine/engine.ts";
 import type { OptionDetail } from "../engine/origin-detail.ts";
 import { useBuilderContent } from "../state/builder-character.tsx";
 import { classIcon } from "./class-icons.ts";
@@ -28,71 +19,14 @@ function usePackHelp(contentType: ContentType, key: string): string | undefined 
   return record === undefined ? undefined : String(record.help ?? "");
 }
 
-/**
- * The description and the facts of the class with the key (classFacts): the help of the record of a pack class, or
- * else the SRD sentence. One build of a trial character; it is made again only when the class or the content changes.
- */
-function useClassFacts(key: string): OptionDetail | null {
+/** What the class with the key gives (classFacts, classFeatures), with the help of the record of a pack class as its description. */
+function useClassDetail(key: string): { detail: OptionDetail | null; features: ClassFeatureRow[] } {
   const content = useBuilderContent();
   const help = usePackHelp(CLASS_TYPE, key);
   return useMemo(() => {
-    try {
-      return classFacts({ engine: engine(), content }, key, help);
-    } catch {
-      // A class that the engine cannot build shows no facts.
-      return null;
-    }
+    const options = optionsOf(content);
+    return { detail: classFacts(key, options, help), features: classFeatures(key, options) };
   }, [content, key, help]);
-}
-
-/**
- * The value that `steps` makes for the content, in short parts between the frames, as a features table that takes a
- * build at each level: `known` while it is made already, else null until the steps end. `id` names what the steps
- * make: a new content or a new id starts new steps. The steps keep what they make for the content (class-detail.ts),
- * and `known` reads it.
- */
-export function useMadeInParts<T>(content: Content, id: string, known: T | undefined, steps: () => Generator<void, T>): T | null {
-  const [made, setMade] = useState<{ content: Content; id: string; value: T } | null>(null);
-  const start = useRef(steps);
-  start.current = steps;
-  const isKnown = known !== undefined;
-  useEffect(() => {
-    if (isKnown) return;
-    const run = start.current();
-    let timer: ReturnType<typeof setTimeout>;
-    const part = () => {
-      const until = performance.now() + 12;
-      for (;;) {
-        const step = run.next();
-        if (step.done) return setMade({ content, id, value: step.value });
-        if (performance.now() > until) break;
-      }
-      timer = setTimeout(part, 0);
-    };
-    timer = setTimeout(part, 0);
-    return () => clearTimeout(timer);
-  }, [content, id, isKnown]);
-  return known ?? (made?.content === content && made.id === id ? made.value : null);
-}
-
-/**
- * The features table of the class with the key (classFeatureSteps); null while it is made. It takes a build of a trial
- * character at each level, so it is made in short parts between the frames, and it is kept for the content.
- */
-function useClassFeatures(key: string): ClassFeatureRow[] | null {
-  const content = useBuilderContent();
-  return useMadeInParts(content, key, knownClassFeatures(content, key), () => classFeatureSteps({ engine: engine(), content }, key));
-}
-
-/**
- * The features table of the subclass of the class (subclassFeatureSteps, ORC-350); null while it is made, in short
- * parts between the frames, as the table of a class.
- */
-function useSubclassFeatures(classKey: string, subclassKey: string): ClassFeatureRow[] | null {
-  const content = useBuilderContent();
-  return useMadeInParts(content, `${classKey}/${subclassKey}`, knownSubclassFeatures(content, classKey, subclassKey), () =>
-    subclassFeatureSteps({ engine: engine(), content }, classKey, subclassKey),
-  );
 }
 
 /** The features table of a class or a subclass: the column headings "Level" and "Features", and a row for each level. */
@@ -123,29 +57,29 @@ function FeaturesTable({ rows }: { rows: ClassFeatureRow[] }) {
 
 /**
  * The detail of a class, as its modal shows it (ORC-349): the icon at 32px with the description, the facts, and the
- * features table with the column headings "Level" and "Features". The table shows once it is made.
+ * features table with the column headings "Level" and "Features".
  */
 export function ClassDetail({ optionKey, name, pack }: { optionKey: string; name: string; pack?: string }) {
-  const detail = useClassFacts(optionKey);
-  const features = useClassFeatures(optionKey);
+  const { detail, features } = useClassDetail(optionKey);
   const icon = classIcon(optionKey);
   return (
     <OptionDetailView name={name} pack={pack} detail={detail} place="modal" icon={icon && <PixelIcon name={icon} className="me-0 size-8" />}>
-      {features && features.length > 0 && <FeaturesTable rows={features} />}
+      {features.length > 0 && <FeaturesTable rows={features} />}
     </OptionDetailView>
   );
 }
 
-/** The features table that the engine makes for a subclass, once it is made. */
-function MadeSubclassTable({ classKey, optionKey }: { classKey: string; optionKey: string }) {
-  const features = useSubclassFeatures(classKey, optionKey);
-  return features && features.length > 0 ? <FeaturesTable rows={features} /> : null;
+/** The features table of a subclass from its record (subclassFeatures). */
+function RecordTable({ classKey, optionKey }: { classKey: string; optionKey: string }) {
+  const content = useBuilderContent();
+  const features = useMemo(() => subclassFeatures(classKey, optionKey, optionsOf(content)), [classKey, optionKey, content]);
+  return features.length > 0 ? <FeaturesTable rows={features} /> : null;
 }
 
 /**
  * The detail of a subclass (ORC-350): its name as a heading in the panel, the pack, the description, and the features
  * table. Without `text`, as in the subclass dialog, the description is the help of the record of a pack subclass, or
- * else the SRD sentence, and the engine makes the table. With `text` (subclassText), the text gives the description and
+ * else the SRD sentence, and the table is from its record. With `text` (subclassText), the text gives the description and
  * its own table, when it has one, and `children` shows below the table, for the text of each feature.
  */
 export function SubclassDetail({
@@ -174,7 +108,7 @@ export function SubclassDetail({
           <PlainText text={text.description} />
         </div>
       )}
-      {text?.rows ? <FeaturesTable rows={text.rows} /> : <MadeSubclassTable classKey={classKey} optionKey={optionKey} />}
+      {text?.rows ? <FeaturesTable rows={text.rows} /> : <RecordTable classKey={classKey} optionKey={optionKey} />}
       {children}
     </OptionDetailView>
   );

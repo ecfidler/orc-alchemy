@@ -18,6 +18,7 @@ import {
   type Path,
   pathKey,
   picksUnder,
+  removedPicks,
   removeOption,
   type StrictEntity,
   type StrictOption,
@@ -77,6 +78,15 @@ function withOptionsAt<E extends ChoiceTree>(entity: E, path: Path, update: (opt
   return { ...entity, selections: updateOptionsAt(entity.selections, path, update, multiselect) };
 }
 
+/**
+ * Puts `option`, with its value and its choices, in the selection at `path`: in the place of the choice of a
+ * single-select, and after the choices of a multiselect. It does not check the template. Throws when an option on the
+ * way to the selection is not chosen.
+ */
+export function setChosenOption<E extends ChoiceTree>(entity: E, path: Path, option: StrictOption, multiselect = false): E {
+  return withOptionsAt(entity, path, (options) => (multiselect ? [...options, option] : [option]), multiselect);
+}
+
 /** The offered selection whose choices are stored at `path`, with each ref pool as one selection. */
 function offeredSelection<S>(template: Template<S>, entity: ChoiceTree, built: S, path: Path): ActiveSelection<S> {
   const found = availableSelections(entity, built, template).find((s) => samePath(actualPath(s), path));
@@ -102,155 +112,173 @@ function nextInSequence<S>(selection: ActiveSelection<S>, chosen: ReadonlySet<st
 
 const MAX_CASCADE_ITERATIONS = 16;
 
-function collectRefPaths<S>(template: Template<S>, entity: ChoiceTree): Map<string, readonly string[]> {
-  const refs = new Map<string, readonly string[]>();
-  for (const selection of activeSelections(template, chosenPaths(flattenOptions(entity)))) {
-    if (selection.ref) refs.set(pathKey(selection.ref), selection.ref);
-  }
-  return refs;
-}
-
 /** The path keys of the picks that a cleanup must not remove. */
 type KeptPicks = ReadonlySet<string>;
 const NONE_KEPT: KeptPicks = new Set();
 
-function trimRefPool<S, E extends ChoiceTree>(current: E, refPath: readonly string[], pool: ActiveSelection<S>, keep: KeptPicks): E {
-  const isKept = (key: string) => keep.has(pathKey([...refPath, key]));
+/** The character before a change. A cleanup removes only what the change itself made invalid. */
+export interface CleanupStart {
+  entity: ChoiceTree;
+  /** The pools that sources shared (`ref`) and that offered a pick, by the path key of the pool. */
+  pools: ReadonlyMap<string, { path: Path; max: number | null; offered: ReadonlySet<string> }>;
+  /** The path keys of the picks that repeated a fixed grant. */
+  repeats: ReadonlySet<string>;
+}
+
+interface CleanupStartOptions<S> {
+  /** For a change that also gives an option another key: the entity with that key, and the path that a path of the entity then has. */
+  renamed?: { entity: ChoiceTree; path: (path: Path) => Path };
+  /** The build of the entity, when the caller has it. */
+  build?: ReturnType<typeof buildWithContributions<S>>;
+}
+
+/** What each step of a cleanup reads. */
+interface CleanupContext {
+  start: CleanupStart;
+  keep: KeptPicks;
+  /** The picks that repeat a fixed grant after the change, by their path key. */
+  repeats: ReadonlyMap<string, Path>;
+}
+
+/** The start of a cleanup: the entity before the change. */
+export function cleanupStart<S>(
+  template: Template<S>,
+  entity: StrictEntity<NoInfer<S>>,
+  { renamed = { entity, path: (path) => path }, build: applied = buildWithContributions(entity, template) }: CleanupStartOptions<NoInfer<S>> = {},
+): CleanupStart {
+  const { built, contributions } = applied;
+  const pools = availableSelections(entity, built, template).flatMap(({ ref, max, options }) => {
+    if (!ref || max === 0) return [];
+    const path = renamed.path(ref);
+    return [[pathKey(path), { path, max, offered: new Set(options.map(({ key }) => key)) }] as const];
+  });
+  return { entity: renamed.entity, pools: new Map(pools), repeats: new Set(repeatedPicks(contributions).map((path) => pathKey(renamed.path(path)))) };
+}
+
+/**
+ * The picks of a pool without those that the change made invalid, and without as many as it put over the maximum: first
+ * those that repeat a fixed grant (`repeats`), because they give nothing, and then the last ones.
+ */
+function trimRefPool<S, E extends ChoiceTree>(current: E, path: Path, pool: ActiveSelection<S>, { start, keep, repeats }: CleanupContext): E {
+  const earlier = start.pools.get(pathKey(path));
+  const earlierPicks = optionsAt(start.entity, path).map(({ key }) => key);
+  const isKept = (key: string) => keep.has(pathKey([...path, key]));
+  const offered = new Set(pool.options.map((o) => o.key));
+  const wasInvalid = (key: string) => earlierPicks.includes(key) && !earlier?.offered.has(key);
   let next = current;
-  const validKeys = new Set(pool.options.map((o) => o.key));
-  for (const pick of optionsAt(next, refPath)) {
-    if (!validKeys.has(pick.key) && !isKept(pick.key)) next = removeOption(next, refPath, pick.key);
+  for (const { key } of optionsAt(next, path)) {
+    if (!offered.has(key) && !isKept(key) && !wasInvalid(key)) next = removeOption(next, path, key);
   }
-  const kept = optionsAt(next, refPath);
-  if (pool.max === null || kept.length <= pool.max) return next;
+  const left = optionsAt(next, path);
+  if (pool.max === null) return next;
+  // How many picks the character had over the maximum. A pool that was closed had a maximum of 0.
+  const excess = earlier?.max === null ? 0 : Math.max(0, earlierPicks.length - (earlier?.max ?? 0));
+  const limit = pool.max + excess;
+  if (left.length <= limit) return next;
   if (pool.allowDuplicates) {
     // The picks to keep are the oldest ones, thus the first.
-    const limit = Math.max(pool.max, kept.filter((pick) => isKept(pick.key)).length);
-    return kept.length <= limit ? next : withOptionsAt(next, refPath, (opts) => opts.slice(0, limit), true);
+    const count = Math.max(limit, left.filter((pick) => isKept(pick.key)).length);
+    return left.length <= count ? next : withOptionsAt(next, path, (options) => options.slice(0, count), true);
   }
-  let over = kept.length - pool.max;
-  for (const pick of kept.toReversed()) {
+  let over = left.length - limit;
+  const isRepeat = ({ key }: StrictOption) => repeats.has(pathKey([...path, key]));
+  const fromLast = left.toReversed();
+  for (const { key } of [...fromLast.filter(isRepeat), ...fromLast.filter((pick) => !isRepeat(pick))]) {
     if (over === 0) break;
-    if (isKept(pick.key)) continue;
-    next = removeOption(next, refPath, pick.key);
+    if (isKept(key)) continue;
+    next = removeOption(next, path, key);
     over -= 1;
   }
   return next;
 }
 
+/**
+ * Trims each shared pool. A pool that the change closed, because no source of it stays, loses each of its picks. A pool
+ * that was closed before the change keeps them. A pool is open when a selection at its path is offered, also one of a
+ * single source with no `ref`, as a copy of a record can have in its place.
+ */
 function cleanRefPools<S, E extends ChoiceTree>(
   current: E,
   offered: readonly ActiveSelection<S>[],
-  knownRefs: Map<string, readonly string[]>,
-  keep: KeptPicks,
+  knownRefs: ReadonlyMap<string, Path>,
+  context: CleanupContext,
 ): E {
-  const offeredByRef = new Map<string, ActiveSelection<S>>();
-  for (const selection of offered) {
-    if (!selection.ref) continue;
-    const key = pathKey(selection.ref);
-    offeredByRef.set(key, selection);
-    if (!knownRefs.has(key)) knownRefs.set(key, selection.ref);
-  }
-
+  const { start, keep } = context;
+  const offeredByPath = new Map(offered.map((selection) => [pathKey(actualPath(selection)), selection]));
   let next = current;
-  for (const [refKey, refPath] of knownRefs) {
-    const pool = offeredByRef.get(refKey);
-    if (!pool) {
-      for (const pick of optionsAt(next, refPath)) if (!keep.has(pathKey([...refPath, pick.key]))) next = removeOption(next, refPath, pick.key);
+  for (const [refKey, path] of knownRefs) {
+    const pool = offeredByPath.get(refKey);
+    if (pool && pool.max !== 0) {
+      next = trimRefPool(next, path, pool, context);
       continue;
     }
-    next = trimRefPool(next, refPath, pool, keep);
+    if (!start.pools.has(refKey)) continue;
+    for (const { key } of optionsAt(next, path)) if (!keep.has(pathKey([...path, key]))) next = removeOption(next, path, key);
   }
   return next;
 }
 
-function collectFixedGrantKeys<S>(contributions: Contributions<S>): Set<string> {
-  const fixedKeys = new Set<string>();
-  for (const list of Object.values(contributions) as (readonly Contribution[] | undefined)[]) {
-    if (!list) continue;
-    for (const contribution of list) {
-      if (contribution.grant?.grantMode === "fixed" && contribution.grant.grantKey) {
-        fixedKeys.add(contribution.grant.grantKey);
-      }
-    }
-  }
-  return fixedKeys;
+/** The paths of the picks that give nothing but values that the character also has as fixed. */
+function repeatedPicks<S>(contributions: Contributions<S>): string[][] {
+  const all = (Object.values(contributions) as (readonly Contribution[] | undefined)[]).flatMap((list) => list ?? []);
+  const fixed = new Set(all.flatMap(({ grant }) => (grant?.grantMode === "fixed" && grant.grantKey ? [grant.grantKey] : [])));
+  if (fixed.size === 0) return [];
+  const isRepeat = ({ grant }: Contribution) => grant?.grantMode === "picked" && Boolean(grant.grantKey && fixed.has(grant.grantKey));
+  const pathOf = ({ grant, source }: Contribution) => grant?.choicePath ?? source;
+  const paths = new Map(all.filter((c) => isRepeat(c) && pathOf(c).length >= 2).map((c) => [pathKey(pathOf(c)), pathOf(c)]));
+  // What the options under a pick give counts too.
+  return [...paths.values()].filter((path) => all.every((c) => isRepeat(c) || !startsWithPath(pathOf(c), path))).map((path) => [...path]);
 }
 
-function isCollidingPickedGrant(contribution: Contribution, fixedKeys: ReadonlySet<string>): boolean {
-  return contribution.grant?.grantMode === "picked" && Boolean(contribution.grant.grantKey && fixedKeys.has(contribution.grant.grantKey));
-}
-
-function cleanGrantCollisions<S, E extends ChoiceTree>(current: E, contributions: Contributions<S>, keep: KeptPicks, protectedOptionPath?: Path): E {
-  const fixedKeys = collectFixedGrantKeys(contributions);
-  if (fixedKeys.size === 0) return current;
-
-  const allContributions: Contribution[] = [];
-  const bySource = new Map<string, { path: readonly string[]; items: Contribution[] }>();
-  for (const list of Object.values(contributions) as (readonly Contribution[] | undefined)[]) {
-    if (!list) continue;
-    for (const contribution of list) {
-      allContributions.push(contribution);
-      const source = contribution.grant?.choicePath ?? contribution.source;
-      if (source.length < 2) continue;
-      const key = pathKey(source);
-      const group = bySource.get(key);
-      if (group) group.items.push(contribution);
-      else bySource.set(key, { path: source, items: [contribution] });
-    }
-  }
-
+/** The entity without the picks that the change made a repeat of a fixed grant. A pick with choices under it stays. */
+function cleanGrantCollisions<E extends ChoiceTree>(current: E, { start, keep, repeats }: CleanupContext, protectedOptionPath?: Path): E {
   let next = current;
-  for (const { path: choicePath, items } of bySource.values()) {
-    if (keep.has(pathKey(choicePath)) || (protectedOptionPath && samePath(choicePath, protectedOptionPath))) continue;
-    if (!items.some((c) => isCollidingPickedGrant(c, fixedKeys))) continue;
-    // Never remove a chosen option that has nested child selections on the entity.
-    if (picksUnder(next, choicePath).length > 1) continue;
-    // Only clear when every contribution from this option (and any descendant) is a colliding picked grant.
-    const underPath = allContributions.filter((c) => {
-      const cPath = c.grant?.choicePath ?? c.source;
-      return startsWithPath(cPath, choicePath);
-    });
-    if (!underPath.every((c) => isCollidingPickedGrant(c, fixedKeys))) continue;
-    next = removeOption(next, choicePath.slice(0, -1), choicePath[choicePath.length - 1]);
+  for (const [key, path] of repeats) {
+    if (start.repeats.has(key) || keep.has(key) || (protectedOptionPath && samePath(path, protectedOptionPath))) continue;
+    if (picksUnder(next, path).length > 1) continue;
+    next = removeOption(next, path.slice(0, -1), path[path.length - 1]);
   }
   return next;
 }
 
 /**
- * Cleans up orphaned or over-max `ref` pool picks and fixed-vs-picked grant
- * collisions after a mutation, looping to a fixed point. A pick whose path key is in `keep` stays.
+ * Removes the picks that a change made invalid, looping to a fixed point: the picks of a shared pool (`ref`) that the
+ * pool no longer offers or that are over its maximum, and the picks that repeat a fixed grant. `start` is the character
+ * before the change (`cleanupStart`). What was invalid, over the maximum or a repeat there stays, because a pack can be
+ * off. A pick whose path key is in `keep` stays too.
  */
 export function cascadeCleanup<S, E extends StrictEntity<NoInfer<S>>>(
   template: Template<S>,
-  beforeEntity: E,
+  start: CleanupStart,
   afterEntity: E,
   protectedOptionPath?: Path,
   keep: KeptPicks = NONE_KEPT,
 ): E {
-  const knownRefs = collectRefPaths(template, beforeEntity);
+  const knownRefs = new Map<string, Path>([...start.pools].map(([key, { path }]) => [key, path]));
   let current = afterEntity;
   for (let i = 0; i < MAX_CASCADE_ITERATIONS; i += 1) {
     const { built, contributions } = buildWithContributions(current, template);
-    const offered = availableSelections(current, built, template);
-    const afterRefs = cleanRefPools(current, offered, knownRefs, keep);
-    if (afterRefs !== current) {
-      current = afterRefs;
-      continue;
-    }
-    const afterCollisions = cleanGrantCollisions(current, contributions, keep, protectedOptionPath);
+    const repeats = new Map(repeatedPicks(contributions).map((path) => [pathKey(path), path] as const));
+    const context: CleanupContext = { start, keep, repeats };
+    // A pick that repeats a fixed grant goes before the picks over the maximum are counted, so that a pool loses no other pick for it.
+    const afterCollisions = cleanGrantCollisions(current, context, protectedOptionPath);
     if (afterCollisions !== current) {
       current = afterCollisions;
       continue;
     }
-    break;
+    const offered = availableSelections(current, built, template);
+    for (const { ref } of offered) if (ref) knownRefs.set(pathKey(ref), ref);
+    const afterRefs = cleanRefPools(current, offered, knownRefs, context);
+    if (afterRefs === current) break;
+    current = afterRefs;
   }
   return current;
 }
 
 /**
  * Chooses `optionKey` in the selection at `path`. In a single-select, it
- * replaces the chosen option and its choices. Throws for an option that
+ * replaces the first chosen option and its choices, and the picks over the
+ * maximum stay. Throws for an option that
  * is not in the selection, is already chosen, fails a prerequisite, or does
  * not fit because the selection has its maximum. In a sequential
  * selection, only the next option can be chosen. The cleanup after the choice
@@ -264,7 +292,8 @@ export function select<S, E extends StrictEntity<NoInfer<S>>>(
   value?: OptionValue,
   keep?: KeptPicks,
 ): E {
-  const built = build(entity, template);
+  const applied = buildWithContributions(entity, template);
+  const { built } = applied;
   const selection = offeredSelection(template, entity, built, path);
   const option = selection.options.find((o) => o.key === optionKey);
   if (!option) throw new MutationError(`"${optionKey}" is not an option of "${selection.name}"`);
@@ -276,7 +305,7 @@ export function select<S, E extends StrictEntity<NoInfer<S>>>(
   const before =
     !selection.multiselect && chosen.size > 0
       ? build(
-          withOptionsAt(entity, path, () => [], false),
+          withOptionsAt(entity, path, (options) => options.slice(1), false),
           template,
         )
       : built;
@@ -289,15 +318,16 @@ export function select<S, E extends StrictEntity<NoInfer<S>>>(
   }
   const added: StrictOption = value === undefined ? { key: optionKey } : { key: optionKey, value };
   const protectedPath = [...path, optionKey];
+  const start = cleanupStart(template, entity, { build: applied });
   if (!selection.multiselect) {
-    const next = withOptionsAt(entity, path, () => [added], false);
-    return cascadeCleanup(template, entity, next, protectedPath, keep);
+    const next = withOptionsAt(entity, path, (options) => [added, ...options.slice(1)], false);
+    return cascadeCleanup(template, start, next, protectedPath, keep);
   }
   if (selection.max !== null && existing.length >= selection.max) {
     throw new MutationError(`"${selection.name}" has its maximum of ${selection.max}`);
   }
   const next = withOptionsAt(entity, path, (options) => [...options, added], true);
-  return cascadeCleanup(template, entity, next, protectedPath, keep);
+  return cascadeCleanup(template, start, next, protectedPath, keep);
 }
 
 /**
@@ -327,8 +357,12 @@ export function deselect<S, E extends StrictEntity<NoInfer<S>>>(template: Templa
     },
     true,
   );
-  return cascadeCleanup(template, entity, next);
+  return cascadeCleanup(template, cleanupStart(template, entity), next);
 }
+
+/** Removes `optionKey` and its nested choices, as `deselect` does, but also from a selection that needs a choice. The selection is then open. */
+export const clearChoice = <S, E extends StrictEntity<NoInfer<S>>>(template: Template<S>, entity: E, path: Path, optionKey: string): E =>
+  cascadeCleanup(template, cleanupStart(template, entity), removeOption(entity, path, optionKey));
 
 /** One choice that a candidate mutation would remove. */
 export interface RemovedPick {
@@ -352,20 +386,18 @@ export interface PreviewResult<E> {
  */
 export function previewChange<S, E extends StrictEntity<NoInfer<S>>>(template: Template<S>, entity: E, apply: (entity: E) => E): PreviewResult<E> {
   const nextEntity = apply(entity);
-  const beforeFlat = flattenOptions(entity);
-  const afterPaths = chosenPaths(flattenOptions(nextEntity));
-  const missing = beforeFlat.filter((option) => !afterPaths.has(pathKey(option.path)));
+  const missing = removedPicks(entity, nextEntity);
   if (missing.length === 0) return { removedPicks: [], nextEntity };
 
-  const active = activeSelections(template, chosenPaths(beforeFlat));
-  const removedPicks: RemovedPick[] = missing.map(({ path }) => {
+  const active = activeSelections(template, chosenPaths(flattenOptions(entity)));
+  const named: RemovedPick[] = missing.map((path) => {
     const selectionPath = path.slice(0, -1);
     const optionKey = path[path.length - 1];
     const matching = active.filter((s) => samePath(actualPath(s), selectionPath));
     const selectionName = matching[0]?.name;
     const optionName = matching.flatMap((s) => s.options).find((o) => o.key === optionKey)?.name;
     return {
-      path: [...path],
+      path,
       selectionPath,
       optionKey,
       ...(selectionName !== undefined ? { selectionName } : {}),
@@ -373,7 +405,7 @@ export function previewChange<S, E extends StrictEntity<NoInfer<S>>>(template: T
     };
   });
 
-  return { removedPicks, nextEntity };
+  return { removedPicks: named, nextEntity };
 }
 
 /** Sets a free value of the entity, such as the name. `undefined` removes it. */

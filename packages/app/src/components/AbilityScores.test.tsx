@@ -1,31 +1,29 @@
 // The ability score control (ORC-345): the four methods with the six boxes, a swap of two scores by two clicks and by
 // the keyboard, and the increases of a choice from a different source. A drag and the layout are in
 // e2e/ability-scores.spec.ts, as jsdom has no layout.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { notBusy } from "@orc-alchemy/ui/testing";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { useCharacter } from "../state/character.ts";
-import { Builder } from "./Builder.tsx";
+import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
+import type { UnbuiltCharacter } from "../engine/character-2014.ts";
+import { loadEngine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
+import { strictCharacter, withClasses, withPicks } from "../engine/test-characters.ts";
+import { openBuild, openStep, resetBuilder } from "./test-builder.tsx";
 
 beforeAll(() => loadEngine());
-afterEach(() => {
-  cleanup();
+afterEach(async () => {
+  await resetBuilder();
   vi.restoreAllMocks();
 });
 
 const NAMES = ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"];
 
-/** Opens the entity in the builder, on the Ability scores step. */
-function open(entity: StrictEntity) {
-  useCharacter.getState().load("abilities", entity);
-  render(<Builder />);
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Ability scores/ }));
-}
-
-const dwarf = () => engine().select(engine().emptyCharacter(), ["race"], "dwarf");
+const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"] as const;
+const open = (character: UnbuiltCharacter) => openStep("Ability scores", character);
+/** A new character with the standard scores, as the builder makes it, and the race. */
+const ofRace = (race: string) => withPicks({ entity: setBaseScores(engine2014().emptyCharacter(), "standard-scores", STANDARD_SCORES) }, [[["race"], race]]);
+const dwarf = () => ofRace("dwarf");
 const control = () => screen.getByRole("region", { name: /^Base Ability Scores/ });
 const method = (name: string) => within(control()).getByRole("button", { name });
 const box = (name: string) => within(control()).getByRole("group", { name });
@@ -41,8 +39,8 @@ const status = () =>
 /** The text of the strip, without its buttons. */
 const strip = () => control().querySelector("[data-strip] > span")!.textContent;
 const built = () => {
-  const abilities = engine().evaluate(useCharacter.getState().entity!).built.abilities;
-  return ["str", "dex", "con", "int", "wis", "cha"].map((a) => abilities[`orcpub.dnd.e5.character/${a}` as keyof typeof abilities]);
+  const { abilities } = openBuild().built;
+  return ABILITIES.map((a) => abilities[a]);
 };
 
 test("Standard Scores is the default: six boxes with the total, the modifier and the race's token", () => {
@@ -64,20 +62,19 @@ test("Standard Scores is the default: six boxes with the total, the modifier and
 });
 
 test("the box of the key ability of the first class has the Key ability tag, in the place of a token (ORC-488)", () => {
-  // The engine's character is a barbarian: Strength.
-  open(dwarf());
+  open(withClasses(dwarf(), [["barbarian", 1]]));
   expect(read("data-key-ability")).toEqual(["Key ability", "", "", "", "", ""]);
   expect(box("Strength").querySelector("[data-tokens]")!.getAttribute("title")).toBe("Barbarian: main ability");
   cleanup();
   // A cleric: its spellcasting ability, Wisdom. The dwarf's +2 Constitution keeps its token.
-  open(engine().setClass(dwarf(), 0, "cleric"));
+  open(withClasses(dwarf(), [["cleric", 1]]));
   expect(read("data-key-ability")).toEqual(["", "", "", "", "Key ability", ""]);
   expect(within(box("Wisdom")).getByText("Cleric: main ability")).toBeTruthy();
   expect(read("data-source-tag")[2]).toBe("+2 Race");
 });
 
 test("Arrange for Cleric puts the highest scores in the order of the class, and is disabled once they are (ORC-505)", () => {
-  open(engine().setClass(dwarf(), 0, "cleric"));
+  open(withClasses(dwarf(), [["cleric", 1]]));
   const arrange = within(control()).getByRole("button", { name: "Arrange for Cleric" });
   expect(arrange.hasAttribute("disabled")).toBe(false);
   fireEvent.click(arrange);
@@ -92,7 +89,7 @@ test("Arrange for Cleric puts the highest scores in the order of the class, and 
 });
 
 test("the Arrange button shows for Standard Scores and Standard Roll only (ORC-505)", () => {
-  open(engine().setClass(dwarf(), 0, "cleric"));
+  open(withClasses(dwarf(), [["cleric", 1]]));
   fireEvent.click(method("Standard Roll"));
   expect(within(control()).getByRole("button", { name: "Arrange for Cleric" })).toBeTruthy();
   fireEvent.click(method("Point Buy"));
@@ -212,8 +209,7 @@ test("Point Buy starts at 8s, shows the cost of the next point, and counts point
 test("Point Buy shows points spent over 27, from an import", () => {
   // wizard-5's scores cost 29 points.
   const scores = { str: 8, dex: 14, con: 14, int: 15, wis: 12, cha: 10 };
-  const value = Object.fromEntries(Object.entries(scores).map(([a, n]) => [`~:orcpub.dnd.e5.character/${a}`, n]));
-  open(engine().setField(engine().emptyCharacter(), ["ability-scores", "point-buy"], value));
+  open({ entity: setBaseScores(engine2014().emptyCharacter(), "point-buy", scores) });
   expect(strip()).toBe("2 points too many of 27");
   expect(within(box("Strength")).getByRole("button", { name: "Increase Strength" }).hasAttribute("disabled")).toBe(true);
 });
@@ -257,8 +253,8 @@ test("Manual Entry keeps the scores, and writes a typed score from 1 to 30", () 
   expect(built()).toEqual([15, 14, 15, 12, 10, 8]);
 });
 
-test("the half-elf's increases: a section with its source and left mark, a token in the box, and the engine's refusal in the toast", async () => {
-  open(engine().select(engine().emptyCharacter(), ["race"], "half-elf"));
+test("the half-elf's increases: a section with its source and left mark, a token in the box, and each ability one time", async () => {
+  open(ofRace("half-elf"));
   const section = screen.getByRole("region", { name: /^Ability Score Increase: Half-Elf/ });
   const asi = within(section);
   expect(asi.getByRole("heading").textContent).toMatch(/Choose 2$/);
@@ -270,12 +266,8 @@ test("the half-elf's increases: a section with its source and left mark, a token
   expect(read("data-source-tag")).toEqual(["", "", "", "", "", "+2 Race"]);
   await notBusy();
   expect(read("data-source-tag")).toEqual(["+1 Race", "", "", "", "", "+2 Race"]);
-  fireEvent.click(asi.getByRole("button", { name: "Increase Strength" }));
-  await notBusy();
-  // The refusal shows in the status toast, a polite live region, and not in the section.
-  const toast = document.querySelector<HTMLElement>("[data-toast-status]")!;
-  expect([toast.getAttribute("role"), toast.textContent]).toEqual(["status", expect.stringMatching(/different abilities/)]);
-  expect(asi.queryByRole("alert")).toBeNull();
+  // The two points go to different abilities, so Strength does not take the second.
+  expect(asi.getByRole("button", { name: "Increase Strength" }).hasAttribute("disabled")).toBe(true);
   fireEvent.click(asi.getByRole("button", { name: "Increase Dexterity" }));
   // The second point is on its way: it fills the choice, and only its own button stays on.
   expect(asi.getByRole("button", { name: "Increase Dexterity" }).hasAttribute("disabled")).toBe(false);
@@ -291,9 +283,8 @@ test("the half-elf's increases: a section with its source and left mark, a token
 });
 
 test("a plus that would take a total over 20 is disabled", () => {
-  const halfElf = engine().select(engine().emptyCharacter(), ["race"], "half-elf");
-  const value = Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((a) => [`~:orcpub.dnd.e5.character/${a}`, a === "str" ? 20 : 10]));
-  open(engine().setField(halfElf, ["ability-scores", "manual-entry"], value));
+  const scores = { str: 20, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
+  open({ entity: setBaseScores(ofRace("half-elf").entity, "manual-entry", scores) });
   const asi = within(screen.getByRole("region", { name: /^Ability Score Increase: Half-Elf/ }));
   expect(asi.getByRole("button", { name: "Increase Strength" }).hasAttribute("disabled")).toBe(true);
   expect(asi.getByRole("button", { name: "Increase Dexterity" }).hasAttribute("disabled")).toBe(false);
@@ -301,8 +292,7 @@ test("a plus that would take a total over 20 is disabled", () => {
 
 test("an Ability Score Improvement of a class level is a section with the class and the level; more than two sources fold", () => {
   // fighter-20 has six improvements, the human's +1 and an Amulet of Health.
-  const fixture = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/fighter-20.strict.json"), "utf8"));
-  open(engine().importCharacter(fixture).entity);
+  open(strictCharacter("fighter-20"));
   expect(screen.getAllByRole("heading", { name: /^Ability Score Improvement: Fighter \d+/ }).map((h) => h.textContent?.replace(/Done$/, ""))).toEqual([
     "Ability Score Improvement: Fighter 4,",
     "Ability Score Improvement: Fighter 8,",
@@ -311,9 +301,9 @@ test("an Ability Score Improvement of a class level is a section with the class 
     "Ability Score Improvement: Fighter 16,",
     "Ability Score Improvement: Fighter 19,",
   ]);
-  // Con: +1 Race, +3 Improvement and +2 Other (the amulet): two tokens, the second the sum of the rest.
+  // Con: +1 Race, +3 Improvement and +2 Item (the amulet): two tokens, the second the sum of the rest.
   const con = box("Constitution");
   expect([...con.querySelectorAll("[data-source-tag]")].map((t) => t.textContent)).toEqual(["+1 Race", "+5 more"]);
-  expect(con.querySelector("[data-tokens]")!.getAttribute("title")).toBe("+1 Race, +3 Improvement, +2 Other");
-  expect(con.querySelector("[data-tokens] .sr-only")!.textContent).toBe("+1 Race, +3 Improvement, +2 Other");
+  expect(con.querySelector("[data-tokens]")!.getAttribute("title")).toBe("+1 Race, +3 Improvement, +2 Item");
+  expect(con.querySelector("[data-tokens] .sr-only")!.textContent).toBe("+1 Race, +3 Improvement, +2 Item");
 });

@@ -1,18 +1,15 @@
 import { beforeAll, expect, test } from "vitest";
-import { armorWeaponsText, type ClassInput, classFacts, classFeatureSteps, knownClassFeatures } from "./class-detail.ts";
-import { type Content, engine, loadEngine } from "./engine.ts";
-import { allSteps, CLASS_PACKS } from "./test-classes.ts";
-
-/** The features table of the class, all at once. */
-const classFeatures = (input: ClassInput, key: string) => allSteps(classFeatureSteps(input, key));
+import { optionsOf } from "./character-2014.ts";
+import { armorWeaponsText, classFacts, classFeatures } from "./class-detail.ts";
+import { loadEngine } from "./engine.ts";
+import { CLASS_PACKS } from "./test-classes.ts";
 
 beforeAll(() => loadEngine());
 
-const srd = (): { engine: ReturnType<typeof engine>; content: Content } => ({ engine: engine(), content: { homebrew: undefined } });
 const table = (rows: { level: number; names: string[] }[]) => rows.map(({ level, names }) => `${level}: ${names.join(", ")}`);
 
-test("the facts of an SRD class come from a trial character at level 1, and the description is the SRD sentence", () => {
-  expect(classFacts(srd(), "fighter")).toEqual({
+test("the facts of an SRD class come from its record, and the description is the SRD sentence", () => {
+  expect(classFacts("fighter", optionsOf())).toEqual({
     description: "A master of weapons and armor.",
     facts: [
       { label: "Hit die", value: "d10" },
@@ -24,9 +21,9 @@ test("the facts of an SRD class come from a trial character at level 1, and the 
     traits: [],
   });
   // A bard picks any three skills; a wizard has no armor and some weapons; a cleric's subclass is at level 1.
-  const value = (key: string, label: string) => classFacts(srd(), key).facts.find((f) => f.label === label)?.value;
+  const value = (key: string, label: string) => classFacts(key, optionsOf())!.facts.find((f) => f.label === label)?.value;
   expect(value("bard", "Skills")).toBe("Three of your choice");
-  expect(value("wizard", "Armor, weapons")).toBe("No armor; Crossbow Light, Dagger, Dart, Quarterstaff, Sling");
+  expect(value("wizard", "Armor, weapons")).toBe("No armor; Dagger, Dart, Sling, Quarterstaff, Crossbow Light");
   expect(value("cleric", "Subclass")).toBe("Divine Domain, at level 1");
   expect(value("wizard", "Saving throws")).toBe("Intelligence, Wisdom");
 });
@@ -38,7 +35,7 @@ test("the armor and weapons text", () => {
 });
 
 test("the features table of the fighter: its choices, its features by their first level, and Extra Attack", () => {
-  expect(table(classFeatures(srd(), "fighter"))).toEqual([
+  expect(table(classFeatures("fighter", optionsOf()))).toEqual([
     "1: Fighting Style, Second Wind",
     "2: Action Surge",
     "3: Martial Archetype",
@@ -57,22 +54,22 @@ test("the features table of the fighter: its choices, its features by their firs
 });
 
 test("a caster's table has Spellcasting or Pact Magic, and not its spells known; a choice of a feature is part of the feature", () => {
-  const wizard = table(classFeatures(srd(), "wizard"));
-  expect(wizard[0]).toBe("1: Arcane Recovery, Spellcasting");
+  const wizard = table(classFeatures("wizard", optionsOf()));
+  expect(wizard[0]).toBe("1: Spellcasting, Arcane Recovery");
   expect(wizard.join(" / ")).not.toMatch(/Known|Spell Mastery Level/);
   expect(wizard).toContain("18: Spell Mastery");
-  const warlock = table(classFeatures(srd(), "warlock"));
+  const warlock = table(classFeatures("warlock", optionsOf()));
   expect(warlock[0]).toBe("1: Otherworldly Patron, Pact Magic");
   // Mystic Arcanum is one feature at level 11; its choices of a spell at 13, 15 and 17 are part of it.
   expect(warlock).toContain("11: Mystic Arcanum");
   expect(warlock.join(" / ")).not.toMatch(/Mystic Arcanum:/);
   // A barbarian's Extra Attack is its own feature, once.
-  expect(table(classFeatures(srd(), "barbarian"))).toContain("5: Extra Attack, Fast Movement");
+  expect(table(classFeatures("barbarian", optionsOf()))).toContain("5: Extra Attack, Fast Movement");
 });
 
 test("a pack class: the facts and the features come from the same rules, with the description of its record", () => {
-  const input = { engine: engine(), content: { homebrew: CLASS_PACKS } };
-  expect(classFacts(input, "rune-knight", "A warrior of runes.")).toEqual({
+  const options = optionsOf({ homebrew: CLASS_PACKS });
+  expect(classFacts("rune-knight", options, "A warrior of runes.")).toEqual({
     description: "A warrior of runes.",
     facts: [
       { label: "Hit die", value: "d10" },
@@ -83,9 +80,6 @@ test("a pack class: the facts and the features come from the same rules, with th
     ],
     traits: [],
   });
-  expect(knownClassFeatures(input.content, "rune-knight")).toBeUndefined();
-  const rows = classFeatures(input, "rune-knight");
-  expect(table(rows)).toEqual(["2: Rune Carver", "3: Rune Path", "4: Ability Score Improvement or Feat"]);
-  // The table is kept for the content.
-  expect(knownClassFeatures(input.content, "rune-knight")).toBe(rows);
+  expect(table(classFeatures("rune-knight", options))).toEqual(["2: Rune Carver", "3: Rune Path", "4: Ability Score Improvement or Feat"]);
+  expect(classFacts("no-such-class", options)).toBeNull();
 });

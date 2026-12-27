@@ -28,18 +28,17 @@ import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
 import { SPELLS_STEP, type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
 import { type CastUndo, castChange, slotCostChange, undoChange } from "../engine/cast.ts";
-import { characterOf, currentId } from "../engine/character-2014.ts";
+import { currentId, evaluationOf } from "../engine/character-2014.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import { type ConcentrationNote, conditionsChange } from "../engine/conditions.ts";
 import { EngineGate } from "../engine/EngineGate.tsx";
-import { engine } from "../engine/engine.ts";
 import { hitDiceChange } from "../engine/hit-dice.ts";
 import { hitPointsChange } from "../engine/hit-points.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
 import { deathSavesChange, inspirationChange, slotsChange, usesChange } from "../engine/play-change.ts";
 import { restChange } from "../engine/rest.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
-import { type SlotGroup, setPrepared } from "../engine/spells.ts";
+import type { SlotGroup } from "../engine/spells.ts";
 import type { Inventory } from "../items/inventory.ts";
 import { itemHandlers } from "../items/item-handlers.ts";
 import { sheetWithItems } from "../items/sheet-items.ts";
@@ -48,7 +47,7 @@ import { SheetLevelUpButton } from "../level-up/LevelUpButton.tsx";
 import { useLevelUpNote } from "../level-up/level-up-note.ts";
 import { flushAutosave, readCharacter, useCharacter, useCharacterContent, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
-import { changePlay } from "../state/sheet-change.ts";
+import { changePlay, prepareSpell } from "../state/sheet-change.ts";
 import { useStorage } from "../storage/characters.ts";
 
 type SheetRender = (id: string, sheet: Sheet) => ReactNode;
@@ -84,7 +83,7 @@ function OpenCharacter({ inventory, actions, children }: OpenCharacterProps) {
         ([found]) => {
           if (!current) return;
           if (found) {
-            useCharacter.getState().load(id, found.entity, found.dirty, found.custom);
+            useCharacter.getState().load(id, found.character, found.dirty);
             // The draft kept the changes, so nothing is lost unless they still do not save.
             if (found.dirty) flushAutosave().catch(() => current && setRecovered(true));
           } else setProblem({ id, kind: "missing" });
@@ -160,19 +159,14 @@ function OpenCharacter({ inventory, actions, children }: OpenCharacterProps) {
   );
 }
 
-/** Prepares a spell of a class, or stops preparing it, as a sheet change: it saves at once (ORC-287). */
-function prepareSpell(spell: SpellRef, prepared: boolean) {
-  useCharacter.getState().sheetChange((entity) => setPrepared(engine(), entity, spell.source, spell.key, prepared));
-}
-
 /** Writes the ids of the closed entries of "Features & traits": it saves with the character (ORC-473), and is a change of the view only (ORC-607). */
 function changeClosed(ids: readonly string[]) {
-  useCharacter.getState().viewChange((entity) => setClosedIds(engine(), entity, ids));
+  useCharacter.getState().viewChange((entity) => setClosedIds(entity, ids));
 }
 
 /** Writes the organization of "Features & traits" as a sheet change: it saves with the character (ORC-474). */
 function changeOrganization(next: Organization) {
-  useCharacter.getState().sheetChange((entity) => setOrganization(engine(), entity, next));
+  useCharacter.getState().sheetChange(({ entity }) => ({ entity: setOrganization(entity, next) }));
 }
 
 /**
@@ -189,7 +183,7 @@ function SheetPage() {
   const content = useCharacterContent();
   const { closed, organized } = useMemo(() => {
     if (entity === null) return { closed: [], organized: {} };
-    const idOf = (id: string) => currentId(characterOf(entity, content), id);
+    const idOf = (id: string) => currentId(evaluationOf(entity, content), id);
     return { closed: closedIds(entity, idOf), organized: organization(entity, idOf) };
   }, [entity, content]);
   // Why an export failed shows under the action row, so the buttons of the row do not move. It belongs to the character it came from.
@@ -306,7 +300,7 @@ function SheetPage() {
                 changePlay(inspirationChange(on));
                 say("");
               },
-              ...itemHandlers(content, inventory, { say, refuse }),
+              ...itemHandlers(content, { say, refuse }),
               statusItem,
               // A chevron changes the view, not the play state, so the toast keeps its text.
               closed,

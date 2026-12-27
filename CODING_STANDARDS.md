@@ -12,10 +12,10 @@ a test can check belongs in that check, not here.
   `feature-fields.tsx`, next to it.
 - **In the app, engine code lives in `packages/app/src/engine`.** Only
   that folder of the app imports an engine; a test file can import
-  one too. There are two: `@orc-alchemy/engine` builds the
-  sheet and its play state for both editions, and `@pubdoor/dmv` serves
-  the 2014 builder, the Inventory, the Compendium and the homebrew forms
-  until the cutover ends (ORC-543). Code that reads or computes engine
+  one too. There are two: `@orc-alchemy/engine` serves all of a
+  character in both editions, and `@pubdoor/dmv` serves only the
+  Compendium and the homebrew forms, until part 3 of the cutover
+  (ORC-543). Code that reads or computes engine
   values for a component also goes in that folder.
 - **A storage test compares the whole record.** When a change must keep a
   stored value the same, the test compares the full stored record with the

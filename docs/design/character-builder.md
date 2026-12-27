@@ -81,10 +81,11 @@ In this document:
 
 # Scope
 
-* This document is for a 2014 character, which the engine `@pubdoor/dmv`
-  builds. [What a 2024 builder changes](#what-a-2024-builder-changes)
+* This document is for a 2014 character, which `packages/engine` builds
+  ([2014 engine spec](2014-engine.md)). [What a 2024 builder changes](#what-a-2024-builder-changes)
   lists the parts that a later 2024 builder replaces.
-* The engine does not change.
+* The rules are in the engine. The builder shows what the engine offers
+  and asks before a change removes picks.
 * The route stays `/build/{id}`.
 * The Customize dialog and the Custom Origin dialog of the
   [Homebrew forms spec](homebrew-forms.md#customize) do not change. Only
@@ -163,9 +164,9 @@ A change that removes picks asks first.[^orc-333] [^orc-335]
 * The buttons are Cancel and the action. The table below gives the
   action of each change.
 * A change that removes no pick asks nothing.
-* After the action, the builder removes those picks from the entity
-  before it gives the new pick to the engine. The step that had a
-  removed pick shows its new count.
+* The engine removes those picks as a part of the change, and the
+  question lists what it removed. The step that had a removed pick shows
+  its new count.
 * There is no undo and no toast for the change.
 
 These changes ask:
@@ -190,7 +191,10 @@ picks that the old option accounts for:[^orc-354]
 
 * After the change, a selection keeps as many picks as its max. The last
   picks over the max go, but only as many as the change adds over the
-  max.
+  max. A pick of a language or a proficiency that the character also has
+  as fixed goes before the others.
+* A pick that the selection did not offer before the change, such as a
+  spell of a pack that is off, stays.
 * A selection that the change closes, because no source of it stays,
   loses each of its picks, also when it had more picks than its max
   before the change. The engine then does not give the selection, or
@@ -211,9 +215,10 @@ picks that the old option accounts for:[^orc-354]
 
 The last row is the way out of the dead end of the research:[^orc-329]
 a Cleric that has Insight and Religion, and then takes Acolyte. The
-engine must never get the two picks together. The builder finds the
-picks that go from the fixed proficiencies of the new option, before the
-engine gets the change.
+engine takes the new pick, and removes each pick that repeats a fixed
+proficiency of the new option in the same change. The builder makes the
+change on the side, and asks with the picks that went. A pick that
+repeated a fixed proficiency before the change stays.
 
 ## A pick that the character cannot take
 
@@ -898,52 +903,31 @@ The main pick of each step is a list with a detail panel.[^orc-332]
   character that has the race and not its one subrace, such as a
   character from before this rule, keeps the Subrace row in Choices until
   the player picks the subrace.[^orc-348] [^orc-355]
-* The panel shows what the engine gives the race and the record does
-  not have.[^orc-355] The source is a probe character with the race and
-  its one subrace, and no other pick, so the text is correct before the
-  player makes a pick. The same rule applies to a pack race.
-  * A trait of the built character that the record does not have, with
-    the text of the engine: the Hellish Resistance and the Infernal
-    Legacy of the Tiefling.
-  * An area attack, with our own text: the Breath Weapon of the
-    Dragonborn. Before the pick that gives the area, the text names
-    that choice: "Your Draconic Ancestry gives the area, the saving
-    throw and the damage type." The text ends with the use: "The Breath
-    Weapon takes an action. You can use it again after a short or long
-    rest."
-  * "Damage Resistance" for a choice of the race whose each option gives
-    a damage resistance, such as the Draconic Ancestry, and for a damage
-    type that no trait names. A trait names the resistance when its text
-    has the damage type and "resist": "resistance to poison damage". The
-    Breath Weapon of a copy says "fire damage", but it does not name the
-    resistance.
-  * "Hit Points" for the hit points for each level, such as those of the
-    Hill Dwarf, when no trait says "hit point maximum".
+* The panel shows the record of the engine, for an SRD race and for a
+  pack race. The one subrace of a race counts with the race.[^orc-355]
+  * The description and the traits of an SRD race have the SRD text, in
+    full sentences: "You have advantage on saving throws against being
+    charmed, and magic can't put you to sleep." So do the traits of its
+    one subrace and the Darkvision trait. A pack race has the text of its
+    record.[^orc-503]
+  * A breath weapon has our own text. For the Dragonborn, the text names
+    the choice that gives the area, because the SRD text needs the table
+    of the Draconic Ancestry: "Your Draconic Ancestry gives the area, the
+    saving throw and the damage type." The text ends with the use: "The
+    Breath Weapon takes an action. You can use it again after a short or
+    long rest."
+  * "Damage Resistance" shows for a choice of the race whose each option
+    gives a damage resistance, such as the Draconic Ancestry, and for a
+    damage type that no trait names. A trait names the resistance when
+    its text has the damage type and "resist".
+  * "Hit Points" shows for the hit points for each level of a pack race,
+    when no trait says "hit point maximum".
   * A spell that comes after level 1 adds its level to the trait that
-    names it: "You get Hellish Rebuke at level 3 and Darkness at level
-    5." A spell that no trait names goes in a "Spells" trait. A trait
+    names it, unless the text says the level: "You get Entangle at level
+    3." A spell that no trait names goes in a "Spells" trait. A trait
     names a spell when its text has the spell name as a whole word, in
-    any case: the engine writes "You know thaumaturgy".
+    any case.
   * The skills, the tools and the weapons are facts.
-* The app builds the text of a race one time for each content and
-  keeps it. The list does not build it: a click on a name does.[^orc-355]
-* The text of a trait of an SRD race comes from the SRD text of the
-  Compendium entry of the race, by the name of the trait: "You have
-  advantage on saving throws against being charmed, and magic can't put
-  you to sleep." The traits of its one subrace and the Darkvision trait
-  come from the same entry. A trait that only the engine gives, such as
-  the Hellish Resistance of the Tiefling, also takes the SRD text when
-  the entry has a trait with its name. Then the trait gets no line with
-  the levels of its spells, because the SRD text says them. The Damage
-  Resistance of the Dragonborn takes its SRD text too, and the hit points
-  of the Hill Dwarf are its SRD trait, Dwarven Toughness. A name matches
-  with no regard to case or to the form of the apostrophe. A trait with
-  no SRD text keeps the text of the record or of the engine. The Breath
-  Weapon keeps our own text, because its SRD text needs the table of the
-  Draconic Ancestry. A pack race keeps the text of its record. The panel
-  shows when the SRD text has loaded, so the text does not change in
-  view. Offline, the panel shows the text of the record and of the
-  engine.[^orc-503]
 
 ## After the pick
 
@@ -992,20 +976,16 @@ with the look of the class block.
 
 * "Custom Origin" is a fixed last row of the Race list, with the plus
   icon. It does not scroll with the list.
-* Its panel says what a custom origin is, and "A custom origin is not
-  saved to your homebrew content." The button "Start a custom origin"
-  opens the Custom Origin dialog.
-* The text of the panel is, word for word: "Make a copy of a race for
-  this character. Move its ability score increases, and swap its
-  languages and proficiencies for others. The copy is the race of this
-  character." Then a second paragraph: "A custom origin is not saved to
-  your homebrew content."[^orc-348]
+* The text of its panel is one line: "A custom origin is not saved to
+  your homebrew content." The button "Start a custom origin" opens the
+  Custom Origin dialog, whose note says what a custom origin
+  is.[^orc-348]
 * The Background list has no such row.
 * The panel of the row has the name "Custom Origin" as its heading. The
   row has the `plus` icon of theme.md because it makes a new record. The
   button "Start a custom origin" has no icon, as in the prototype. After
-  the save, the block of the copy has "Edit custom origin", and the
-  focus goes to that button.[^orc-348]
+  the save, the block shows "{Race} (Custom Origin)" with the button
+  "Edit custom origin", and the focus goes to that button.[^orc-348]
 
 ## The size for the capacity
 

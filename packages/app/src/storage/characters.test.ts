@@ -1,9 +1,9 @@
 import "fake-indexeddb/auto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { beforeAll, expect, test, vi } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
-import { sheetOf as sheetOfEntity } from "../engine/sheet.ts";
+import type { StoredPlay } from "../engine/engine-2014.ts";
+import { sheetOf as sheetOfCharacter } from "../engine/sheet.ts";
+import { strictCharacter } from "../engine/test-characters.ts";
 import {
   type CharacterRecord,
   customHash,
@@ -11,7 +11,9 @@ import {
   deleteDraft,
   getCharacter,
   getDraft,
+  getOldCharacter,
   listSummaries,
+  type OldCharacterRecord,
   saveCharacter,
   saveDraft,
   saveSummaries,
@@ -21,18 +23,35 @@ import {
 
 beforeAll(() => loadEngine());
 
-const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
-const sheetOf = (name: string) => sheetOfEntity(JSON.parse(readFileSync(join(charactersDir, `${name}.strict.json`), "utf8")));
+const sheetOf = (name: string) => sheetOfCharacter(strictCharacter(name));
 
-const record = (id: string, name: string | null): CharacterRecord => ({
-  format: "dmv-character",
-  version: 1,
-  rules: "2014",
+const PLAY: StoredPlay = {
+  currentHp: 7,
+  tempHp: 0,
+  deathSaves: { successes: 0, failures: 0 },
+  hitDiceSpent: {},
+  spent: {},
+  slotsSpent: { regular: {}, pact: 0 },
+  concentration: null,
+  conditions: [],
+  exhaustion: 0,
+  inspiration: false,
+};
+const DRAFT = { entity: { selections: [{ key: "race" }] }, play: PLAY };
+
+const envelopeOf = (id: string, name: string | null) => ({
+  format: "dmv-character" as const,
+  rules: "2014" as const,
   id,
   name,
   updatedAt: "2026-10-03T00:00:00.000Z",
   legacyId: null,
-  entity: { "~:orcpub.entity.strict/selections": [] },
+});
+const record = (id: string, name: string | null): CharacterRecord => ({
+  ...envelopeOf(id, name),
+  version: 3,
+  entity: { selections: [] },
+  play: PLAY,
 });
 
 test("create, update, delete and list characters and their summaries", async () => {
@@ -64,7 +83,7 @@ test("create, update, delete and list characters and their summaries", async () 
   expect((await getCharacter("a"))?.name).toBe("Corvin");
   expect((await listSummaries()).find((s) => s.id === "a")).toMatchObject({ name: "Corvin", updatedAt: "2026-10-04T00:00:00.000Z" });
 
-  await saveDraft({ id: "a", entity: { draft: true }, updatedAt: "2026-10-04T00:00:00.000Z" });
+  await saveDraft({ id: "a", ...DRAFT, updatedAt: "2026-10-04T00:00:00.000Z" });
   await deleteCharacter("a");
   expect(await getCharacter("a")).toBeUndefined();
   expect(await getDraft("a")).toBeUndefined();
@@ -108,8 +127,20 @@ test("a record's custom content is stored, and its summary has its hash in the f
   await deleteCharacter("k");
 });
 
+test("the old record that a save replaces is kept one time, and goes with its character", async () => {
+  const sheet = sheetOf("wizard-5");
+  const old: OldCharacterRecord = { ...envelopeOf("o", "Old"), version: 2, entity: { "~:orcpub.entity.strict/selections": [] } };
+  await saveCharacter(record("o", sheet.name), sheet, "", old);
+  expect(await getOldCharacter("o")).toEqual(old);
+  await saveCharacter(record("o", sheet.name), sheet, "", { ...old, name: "Other" });
+  await saveCharacter(record("o", sheet.name), sheet, "");
+  expect(await getOldCharacter("o")).toEqual(old);
+  await deleteCharacter("o");
+  expect(await getOldCharacter("o")).toBeUndefined();
+});
+
 test("drafts are kept until deleted", async () => {
-  const draft = { id: "c", entity: { draft: true }, updatedAt: "2026-10-03T00:00:00.000Z" };
+  const draft = { id: "c", ...DRAFT, updatedAt: "2026-10-03T00:00:00.000Z" };
   await saveDraft(draft);
   expect(await getDraft("c")).toEqual(draft);
   await deleteDraft("c");
@@ -121,7 +152,7 @@ test("a failed write is thrown and reported, and storage stays on IndexedDB", as
   await saveCharacter(record("d", sheet.name), sheet, "");
 
   // A function cannot be stored, so IndexedDB refuses this draft.
-  await expect(saveDraft({ id: "d", entity: { notData: () => {} }, updatedAt: "" })).rejects.toThrow();
+  await expect(saveDraft({ id: "d", ...DRAFT, custom: { notData: () => {} }, updatedAt: "" })).rejects.toThrow();
   expect(useStorage.getState()).toEqual({ inMemory: false, failed: true, outdated: false });
   expect((await getCharacter("d"))?.name).toBe("Fimble Nackle");
 
@@ -145,6 +176,10 @@ test("without IndexedDB, storage works in memory and says so", async () => {
     await storage.saveCharacter(record("m", sheet.name), sheet, "");
 
     expect(await storage.getCharacter("m")).toEqual(record("m", "Fimble Nackle"));
+    const old: OldCharacterRecord = { ...envelopeOf("m", "Old"), version: 1, entity: {} };
+    await storage.saveCharacter(record("m", sheet.name), sheet, "", old);
+    await storage.saveCharacter(record("m", sheet.name), sheet, "", { ...old, name: "Other" });
+    expect(await storage.getOldCharacter("m")).toEqual(old);
     expect((await storage.listSummaries()).map((s) => s.id)).toEqual(["m"]);
     expect(storage.useStorage.getState().inMemory).toBe(true);
   } finally {

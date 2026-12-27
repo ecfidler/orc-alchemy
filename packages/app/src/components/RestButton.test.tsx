@@ -1,17 +1,14 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { setCurrentHitPoints, setExhaustion } from "../engine/play.ts";
+import { loadEngine } from "../engine/engine.ts";
 import { slotsChange } from "../engine/play-change.ts";
 import { sheetOf } from "../engine/sheet.ts";
-import { setSpentCounts } from "../engine/spent.ts";
-import { afterActions, withOldSpent } from "../engine/test-play.ts";
+import { strictCharacter, withItem } from "../engine/test-characters.ts";
+import { afterActions, withPlay, withSpent } from "../engine/test-play.ts";
 import { wizardDruid } from "../resources/test-characters.ts";
 import { RestButton } from "./RestButton.tsx";
-import { fighter as fighter20, inventoryTestHooks, itemSheet, withItem } from "./test-inventory.tsx";
+import { inventoryTestHooks, itemSheet } from "./test-inventory.tsx";
 
 beforeAll(() => loadEngine());
 inventoryTestHooks();
@@ -19,26 +16,18 @@ afterEach(cleanup);
 
 /** Cleric 6 / paladin 3 / rogue 1 / wizard 1 at 50 of 91 hit points, with two 1st-level slots spent. */
 function sheet() {
-  const e = engine();
-  const start: StrictEntity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/cleric-6-paladin-3-rogue-1-wizard-1.strict.json"), "utf8"));
-  const entity = afterActions(setCurrentHitPoints(e, start, 50), [slotsChange(1, 2)]);
-  return sheetOf(entity);
+  const start = withPlay(strictCharacter("cleric-6-paladin-3-rogue-1-wizard-1"), { currentHp: 50 });
+  return sheetOf(afterActions(start, [slotsChange(1, 2)]));
 }
 
 /** Fighter 5 with full hit points and nothing spent: a rest changes nothing. */
 function fighter() {
-  const e = engine();
-  const start: StrictEntity = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/fighter-5.strict.json"), "utf8"));
-  const entity = setCurrentHitPoints(e, start, null);
-  return sheetOf(entity);
+  return sheetOf(withPlay(strictCharacter("fighter-5"), { currentHp: null }));
 }
 
-/** Wizard 5 at exhaustion 2, with Arcane Recovery spent in the old key: a record saved before ORC-467. */
+/** Wizard 5 at exhaustion 2, with Arcane Recovery spent. */
 function wizard() {
-  const e = engine();
-  const start: StrictEntity = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/wizard-5.strict.json"), "utf8"));
-  const entity = withOldSpent(setExhaustion(e, setCurrentHitPoints(e, start, null), 2), "orcpub.dnd.e5.units/day", "Arcane Recovery", 1);
-  return sheetOf(entity);
+  return sheetOf(withPlay(strictCharacter("wizard-5"), { currentHp: null, exhaustion: 2, spent: { "class/wizard/arcane-recovery": 1 } }));
 }
 
 async function openRest(name: string) {
@@ -181,15 +170,14 @@ test("each dialog of a rested fighter says that nothing will change, and Finish 
 
 /** fighter-20 with an item in use and its spent count. The fighter has no other Dawn use. */
 function withSpentItem(list: string, key: string, spent: number) {
-  const entity = setSpentCounts(engine(), withItem(fighter20(), list, key, true), new Map([[`item/${list}/${key}`, spent]]));
-  return itemSheet(entity);
+  return itemSheet(withSpent(withItem(strictCharacter("fighter-20"), list, key, true), [`item/${list}/${key}`, spent]));
 }
 
 test("Given a Staff of Fire with 7 charges spent, when the Dawn dialog opens, then its row shows '1d6 + 4' and the field starts at 7", async () => {
   const onRest = vi.fn();
   render(<RestButton sheet={withSpentItem("magic-weapons", "staff-of-fire", 7)} onRest={onRest} />);
   const dialog = await openRest("Dawn recharge");
-  const field = within(dialog).getByRole("textbox", { name: "Regain: Staff Of Fire" }) as HTMLInputElement;
+  const field = within(dialog).getByRole("textbox", { name: "Regain: Staff of Fire" }) as HTMLInputElement;
   expect(field.value).toBe("7");
   expect(within(dialog).getByText("1d6 + 4").id).toBe(field.getAttribute("aria-describedby"));
   fireEvent.change(field, { target: { value: "5" } });
@@ -206,9 +194,9 @@ test("Given a Wand of Web with 2 charges spent, when the user finishes a long re
   const dialog = await openRest("Long rest");
   expect(within(dialog).getByRole("checkbox", { name: "Dawn came during the rest" }).getAttribute("aria-checked")).toBe("true");
   const list = within(within(dialog).getByRole("region", { name: "At dawn" }));
-  expect(list.getByRole("listitem").textContent).toBe("Wand Of Web (2 spent)1d6 + 1Regain");
-  expect((list.getByRole("textbox", { name: "Regain: Wand Of Web" }) as HTMLInputElement).value).toBe("2");
-  expect(changes(dialog)).not.toContain("Wand Of Web");
+  expect(list.getByRole("listitem").textContent).toBe("Wand of Web (2 spent)1d6 + 1Regain");
+  expect((list.getByRole("textbox", { name: "Regain: Wand of Web" }) as HTMLInputElement).value).toBe("2");
+  expect(changes(dialog)).not.toContain("Wand of Web");
   fireEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
   expect(onRest.mock.calls).toEqual([[{ kind: "long", ate: true, dawn: true, back: new Map([["item/other-magic-items/wand-of-web", 2]]) }]]);
 });
@@ -220,7 +208,7 @@ test("the menu has Dawn recharge by an item only, disabled with 'nothing to rech
   expect([dawn.textContent, dawn.getAttribute("aria-disabled")]).toEqual(["Dawn recharge nothing to recharge", "true"]);
   fireEvent.click(screen.getByRole("menuitem", { name: "Long rest" }));
   const list = within(await screen.findByRole("region", { name: "At dawn" }));
-  expect(list.getByRole("listitem").textContent).toBe("Staff Of Fire No change");
+  expect(list.getByRole("listitem").textContent).toBe("Staff of Fire No change");
   expect(list.queryByRole("textbox")).toBeNull();
 });
 
@@ -228,5 +216,5 @@ test("an item that replaces an engine entry has one Dawn row (ORC-563)", async (
   render(<RestButton sheet={withSpentItem("other-magic-items", "cape-of-the-mountebank", 1)} onRest={vi.fn()} />);
   const dialog = await openRest("Dawn recharge");
   expect(within(dialog).getAllByRole("listitem")).toHaveLength(1);
-  expect(within(dialog).getByRole("listitem").textContent).toBe("Cape Of The Mountebank (1 spent)Regain");
+  expect(within(dialog).getByRole("listitem").textContent).toBe("Cape of the Mountebank (1 spent)Regain");
 });

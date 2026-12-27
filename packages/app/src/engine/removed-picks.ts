@@ -1,29 +1,29 @@
 // The picks that a change removes, and the question before it (ORC-344, docs/design/character-builder.md "A change
 // that removes picks"). One plan covers the five changes of the spec's table: a different class in the place of a
 // class, a lower level, a removed class, a different background or race (any one-pick selection), and an option that
-// gives a skill, a language or a tool that the player picked for a different source. The plan names the picks that go,
-// and gives the entity with those picks removed before the engine gets the change, so the engine never gets the two
-// picks together (the dead end of the ORC-329 research: a Cleric with Insight and Religion takes Acolyte).
+// gives a skill, a language or a tool that the player picked for a different source. The engine drops each of these
+// picks with the change, and the plan names them from the character before it.
 
 import { isStartingSelection, type LostItem, lostFixedItems, lostPickItems, withoutLostItems } from "../items/starting-picks.ts";
 import { type BuilderSelection, type BuilderStep, EQUIPMENT_STEP, levelOfKey, STEP_NAMES, type StepName } from "./builder.ts";
+import { evaluationOf, optionsOf, type UnbuiltCharacter } from "./character-2014.ts";
 import { replaceClass } from "./class-block.ts";
-import type { Content, Engine, StrictEntity } from "./engine.ts";
-import { byPath, type ChangeInput, homes, isInventory, pathKey, picksOf, picksOverMax, selectionsByPath, stepsOf } from "./picks-over-max.ts";
+import { isHitPoints } from "./classes.ts";
+import { type Entity2014, type EvaluateOptions2014, engine2014 } from "./engine-2014.ts";
+import { byPath, type ChangeInput, homes, pathKey, selectionsByPath, stepsOf } from "./picks-over-max.ts";
 import { isExpertise } from "./proficiencies.ts";
 import { isSoleSubracePick, withSoleSubrace } from "./race-step.ts";
-import { withoutOption } from "./reconcile.ts";
 import { proficiencyKind } from "./selection-control.ts";
 
 /** A change that can remove picks. Each key is an option key, as the engine takes it. */
 export type PickChange =
   /** A pick in a selection of one pick, such as the race or the background: `to` in the place of the current pick. */
   | { kind: "pick"; path: string[]; to: string }
-  /** The class `from` replaced with `to`, at level 1, in its place (setClass). */
+  /** The class `from` replaced with `to`, at level 1, in its place. */
   | { kind: "replace-class"; from: string; to: string }
-  /** The class lowered to `level` (removeLevel until it is there). */
+  /** The class lowered to `level` (setClassLevel). */
   | { kind: "lower-level"; classKey: string; level: number }
-  /** The class removed (removeClass). */
+  /** The class removed. */
   | { kind: "remove-class"; classKey: string };
 
 /**
@@ -75,57 +75,55 @@ export interface LostChangesQuestion {
 
 export interface ChangePlan {
   /** The entity that the plan is for. */
-  entity: StrictEntity;
+  entity: Entity2014;
   /**
    * The question to ask, or null when the change asks nothing: no pick goes, and no item goes that the user changed in
    * the Inventory.
    */
   question: ChangeQuestion | LostChangesQuestion | null;
-  /**
-   * The entity paths of the picks that go (selection and option keys from the root): the picks that the change
-   * itself removes, and the picks that the builder removes before it.
-   */
+  /** The entity paths of the picks that go (selection and option keys from the root). */
   removed: string[][];
   /** What the change loses besides picks, as a text for each: an item with its changes, or a fixed starting item. */
   lost: string[];
-  /**
-   * The entity of the plan with the picks removed that the engine keeps, and then with the change. Throws as the engine
-   * does. For another entity, make a new plan.
-   */
-  apply: () => StrictEntity;
+  /** The character after the change. Throws as the engine does. For another entity, make a new plan. */
+  apply: () => UnbuiltCharacter;
 }
 
-/** The number of levels of the class in the entity. */
-const levelsOf = (entity: StrictEntity, classKey: string) =>
-  picksOf(entity).filter((path) => path.length === 4 && path[0] === "class" && path[1] === classKey && path[2] === "levels").length;
-
-/** The engine's change, with no pick removed first. */
-function mutate(e: Engine, entity: StrictEntity, content: Content, change: PickChange): StrictEntity {
+/** The engine's change. */
+function mutate(entity: Entity2014, options: EvaluateOptions2014, change: PickChange): Entity2014 {
+  const { select, removeClass, setClassLevel } = engine2014();
   switch (change.kind) {
     // The pick of a race with one subrace picks the subrace too (ORC-348).
     case "pick":
-      return withSoleSubrace(e, e.select(entity, change.path, change.to, content) as StrictEntity, change.path, change.to, content);
+      return withSoleSubrace(select(entity, change.path, change.to, options), change.path, change.to, options);
     case "replace-class":
-      return replaceClass(e, entity, change.from, change.to, content);
+      return replaceClass(entity, change.from, change.to, options);
     case "remove-class":
-      return e.removeClass(entity, change.classKey, content) as StrictEntity;
-    case "lower-level": {
-      let next = entity;
-      for (let count = levelsOf(entity, change.classKey); count > change.level; count--) next = e.removeLevel(next, change.classKey, content) as StrictEntity;
-      return next;
-    }
+      return removeClass(entity, change.classKey, options);
+    case "lower-level":
+      return setClassLevel(entity, change.classKey, change.level, options);
   }
 }
 
-/** The kind and key of each skill, tool and language of the built character, as "{kind}:{key}". */
-function proficiencies(e: Engine, entity: StrictEntity, content: Content): Set<string> {
-  const built = e.evaluate(entity, content).built;
-  return new Set([
-    ...Object.keys(built["skill-profs"] ?? {}).map((key) => `skill:${key}`),
-    ...Object.keys(built["tool-profs"] ?? {}).map((key) => `tool:${key}`),
-    ...(built.languages ?? []).map((key) => `language:${key}`),
-  ]);
+/** The character after a change, or null when the engine refuses it: then `apply` of the plan makes it again, so that it throws with the message. */
+function attempt(change: () => Entity2014): Entity2014 | null {
+  try {
+    return change();
+  } catch {
+    return null;
+  }
 }
+
+/** Each skill, tool and language that the character has with no pick, as "{kind}:{key}". */
+function fixedGrants({ entity, content }: ChangeInput): Set<string> {
+  const { skillProficiencies = [], toolProficiencies = [], languages = [] } = evaluationOf(entity, content).contributions;
+  const grants = [...skillProficiencies, ...toolProficiencies, ...languages].map(({ grant }) => grant);
+  return new Set(grants.flatMap((grant) => (grant?.grantMode === "fixed" && grant.grantKey ? [grant.grantKey] : [])));
+}
+
+/** The entity without the picks at the paths and the picks under them. */
+const without = (entity: Entity2014, paths: readonly string[][]) =>
+  paths.reduce((next, path) => engine2014().removeOption(next, path.slice(0, -1), path.at(-1)!), entity);
 
 /**
  * The place of a pick: its step, or for a level choice on the Class step its level ("Level 4"). A level of a class
@@ -214,104 +212,57 @@ export function rowsOf(paths: string[][], steps: BuilderStep[], own: string | nu
 }
 
 /**
- * The plan of a change: the picks that it removes, the question that names them, and the entity after it.
+ * The plan of a change: the picks that it removes, the question that names them, and the character after it.
  *
  * The picks that go are:
  *
- * * the picks that the engine's change removes: each pick under the old option at any depth, also the picks that
- *   moved to other steps, such as the skills of a race on Proficiencies or a class's starting equipment on Equipment.
- *   The option itself, a class's levels, the hit-point method of a level and the items of an inventory list do not
- *   count;
- * * in a selection that has more picks than its max after the change, such as the languages of a race and a
- *   background, the last picks over the max, as many as the change adds. A top-level selection that the old option
- *   opened, such as the extra language of a High Elf at ["languages"] or the Expertise of a Rogue at
- *   ["skill-expertise"], keeps its picks in the entity when the option goes. With no source left, the change closes
- *   the selection: the selection is not in the steps after the change, or its max goes from more than 0 to 0. Then
- *   each of its picks goes (ORC-354);
- * * a skill, a tool or a language that the new option gives as fixed, and that the player picked in a selection of
- *   a different source. The fixed ones are the proficiencies that the change adds to the character with no picked
- *   skill, tool or language.
+ * * each pick under the old option at any depth, also the picks that moved to other steps, such as the skills of a race
+ *   on Proficiencies or a class's starting equipment on Equipment. The option itself, a class's levels and the hit
+ *   points of a level do not count;
+ * * in a selection of more than one source that then has more picks than its max, such as the languages of a race and a
+ *   background, the last picks over the max, as many as the change adds. With no source left, each of its picks (ORC-354);
+ * * a skill, a tool or a language that the new option gives as fixed, and that the player picked (`collisions`).
  *
  * The fixed starting items of the old class or background go too, with their facts (ORC-565). The question lists them
  * beside the picks. A fixed item opens the question by itself only when the user changed it in the Inventory.
  *
- * The question is null when no pick and no changed item goes. `apply` removes the picks that the engine keeps from the
- * entity of the plan, makes the change, and takes away what the lost starting items leave (withoutLostItems).
+ * The question is null when no pick and no changed item goes. `apply` gives the character after the change, without what
+ * the lost starting items leave (withoutLostItems).
  */
 export function planChange(input: ChangeInput, change: PickChange): ChangePlan & { question: ChangeQuestion | null } {
-  const { engine: e, entity, content } = input;
+  const { entity, content } = input;
+  const options = optionsOf(content);
   const steps = stepsOf(input);
   const nodes = byPath(steps);
+  const nodeOf = (path: readonly string[]) => nodes.get(pathKey(path.slice(0, -1)));
   const nameIn = (path: string, key: string) => nodes.get(path)?.options.find((option) => option.key === key)?.name ?? key;
 
   // The option that the change takes away, which the question names in its title.
   const old = change.kind === "pick" ? nodes.get(pathKey(change.path))?.selected[0] : change.kind === "replace-class" ? change.from : change.classKey;
-  const target = change.kind === "pick" ? (old === undefined ? null : [...change.path, old]) : ["class", old!];
-  // The one subrace of a race is part of the race, not a pick of the player (ORC-348).
+  const target = pathKey([...(change.kind === "pick" ? change.path : ["class"]), old ?? ""]);
   const counts = (path: string[]) => {
-    const node = nodes.get(pathKey(path.slice(0, -1)));
-    return node !== undefined && !isInventory(node) && node.key !== "levels" && node.key !== "hit-points" && !isSoleSubracePick(path, content);
+    const node = nodeOf(path);
+    // The one subrace of a race is part of the race, not a pick of the player (ORC-348).
+    return node !== undefined && pathKey(path) !== target && node.key !== "levels" && !isHitPoints(node) && !isSoleSubracePick(path, options);
   };
 
-  // The picks of a skill, a tool or a language, and the fixed ones that the change gives.
-  const proficiencyPicks = [...nodes.values()].flatMap((node) => {
-    const kind = proficiencyKind(node);
-    return kind === null ? [] : node.selected.map((key) => ({ path: [...node.actualPath, key], id: `${kind}:${key}` }));
-  });
-  let collisions: string[][] = [];
-  if ((change.kind === "pick" || change.kind === "replace-class") && proficiencyPicks.length > 0) {
-    const bare = proficiencyPicks.reduce((result, { path }) => withoutOption(result, path), entity);
-    const before = proficiencies(e, bare, content);
-    let gained: string[] = [];
-    try {
-      gained = [...proficiencies(e, mutate(e, bare, content, change), content)].filter((id) => !before.has(id));
-    } catch {
-      // The engine refuses the change: apply throws with its message.
-    }
-    collisions = proficiencyPicks.filter(({ id }) => gained.includes(id)).map(({ path }) => path);
-  }
+  const made = () => mutate(entity, options, change);
+  const after = attempt(made);
+  const lostPicks = after === null ? [] : engine2014().removedPicks(entity, after).filter(counts);
+  const given = after === null || lostPicks.length === 0 ? new Set<string>() : fixedGrants({ entity: after, content });
+  const isCollision = (path: string[]) => given.has(`${proficiencyKind(nodeOf(path)!)}:${path.at(-1)}`);
+  const collisions = lostPicks.filter(isCollision);
+  const dropped = lostPicks.filter((path) => !isCollision(path));
 
-  // The picks that the engine's change removes, and the picks over the max after it.
-  const first = collisions.reduce((result, path) => withoutOption(result, path), entity);
-  let dropped: string[][] = [];
-  let overMax: string[][] = [];
-  let after: StrictEntity | null = null;
-  try {
-    after = mutate(e, first, content, change);
-    const left = new Set(picksOf(after).map(pathKey));
-    const isTarget = (path: string[]) => target !== null && pathKey(path) === pathKey(target);
-    dropped = picksOf(first).filter((path) => !left.has(pathKey(path)) && !isTarget(path) && counts(path));
-    overMax = picksOverMax(nodes, selectionsByPath({ engine: e, entity: after, content }), after).filter((path) => counts(path));
-  } catch {
-    // The engine refuses the change: apply throws with its message.
-  }
-
-  // The engine keeps these picks: the builder removes them before it gives the change to the engine.
-  const kept = [...collisions, ...overMax];
-  // With no pick over a max, the change is the one made above. A change that the engine refuses is made again, so that
-  // apply throws with its message.
-  const changed = () =>
-    overMax.length === 0 && after !== null
-      ? after
-      : mutate(
-          e,
-          kept.reduce((result, path) => withoutOption(result, path), entity),
-          content,
-          change,
-        );
   // The starting equipment of the old option: its fixed items, and the character that keeps only its other picks.
   const fixed = after === null ? [] : lostFixedItems(input, after);
-  const startingPicks = dropped.filter((path) => isStartingSelection(nodes.get(pathKey(path.slice(0, -1)))!));
-  const apply = () => {
-    const next = changed();
-    const keeps = startingPicks.reduce((result, path) => withoutOption(result, path), entity);
-    return withoutLostItems({ before: input, after: next, kept: keeps }, fixed);
-  };
-  const removed = [...dropped, ...overMax, ...collisions];
+  const startingPicks = dropped.filter((path) => isStartingSelection(nodeOf(path)!));
+  const apply = () => withoutLostItems({ before: input, after: after ?? made(), kept: without(entity, startingPicks) }, fixed);
+  const removed = [...dropped, ...collisions];
   const lost = fixed.map(({ identity, name, changed }) => `${identity ?? name}: ${changed}`);
   if (removed.length === 0 && !fixed.some((item) => item.changed)) return { entity, question: null, removed, lost, apply };
 
-  const replaced = dropped.length + overMax.length + fixed.length > 0;
+  const replaced = dropped.length + fixed.length > 0;
   const title = (() => {
     switch (change.kind) {
       case "pick":
@@ -367,18 +318,15 @@ function titleHeading(heading: string, sources: string[]): string {
  * the picks under the old pick go with no question. `apply` makes the change and takes away what the lost items leave.
  */
 export function planStartingPick(input: ChangeInput, change: StartingPickChange): ChangePlan & { question: LostChangesQuestion | null } {
-  const { engine: e, entity, content } = input;
+  const { entity, content } = input;
+  const options = optionsOf(content);
   const { path, remove, add } = change;
   const made = () => {
-    const less = remove.reduce((next, key) => e.deselect(next, path, key, content) as StrictEntity, entity);
-    return add === null ? less : (e.select(less, path, add, content) as StrictEntity);
+    const { deselect, select } = engine2014();
+    const less = remove.reduce((next, key) => deselect(next, path, key, options), entity);
+    return add === null ? less : select(less, path, add, options);
   };
-  let after: StrictEntity | null = null;
-  try {
-    after = made();
-  } catch {
-    // The engine refuses the change: apply makes it again, so that it throws with the message.
-  }
+  const after = attempt(made);
   const items = after === null ? [] : lostPickItems({ before: input, after });
   const apply = () => withoutLostItems({ before: input, after: after ?? made() });
   const lost = items.map(({ identity, changes }) => `${identity}: ${changes}`);

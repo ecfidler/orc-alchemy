@@ -66,9 +66,8 @@ export const isChoiceName = (name: string) => CHOICES.test(name);
 
 const isChoice = ({ name }: SheetFeature, sheet: Sheet) => isChoiceName(name) || sheet.classes.some((c) => name === `${c.name} Subclass`);
 
-/** True for the feature of the new invocation of a replacement. The engine names it "Eldritch Invocation: Eldritch Sight". */
-const isReplacement = ({ name, source }: SheetFeature, { kind, now }: Replaced) =>
-  kind === "invocation" && source.kind === "class" && (name === now.name || name.endsWith(`: ${now.name}`));
+/** True for the feature of the new invocation of a replacement. */
+const isReplacement = ({ name, source }: SheetFeature, { kind, now }: Replaced) => kind === "invocation" && source.kind === "class" && name === now.name;
 
 /** The new features. A new special attack has a feature with its name, as Martial Arts; one with no such feature is new too. */
 function newFeatures(before: Sheet, after: Sheet, features: readonly FeaturePair[]): SheetFeature[] {

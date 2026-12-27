@@ -4,8 +4,6 @@
 // the custom item form and the magic item form (ORC-568) use the same fields.
 import { AMOUNT_NOTE } from "@orc-alchemy/ui";
 import { compact, type ItemOption, type ItemUses, type Recover } from "./facts.ts";
-import { parseIdentity } from "./identity.ts";
-import { itemConsumable, itemUses } from "./item-data.ts";
 
 /** The segments of "Recharges". Other has a text, "When the uses come back". */
 export type RechargeKind = "short-rest" | "long-rest" | "dawn" | "turn" | "none" | "other";
@@ -203,34 +201,18 @@ export function readUsesDraft(typed: UsesDraft): ReadUses {
  */
 export const NO_USES: ItemUses = { recharge: "none" };
 
-/** The SRD or homebrew item of an identity: its list and key; null for a custom item, which has no source. */
-const sourceOf = (identity: string) => {
-  const parts = parseIdentity(identity);
-  return parts !== null && "list" in parts ? parts : null;
-};
-
-/** The uses and Consumable that the record of a homebrew magic item gives (homebrew-uses.ts). */
-export interface HomebrewSource {
+/** The uses and Consumable that the record of an SRD or homebrew item gives. A custom item has none. */
+export interface ItemSource {
   uses?: ItemUses;
   consumable?: boolean;
 }
 
 /**
- * The uses that a save writes by hand for an item. An empty form on an SRD item whose data has uses, or on a homebrew
- * item whose record has them, writes NO_USES, so that the uses of the source do not come back. A custom item has no source.
+ * The uses that a save writes by hand for an item. An empty form on an item whose record has uses writes NO_USES, so
+ * that the uses of the record do not come back.
  */
-export function usesToWrite(identity: string, uses: ItemUses | undefined, homebrew: HomebrewSource = {}): ItemUses | undefined {
-  if (uses !== undefined) return uses;
-  const source = sourceOf(identity);
-  return source !== null && itemUses(source.list, source.key, { homebrew: homebrew.uses }) !== undefined ? NO_USES : undefined;
-}
+export const usesToWrite = (uses: ItemUses | undefined, source: ItemSource = {}): ItemUses | undefined => uses ?? (source.uses && NO_USES);
 
-/**
- * The Consumable that a save writes by hand for an item: only a value that differs from the source, else undefined. The
- * source is the record of a homebrew item, or the item data; a custom item has no source, thus its source value is false.
- */
-export function consumableToWrite(identity: string, consumable: boolean, homebrew: HomebrewSource = {}): boolean | undefined {
-  const source = sourceOf(identity);
-  const fromSource = source !== null && itemConsumable(source.list, source.key, { homebrew: homebrew.consumable });
-  return consumable === fromSource ? undefined : consumable;
-}
+/** The Consumable that a save writes by hand for an item: only a value that differs from the record, else undefined. */
+export const consumableToWrite = (consumable: boolean, { consumable: fromSource = false }: ItemSource = {}): boolean | undefined =>
+  consumable === fromSource ? undefined : consumable;

@@ -6,25 +6,15 @@
 import type { BuilderOption, BuilderSelection, BuilderStep } from "./builder.ts";
 import { choiceLevels, IMPROVEMENT_KEY } from "./class-choices.ts";
 import { type ClassHitPointsMethod, hitPointSelections, withAverageHitPoints } from "./classes.ts";
-import type { Content, Engine, StrictEntity } from "./engine.ts";
+import { type Entity2014, type EvaluateOptions2014, engine2014, type PrereqFailure } from "./engine-2014.ts";
 import { type OtherStepLine, otherStepLines, stepMark } from "./other-steps.ts";
-import { listText, reasonText, refusalLabels, requiredText } from "./selection-control.ts";
-import { classesOf } from "./strict.ts";
+import { listText } from "./selection-control.ts";
 
-/** The highest character level: the sum of the levels of the classes. */
-export const MAX_CHARACTER_LEVEL = 20;
+/** The highest character level, the sum of the levels of the classes. It is also the highest level of a class. */
+export const maxLevel = () => engine2014().MAX_CHARACTER_LEVEL;
 
-/** The highest level of a class. */
-export const MAX_CLASS_LEVEL = 20;
-
-/** The text of the status toast for a class level that is not from 1 to MAX_CLASS_LEVEL. */
-const CLASS_LEVEL_TEXT = `A class level is from 1 to ${MAX_CLASS_LEVEL}.`;
-
-/** The text of the status toast for a level that makes the character level more than MAX_CHARACTER_LEVEL. */
-const CHARACTER_LEVEL_TEXT = `A character has ${MAX_CHARACTER_LEVEL} levels at most.`;
-
-/** True when the character can have one more class: its level is below MAX_CHARACTER_LEVEL. "Add a class" is disabled else. */
-export const canAddClass = (characterLevel: number) => characterLevel < MAX_CHARACTER_LEVEL;
+/** True when the character can have one more class: its level is below maxLevel. "Add a class" is disabled else. */
+export const canAddClass = (characterLevel: number) => characterLevel < maxLevel();
 
 /** The class selection of the builder steps of a character. */
 export const classSelection = (steps: BuilderStep[]) => steps.find(({ name }) => name === "Class")?.selections.find(({ key }) => key === "class");
@@ -47,14 +37,14 @@ export const characterLevel = (options: BuilderOption[]) => options.reduce((sum,
 /**
  * Why the class `classKey` of the picked class options cannot have the level, as the text of the status toast; null
  * when it can. A class level is from 1 to 20, and a higher level cannot make the character level more than 20. The
- * engine checks only the level of the one class. A lower level is always possible, also for an imported character
+ * engine refuses the same levels, and this gives the reason in words. A lower level is always possible, also for an imported character
  * with more than 20 levels.
  */
 export function levelRefusal(options: BuilderOption[], classKey: string, level: number): string | null {
-  if (!Number.isInteger(level) || level < 1 || level > MAX_CLASS_LEVEL) return CLASS_LEVEL_TEXT;
+  if (!Number.isInteger(level) || level < 1 || level > maxLevel()) return `A class level is from 1 to ${maxLevel()}.`;
   const option = options.find((o) => o.key === classKey);
   const now = option === undefined ? 0 : classLevel(option);
-  if (level > now && characterLevel(options) - now + level > MAX_CHARACTER_LEVEL) return CHARACTER_LEVEL_TEXT;
+  if (level > now && characterLevel(options) - now + level > maxLevel()) return `A character has ${maxLevel()} levels at most.`;
   return null;
 }
 
@@ -70,38 +60,30 @@ export function defaultClass(classes: { key: string; level: number }[]): string 
  * the class that would get the level, null with none (defaultClass).
  */
 export function levelUpRefusal(totalLevel: number, classKey: string | null): string | null {
-  if (totalLevel >= MAX_CHARACTER_LEVEL) return `You cannot level up: level ${MAX_CHARACTER_LEVEL} is the highest level.`;
+  if (totalLevel >= maxLevel()) return `You cannot level up: level ${maxLevel()} is the highest level.`;
   return classKey === null ? "You cannot level up: choose a class in the character builder first." : null;
 }
 
 /**
- * The entity with the class raised from level `from` to level `to` with the engine's addLevel. With the method
- * Average, the new levels get the average; By level leaves them with no hit points. The caller checks the level with
- * levelRefusal first.
+ * The entity with the class raised to level `to`. With the method Average, the new levels get the average; By level
+ * leaves them with no hit points. The caller checks the level with levelRefusal first.
  */
-export function raiseLevel(
-  e: Engine,
-  entity: StrictEntity,
-  classKey: string,
-  from: number,
-  to: number,
-  method: ClassHitPointsMethod,
-  content?: Content,
-): StrictEntity {
-  let next = entity;
-  for (let n = from; n < to; n++) next = e.addLevel(next, classKey, content) as StrictEntity;
-  return method === "average" ? withAverageHitPoints(e, next, classKey, content) : next;
+export function raiseLevel(entity: Entity2014, classKey: string, to: number, method: ClassHitPointsMethod, options: EvaluateOptions2014): Entity2014 {
+  const next = engine2014().setClassLevel(entity, classKey, to, options);
+  return method === "average" ? withAverageHitPoints(next, classKey, options) : next;
 }
 
 /**
- * The entity with the class `from` replaced by the class `to`, with the engine's setClass. A new class that is not the
- * first gets the average hit points at each level, as a class added with "Add a class": Average is the method of a new
- * class. The first class needs none at level 1, which has the maximum of the die.
+ * The entity with one more class at level 1. The first class gives its starting equipment. A class after it gets the
+ * average hit points: Average is the method of a new class.
  */
-export function replaceClass(e: Engine, entity: StrictEntity, from: string, to: string, content?: Content): StrictEntity {
-  const at = classesOf(entity).indexOf(from);
-  const next = e.setClass(entity, at, to, content) as StrictEntity;
-  return at > 0 ? withAverageHitPoints(e, next, to, content) : next;
+export function addAClass(entity: Entity2014, classKey: string, options: EvaluateOptions2014): Entity2014 {
+  return withAverageHitPoints(engine2014().addClass(entity, classKey, options), classKey, options);
+}
+
+/** The entity with the class `from` replaced by the class `to` at level 1, in its place, with the average hit points as addAClass gives them. */
+export function replaceClass(entity: Entity2014, from: string, to: string, options: EvaluateOptions2014): Entity2014 {
+  return withAverageHitPoints(engine2014().replaceClass(entity, from, to, { ...options, level: 1 }), to, options);
 }
 
 /**
@@ -139,52 +121,43 @@ function short(text: string): string {
 }
 
 /**
- * What a class needs, from the prerequisite labels of the engine's refusal (refusalLabels), in short (abilities with
- * their short names, with no "or higher"). `needs` has what each "Requires …" label requires: "Wis 13 and Dex 13",
- * "Cha 13". `others` has each other label, such as "You must have the feat Grappler".
+ * What a class needs, in short (abilities with their short names, with no "or higher"). `needs` has what the class
+ * asks for: "Wis 13 and Dex 13", "Cha 13". `others` has each other reason, such as "Fighter needs Str 13 or Dex 13" for a
+ * class that the character has.
  */
 export interface ClassNeeds {
   needs: string[];
   others: string[];
 }
 
-/** The ClassNeeds of the prerequisite labels. */
-export function classNeeds(labels: string[]): ClassNeeds {
-  const needs: string[] = [];
-  const others: string[] = [];
-  for (const label of labels) {
-    const required = requiredText(label);
-    if (required === null) others.push(short(label.trim().replace(/\.+$/, "")));
-    else needs.push(short(required));
-  }
-  return { needs, others };
+/** The ClassNeeds of the prerequisites that the character does not meet. */
+export function classNeeds(unmet: readonly PrereqFailure[]): ClassNeeds {
+  const isNeed = ({ code, classes }: PrereqFailure) => code === "ability-minimum" && classes === undefined;
+  return {
+    needs: unmet.filter(isNeed).map(({ label }) => short(label)),
+    others: unmet.filter((failure) => !isNeed(failure)).map(({ label }) => short(label.trim().replace(/\.+$/, ""))),
+  };
 }
 
-/** The small text of a class card that the character cannot take: "Needs Str 13 and Dex 13", then each other label. */
+/** The small text of a class card that the character cannot take: "Needs Str 13 and Dex 13", then each other reason. */
 export const needsText = ({ needs, others }: ClassNeeds) => [...(needs.length > 0 ? [`Needs ${listText(needs)}`] : []), ...others].join(". ");
 
 /**
- * The class options that the character cannot add, by key, with what each needs (classNeeds): the engine's addClass
- * refuses them for their multiclass prerequisites. A class with no prerequisite is always available. A class that the
- * engine refuses for another reason is not in the map: its add shows the refusal in the status toast.
+ * The class options that the character cannot add, by key, with what each needs (classNeeds). "Add a class" is disabled
+ * at the highest character level (canAddClass), so that prerequisite is not in it.
  */
-export function unavailableClasses(e: Engine, entity: StrictEntity, content: Content, options: BuilderOption[]): Map<string, ClassNeeds> {
-  const needs = new Map<string, ClassNeeds>();
-  for (const { key, prereqs } of options) {
-    if (prereqs === 0) continue;
-    try {
-      e.addClass(entity, key, content);
-    } catch (error) {
-      const labels = refusalLabels(error instanceof Error ? error.message : String(error));
-      if (labels !== null) needs.set(key, classNeeds(labels));
-    }
-  }
-  return needs;
+export function unavailableClasses(options: BuilderOption[]): Map<string, ClassNeeds> {
+  return new Map(
+    options.flatMap(({ key, selected, unmet }): [string, ClassNeeds][] => {
+      const failures = unmet.filter(({ code }) => code !== "max-level");
+      return selected || failures.length === 0 ? [] : [[key, classNeeds(failures)]];
+    }),
+  );
 }
 
 /**
  * The reason of the modal of a class that the character cannot take, beside the disabled "Add {class}": "It needs Str
- * 13 and Dex 13.", then each other label as a sentence.
+ * 13 and Dex 13.", then each other reason as a sentence.
  */
 export const needsReason = ({ needs, others }: ClassNeeds) =>
-  [...(needs.length > 0 ? [reasonText(`Requires ${listText(needs)}`)] : []), ...others.map(reasonText)].join(" ");
+  [...(needs.length > 0 ? [`It needs ${listText(needs)}`] : []), ...others].map((text) => `${text}.`).join(" ");

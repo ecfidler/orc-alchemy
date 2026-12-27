@@ -269,6 +269,11 @@ describe("attunement", () => {
   });
 });
 
+it("reads the attunement `true` as an item for each creature, with no issue", () => {
+  const { pack, issues } = convertMagicItems([stored("ring", "Example", { [`${M}attunement`]: true })]);
+  expect([pack.magicItems[0], issues]).toEqual([expect.objectContaining({ attunement: true }), []]);
+});
+
 describe("the uses of this app", () => {
   const USES = "orc-alchemy.items/uses";
   const uses = {

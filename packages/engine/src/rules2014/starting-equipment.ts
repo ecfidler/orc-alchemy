@@ -82,6 +82,34 @@ export function moveStartingEquipment2014<E extends ChoiceTree>(content: Content
   return next;
 }
 
+/** The grants as one text, the same for two lists that give the same items. */
+const grantsText = (grants: readonly EquipmentGrant2014[]) => {
+  const totals = new Map<string, number>();
+  for (const { list, key, quantity = 1 } of grants) {
+    const identity = itemIdentity2014(list, key);
+    totals.set(identity, (totals.get(identity) ?? 0) + quantity);
+  }
+  return [...totals]
+    .map(([identity, quantity]) => `${identity} ${quantity}`)
+    .sort()
+    .join();
+};
+
+/**
+ * Moves the fixed starting equipment when a copy takes the place of the background: only when the items or the coins of
+ * the two are different, so the other changes of the Inventory stay. Each side has the content of its record.
+ */
+export function moveCopiedEquipment2014(before: { entity: Entity2014; content: Content2014 }, after: { entity: Entity2014; content: Content2014 }): Entity2014 {
+  const [old, next] = [before, after].map(({ entity, content }) => {
+    const key = ownerKey(entity, "background");
+    return key === undefined ? [] : grantsOf(content, "background", key);
+  });
+  if (grantsText(old) === grantsText(next)) return after.entity;
+  const moved = withGrants(withoutMarked(after.entity, "background"), after.content, "background", next);
+  const values = valuesAfterMove2014(before.entity, moved, ["background"]);
+  return { ...moved, ...(values ? { values } : {}) };
+}
+
 /**
  * The marked items of `before` that went, by list and key: those of an owner in `changed`, and those that `after` does
  * not have. An item with an unmarked copy in `after` did not go.
@@ -108,10 +136,13 @@ function withoutFacts(facts: ItemFactsMap2014, identities: ReadonlySet<string>):
  * each one go, and a slot of the worn pair that names one is empty. When the new owner gives armor, the slot is not set, so
  * the best pair applies. The marked custom items of an old owner, which only an import gives, go too.
  */
-export function valuesAfterMove2014(before: Entity2014, after: ChoiceTree): Partial<EntityValues2014> | undefined {
+export function valuesAfterMove2014(
+  before: Entity2014,
+  after: ChoiceTree,
+  changed: readonly StartingOwner2014[] = OWNERS.filter((owner) => ownerKey(before, owner) !== ownerKey(after, owner)),
+): Partial<EntityValues2014> | undefined {
   const values = before.values;
   if (!values) return values;
-  const changed = OWNERS.filter((owner) => ownerKey(before, owner) !== ownerKey(after, owner));
   const lostCustom = (values.customItems ?? []).filter((item) => item.starting && changed.includes(item.starting));
   const lost = lostItems(before, after, changed);
   if (lost.length === 0 && lostCustom.length === 0) return values;
