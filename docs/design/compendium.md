@@ -584,8 +584,9 @@ The class list is a grid of cards. Each other list is a table.
   item with no type or no rarity has an empty cell.
 * The Ability scores cell is short, for example "Dex +2, Int +1". A choice
   of the player shows after the fixed part: "Con +2, one other +1", or
-  "three +1" without a fixed part. When one ability can take more than one
-  point, the cell says "3 points, up to +2 on one ability".[^orc-623]
+  "three +1" without a fixed part. When one ability can take +2, the
+  cell names each split: "+2 and +1, or three +1". Above +2, it says
+  "5 points, up to +3 on one ability".[^orc-623]
 * The Speed cell is, for example, "30 ft."
 * A click on the heading Name or Source sorts the table by
   that column. A second click reverses the order. The first order is by

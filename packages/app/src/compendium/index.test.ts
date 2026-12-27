@@ -177,7 +177,11 @@ describe("a pack item", () => {
     expect(scores(con, { "~:points": 1 })).toBe("Con +2, one other +1");
     expect(scores(con, { "~:points": 2 })).toBe("Con +2, two others +1");
     expect(scores({}, { "~:points": 3 })).toBe("three +1");
-    expect(scores({}, { "~:points": 3, "~:each": 2 })).toBe("3 points, up to +2 on one ability");
+    expect(scores({}, { "~:points": 3, "~:each": 2 })).toBe("+2 and +1, or three +1");
+    expect(scores({}, { "~:points": 2, "~:each": 2 })).toBe("+2, or two +1");
+    expect(scores({}, { "~:points": 4, "~:each": 2 })).toBe("two +2, +2 and two +1, or four +1");
+    expect(scores({}, { "~:points": 12, "~:each": 2 })).toBe("six +2");
+    expect(scores({}, { "~:points": 5, "~:each": 3 })).toBe("5 points, up to +3 on one ability");
     expect(scores(con, { "~:points": 9 })).toBe("Con +2, five others +1");
     expect(scores({}, { "~:points": 1, "~:each": 2 })).toBe("one +1");
     expect(scores({}, { "~:points": 2.5 })).toBeUndefined();

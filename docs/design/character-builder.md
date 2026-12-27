@@ -890,8 +890,9 @@ The main pick of each step is a list with a detail panel.[^orc-332]
   race gives it. Cantrip is a cantrip choice, such as that of the High
   Elf, and Spells is another spell choice.[^orc-355] A
   choice of the player shows after the fixed part: "Charisma +2; +1 to
-  two of your choice". When one ability can take more than one point, it
-  is "3 points of your choice, up to +2 on one ability".[^orc-623] The
+  two of your choice". When one ability can take +2, it names each
+  split: "+2 and +1, or three +1, of your choice". Above +2, it is "5
+  points of your choice, up to +3 on one ability".[^orc-623] The
   ability scores show the largest first.
   Darkvision is the first trait.[^orc-348] [^orc-355]
 * The pick of a race with one subrace also picks the subrace. The engine's

@@ -203,19 +203,31 @@ function abilityTexts(increases: RaceRecord["abilityIncreases"] = []): string[] 
 
 type AbilityPool = Extract<NonNullable<Choice["optionPool"]>, { kind: "asi" }>;
 
-/** The increases that the player places: "+1 to two of your choice", or "3 points of your choice, up to +2 on one ability". */
+/** The ways to place `count` increases of +1 on `abilities` abilities, at most two on each: "+2 and +1, or three +1". */
+function splitsText(count: number, abilities: number): string {
+  const times = (n: number, amount: string) => (n === 0 ? [] : [n === 1 ? amount : `${countWord(n).toLowerCase()} ${amount}`]);
+  const splits: string[] = [];
+  for (let twos = Math.floor(count / 2); twos >= 0 && count - twos <= abilities; twos--) {
+    splits.push([...times(twos, "+2"), ...times(count - 2 * twos, "+1")].join(" and "));
+  }
+  return splits.length < 2 ? splits.join() : `${splits.slice(0, -1).join(", ")}, or ${splits.at(-1)}`;
+}
+
+/** The increases that the player places: "+1 to two of your choice", or "+2 and +1, or three +1, of your choice". */
 function increaseChoiceTexts(choices: readonly Choice[] = []): string[] {
   return choices.flatMap(({ optionPool: pool, max, min }) => {
     if (pool?.kind !== "asi") return [];
-    const { amount = 1, each = 1 } = pool;
+    const { amount = 1, each = 1, from = ABILITIES } = pool;
     const count = max ?? min ?? 1;
-    return each > 1 ? `${count} points of your choice, up to +${each} on one ability` : `+${amount} to ${countWord(count).toLowerCase()} of your choice`;
+    if (each === 2) return `${splitsText(count, from.length)}, of your choice`;
+    return each > 2 ? `${count} points of your choice, up to +${each} on one ability` : `+${amount} to ${countWord(count).toLowerCase()} of your choice`;
   });
 }
 
-/** The same as short text, for a list: "two others +1" when the choice does not offer each ability, "three +1", or "3 points, up to +2 on one ability". */
+/** The same as short text, for a list: "two others +1" when the choice does not offer each ability, "three +1", or "+2 and +1, or three +1". */
 export function shortIncreaseChoice(count: number, { amount = 1, each = 1, from = [...ABILITIES] }: Omit<AbilityPool, "kind">): string {
-  if (each > 1) return `${count} points, up to +${each} on one ability`;
+  if (each === 2) return splitsText(count, from.length);
+  if (each > 2) return `${count} points, up to +${each} on one ability`;
   const others = from.length === ABILITIES.length ? "" : count === 1 ? " other" : " others";
   return `${countWord(count).toLowerCase()}${others} +${amount}`;
 }
