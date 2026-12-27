@@ -339,8 +339,9 @@ function loadPacks(packs: string[]): Homebrew | undefined {
 // The meta files count each position of a ref selection alone, and list
 // only picks to make. The old builder merges the positions, and also flags
 // picks to remove. These characters differ, as "actualPath remaining".
-// The golden ones are incomplete by the rules, and the engine is right to
-// report them (ORC-118). fixtures/ is a permanent record, so their entries stay.
+// The golden ones have a pick too few or too many by the rules, and the engine
+// is right to report it (ORC-118). fixtures/ is a permanent record, so their
+// entries stay.
 const KNOWN_UNFILLED: Record<string, string[]> = {
   // A Champion above level 10 has two fighting styles; these have one.
   "characters/fighter-11": ["class/fighter/fighting-style 1"],

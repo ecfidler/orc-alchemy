@@ -19,6 +19,11 @@ function makeHero(scores: Partial<AbilityScores2014> = {}): Entity2014 {
   return setAbilityScores(emptyCharacter("2014"), base, "manual-entry");
 }
 
+/** The entity with each class at its level, in the order of the list. */
+function leveled(entity: Entity2014, ...classes: [key: string, level: number][]): Entity2014 {
+  return classes.reduce((next, [key, level]) => setClassLevel(addClass(next, key, OPTS), key, level, OPTS), entity);
+}
+
 function makePack(id: string, data: Partial<Pack2014>): Pack2014 {
   const emptyLists = Object.fromEntries(RECORD_TYPES_2014.map((type) => [type, []]));
   return {
@@ -191,7 +196,7 @@ describe("the effects of a level (ORC-542)", () => {
 });
 
 describe("ORC-543 values that the 2014 sheet compares with the SRD 5.1", () => {
-  const at = (key: string, level: number) => setClassLevel(addClass(makeHero(), key, OPTS), key, level, OPTS);
+  const at = (key: string, level: number) => leveled(makeHero(), [key, level]);
 
   it("the expertise of a rogue in one skill includes thieves' tools", () => {
     const path = ["class", "rogue", "expertise"];
@@ -225,9 +230,6 @@ describe("ORC-543 values that the 2014 sheet compares with the SRD 5.1", () => {
 });
 
 describe("faults of Pubdoor-clj, the old engine, that Pubdoor-ts does not have (ORC-627)", () => {
-  const leveled = (entity: Entity2014, ...classes: [key: string, level: number][]) =>
-    classes.reduce((next, [key, level]) => setClassLevel(addClass(next, key, OPTS), key, level, OPTS), entity);
-
   it("Aura of Protection gives at least +1 on each saving throw, also with Charisma 8 (ORC-618)", () => {
     const saves = (level: number) => evaluate(leveled(makeHero({ cha: 8 }), ["paladin", level]), OPTS).built.saveBonuses;
     const before = saves(5);
