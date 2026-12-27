@@ -32,7 +32,7 @@ const rootFeats = (entity: Entity2014) => optionsAt(entity, ["feats"]).map(({ ke
 
 describe("placeRootFeats", () => {
   it("puts the feats in the open selections of the levels, first to last, with an unknown feat too", () => {
-    const placed = placeRootFeats(fighter([LEVEL_4, LEVEL_6], [{ key: "grappler" }, { key: "lost-feat" }]), OPTS);
+    const placed = placeRootFeats(fighter([LEVEL_4, LEVEL_6], [{ key: "grappler" }, { key: "lost-feat" }]), OPTS).entity;
     expect(featsAt(placed, LEVEL_4)).toEqual(["grappler"]);
     expect(featsAt(placed, LEVEL_6)).toEqual(["lost-feat"]);
     expect(rootFeats(placed)).toEqual([]);
@@ -40,26 +40,26 @@ describe("placeRootFeats", () => {
 
   it("keeps the picks under a feat", () => {
     const feat = { key: "lost-feat", selections: [{ key: "ability", option: { key: "wis" } }] };
-    const placed = placeRootFeats(fighter([LEVEL_4], [feat]), OPTS);
+    const placed = placeRootFeats(fighter([LEVEL_4], [feat]), OPTS).entity;
     expect(optionsAt(placed, [...LEVEL_4, "feat", "feats"])).toEqual([feat]);
   });
 
   it("leaves a feat at the root when no selection is open", () => {
-    const placed = placeRootFeats(fighter([LEVEL_4], [{ key: "grappler" }, { key: "lost-feat" }]), OPTS);
+    const placed = placeRootFeats(fighter([LEVEL_4], [{ key: "grappler" }, { key: "lost-feat" }]), OPTS).entity;
     expect(featsAt(placed, LEVEL_4)).toEqual(["grappler"]);
     expect(rootFeats(placed)).toEqual(["lost-feat"]);
     const none = fighter([], [{ key: "grappler" }]);
-    expect(placeRootFeats(none, OPTS)).toEqual(none);
+    expect(placeRootFeats(none, OPTS).entity).toEqual(none);
   });
 
   it("fills the levels before the Variant Human", () => {
     const variant = ["race", "human", "variant"];
     const human = (entity: Entity2014) => select2014(select2014(entity, ["race"], "human", OPTS), variant, "variant-human", OPTS);
     const feats = (entity: Entity2014) => optionsAt(entity, [...variant, "variant-human", "feats"]).map(({ key }) => key);
-    const withLevel = placeRootFeats(human(fighter([LEVEL_4], [{ key: "grappler" }, { key: "lost-feat" }])), OPTS);
+    const withLevel = placeRootFeats(human(fighter([LEVEL_4], [{ key: "grappler" }, { key: "lost-feat" }])), OPTS).entity;
     expect(featsAt(withLevel, LEVEL_4)).toEqual(["grappler"]);
     expect(feats(withLevel)).toEqual(["lost-feat"]);
-    expect(feats(placeRootFeats(human(fighter([], [{ key: "grappler" }])), OPTS))).toEqual(["grappler"]);
+    expect(feats(placeRootFeats(human(fighter([], [{ key: "grappler" }])), OPTS).entity)).toEqual(["grappler"]);
   });
 });
 
@@ -71,7 +71,7 @@ describe("placeMarkedFeats", () => {
 
   it("places the marked feats when each class has a record again, and takes the mark away", () => {
     const source = fighter([LEVEL_4], FEATS);
-    const converted = placeRootFeats({ ...lostClass(source), values: { ...source.values, other: { "orc-alchemy.sheet/closed": ["a"] } } }, OPTS);
+    const converted = placeRootFeats({ ...lostClass(source), values: { ...source.values, other: { "orc-alchemy.sheet/closed": ["a"] } } }, OPTS).entity;
     expect(rootFeats(converted)).toEqual(["grappler", "lost-feat"]);
     expect(converted.values?.other).toEqual({ "orc-alchemy.sheet/closed": ["a"], [UNPLACED_FEATS]: ["grappler", "lost-feat"] });
     expect(placeMarkedFeats(converted, OPTS)).toBe(converted);
@@ -94,7 +94,7 @@ describe("placeMarkedFeats", () => {
 
   it("leaves a feat at the root with no mark, also with an open selection", () => {
     // The conversion of a character with each class puts no mark on the feat that the player had beyond the rules.
-    const converted = placeRootFeats(fighter([], [{ key: "grappler" }]), OPTS);
+    const converted = placeRootFeats(fighter([], [{ key: "grappler" }]), OPTS).entity;
     expect(converted.values?.other).toBeUndefined();
     const opened = select2014(converted, LEVEL_4, "feat", OPTS);
     expect(placeMarkedFeats(opened, OPTS)).toBe(opened);

@@ -183,8 +183,8 @@ export function importCharacter(input: unknown, { packs }: ImportCharacterOption
   const { entity: readEntity, issues: entityIssues } = entityOf(source, packs, checked.custom);
   const read = buildWith(readEntity, packs, pruneStoredCustom(readEntity, checked.custom));
   const { options, custom, issues } = read;
-  const oldEntity = source.form === "plain" ? readEntity : placeRootFeats(readEntity, options);
-  const evaluation = oldEntity === readEntity ? read.evaluation : evaluate2014(oldEntity, options);
+  const placed = source.form === "plain" ? { entity: readEntity, evaluation: read.evaluation } : placeRootFeats(readEntity, options, read.evaluation);
+  const { entity: oldEntity, evaluation = evaluate2014(oldEntity, options) } = placed;
   const oldLimits = characterLimits(oldEntity, evaluation, options);
   const hasClasses = !oldLimits.unresolved.some(({ kind }) => kind === "class" || kind === "subclass");
   const old =
