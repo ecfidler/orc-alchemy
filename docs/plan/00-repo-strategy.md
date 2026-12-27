@@ -70,9 +70,9 @@ engine-js/
 The Phase A decision review on 2026-09-20, where all 24 Phase A decisions
 were approved, named the package `@dmv/pubdoor`. ORC-26 renamed it to
 `@pubdoor/dmv` and publishes it to the public npm registry under the
-`pubdoor` org. The name of the engine is Pubdoor-clj (ORC-628).
-A rename was needed either way, because the `dmv` GitHub account belongs
-to someone else. GitHub Packages was rejected because its scope must match
+`pubdoor` org. PubDoor, now Pubdoor-clj (ORC-628), is the project, and this
+package is its DMV engine. A rename was needed either way, because the `dmv`
+GitHub account belongs to someone else. GitHub Packages was rejected because its scope must match
 the repository owner. Version the package with semver from `0.1.0`. Every
 engine patch or facade addition bumps the version, and the app repo pins
 exact versions. CI in this fork builds the package and runs the golden

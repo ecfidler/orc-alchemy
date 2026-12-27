@@ -908,7 +908,7 @@ Scenarios:
 * **Given** an older record that does not convert, **when** its sheet opens, **then** the app says that it cannot open the character, and the record does not change.
 * **When** the user deletes a character with a record in `old-characters`, **then** that record goes too.
 
-## Retirement of Pubdoor-clj
+## Retirement of `@pubdoor/dmv`
 
 No package of the monorepo uses Pubdoor-clj, the npm package `@pubdoor/dmv` (ORC-243). What it gave has these places:
 

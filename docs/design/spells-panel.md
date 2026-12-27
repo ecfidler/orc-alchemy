@@ -155,9 +155,10 @@ A known spell can have a **cast note**: the `qualifier` of the spell in
 * The importer gives level 0 and the school "unknown" to a pack spell
   that has none. When the school is "unknown", the spell view shows only
   the level: "2nd level", or "Cantrip".
-* The SRD data has 11 known errors. The Pubdoor-clj ticket
-  [Correct 11 SRD spells in the engine data](https://linear.app/orc-alchemy/issue/ORC-277/correct-11-srd-spells-in-the-engine-data)
-  corrects them. This project does not wait for it.
+* The SRD data of Pubdoor-clj had 11 known errors, in the ticket
+  [Correct 11 SRD spells in the engine data](https://linear.app/orc-alchemy/issue/ORC-277/correct-11-srd-spells-in-the-engine-data).
+  This project did not wait for it. The data of Pubdoor-ts has the
+  corrections (ORC-540).
 
 # The panel
 

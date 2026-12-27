@@ -1337,7 +1337,7 @@ these:
 * **Another set of types.** Species replace races, and there are no
   subraces. Backgrounds and feats have many items. The spec of that
   project decides the types.
-* **Another reader of the items.** The 2024 engine, `packages/engine`,
+* **Another reader of the items.** Pubdoor-ts, `packages/engine`,
   holds full records with their text
   ([2024 content format](2024-content-format.md)), so the section needs
   no text files in the app. The index needs a second reader with the

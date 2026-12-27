@@ -4,7 +4,7 @@ title: "Issue tracker: Linear"
 description: "How agents create, read, and update issues in the Linear team Orc Alchemy."
 tags: [agents, linear]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T21:04:12Z }
+generated: { by: claude-code/agent, at: 2026-12-27T15:59:00Z }
 ---
 
 # Issue tracker: Linear
@@ -52,7 +52,7 @@ Some versions of the Linear tools cannot create an initiative. If `addInitiative
 ### Put an issue in a project
 
 - An issue of a feature goes in the project of the feature: `save_issue` with `project`. If the project has milestones, set `milestone` also.
-- Other issues go in the upkeep project of the product for the current quarter. If it does not exist, create it as a project with the status `started`. Pubdoor-ts has no upkeep project: its bugs and follow-ups go in the Alchemy 5e upkeep project.
+- Other issues go in the upkeep project of the product for the current quarter. If it does not exist, create it as a project with the status `started`.
 - A follow-up that is found after a project is Completed goes in the upkeep project.
 - A feedback issue, "Feedback: <project name>", goes in the upkeep project and has no milestone. It holds the notes of the owner after some days or weeks of use of the finished feature (ORC-403). The `project-workflow` skill creates it when it closes the project. In the feature project, it would keep the project open, and the closed issues out of the archive, until the owner has time for the notes (ORC-580).
 

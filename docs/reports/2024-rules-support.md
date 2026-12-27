@@ -4,7 +4,7 @@ title: Supporting the 2024 rules
 description: "Options for 2024 rules (SRD 5.2) support in the engine library, and the decision: option E, a separate later engine."
 tags: [rules-2024, engine, decision]
 status: stable
-generated: { by: claude-code/agent, at: 2026-11-17T03:51:47Z }
+generated: { by: claude-code/agent, at: 2026-12-27T15:59:00Z }
 ---
 
 # Supporting the 2024 rules: options for the engine library
