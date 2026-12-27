@@ -1,0 +1,13 @@
+[
+{"key":"cp","name":"Copper Pieces (CP)"},
+{"key":"sp","name":"Silver Pieces (SP)"},
+{"key":"ep","name":"Electrum Pieces (EP)"},
+{"key":"gp","name":"Gold Pieces (GP)"},
+{"key":"pp","name":"Platinum Pieces (PP)"},
+{"key":"gem-10-gp","name":"Gem (10 GP)"},
+{"key":"gem-50-gp","name":"Gem (50 GP)"},
+{"key":"gem-100-gp","name":"Gem (100 GP)"},
+{"key":"gem-500-gp","name":"Gem (500 GP)"},
+{"key":"gem-1000-gp","name":"Gem (1000 GP)"},
+{"key":"gem-5000-gp","name":"Gem (5000 GP)"}
+]

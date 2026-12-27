@@ -27,7 +27,6 @@ import { resetMonsters2014ForTest } from "./built-in.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ENGINE_DIR = resolve(HERE, "../..");
-const REPO_ROOT = resolve(ENGINE_DIR, "../..");
 const OPTS = { rules: "2014" } as const;
 
 function resetAllMonsterAnd2024Caches(): void {
@@ -100,7 +99,7 @@ describe("SRD 5.1 monsters catalog (317 monsters, bare DMV keys, and typo normal
     expect(validated.pack).not.toBeNull();
     expect(validated.issues).toEqual([]);
 
-    const dmvMonsters = JSON.parse(readFileSync(resolve(REPO_ROOT, "node_modules/@pubdoor/dmv/dist/content/monsters.json"), "utf8")) as { key: string }[];
+    const dmvMonsters = JSON.parse(readFileSync(resolve(ENGINE_DIR, "scripts/srd51-source/monsters.json"), "utf8")) as { key: string }[];
     await loadMonsters("2014");
     const listed = listRecords("monsters", OPTS);
     expect(listed).toHaveLength(317);

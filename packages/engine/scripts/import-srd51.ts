@@ -1,11 +1,11 @@
 // Deterministic importer for packages/engine/content/srd51.json and
-// srd51.provenance.json from @pubdoor/dmv content JSONs + curated SRD 5.1
-// weights (ORC-528), item uses/fixes (ORC-527), and reference catalogs (ORC-539).
+// srd51.provenance.json from the content of the old engine in srd51-source/
+// (its README gives the source) + curated SRD 5.1 weights (ORC-528), item
+// uses/fixes (ORC-527), and reference catalogs (ORC-539).
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as dmv from "@pubdoor/dmv";
 import { CURRENT_VERSION, FORMAT } from "../src/format/schema.ts";
 import { loadPack2014 } from "../src/format/srd51-load.ts";
 import {
@@ -46,14 +46,7 @@ import { buildSrd51ClassesAndSubclasses } from "./srd51-classes.ts";
 import { SRD51_MISSING_ARMOR_COSTS, SRD51_MISSING_EQUIPMENT_COSTS, SRD51_MISSING_WEAPON_COSTS } from "./srd51-costs.ts";
 import { ARMOR_TEXTS, EQUIPMENT_GROUPS, EQUIPMENT_TEXTS, WEAPON_PROPERTY_TEXTS, WEAPON_TEXTS } from "./srd51-item-texts.ts";
 import { MAGIC_ITEM_EXTRA_MODIFIERS, MAGIC_ITEM_TRAITS } from "./srd51-magic-item-modifiers.ts";
-import {
-  CONSUMED_EQUIPMENT_SET,
-  CONSUMED_MAGIC_ITEM_SET,
-  EQUIPMENT_USES,
-  EXCLUDED_NON_SRD_SET,
-  MAGIC_ITEM_USES,
-  REPLACED_ENGINE_FEATURES,
-} from "./srd51-magic-item-uses.ts";
+import { CONSUMED_EQUIPMENT_SET, CONSUMED_MAGIC_ITEM_SET, EQUIPMENT_USES, MAGIC_ITEM_USES, REPLACED_ENGINE_FEATURES } from "./srd51-magic-item-uses.ts";
 import { SRD51_ATTRIBUTION, writeSrd51MonstersPack } from "./srd51-monsters.ts";
 import { buildSrd51Origins } from "./srd51-origins.ts";
 import { SRD51_SPELL_CLASSES } from "./srd51-spell-classes.ts";
@@ -61,9 +54,9 @@ import { convertSpells } from "./srd51-spells.ts";
 import { SRD51_MISSING_ARMOR_WEIGHTS, SRD51_MISSING_EQUIPMENT_WEIGHTS } from "./srd51-weights.ts";
 
 const ENGINE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const REPO_ROOT = resolve(ENGINE_DIR, "../..");
-const DMV_DIR = resolve(REPO_ROOT, "node_modules/@pubdoor/dmv");
-const DMV_CONTENT_DIR = resolve(DMV_DIR, "dist/content");
+const SOURCE_DIR = resolve(ENGINE_DIR, "scripts/srd51-source");
+/** The package that the files of `SOURCE_DIR` come from. */
+const SOURCE_PACKAGE = { name: "@pubdoor/dmv", version: "0.6.0" };
 const OUT_PACK = resolve(ENGINE_DIR, "content/srd51.json");
 const OUT_PROVENANCE = resolve(ENGINE_DIR, "content/srd51.provenance.json");
 
@@ -80,8 +73,8 @@ const ALIGNMENT_ATTUNEMENT_KEYS = new Set(
   ),
 );
 
-function readDmvJson(filename: string): RawRecord[] {
-  return JSON.parse(readFileSync(resolve(DMV_CONTENT_DIR, filename), "utf8")) as RawRecord[];
+function readSource<T = RawRecord[]>(filename: string): T {
+  return JSON.parse(readFileSync(resolve(SOURCE_DIR, filename), "utf8")) as T;
 }
 
 function roundWeight(value: number): number {
@@ -332,14 +325,8 @@ function fixDescription(key: string, raw: RawRecord): string | undefined {
 }
 
 function buildMagicItemListMap(): Map<string, MagicItemRecord2014["list"]> {
-  const template = dmv.buildTemplate({}) as { shape?: { key: string; options?: { key: string }[] }[] };
-  const map = new Map<string, MagicItemRecord2014["list"]>();
-  for (const section of template.shape ?? []) {
-    if (section.key === "magic-weapons" || section.key === "magic-armor" || section.key === "other-magic-items") {
-      for (const option of section.options ?? []) map.set(option.key, section.key);
-    }
-  }
-  return map;
+  const keysByList = readSource<Record<MagicItemRecord2014["list"], string[]>>("magic-item-lists.json");
+  return new Map(Object.entries(keysByList).flatMap(([list, keys]) => keys.map((key) => [key, list as MagicItemRecord2014["list"]] as const)));
 }
 
 function resolveMagicItemWeight(
@@ -465,20 +452,19 @@ function convertMagicItems(
   const out: MagicItemRecord2014[] = [];
   for (const raw of rawList) {
     const key = String(raw.key);
-    if (EXCLUDED_NON_SRD_SET.has(key)) continue;
     const list = listByKey.get(key);
-    if (!list) throw new Error(`Magic item "${key}" has no template list`);
+    if (!list) throw new Error(`Magic item "${key}" is in no list of magic-item-lists.json`);
     out.push(convertOneMagicItem(raw, list, armorByKey, weaponByKey, equipByKey));
   }
   return out;
 }
 
 function main(): void {
-  const armor = convertArmor(readDmvJson("armor.json"));
-  const weapons = convertWeapons(readDmvJson("weapons.json"));
-  const equipment = convertEquipment(readDmvJson("equipment.json"));
-  const treasure = convertTreasure(readDmvJson("treasure.json"));
-  const languages = readDmvJson("languages.json").map((raw) => {
+  const armor = convertArmor(readSource("armor.json"));
+  const weapons = convertWeapons(readSource("weapons.json"));
+  const equipment = convertEquipment(readSource("equipment.json"));
+  const treasure = convertTreasure(readSource("treasure.json"));
+  const languages = readSource("languages.json").map((raw) => {
     const key = String(raw.key);
     return { key, name: String(raw.name), exotic: EXOTIC_LANGUAGES_2014.has(key) };
   });
@@ -486,8 +472,8 @@ function main(): void {
   const armorByKey = new Map(armor.map((a) => [a.key, a]));
   const weaponByKey = new Map(weapons.map((w) => [w.key, w]));
   const equipByKey = new Map(equipment.map((e) => [e.key, e]));
-  const magicItems = convertMagicItems(readDmvJson("magic-items.json"), armorByKey, weaponByKey, equipByKey);
-  const spells = convertSpells(readDmvJson("spells.json"), SRD51_SPELL_CLASSES);
+  const magicItems = convertMagicItems(readSource("magic-items.json"), armorByKey, weaponByKey, equipByKey);
+  const spells = convertSpells(readSource("spells.json"), SRD51_SPELL_CLASSES);
   const { classes, subclasses } = buildSrd51ClassesAndSubclasses();
   const { races, subraces, backgrounds, feats, invocations, boons } = buildSrd51Origins();
 
@@ -542,10 +528,9 @@ function main(): void {
     process.exit(1);
   }
 
-  const dmvPkg = JSON.parse(readFileSync(resolve(DMV_DIR, "package.json"), "utf8")) as { name: string; version: string };
   const provenance = {
-    sourcePackage: dmvPkg.name,
-    sourceVersion: dmvPkg.version,
+    sourcePackage: SOURCE_PACKAGE.name,
+    sourceVersion: SOURCE_PACKAGE.version,
     srd: "SRD 5.1 (CC-BY-4.0)",
     counts: {
       equipment: equipment.length,
@@ -575,7 +560,7 @@ function main(): void {
   writeFileSync(OUT_PACK, `${JSON.stringify(loaded.pack, null, 2)}\n`, "utf8");
   writeFileSync(OUT_PROVENANCE, `${JSON.stringify(provenance, null, 2)}\n`, "utf8");
   console.log("Wrote srd51.json and srd51.provenance.json:", JSON.stringify(provenance.counts));
-  writeSrd51MonstersPack(readDmvJson("monsters.json"), ENGINE_DIR, dmvPkg);
+  writeSrd51MonstersPack(readSource("monsters.json"), ENGINE_DIR, SOURCE_PACKAGE);
 }
 
 main();

@@ -10,9 +10,9 @@ You are the owner and long-term maintainer of this codebase, and its design is u
   active; Plan Set 1 (`docs/plan/plan-set-1/`) is reference material it
   builds on. The docs were written in the fork, so "this fork" in them means
   `ecfidler/orcpub`. Doc 00 §Phase B describes this repo.
-- **2024 rules come later, from a separate TypeScript engine.**
-  `docs/reports/2024-rules-support.md` §Decision records option E:
-  `@pubdoor/dmv` serves 2014 only. Read it before any work on rules
+- **One TypeScript engine has both editions.**
+  `docs/reports/2024-rules-support.md` §Decision records option E, the
+  separate engine that came first for 2024. Read it before any work on rules
   editions, the `rules` tag, or 2024 content. `docs/kb/srd-5.2-rules-delta.md`
   holds the rules facts it relies on.
 - **The 2024 engine is `packages/engine`.** Its spec is
@@ -20,14 +20,14 @@ You are the owner and long-term maintainer of this codebase, and its design is u
   `docs/design/2024-content-format.md`. Linear project *2024 engine build*,
   in the initiative *2024 engine*, tracks the work.
 - **The app runs 2014 on `packages/engine`** (`docs/design/2014-engine.md`).
-  `@pubdoor/dmv`, built and published from the `ecfidler/orcpub` fork
-  under `engine-js/`, stays the test oracle until ORC-243: expected values
-  come from it, via `fixtures/`.
-- **Never import Clojure or the engine source.** Consume the published
-  package at an exact version pin.
-- **`fixtures/` is a snapshot** of the fork's `fixtures/`, with the source
-  commit and engine version recorded in `fixtures/README.md`. Do not
-  hand-edit it; regenerate in the fork and re-copy.
+  `@pubdoor/dmv`, the compiled engine of the `ecfidler/orcpub` fork, is
+  retired (ORC-243): do not add it back, and never import Clojure.
+  `docs/reports/2014-engine-differences.md` records what changed on the
+  sheet. A change to a file in `packages/engine/golden/2014/` is a change of
+  the rules.
+- **`fixtures/` is a permanent record** of what the old engine gave, with
+  the source commit and engine version in `fixtures/README.md`. Do not edit
+  it.
 - **Tracker:** Linear, workspace *Orc Alchemy*. A product (Alchemy 5e,
   PubDoor, 2024 engine, Demiplane) is an initiative, and each feature is a
   project. `docs/agents/issue-tracker.md` gives the terms and the steps.
@@ -62,10 +62,10 @@ PRODUCT.md               product record that the Impeccable skill reads (ORC-260
 DESIGN.md                the short map of the design tokens and rules for the Impeccable skill, derived from docs/design/theme.md (ORC-260, ORC-492)
 scripts/okf-check.ts     the docs bundle check
 scripts/linear-archive.ts  archives closed Linear issues (ORC-292)
-fixtures/                engine fixtures snapshot from the fork
+fixtures/                the record of the old engine's answers, from the fork
 packages/app/            Alchemy 5e (ORC-91); prototypes/ holds the prototype kit (ORC-548)
 packages/ui/             @orc-alchemy/ui: theme and controls (ORC-155)
-packages/engine/         @orc-alchemy/engine: the 2024 engine (spec: docs/design/2024-engine.md)
+packages/engine/         @orc-alchemy/engine: the 2014 and 2024 rules (specs: docs/design/2014-engine.md, 2024-engine.md)
 tools/exporter-bookmarklet/  M5
 ```
 

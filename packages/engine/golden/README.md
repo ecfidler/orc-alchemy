@@ -8,6 +8,31 @@ level, and the sheet value. The spec is `docs/design/2024-engine.md`,
 section _Test strategy_. This folder is not the `fixtures/` snapshot of the
 2014 fork.
 
+The two folders `2014/` and `2014-oracle/` are for the 2014 rules, and the
+rules below do not apply to them. `2014/` has the accepted sheets of the 2014
+fixture characters, and `2014-oracle/` has the recorded answers of the old
+2014 engine. The README of the package describes both.
+
+A recorded sheet in `2014-oracle/` can name a field in `accepted`, with a code
+for the reason. There the new engine differs from the old one on purpose, and
+the file has the value of the new engine. When a correct change to a rule
+changes such a value, edit the file by hand.
+[The difference report](../../../docs/reports/2014-engine-differences.md)
+explains the reasons.
+
+| Code                    | Why the new engine differs                                                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORC-277`               | The sheet has the attacks of the cantrips.                                                                                                      |
+| `ORC-527`               | The sheet has the uses of the items.                                                                                                            |
+| `ORC-528`               | Shields, tools and instruments have a weight.                                                                                                   |
+| `ORC-571`               | Dueling adds 2 to each melee weapon that is not two-handed, and a custom item has the weight from its facts.                                    |
+| `average-hit-points`    | A level with no hit points pick counts the average.                                                                                             |
+| `caster-without-spells` | A class that casts spells has its spell save DC before the first spell is picked.                                                               |
+| `race-weapons`          | The weapons of the race or of another class stay in the list next to "martial weapons".                                                         |
+| `srd-feature-names`     | Features have their SRD 5.1 names.                                                                                                              |
+| `tie-break-first-use`   | The Armor Class rows are in another order.                                                                                                      |
+| `unit-weights`          | The weight of one item, such as an arrow, is not the weight of the bundle, and a magic item that the user made has the weight of its base item. |
+
 ## Rules
 
 1. Do not copy an expected value from the output of the engine. Compute

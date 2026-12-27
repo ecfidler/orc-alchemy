@@ -1,17 +1,19 @@
-// The converted classes and subclasses against the old engine on the stored
-// packs: the keys of the selections and options (Contract C3), and what the
-// levels give.
+// The converted classes and subclasses against the recorded answers of the
+// old engine on the stored packs: the keys of the selections and options
+// (Contract C3), and what the levels give.
 // Spec: docs/design/2014-engine.md ("`.orcbrew` pipeline, conflict
 // settlement, and static validation").
 
-import * as dmv from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
 import { addClass, emptyCharacter, evaluate, listRecords, select, setClassLevel } from "../../facade.ts";
 import type { Built2014 } from "../../rules2014/built.ts";
 import { templateFor2014 } from "../../rules2014/options.ts";
+import { recordedOracle } from "../recorded-oracle.ts";
 import type { Homebrew, StoredMap, StoredValue } from "../stored.ts";
 import { classCharacter, classPack, classTrees, subclassPack, TRICKS } from "./class-testing.ts";
-import { convert, load, type OldBuilt, packsOf, type Step } from "./testing.ts";
+import { convert, load, packsOf, type Step } from "./testing.ts";
+
+const answer = recordedOracle("class-facts");
 
 const ability = (name: string) => `~:orcpub.dnd.e5.character/${name}`;
 const TESTER_SUBCLASS: Homebrew[string] = {
@@ -75,46 +77,41 @@ describe("the selections, options and levels have the keys of the old engine", (
     ["a rogue that casts spells", subclassPack("rogue", { "~:spellcasting": { "~:level-factor": 3 } })],
     ["a class without a title for its subclasses", classPack({ "~:subclass-title": null }, { ...TRICKS, ...TESTER_SUBCLASS })],
   ];
-  it.each(cases)("%s", (_name, homebrew) => {
-    const { old, here } = classTrees(homebrew, templateFor2014({ packs: packsOf(homebrew) }).selections as never);
+  it.each(cases)("%s", (name, homebrew) => {
+    const { old, here } = classTrees(name, homebrew, templateFor2014({ packs: packsOf(homebrew) }).selections as never);
     expect(old.length).toBeGreaterThan(0);
     expect(here).toEqual(old);
   });
 });
 
-const bare = (value: unknown) => (Array.isArray(value) ? value : Object.keys(value ?? {})).map((entry) => (typeof entry === "string" ? entry : entry.value));
 const spellKeys = ({ innateSpells }: Built2014) => innateSpells.map(({ spell }) => spell);
-const oldSpellKeys = (old: OldBuilt) =>
-  Object.values((old["spells-known"] ?? {}) as Record<string, { __entries: [unknown, { key: string }][] }>).flatMap(({ __entries: entries }) =>
-    entries.map(([, { key }]) => key),
-  );
 
 describe("each type of level modifier", () => {
-  type Row = [type: string, value: StoredValue, expected: unknown, here: (built: Built2014) => unknown, there?: (old: OldBuilt) => unknown];
+  type Row = [type: string, value: StoredValue, expected: unknown, here: (built: Built2014) => unknown];
   const ROWS: Row[] = [
-    ["weapon-prof", "~:longsword", ["longsword"], (b) => b.weaponProficiencies, (o) => bare(o["weapon-profs"])],
-    ["num-attacks", 2, 2, (b) => b.attacksPerAction, (o) => o["number-of-attacks"]],
-    ["damage-resistance", "~:fire", ["fire"], (b) => b.resistances, (o) => bare(o.resistances)],
-    ["damage-immunity", "~:cold", ["cold"], (b) => b.immunities, (o) => bare(o["damage-immunities"])],
+    ["weapon-prof", "~:longsword", ["longsword"], (b) => b.weaponProficiencies],
+    ["num-attacks", 2, 2, (b) => b.attacksPerAction],
+    ["damage-resistance", "~:fire", ["fire"], (b) => b.resistances],
+    ["damage-immunity", "~:cold", ["cold"], (b) => b.immunities],
     // The old engine has this in its template and not in its result.
     ["saving-throw-advantage", "~:poisoned", ["being poisoned"], (b) => b.saveAdvantages.map(({ against }) => against)],
-    ["skill-prof", "~:arcana", ["arcana", "intimidation"], (b) => [...b.skillProficiencies].sort(), (o) => bare(o["skill-profs"]).sort()],
-    ["armor-prof", "~:heavy", ["heavy"], (b) => b.armorProficiencies, (o) => bare(o["armor-profs"])],
-    ["tool-prof", "~:thieves-tools", ["thieves-tools"], (b) => b.toolProficiencies, (o) => bare(o["tool-profs"])],
-    ["flying-speed", 40, 40, (b) => b.speeds.fly, (o) => o["base-flying-speed"]],
-    ["swimming-speed", 25, 25, (b) => b.speeds.swim, (o) => o["base-swimming-speed"]],
-    ["flying-speed-equals-walking-speed", true, 30, (b) => b.speeds.fly, (o) => o["base-flying-speed"]],
-    ["spell", { "~:key": "~:shield", "~:level": 1, "~:ability": ability("int") }, ["shield"], spellKeys, oldSpellKeys],
+    ["skill-prof", "~:arcana", ["arcana", "intimidation"], (b) => [...b.skillProficiencies].sort()],
+    ["armor-prof", "~:heavy", ["heavy"], (b) => b.armorProficiencies],
+    ["tool-prof", "~:thieves-tools", ["thieves-tools"], (b) => b.toolProficiencies],
+    ["flying-speed", 40, 40, (b) => b.speeds.fly],
+    ["swimming-speed", 25, 25, (b) => b.speeds.swim],
+    ["flying-speed-equals-walking-speed", true, 30, (b) => b.speeds.fly],
+    ["spell", { "~:key": "~:shield", "~:level": 1, "~:ability": ability("int") }, ["shield"], spellKeys],
   ];
 
   it("has the 12 types", () => expect(new Set(ROWS.map(([type]) => type)).size).toBe(12));
 
-  it.each(ROWS)("%s", (type, value, expected, here, there) => {
+  it.each(ROWS)("%s", (type, value, expected, here) => {
     const homebrew = classPack({ "~:level-modifiers": [{ "~:type": `~:${type}`, "~:level": 2, "~:value": value }] });
-    const { built, oldBuilt } = classCharacter(homebrew, "tester", 2);
+    const { built } = classCharacter(type, homebrew, 2);
     expect(here(built)).toEqual(expected);
-    if (there) expect(there(oldBuilt)).toEqual(expected);
-    expect(here(classCharacter(homebrew, "tester", 1).built)).not.toEqual(expected);
+    if (type !== "saving-throw-advantage") expect(answer(type)).toEqual(expected);
+    expect(here(classCharacter(type, homebrew, 1).built)).not.toEqual(expected);
   });
 
   it("gives an issue for a type and for a value that the engine does not know", () => {
@@ -147,14 +144,6 @@ it("gives an issue for the unknown weapon laser-rifle of a subclass, and the res
   ]);
 });
 
-/** The picks of the subclass of a pack. */
-const PATHS: Readonly<Record<string, Step>> = {
-  cleric: [["class", "cleric", "levels", "level-1", "divine-domain"], "example"],
-  paladin: [["class", "paladin", "levels", "level-3", "sacred-oath"], "example"],
-  warlock: [["class", "warlock", "levels", "level-1", "otherworldly-patron"], "example"],
-  fighter: [["class", "fighter", "levels", "level-3", "martial-archetype"], "example"],
-  rogue: [["class", "rogue", "levels", "level-3", "roguish-archetype"], "example"],
-};
 const SPELLS: StoredMap = { "~i1": { "~i0": "~:shield", "~i1": "~:sleep" }, "~i2": { "~i0": "~:web" }, "~i3": { "~i0": null } };
 
 describe("the spells of a subclass", () => {
@@ -164,15 +153,15 @@ describe("the spells of a subclass", () => {
     ["paladin", 3, ["shield", "sleep"]],
     ["paladin", 5, ["shield", "sleep", "web"]],
   ])("%s of level %i always has them prepared", (classKey, level, expected) => {
-    const { built, oldBuilt } = classCharacter(subclassPack(classKey, { [`~:${classKey}-spells`]: SPELLS }), classKey, level, [PATHS[classKey]]);
+    const homebrew = subclassPack(classKey, { [`~:${classKey}-spells`]: SPELLS });
+    const { built } = classCharacter(`a ${classKey} with its spells`, homebrew, level);
     expect([...(built.spellcasting[0].alwaysPrepared ?? [])].sort()).toEqual(expected);
-    expect(oldSpellKeys(oldBuilt)).toEqual(expect.arrayContaining(expected));
+    expect(answer(`the spells of a ${classKey}, level ${level}`)).toEqual(expect.arrayContaining(expected));
   });
 
   it("are on the list of a warlock, who can choose them", () => {
     const homebrew = subclassPack("warlock", { "~:warlock-spells": SPELLS });
-    const known: Step = [["class", "warlock", "warlock-spells-known"], "web"];
-    const { built, problems, differences } = classCharacter(homebrew, "warlock", 3, [PATHS.warlock, known]);
+    const { built, problems, differences } = classCharacter("a warlock with its spells", homebrew, 3);
     expect(built.spellcasting[0].spells).toEqual(["web"]);
     expect(problems).toEqual([]);
     // The character has no hit points for its levels, and the two engines count them differently.
@@ -180,7 +169,7 @@ describe("the spells of a subclass", () => {
   });
 
   it("do not come from a map of another class", () => {
-    const { built } = classCharacter(subclassPack("cleric", { "~:paladin-spells": SPELLS }), "cleric", 3, [PATHS.cleric]);
+    const { built } = classCharacter("a cleric with the spells of a paladin", subclassPack("cleric", { "~:paladin-spells": SPELLS }), 3);
     expect(built.spellcasting[0].alwaysPrepared ?? []).toEqual([]);
   });
 });
@@ -188,7 +177,7 @@ describe("the spells of a subclass", () => {
 describe("a character on the two engines", () => {
   it.each(["fighter", "rogue"])("a %s that casts spells with a third of its levels", (classKey) => {
     const homebrew = subclassPack(classKey, { "~:spellcasting": { "~:level-factor": 3 } });
-    const { built, problems, differences } = classCharacter(homebrew, classKey, 10, [PATHS[classKey]], 4);
+    const { built, problems, differences } = classCharacter(`a ${classKey} that casts spells`, homebrew, 10);
     expect(built.spellSlots).toEqual([4, 3, 0, 0, 0, 0, 0, 0, 0]);
     expect(built.spellcasting).toMatchObject([{ classKey, ability: "int" }]);
     expect(built.spellcasting[0].spells).toHaveLength(7);
@@ -200,7 +189,7 @@ describe("a character on the two engines", () => {
   });
 
   it("a class with its own spells, skills, tools and tricks", () => {
-    const { built, selections, problems, differences } = classCharacter(FULL, "tester", 5, [], 3);
+    const { built, selections, problems, differences } = classCharacter("a class with each field", FULL, 5);
     expect(problems).toEqual([]);
     expect(selections.filter(({ remaining, actualPath }) => remaining > 0 && !actualPath.includes("feats"))).toEqual([]);
     expect(built).toMatchObject({
@@ -216,12 +205,8 @@ describe("a character on the two engines", () => {
   });
 
   it("the picks of the level selections are features of their group", () => {
-    const tricks = ["class", "tester", "levels", "level-1", "tricks"];
-    const { built } = classCharacter(FULL, "tester", 3, [
-      [tricks, "roll"],
-      [tricks, "flip-big-"],
-      [["class", "tester", "levels", "level-3", "tricks"], "hop"],
-    ]);
+    // Two tricks at level 1, and one at level 3.
+    const { built } = classCharacter("three tricks", FULL, 3);
     const picks = built.features.filter(({ pickGroup }) => pickGroup === "tricks");
     expect(picks.map(({ name, text }) => `${name}: ${text}`).sort()).toEqual([
       "Flip (Big): You do a Flip (Big).",
@@ -243,21 +228,17 @@ describe("a character on the two engines", () => {
         ...{ "~:cantrips-known": { "~i2": 1 }, "~:spells-known": { "~i2": 2 } },
       },
     });
-    const all = classCharacter(classPack(spellcasting("all")), "tester", 5).built.spellcasting[0];
+    const all = classCharacter("each spell of another class", classPack(spellcasting("all")), 5).built.spellcasting[0];
     expect(all.spells).toEqual(expect.arrayContaining(["aid", "bless"]));
-    const schedule = classCharacter(classPack(spellcasting("schedule")), "tester", 2).selections.filter(({ key }) => key.startsWith("tester-pack-"));
+    const schedule = classCharacter("some spells of another class", classPack(spellcasting("schedule")), 2).selections.filter(({ key }) =>
+      key.startsWith("tester-pack-"),
+    );
     expect(schedule.map(({ key, remaining }) => [key, remaining])).toEqual([
       ["tester-pack-cantrips-known", 1],
       ["tester-pack-spells-known", 2],
     ]);
   });
 });
-
-/** The options of the class selection of the old engine, by the key of the class. */
-const oldClassKeys = (homebrew: Homebrew) => {
-  const { shape } = dmv.buildTemplate(homebrew as never) as unknown as { shape: { key: string; options: { key: string }[] }[] };
-  return shape.find(({ key }) => key === "class")?.options.map(({ key }) => key) ?? [];
-};
 
 describe("a class whose own key is not its key in the pack", () => {
   const CLASSES = "~:orcpub.dnd.e5/classes";
@@ -272,12 +253,11 @@ describe("a class whose own key is not its key in the pack", () => {
   const homebrew: Homebrew = { KT: { [CLASSES]: { "~:artificer-kt": artificer() }, "~:orcpub.dnd.e5/subclasses": SUBCLASS } };
 
   it("has the key of the pack, and its subclass and a saved character find it", () => {
-    expect(oldClassKeys(homebrew)).toContain("artificer-kt");
+    expect(answer("the keys of one artificer")).toEqual(["artificer-kt"]);
     const { packs, issues } = convert(homebrew);
     expect(issues).toEqual([]);
     expect(packs[0].classes.map(({ key }) => key)).toEqual(["artificer-kt"]);
-    const step: Step = [["class", "artificer-kt", "levels", "level-1", "craft"], "gunsmith"];
-    const { built, problems, differences } = classCharacter(homebrew, "artificer-kt", 1, [step]);
+    const { built, problems, differences } = classCharacter("a class with the key of the pack", homebrew, 1);
     expect(problems).toEqual([]);
     expect(differences).toEqual([]);
     expect(built).toMatchObject({ classLevels: { "artificer-kt": 1 }, subclasses: { "artificer-kt": "gunsmith" } });
@@ -285,7 +265,7 @@ describe("a class whose own key is not its key in the pack", () => {
 
   it("is a class next to the one of another pack that has the key", () => {
     const two = { A: { [CLASSES]: { "~:artificer": artificer() } }, B: { [CLASSES]: { "~:artificer-b": artificer({ "~:name": "Artificer B" }) } } };
-    expect(oldClassKeys(two)).toEqual(expect.arrayContaining(["artificer", "artificer-b"]));
+    expect(answer("the keys of two artificers")).toEqual(expect.arrayContaining(["artificer", "artificer-b"]));
     const { packs } = convert(two);
     const classes = listRecords("classes", { rules: "2014", packs }).filter(({ key }) => key.startsWith("artificer"));
     expect(classes.map(({ key, record }) => [key, record.name])).toEqual([
@@ -333,7 +313,7 @@ describe("a monk subclass that casts spells", () => {
 
   it("has the spell choices of the old engine", () => {
     const homebrew = subclassPack("monk", spellcasting({ "~:spell-list-kw": "~:cleric" }));
-    const { old, here } = classTrees(homebrew, templateFor2014({ packs: packsOf(homebrew) }).selections as never);
+    const { old, here } = classTrees("a monk that casts spells", homebrew, templateFor2014({ packs: packsOf(homebrew) }).selections as never);
     // The keys and the counts. The options and the store are not the same: see convert/subclasses.ts.
     const choices = (lines: readonly string[]) => lines.filter((line) => line.includes("[")).map((line) => line.split(" ").slice(0, 2).join(" "));
     expect(choices(here)).toEqual(choices(old));

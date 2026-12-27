@@ -4,7 +4,7 @@ title: Plan Set 2
 description: "The active plan: a new app on the compiled cljc engine library, with user-level content compatibility."
 tags: [plan]
 status: stable
-generated: { by: claude-code/agent, at: 2026-09-30T00:56:17Z }
+generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
 ---
 
 # Plan Set 2: a new app on the cljc engine library, with user-level content compatibility
@@ -26,6 +26,11 @@ generated: { by: claude-code/agent, at: 2026-09-30T00:56:17Z }
 > `engine-js/`, `scripts/`, and `CLAUDE.md` are fork paths at that commit.
 > Paths under `docs/plan/`, `docs/reports/`, `docs/kb/`, and `fixtures/`
 > are in orc-alchemy. Links to other fork files are pinned to `26f57e07`.
+>
+> The engine: the app left the compiled engine, `@pubdoor/dmv`, on
+> 2026-12-25 (ORC-243). The [2014 engine spec](../design/2014-engine.md)
+> describes the TypeScript engine that replaced it, so the parts of the plan
+> about the engine package are history.
 
 This plan builds a new web application: a new TypeScript and React UI and,
 in time, its own backend. Its rules engine is the existing `.cljc` core,

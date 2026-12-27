@@ -333,6 +333,22 @@ describe("All 7 SRD resources, option costs, and scaled feature uses", () => {
     expect(costByName.get("Flexible Casting")).toEqual({ kind: "chosen" });
   });
 
+  it.each([
+    ["type", "favored-enemy-type", ["construct"], ["modron"]],
+    ["type", "favored-enemy-type", ["ooze"], []],
+    ["two-humanoid-races", "favored-enemy-race", ["goblin", "kobold"], ["goblin", "draconic"]],
+    ["two-humanoid-races", "favored-enemy-race", ["orc", "gnoll"], ["orc"]],
+  ])("a Ranger learns the one language that a favored enemy speaks: %s, %s, %j (ORC-243)", (kind, pool, enemies, languages) => {
+    const start = select(withClassAt(makeHero(), "ranger", 1), ["class", "ranger", "favored-enemy-1"], kind, OPTS);
+    const ranger = enemies.reduce((entity, enemy) => select(entity, ["class", "ranger", pool], enemy, OPTS), start);
+    const before = evaluate(start, OPTS).built.languages;
+    expect(
+      evaluate(ranger, OPTS)
+        .built.languages.filter((key) => !before.includes(key))
+        .sort(),
+    ).toEqual([...languages].sort());
+  });
+
   it("evaluates scaled feature uses (Fighter & Paladin) and evaluateScaledAmount2014 proficiency formulas", () => {
     const f17 = evaluate(withClassAt(makeHero(), "fighter", 17), OPTS).built;
     expect(f17.features.find((f) => f.name === "Second Wind")?.uses).toEqual({ amount: 1, recharge: "short-rest" });
@@ -343,6 +359,11 @@ describe("All 7 SRD resources, option costs, and scaled feature uses", () => {
     expect(p14.features.find((f) => f.name === "Lay on Hands")?.uses).toEqual({ amount: 70, recharge: "long-rest" });
     expect(p14.features.find((f) => f.name === "Divine Sense")?.uses).toEqual({ amount: 4, recharge: "long-rest" });
     expect(p14.features.find((f) => f.name === "Cleansing Touch")?.uses).toEqual({ amount: 3, recharge: "long-rest" });
+
+    // SRD 5.1 gives Divine Sense 1 + the Charisma modifier with no minimum, so Charisma 8 gives no use (ORC-243).
+    const p1 = evaluate(withClassAt(makeHero({ cha: 8 }), "paladin", 1), OPTS).built;
+    expect(p1.features.find((f) => f.name === "Divine Sense")).toMatchObject({ name: "Divine Sense" });
+    expect(p1.features.find((f) => f.name === "Divine Sense")?.uses).toBeUndefined();
 
     // Unit test evaluateScaledAmount2014 across all kinds including proficiency + times/plus/min
     const nums = { level: 5, proficiencyBonus: 3, abilityModifiers: { str: 2, dex: 1, con: 0, int: -1, wis: 3, cha: -2 } };

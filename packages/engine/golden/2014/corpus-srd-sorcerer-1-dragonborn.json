@@ -1,0 +1,83 @@
+{
+  "abilities": {"str":17,"dex":14,"con":13,"int":12,"wis":10,"cha":9},
+  "abilityModifiers": {"str":3,"dex":2,"con":1,"int":1,"wis":0,"cha":-1},
+  "proficiencyBonus": 2,
+  "classLevels": {"sorcerer":1},
+  "totalLevel": 1,
+  "unarmoredArmorClass": 15,
+  "armorClass": 15,
+  "armorClassOptions": [{"armor":null,"shield":null,"ac":12},{"armor":null,"shield":null,"ac":15}],
+  "maxHitPoints": 8,
+  "hitDice": {"d6":1},
+  "walk": 30,
+  "fly": 0,
+  "swim": 0,
+  "darkvision": 0,
+  "savingThrows": ["cha","con"],
+  "saveBonuses": {"str":3,"dex":2,"con":3,"int":1,"wis":0,"cha":1},
+  "skills": ["arcana","insight","persuasion","religion"],
+  "expertise": [],
+  "skillBonuses": {
+    "acrobatics": 2,
+    "animal-handling": 0,
+    "arcana": 3,
+    "athletics": 3,
+    "deception": -1,
+    "history": 1,
+    "insight": 2,
+    "intimidation": -1,
+    "investigation": 1,
+    "medicine": 0,
+    "nature": 1,
+    "perception": 0,
+    "performance": -1,
+    "persuasion": 1,
+    "religion": 3,
+    "sleight-of-hand": 2,
+    "stealth": 2,
+    "survival": 0
+  },
+  "passivePerception": 10,
+  "armorProficiencies": [],
+  "weaponProficiencies": ["crossbow-light","dagger","dart","quarterstaff","sling"],
+  "toolProficiencies": [],
+  "languages": ["common","deep-speech","draconic","sylvan"],
+  "attacksPerAction": 1,
+  "initiative": 2,
+  "weaponAttacks": [
+    {"key":"dagger","attackBonus":5,"damageModifier":3,"proficient":true},
+    {"key":"mace","attackBonus":3,"damageModifier":3,"proficient":false}
+  ],
+  "specialAttacks": [{"name":"Breath Weapon","damage":"2d6","damageType":"cold","save":"con","saveDc":11}],
+  "cantripAttacks": [
+    {"key":"ray-of-frost","name":"Ray of Frost","source":"sorcerer","attackType":"ranged","attackBonus":1,"damage":"1d8","damageDice":"1d8","damageModifier":0,"damageType":"cold"}
+  ],
+  "spellsKnown": [
+    {"source":"sorcerer","key":"expeditious-retreat"},
+    {"source":"sorcerer","key":"light"},
+    {"source":"sorcerer","key":"prestidigitation"},
+    {"source":"sorcerer","key":"ray-of-frost"},
+    {"source":"sorcerer","key":"silent-image"},
+    {"source":"sorcerer","key":"true-strike"}
+  ],
+  "spellModifiers": {"sorcerer":{"ability":"cha","saveDc":9,"attackBonus":1}},
+  "spellSlots": [2,0,0,0,0,0,0,0,0],
+  "pactSlots": null,
+  "features": [
+    "Breath Weapon",
+    "Draconic Resilience",
+    "Dragon Ancestor",
+    "Red",
+    "Shelter of the Faithful",
+    "Sorcerous Origin",
+    "Spellcasting"
+  ],
+  "classResources": [{"name":"Breath Weapon","max":1,"recharge":"short-rest"}],
+  "carryingCapacity": 255,
+  "totalWeight": 72.5,
+  "coins": {"cp":0,"sp":0,"ep":0,"gp":0,"pp":0},
+  "itemUses": [
+    {"id":"item/equipment/rations-1-day-","key":"rations-1-day-","consumed":true,"uses":null},
+    {"id":"item/equipment/torch","key":"torch","consumed":true,"uses":null}
+  ]
+}

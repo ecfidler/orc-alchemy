@@ -1,0 +1,15 @@
+{
+  "barbarian": {"weapons/javelin":{"quantity":4,"equipped":true,"starting":"class"},"equipment/explorers-pack":{"quantity":1,"equipped":true,"starting":"class"}},
+  "bard": {"weapons/dagger":{"quantity":1,"equipped":true,"starting":"class"},"armor/leather":{"quantity":1,"equipped":true,"starting":"class"}},
+  "cleric": {"armor/shield":{"quantity":1,"equipped":true,"starting":"class"}},
+  "druid": {"armor/leather":{"quantity":1,"equipped":true,"starting":"class"},"equipment/explorers-pack":{"quantity":1,"equipped":true,"starting":"class"}},
+  "fighter": {},
+  "monk": {"weapons/dart":{"quantity":10,"equipped":true,"starting":"class"}},
+  "paladin": {"armor/chain-mail":{"quantity":1,"equipped":true,"starting":"class"}},
+  "ranger": {"weapons/longbow":{"quantity":1,"equipped":true,"starting":"class"},"equipment/quiver":{"quantity":1,"equipped":true,"starting":"class"},"equipment/arrow":{"quantity":20,"equipped":true,"starting":"class"}},
+  "rogue": {"weapons/dagger":{"quantity":2,"equipped":true,"starting":"class"},"armor/leather":{"quantity":1,"equipped":true,"starting":"class"},"equipment/thieves-tools":{"quantity":1,"equipped":true,"starting":"class"}},
+  "sorcerer": {"weapons/dagger":{"quantity":2,"equipped":true,"starting":"class"}},
+  "warlock": {"weapons/dagger":{"quantity":2,"equipped":true,"starting":"class"},"armor/leather":{"quantity":1,"equipped":true,"starting":"class"}},
+  "wizard": {"equipment/spellbook":{"quantity":1,"equipped":true,"starting":"class"}},
+  "acolyte": {"equipment/clothes-common":{"quantity":1,"equipped":true,"starting":"background"},"equipment/pouch":{"quantity":1,"equipped":true,"starting":"background"},"equipment/incense":{"quantity":5,"equipped":true,"starting":"background"},"equipment/vestements":{"quantity":1,"equipped":true,"starting":"background"},"treasure/gp":{"quantity":15,"equipped":true,"starting":"background"}}
+}

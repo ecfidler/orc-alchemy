@@ -15,6 +15,7 @@ on:
         branches: [main]
         paths:
             - "tools/exporter-bookmarklet/**"
+            - "packages/engine/src/orcbrew/**"
             - ".github/workflows/bookmarklet-docker.yml"
     workflow_dispatch:
 

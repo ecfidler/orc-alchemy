@@ -1,7 +1,8 @@
 // The magic items that the old engine has and the SRD 5.1 does not, as
 // custom items (ORC-242).
 
-import magicItems from "@pubdoor/dmv/content/magic-items.json" with { type: "json" };
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { evaluate, getRecord } from "../facade.ts";
 import type { Pack2014 } from "../format/srd51-schema.ts";
@@ -31,7 +32,11 @@ const packWith = (list: Pack2014["magicItems"][number]["list"]): Pack2014 => {
 };
 
 it("has the items of the old engine that the SRD 5.1 content does not have", () => {
-  const removed = (magicItems as { key: string; name: string }[]).filter(({ key }) => getRecord("magicItems", key, { rules: "2014" }) === undefined);
+  const baseline = gunzipSync(readFileSync(new URL("../../../../fixtures/orcbrew/_srd-baseline.template.json.gz", import.meta.url))).toString("utf8");
+  const { shape } = JSON.parse(baseline) as { shape: { key: string; options: { key: string; name: string }[] }[] };
+  const magicItems = shape.filter(({ key }) => ["magic-weapons", "magic-armor", LIST].includes(key)).flatMap(({ options }) => options);
+  expect(magicItems.length).toBeGreaterThan(800);
+  const removed = magicItems.filter(({ key }) => getRecord("magicItems", key, { rules: "2014" }) === undefined);
   expect(REMOVED_ITEMS.map(({ key, name }) => ({ key, name })).sort((a, b) => (a.key < b.key ? -1 : 1))).toEqual(
     removed.map(({ key, name }) => ({ key, name })).sort((a, b) => (a.key < b.key ? -1 : 1)),
   );

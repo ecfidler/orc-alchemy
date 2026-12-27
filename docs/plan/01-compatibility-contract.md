@@ -4,7 +4,7 @@ title: "01: The compatibility contract"
 description: "The three user-level contracts: homebrew in both directions, characters from the old app to the new app, and content identity."
 tags: [plan, compatibility, homebrew, characters]
 status: stable
-generated: { by: claude-code/agent, at: 2026-10-09T23:08:47Z }
+generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
 ---
 
 # 01: The compatibility contract
@@ -23,11 +23,12 @@ everything the old app holds. 2024 content has its own data format and key
 scheme (ORC-96) and no contract with the old app, because the old app has
 no 2024 rules.
 
-The contracts hold by construction while `@pubdoor/dmv` evaluates 2014
-characters. When a later engine replaces it (ORC-97), the bar for C1
-mechanics fidelity and for C2 changes. Every character must import and
-evaluate, and a difference report against `@pubdoor/dmv` lists every sheet
-value that changed. Identical values are not required then. C3 does not
+The contracts held by construction while `@pubdoor/dmv` evaluated 2014
+characters. The TypeScript engine replaced it (ORC-97, ORC-243), and the bar
+for C1 mechanics fidelity and for C2 changed with it. Every character must
+import and evaluate, and [the accepted difference
+report](../reports/2014-engine-differences.md) lists every sheet value that
+changed. Identical values are not required. C3 did not
 change: engine keys stay as they are, and the app qualifies the keys it
 stores or routes by rules edition. See [`docs/reports/2024-rules-support.md`](../reports/2024-rules-support.md)
 §Decision.

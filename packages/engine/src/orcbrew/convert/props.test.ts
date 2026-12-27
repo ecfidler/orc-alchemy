@@ -6,9 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { Built2014 } from "../../rules2014/built.ts";
 import type { Homebrew, StoredMap, StoredValue } from "../stored.ts";
-import { convert, firstPicks, newFacts, oldFacts, onBothEngines, type Step } from "./testing.ts";
-
-type Facts = ReturnType<typeof newFacts>;
+import { convert, type Facts, firstPicks, onBothEngines, type Step } from "./testing.ts";
 
 const on = (...keys: string[]): StoredMap => Object.fromEntries([...keys.map((key) => [`~:${key}`, true]), ["~:off", false]]);
 
@@ -50,17 +48,16 @@ const race = (props: StoredMap): Homebrew => ({
   },
 });
 
-function wizard(homebrew: Homebrew, steps: readonly Step[]) {
+function wizard(name: string, homebrew: Homebrew, steps: readonly Step[]) {
   const { packs, issues } = convert(homebrew);
-  const { built, oldBuilt, refused } = onBothEngines(homebrew, packs, steps, "wizard");
-  const facts = newFacts(built, packs);
+  const { built, facts, refused, old } = onBothEngines(name, packs, steps, "wizard");
   expect(issues).toEqual([]);
-  expect(refused.here).toEqual(refused.there);
-  expect(facts).toEqual(oldFacts(oldBuilt));
-  return { built, facts, refused: refused.here };
+  expect(refused).toEqual(old.refused);
+  expect(facts).toEqual(old.facts);
+  return { built, facts, refused };
 }
 
-const raceling = (props: StoredMap = {}) => wizard(race(props), [[["race"], "raceling"], ...GEAR]);
+const raceling = (props: StoredMap = {}) => wizard(`a race with ${JSON.stringify(props)}`, race(props), [[["race"], "raceling"], ...GEAR]);
 
 const PLAIN_RACE = raceling();
 
@@ -113,7 +110,7 @@ describe("the props of a feat that give a choice", () => {
     const { packs } = convert(homebrew);
     const steps = firstPicks(packs, "feats", "trick", ["bard", "cleric", "druid"]);
     expect(steps).toHaveLength(picks + 1);
-    expect(wizard(homebrew, [[["race"], "human"], ...steps]).refused).toHaveLength(refused);
+    expect(wizard(`a feat with ${prop}`, homebrew, [[["race"], "human"], ...steps]).refused).toHaveLength(refused);
   });
 
   it("is not a choice of a race, as in the old engine", () => {

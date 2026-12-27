@@ -3,31 +3,31 @@
 // Spec: docs/design/2014-engine.md ("`.orcbrew` pipeline, conflict
 // settlement, and static validation").
 
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { compareBuiltSheets } from "../../../scripts/diff-compare.ts";
-import { loadStoredPacks } from "../../../scripts/stored-packs.ts";
 import { addClass, emptyCharacter, evaluate, getRecord, listRecords, select, setClassLevel } from "../../facade.ts";
 import type { Entity2014 } from "../../rules2014/built.ts";
 import { disabledInFile, itemsAt, optionKeyOf } from "../content.ts";
+import { loadStoredPacks } from "../pack-testing.ts";
+import { recordedOracle } from "../recorded-oracle.ts";
 import { isStoredMap, type StoredMap, untag } from "../stored.ts";
 import { transitToEntity2014 } from "../strict-entity.ts";
-import { HAS_PRIVATE, PRIVATE } from "../testing.ts";
-import { OTHER_FIELDS } from "./testing.ts";
+import { HAS_PRIVATE, PRIVATE, readMeta, readStrict } from "../testing.ts";
+import { differentFields, type RecordedSheet } from "./recorded-sheets.ts";
 
-const readJson = (name: string) => JSON.parse(readFileSync(new URL(`../../../../../fixtures/characters/${name}.json`, import.meta.url), "utf8"));
+const answer = recordedOracle("golden-packs");
+
+interface Meta {
+  orcbrew: string[];
+  unresolved?: { items: { path: string[] }[]; unresolvedOptions: { path: string[] }[] };
+}
 
 function golden(name: string) {
-  const meta = readJson(`${name}.meta`) as { orcbrew: string[]; unresolved?: { items: { path: string[] }[]; unresolvedOptions: { path: string[] }[] } };
-  const { built, problems } = evaluate(transitToEntity2014(readJson(`${name}.strict`)), { rules: "2014", packs: loadStoredPacks(meta.orcbrew) });
-  const expected = readJson(`${name}.expected`);
-  const differences = compareBuiltSheets(expected.built ?? expected, built)
-    .filter(({ field, intentional }) => !intentional && !OTHER_FIELDS.has(field))
-    .map(({ field }) => field as string);
+  const meta = readMeta<Meta>("characters", name);
+  const { built, problems } = evaluate(transitToEntity2014(readStrict("characters", name)), { rules: "2014", packs: loadStoredPacks(meta.orcbrew) });
   const { items = [], unresolvedOptions = [] } = meta.unresolved ?? {};
   return {
     built,
-    differences,
+    differences: differentFields(answer<RecordedSheet>(name), built),
     unknown: problems.filter(({ kind }) => kind === "unknown-choice").map(({ path }) => path.join("/")),
     unknownThere: [...items, ...unresolvedOptions].map(({ path }) => path.join("/")),
   };
@@ -54,8 +54,8 @@ describe("a golden character with packs has the values of the old engine", () =>
   it("warlock-10-drow", () => {
     const { built, differences, unknown, unknownThere } = golden("warlock-10-drow");
     expect([...unknown].sort()).toEqual([...unknownThere].sort());
-    // Mire the Mind gives the spell "slow" by its text here, and the old engine counts it as a known spell.
-    expect(differences).toEqual(["spellsKnown", "classResources"]);
+    // The old name is "Eldritch Invocation: Mire the Mind", and the name here is the one of the SRD.
+    expect(differences).toEqual(["classResources"]);
     expect(built).toMatchObject({ subrace: "dark-elf-drow-", classLevels: { warlock: 10 } });
   });
 });
