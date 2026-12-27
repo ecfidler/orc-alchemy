@@ -144,8 +144,9 @@ evaluate(entity, { rules: "2024", packs }): {
 - **`autofill`.** It completes each open selection of an entity, as the
   2014 `autofill` does. It takes a seed and the packs, so the result is
   repeatable. It goes back when a choice leaves a selection with nothing
-  to pick. It does not change a choice that the entity already has. The
-  app uses it for a random character.
+  to pick. When that does not help, the selection stays open and the others
+  fill. It does not change a choice that the entity already has. The app
+  uses it for a random character.
 - **Content lists.** `listRecords`, `getRecord`, and `contentFor` read the
   loaded records by type for browse and for the builder. They take the same
   options (`{ rules: "2024", packs }`) as `evaluate`. Calling `listRecords`

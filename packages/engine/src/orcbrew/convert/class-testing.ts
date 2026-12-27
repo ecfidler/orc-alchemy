@@ -5,9 +5,9 @@
 
 import * as dmv from "@pubdoor/dmv";
 import { compareBuiltSheets } from "../../../scripts/diff-compare.ts";
-import { transitToEntity2014 } from "../../../scripts/diff-transit.ts";
 import { evaluate, listRecords } from "../../facade.ts";
 import type { Homebrew, StoredMap } from "../stored.ts";
+import { transitToEntity2014 } from "../strict-entity.ts";
 import { type OldBuilt, type OldEntity, OTHER_FIELDS, packsOf, type Step, type TreeSelection, treeLines } from "./testing.ts";
 
 const TYPE = "~:orcpub.dnd.e5/";

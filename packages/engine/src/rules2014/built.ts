@@ -29,13 +29,38 @@ export * from "./constants.ts";
 export * from "./item-types.ts";
 export type { FeatureCost2014, PactSlots2014, ResourceUnit2014, RestRule2014, ShortRestRecoveryKind2014, SpeedBonusCondition2014, SpellProgression2014 };
 
+/** The texts and the numbers that the player writes on the sheet. No rule reads them. */
+export interface CharacterDetails2014 {
+  playerName?: string;
+  xps?: number;
+  age?: string;
+  sex?: string;
+  height?: string;
+  weight?: string;
+  hair?: string;
+  eyes?: string;
+  skin?: string;
+  personalityTrait1?: string;
+  personalityTrait2?: string;
+  ideals?: string;
+  bonds?: string;
+  flaws?: string;
+  description?: string;
+  notes?: string;
+  imageUrl?: string;
+  factionName?: string;
+  factionImageUrl?: string;
+}
+
 /** Free values stored on a plain JSON 2014 character entity. */
 export interface EntityValues2014 extends ItemEntityValues2014 {
   name?: string;
   hitPointsMethod?: HitPointsMethod2014;
-  coins?: Partial<Coins>;
   /** Direct prepared spell keys per class (ORC-120). */
   preparedSpells?: Readonly<Record<string, readonly string[]>>;
+  details?: CharacterDetails2014;
+  /** The values of an imported character that the engine does not know, by their stored key without "~:". */
+  other?: Readonly<Record<string, unknown>>;
 }
 
 /** Stored 2014 character entity: plain typed JSON with no Transit tags. */

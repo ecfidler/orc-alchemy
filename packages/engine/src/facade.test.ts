@@ -151,12 +151,18 @@ describe("unified evaluate and buildCharacter", () => {
     const entity: Entity2014 = {
       values: {
         name: "Bram",
-        coins: { gp: 15, sp: 4 },
       },
       selections: [
         { key: "ability-scores", option: { key: "standard-scores", value: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 } } },
         { key: "armor", options: [{ key: "chain-mail" }, { key: "shield" }] },
         { key: "weapons", options: [{ key: "longsword" }] },
+        {
+          key: "treasure",
+          options: [
+            { key: "gp", value: 15 },
+            { key: "sp", value: 4 },
+          ],
+        },
       ],
     };
 

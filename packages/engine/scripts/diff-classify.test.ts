@@ -5,9 +5,9 @@ import { resolve } from "node:path";
 import { evaluate as evaluateDmv, importCharacter as importDmvCharacter } from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
 import { evaluate } from "../src/facade.ts";
+import { transitToEntity2014 } from "../src/orcbrew/strict-entity.ts";
 import { classifyKnownDifference, KNOWN_DIFFERENCE_DESCRIPTIONS, type KnownDiffContext } from "./diff-classify.ts";
 import { compareBuiltSheets, type FieldDiff } from "./diff-compare.ts";
-import { transitToEntity2014 } from "./diff-transit.ts";
 import { REPO_ROOT } from "./generate-corpus.ts";
 
 const STRICT = "~:orcpub.entity.strict/";

@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { evaluate as evaluateDmv, importCharacter as importDmvCharacter } from "@pubdoor/dmv";
 import { afterEach, describe, expect, it } from "vitest";
 import { evaluate } from "../src/facade.ts";
+import { transitToEntity2014 } from "../src/orcbrew/strict-entity.ts";
 import {
   classifyKnownDifference,
   KNOWN_DIFFERENCE_DESCRIPTIONS,
@@ -36,7 +37,6 @@ import {
   runDiffReport,
   writeDiffReport,
 } from "./diff-report.ts";
-import { stripTransitKeyword, transitToEntity2014 } from "./diff-transit.ts";
 import { REPO_ROOT } from "./generate-corpus.ts";
 
 const STRICT_SHIELD_ONLY = {
@@ -83,105 +83,6 @@ afterEach(() => {
     const dir = tempDirs.pop();
     if (dir) rmSync(dir, { recursive: true, force: true });
   }
-});
-
-describe("transitToEntity2014", () => {
-  it("strips Transit prefixes and namespaces, ignores :db/id, and unwraps ~#set", () => {
-    expect(stripTransitKeyword("~:orcpub.dnd.e5.character/str")).toBe("str");
-    expect(stripTransitKeyword("~:fighter")).toBe("fighter");
-    expect(stripTransitKeyword("plain")).toBe("plain");
-
-    const entity = transitToEntity2014({
-      "~:db/id": 123,
-      "~:orcpub.entity.strict/selections": [
-        {
-          "~:db/id": 124,
-          "~:orcpub.entity.strict/key": "~:ability-scores",
-          "~:orcpub.entity.strict/option": {
-            "~:orcpub.entity.strict/key": "~:standard-scores",
-            "~:orcpub.entity.strict/map-value": {
-              "~:db/id": 125,
-              "~:orcpub.dnd.e5.character/str": 15,
-              "~:dex": 14,
-              "~:con": 13,
-              "~:int": 12,
-              "~:wis": 10,
-              "~:cha": 8,
-            },
-          },
-        },
-        {
-          "~:orcpub.entity.strict/key": "~:equipment",
-          "~:orcpub.entity.strict/options": {
-            "~#set": [
-              {
-                "~:orcpub.entity.strict/key": "~:incense",
-                "~:orcpub.entity.strict/map-value": {
-                  "~:db/id": 126,
-                  "~:orcpub.dnd.e5.character.equipment/quantity": "5",
-                },
-              },
-            ],
-          },
-        },
-      ],
-      "~:orcpub.entity.strict/values": {
-        "~:db/id": 127,
-        "~:orcpub.dnd.e5.character/character-name": "",
-        "~:orcpub.dnd.e5.character/worn-armor": "~:chain-mail",
-        "~:orcpub.dnd.e5.character/wielded-shield": "~:shield",
-        "~:orcpub.dnd.e5.character/main-hand-weapon": "~:longsword",
-        "~:orcpub.dnd.e5.character/off-hand-weapon": null,
-        "~:orcpub.dnd.e5.character/attuned-magic-items": { "~#set": ["~:ring-of-protection"] },
-        "~:custom-equipment": [{ "~:name": "Relic", "~:quantity": "2", "~:weight": "1½ lb.", "~:equipped?": true }],
-      },
-    });
-
-    expect(entity.selections[0].option?.value).toEqual({ str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 });
-    expect(entity.selections[1].options?.[0]).toEqual({ key: "incense", value: { quantity: 5, equipped: false } });
-    expect(entity.values).toEqual({
-      name: "",
-      wornArmor: "chain-mail",
-      wieldedShield: "shield",
-      mainHandWeapon: "longsword",
-      offHandWeapon: null,
-      attunedItems: ["ring-of-protection"],
-      customItems: [{ name: "Relic", quantity: 2, equipped: true, weight: 1.5 }],
-    });
-  });
-
-  it("handles legacy fixtures R3 through R9 including zero int-value, string quantities, and unqualified keys", () => {
-    const r4Raw = JSON.parse(readFileSync(resolve(REPO_ROOT, "fixtures/legacy/r4-zero-int-value.strict.json"), "utf8"));
-    const r4 = transitToEntity2014(r4Raw);
-    expect(r4.values?.name).toBe("");
-    const fighter = r4.selections.find((s) => s.key === "class")?.options?.[0];
-    const level2 = fighter?.selections?.find((s) => s.key === "levels")?.options?.find((o) => o.key === "level-2");
-    const hpRoll = level2?.selections?.find((s) => s.key === "hit-points")?.option;
-    expect(hpRoll).toEqual({ key: "roll", value: 0 });
-
-    const r6Raw = JSON.parse(readFileSync(resolve(REPO_ROOT, "fixtures/legacy/r6-quantity-string.strict.json"), "utf8"));
-    const r6 = transitToEntity2014(r6Raw);
-    const incense = r6.selections.find((s) => s.key === "equipment")?.options?.find((o) => o.key === "incense");
-    expect(incense?.value).toEqual({ quantity: 5, equipped: true });
-
-    const r7Raw = JSON.parse(readFileSync(resolve(REPO_ROOT, "fixtures/legacy/r7-unqualified-keys.strict.json"), "utf8"));
-    const r7 = transitToEntity2014(r7Raw);
-    expect(r7.values?.name).toBe("Durga Anvilmar");
-    expect(r7.values?.customItems).toEqual([{ name: "Clan signet", quantity: 1, equipped: true }]);
-    expect(r7.selections.find((s) => s.key === "ability-scores")?.option?.value).toEqual({ str: 16, dex: 12, con: 15, int: 10, wis: 13, cha: 8 });
-
-    for (const name of ["r3-slots-used-vectors", "r5-xps-string", "r5-xps-blank-string", "r8-unresolved-keys", "r9-duplicate-options"]) {
-      const raw = JSON.parse(readFileSync(resolve(REPO_ROOT, `fixtures/legacy/${name}.strict.json`), "utf8"));
-      expect(() => transitToEntity2014(raw)).not.toThrow();
-    }
-  });
-
-  it("throws a descriptive error on invalid Transit strict entity inputs", () => {
-    expect(() => transitToEntity2014(null)).toThrow(/expected a JSON object/i);
-    expect(() => transitToEntity2014([])).toThrow(/expected a JSON object/i);
-    expect(() => transitToEntity2014({})).toThrow(/missing.*selections/i);
-    expect(() => transitToEntity2014({ "~:orcpub.entity.strict/selections": [{}] })).toThrow(/missing keyword key/i);
-  });
 });
 
 describe("classifyKnownDifference and sheet comparison", () => {

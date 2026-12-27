@@ -24777,6 +24777,10 @@
         {
           "list": "armor",
           "key": "leather"
+        },
+        {
+          "list": "equipment",
+          "key": "explorers-pack"
         }
       ],
       "startingEquipmentChoices": [

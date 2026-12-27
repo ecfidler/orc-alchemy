@@ -164,6 +164,15 @@ The facade provides entity lifecycle mutations and typed tree helpers on plain e
 - `replaceClass(entity, fromClassKey, toClassKey, options)` replaces a class by key (not by index). It keeps compatible levels and HP method and updates first-class starting equipment cleanly.
 - `removeClass(entity, classKey, options)` removes a class and its levels by key. It cascades dependent picks and removes class starting equipment if the removed class was the first class.
 - `setHitPointsMethod`, `setLevelHitPoints`, and `averageHitPoints(die)` (`die / 2 + 1`) manage per-level HP.
+- The mutations store the fixed starting equipment of the first class, and the fixed starting equipment and the coins of the background. A build adds none of them, so an item that the user removed stays away and the coins can be spent (ORC-619). When the first class or the background is another one after a mutation, the marked items of the old one go with their facts, and those of the new one come:
+  - Each stored item has a mark, `starting: "class"` or `starting: "background"`.
+  - An item that the character already has is not added.
+  - When the first class goes, the next class is first and gives its fixed items.
+  - `setItemQuantity(entity, list, key, quantity)` takes the mark off when the quantity changes, so the item stays when its class or background goes.
+  - A caller that changes a custom item takes its mark off. Only an import gives a marked custom item.
+  - A slot of the worn pair that names an item that goes is empty. When the new owner gives armor, the slot is not set, so the best pair applies.
+  - A saved character can hold an item twice, once marked. Only the marked one goes, and `setItemQuantity` makes them one item.
+  - The items of a starting equipment pick have no mark: the build adds them, and the `picked` facts hold what the user changed.
 - `remapOption`, `removeOption`, and `picksUnder` inspect and update choice trees with no raw Transit maps. They replace `packages/app/src/engine/reconcile.ts` and `strict.ts`.
 
 Scenarios:
@@ -174,6 +183,9 @@ Scenarios:
 * **Given** an imported Fighter 15 / Wizard 10 (level 25), **when** `setClassLevel` lowers Wizard to 8, **then** the mutation succeeds with total level 23.
 * **Given** a Fighter 3 / Rogue 2 character, **when** `replaceClass` replaces `"fighter"` with `"paladin"`, **then** it produces Paladin 3 / Rogue 2 with Paladin starting equipment and Rogue picks intact.
 * **Given** a Fighter 3 / Rogue 2 with Fighter first, **when** `removeClass` removes `"fighter"`, **then** it produces Rogue 2 with Fighter picks and starting equipment removed.
+* **Given** a Rogue who removed the fixed daggers, **when** `evaluate` runs or the level goes up, **then** the inventory has no dagger.
+* **Given** a Rogue with the dagger quantity changed to 3, **when** `replaceClass` replaces `"rogue"` with `"fighter"`, **then** the 3 daggers stay, and the leather armor and the thieves' tools go.
+* **Given** an Acolyte with 15 gp, **when** `subtractCoins` subtracts 15 gp, **then** the character has 0 gp after each build.
 * **Given** picks under a renamed option key, **when** `remapOption` runs, **then** those picks move to the new key and `picksUnder` finds them.
 
 ## Character-scoped custom content layer
@@ -407,7 +419,7 @@ ORC-539 implements the weight, carrying capacity, and coinage rules settled in O
 - Items with no weight add `0` and display a dash. SRD and homebrew items have no manual weight override; only custom items have a weight field. Homebrew magic weapons and armor inherit their base item weight.
 - `srd51.json` adds the missing SRD 5.1 weights: Shield (`6` lb.), the 7 magic shields, 23 tools and kits, and 10 musical instruments.
 - `srd51.json` adds the missing SRD 5.1 costs in gp (1 sp = `0.1` gp, 1 cp = `0.01` gp): 13 armor items, 37 weapons, and 45 equipment items (7 packs, 35 tools, kits, and instruments, and 3 items that SRD 5.1 prices under another name: Costume, Holy Symbol, and Prayer Book). A bundle item keeps the bundle price. The keys that SRD 5.1 gives no cost (`SRD51_NO_COST_KEYS`) keep no cost. `firearm-bullet` keeps its DMV cost. Magic items get no cost; only the costs that DMV gives stay. `srd51-costs.test.ts` checks each cost against the SRD 5.1 tables.
-- `coins` holds five non-negative integer counts: `cp`, `sp`, `ep`, `gp`, and `pp`. Fifty coins of any type weigh `1` lb., and gems weigh `0`. `totalGoldValue` uses `COIN_GP` (`cp: 0.01`, `sp: 0.1`, `ep: 0.5`, `gp: 1`, `pp: 10`). Coin mutations refuse any change below `0` and never convert other coin types.
+- `coins` holds five non-negative integer counts: `cp`, `sp`, `ep`, `gp`, and `pp`. The entity stores them as items of the `treasure` list, as saved characters do, and `setCoins`, `addCoins`, and `subtractCoins` change those items. Fifty coins of any type weigh `1` lb., and gems weigh `0`. `totalGoldValue` uses `COIN_GP` (`cp: 0.01`, `sp: 0.1`, `ep: 0.5`, `gp: 1`, `pp: 10`). Coin mutations refuse any change below `0` and never convert other coin types.
 - `carryingCapacity` equals `effectiveStrength * 15 * sizeFactor`. The `sizeFactor` values are Tiny `0.5`, Small `1`, Medium `1`, Large `2`, Huge `4`, and Gargantuan `8`. Carrying size starts at the race size and accepts a per-character `carryingSizeOverride` (for traits such as Powerful Build).
 - Under the base rule, `encumbranceStatus` is `"over-capacity"` only when `totalWeight > carryingCapacity`. With the 2014 `variantEncumbrance` flag enabled, thresholds are `"encumbered"` (`> 5 * STR * sizeFactor`), `"heavily-encumbered"` (`> 10 * STR * sizeFactor`), and `"over-capacity"` (`> 15 * STR * sizeFactor`). Both marks are informational and change no speed or roll values.
 - For 2024 characters, SRD 5.2.1 uses the same coin weight and carrying capacity table. It omits variant encumbrance, and Goliath Powerful Build starts carrying size one step larger.
@@ -452,11 +464,12 @@ ORC-542 provides pure, edition-aware play-state transition functions in `package
 
 `packages/engine` owns the typed `PlayState` schema:
 
-- `currentHp`, `tempHp`, `deathSaves` (`{ successes, failures }`), `hitDiceSpent`.
+- `currentHp`, `tempHp`, `deathSaves` (`{ successes, failures }`), `hitDiceSpent` (keyed by die, such as `"d10"`).
 - `spent` (keyed by feature, resource, or item ID with no Transit `escapeKey`).
-- `slotsSpent` (regular spell slots and Pact Magic slots stored separately).
-- `preparedSpells`, `concentration`, `conditions`, `exhaustion` (`0` to `6`), `inspiration`.
-- `acPick`, `carryingSizeOverride`, `variantEncumbrance`, `coins`, `itemOverrides`.
+- `slotsSpent` (`{ regular, pact }`: the regular spell slots by level, and the Pact Magic slots apart from them).
+- `concentration`, `conditions`, `exhaustion` (`0` to `6`), `inspiration`.
+
+The entity keeps what a build reads: the coins (items of the treasure list), and in `values` the prepared spells, the item facts, the size, the variant encumbrance and the worn pair. `PlayState` does not repeat them. The type and `initialPlayState` are in `src/play/state.ts` (ORC-242), and the transitions come with ORC-542.
 
 Scenarios:
 
@@ -660,18 +673,30 @@ Scenarios:
 
 ORC-242 implements legacy character and magic-item import and export plus 2014 `autofill`:
 
-- `importCharacter` and `exportCharacter` handle old-app strict entities, `dmv-character` envelopes, and server EDN (`readServerEdn` for `dmv-export.json` and bookmarklet E2E).
-- Legacy magic-item import reads server EDN through `readServerEdn` and validates each item with `validate.magicItem`.
+- `importCharacter(input, { packs })` reads one character: an old-app strict entity, a `dmv-character` envelope of version 1, 2 or 3, or server EDN (`readServerEdn` for `dmv-export.json` and bookmarklet E2E). It returns `{ entity, play, custom, legacyId, name, unresolved, issues }`. `issues` holds codes and data, and the app writes the texts:
+  - `custom-content` and `custom-does-not-build`: custom content that was left out.
+  - `converted-item`: an old item that became a custom item.
+  - `unknown-feature-uses`: spent uses of a feature that the character does not have. They stay as stored in `values.other`.
+  - `homebrew-selection`: a selection in which the old app let the player pick beyond the rules. The engine has no such switch, so the extra picks stay and count as too many.
+  - `custom-item-fields`: fields of a custom item that the engine does not know or cannot read.
+- The texts and numbers that the player writes on the sheet go to `values.details` under typed names. A value that the engine does not know stays in `values.other` under its stored key, so an import loses nothing silently.
+- `exportCharacter({ entity, play, custom, legacyId })` writes version 3 of the `dmv-character` file: plain JSON with the entity and the play state, and `custom` in its stored form. `importCharacter` checks each part of a version 3 file and gives the same character back.
+- The play state of an import has the ids of this engine. The older ids by name (`class/fighter/Second Wind`) change to ids by key. No count is above its limit, unless a race, a class or a feat of the character is missing: then the limits are not known, and the counts stay. Negative current hit points read as 0.
+- An old item outside the SRD 5.1 becomes a custom item (`convertRemovedItems`), as [Magic item charges, uses, and attunement](#magic-item-charges-uses-and-attunement) says.
+- Legacy magic-item import reads server EDN through `readServerEdn` and validates each item with `validate.magicItem`. `convertMagicItems(items)` gives a content pack with the items for `packs`. An item with the key of an SRD item is left out with an issue, because the SRD item wins.
+- `validate` has one check for each of the 14 record types of the old engine, with the same problems.
 - `importCharacter` preserves all compatibility quirks R1 through R10 from [01: The compatibility contract](../plan/01-compatibility-contract.md).[^compat]
-- `importCharacter` throws a validation error for a non-character object instead of an empty character. This replaces `packages/app/src/engine/import.ts` lines 398 to 402.
+- `importCharacter` throws a `CharacterImportError` with a code for a non-character object instead of an empty character, and with the line and the column for a syntax error in EDN. This replaces `packages/app/src/engine/import.ts` lines 398 to 402.
 - `importCharacter` runs legacy play-state migrations: `importOldUsesSpent` (old `features-used`), R3 `slotPositions` (vectors and integer keys), and removal of Transit `escapeKey`.
 - `checkCustom` runs strict validation on untrusted custom content on a character with consistent `KEYED_BY_NAME` lookup (ORC-402).
-- `autofill(entity, { rules: "2014", seed, packs })` fills all open selections deterministically from a seed.
+- `autofill(entity, { rules: "2014", seed, packs })` fills all open selections deterministically from a seed. It also gives a race, a class, a background and an alignment to a character that has none, although the rules let these selections stay empty. It changes no choice that the entity has. When going back does not give a selection an option to choose, it stays open and the others fill. An example is a second feat when the content has one feat.
 
 Scenarios:
 
 * **Given** the 11 legacy fixtures (`fixtures/legacy/`) for R1 through R10, **when** `importCharacter` runs, **then** each character imports cleanly and keeps its sheet values and play state.
 * **Given** `fixtures/magic-items/custom-items.edn`, **when** `readServerEdn` parses it and `validate.magicItem` checks each entry, **then** every legacy magic item imports and validates cleanly.
+* **Given** a saved character with `driftglobe` in its magic items and no pack that has it, **when** `importCharacter` runs, **then** the character has a custom item Driftglobe with the same quantity, notes and spent count, and `issues` names it.
+* **Given** an imported character, **when** `exportCharacter` writes it and `importCharacter` reads the file, **then** the entity, the play state and the custom content are the same.
 * **Given** a non-character JSON object `{ "hello": "world" }`, **when** `importCharacter` runs, **then** it throws a validation error.
 * **Given** a legacy character with `features-used` and vector R3 `slotPositions`, **when** `importCharacter` runs, **then** `PlayState` has unescaped `spent` keys and separated `slotsSpent`.
 * **Given** a seed and `emptyCharacter("2014")`, **when** `autofill` runs twice with the same seed and packs, **then** both calls produce identical entities with zero open selections.

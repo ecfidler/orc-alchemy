@@ -5,6 +5,7 @@
 // make-feat-selections of options.cljc.
 
 import type { OriginChoiceSpec2014, OriginMechanics2014 } from "../../format/srd51-schema.ts";
+import { CONDITION_KEYS } from "../../play/state.ts";
 import { NATURAL_ARMOR_LIZARDFOLK, NATURAL_ARMOR_TORTLE } from "../../rules2014/constants.ts";
 import { isNothing, type StoredValue } from "../stored.ts";
 import { featWeaponChoice, languageChoice, magicInitiateChoice, ritualCasterChoice, skillOrToolChoice, spellSniperChoice } from "./choices.ts";
@@ -15,9 +16,7 @@ const PROPS = "~:props";
 /** The props whose rule the engine does not apply: the text of the item gives it (docs/design/inventory.md, "The engine release"). */
 const TEXT_ONLY = new Set(["~:two-weapon-ac-1", "~:improvised-weapons-prof"]);
 
-const CONDITIONS = new Set(
-  "blinded charmed deafened frightened grappled incapacitated invisible paralyzed petrified poisoned prone restrained stunned unconscious".split(" "),
-);
+const CONDITIONS = new Set<string>(CONDITION_KEYS);
 
 /** What a saving throw advantage is against, as the SRD records say it. */
 export const saveAdvantageText = (key: string): string => (CONDITIONS.has(key) ? `being ${key}` : key.replaceAll("-", " "));

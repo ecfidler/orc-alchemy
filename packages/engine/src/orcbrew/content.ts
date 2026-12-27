@@ -40,6 +40,12 @@ export const CONTENT_TYPES = [
 /** A content type of a pack, such as "orcpub.dnd.e5/spells". */
 export type ContentType = (typeof CONTENT_TYPES)[number]["type"];
 
+/** The type of the custom magic items. A pack has none: the old app keeps them outside of its packs. */
+export const MAGIC_ITEMS = "orcpub.dnd.e5/magic-items";
+
+/** The namespace of the fields of a custom magic item. */
+export const MAGIC_ITEM_NAMESPACE = "orcpub.dnd.e5.magic-items/";
+
 /**
  * The content types whose option key the engine makes from the name of the
  * item, and not from its stored key (ORC-402).

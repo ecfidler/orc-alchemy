@@ -16,6 +16,7 @@ import {
   type ItemUsesEntry2014,
   type ItemUsesFacts2014,
   type ItemUsesSource2014,
+  type StartingOwner2014,
 } from "./item-types.ts";
 
 /** The identity of an item of a list: `weapons/longsword`. */
@@ -33,12 +34,13 @@ export function customIdentity2014(id: string): string {
   return itemIdentity2014("custom", id);
 }
 
-const countIdOf = (identity: string) => `item/${identity}`;
-const optionCountIdOf = (identity: string, optionName: string) => `${countIdOf(identity)}/${nameToKey(optionName)}`;
+/** Stable spent-count ID for an item by its identity: `item/<identity>`. */
+export const itemCountId2014 = (identity: string) => `item/${identity}`;
+const optionCountIdOf = (identity: string, optionName: string) => `${itemCountId2014(identity)}/${nameToKey(optionName)}`;
 
 /** Stable spent-count ID for an item: `item/<list>/<key>`. The list of a custom item is "custom", and its key is its id. */
 export function itemSpentId(list: string, key: string): string {
-  return countIdOf(itemIdentity2014(list, key));
+  return itemCountId2014(itemIdentity2014(list, key));
 }
 
 /** Stable spent-count ID for one named item action/option: `item/<list>/<key>/<option>`. */
@@ -52,10 +54,14 @@ const isCount = (value: unknown): value is number => typeof value === "number" &
  * Reads the option value of an item (`ItemValue2014`). A quantity that is not a whole number of 0 or more is 1.
  * `equipped` is undefined for a value with no flag, which means equipped.
  */
-export function readItemValue2014(value: unknown): { quantity: number; equipped?: boolean } {
+export function readItemValue2014(value: unknown): { quantity: number; equipped?: boolean; starting?: StartingOwner2014 } {
   if (typeof value !== "object" || value === null) return { quantity: isCount(value) ? value : 1 };
-  const { quantity, equipped } = value as { quantity?: unknown; equipped?: unknown };
-  return { quantity: isCount(quantity) ? quantity : 1, ...(typeof equipped === "boolean" ? { equipped } : {}) };
+  const { quantity, equipped, starting } = value as { quantity?: unknown; equipped?: unknown; starting?: unknown };
+  return {
+    quantity: isCount(quantity) ? quantity : 1,
+    ...(typeof equipped === "boolean" ? { equipped } : {}),
+    ...(starting === "class" || starting === "background" ? { starting } : {}),
+  };
 }
 
 /** The items that the entity stores in its item lists: the equipped flag by identity, undefined for no flag. */
@@ -98,6 +104,7 @@ function customItemRow(item: CustomItemInput2014, key: string, identity: string,
     ...(item.consumed !== undefined ? { consumed: item.consumed } : {}),
     ...(facts.notes ? { notes: facts.notes } : {}),
     ...(id ? { id } : {}),
+    ...(item.starting ? { starting: item.starting } : {}),
     type: item.type ?? "gear",
     custom: true,
   };
@@ -174,7 +181,7 @@ export function resolveItemUses(inventory: readonly InventoryItem2014[], facts: 
     seen.add(identity);
 
     entries.push({
-      id: countIdOf(identity),
+      id: itemCountId2014(identity),
       list: item.list,
       key: item.key,
       name: item.name,

@@ -5,124 +5,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { OptionValue, StrictOption, StrictSelection } from "../core/entity.ts";
 import { evaluate } from "../facade.ts";
-import { ABILITIES_2014, type Built2014, type Entity2014, type EntityValues2014 } from "./built.ts";
+import { transitToEntity2014 } from "../orcbrew/strict-entity.ts";
+import { bareKey } from "../orcbrew/strict-parts.ts";
+import { ABILITIES_2014, type Built2014, type Entity2014 } from "./built.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CHAR_DIR = resolve(HERE, "../../../../fixtures/characters");
 const OPTS = { rules: "2014" } as const;
-const ABILITY_SET = new Set<string>(ABILITIES_2014);
-const EQUIP_KEYS = new Set(["armor", "weapons", "equipment", "treasure", "magic-armor", "magic-weapons", "other-magic-items"]);
-
-// Minimal self-contained Transit-JSON (.strict.json) -> Entity2014 converter
-// matching ORC-239's diff-transit.ts without calling @pubdoor/dmv.
-
-function stripKw(raw: string): string {
-  const s = raw.startsWith("~:") ? raw.slice(2) : raw;
-  const idx = s.lastIndexOf("/");
-  return idx >= 0 ? s.slice(idx + 1) : s;
-}
-
-function asArray(v: unknown): unknown[] | undefined {
-  if (Array.isArray(v)) return v;
-  if (v && typeof v === "object" && Array.isArray((v as Record<string, unknown>)["~#set"])) {
-    return (v as Record<string, unknown>)["~#set"] as unknown[];
-  }
-  return undefined;
-}
-
-function normObj(raw: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(raw)) {
-    if (k !== "~:db/id" && k !== "db/id") out[stripKw(k)] = v;
-  }
-  return out;
-}
-
-function toInt(v: unknown): number | undefined {
-  if (typeof v === "number" && Number.isFinite(v)) return Math.trunc(v);
-  if (typeof v === "string" && /^-?\d+$/.test(v.trim())) return Number.parseInt(v.trim(), 10);
-  return undefined;
-}
-
-function decodeMapValue(rec: Record<string, unknown>, selKey: string): OptionValue | undefined {
-  if (selKey === "ability-scores") {
-    const scores: Record<string, number> = {};
-    for (const [k, v] of Object.entries(rec)) {
-      const ab = stripKw(k);
-      const n = toInt(v);
-      if (ABILITY_SET.has(ab) && n !== undefined) scores[ab] = n;
-    }
-    return scores;
-  }
-  if (EQUIP_KEYS.has(selKey)) {
-    for (const [k, v] of Object.entries(rec)) {
-      if (stripKw(k) === "quantity") return Math.max(1, toInt(v) ?? 1);
-    }
-    return 1;
-  }
-  return undefined;
-}
-
-function decodeOptValue(norm: Record<string, unknown>, selKey: string): OptionValue | undefined {
-  const mapVal = norm["map-value"];
-  if (mapVal && typeof mapVal === "object" && !Array.isArray(mapVal)) {
-    const decoded = decodeMapValue(mapVal as Record<string, unknown>, selKey);
-    if (decoded !== undefined) return decoded;
-  }
-  const intVal = toInt(norm["int-value"]);
-  if (intVal !== undefined) return intVal;
-  if (typeof norm["string-value"] === "string") {
-    const s = norm["string-value"];
-    return s.startsWith("~:") ? stripKw(s) : s;
-  }
-  return undefined;
-}
-
-function decodeOption(raw: unknown, selKey: string): StrictOption {
-  const norm = normObj(raw as Record<string, unknown>);
-  const opt: StrictOption = { key: stripKw(String(norm.key)) };
-  const val = decodeOptValue(norm, selKey);
-  if (val !== undefined) opt.value = val;
-  const nested = asArray(norm.selections)?.map(decodeSelection);
-  if (nested?.length) opt.selections = nested;
-  return opt;
-}
-
-function decodeSelection(raw: unknown): StrictSelection {
-  const norm = normObj(raw as Record<string, unknown>);
-  const key = stripKw(String(norm.key));
-  const opts = asArray(norm.options);
-  if (opts) return { key, options: opts.map((o) => decodeOption(o, key)) };
-  if (norm.option) return { key, option: decodeOption(norm.option, key) };
-  return { key };
-}
-
-function decodeSlot(v: unknown): string | null | undefined {
-  if (v === null) return null;
-  return typeof v === "string" ? stripKw(v) : undefined;
-}
-
-function decodeTransitEntity(raw: Record<string, unknown>): Entity2014 {
-  const norm = normObj(raw);
-  const selections = (asArray(norm.selections) ?? []).map(decodeSelection);
-  const rawVals = norm.values && typeof norm.values === "object" ? normObj(norm.values as Record<string, unknown>) : undefined;
-  if (!rawVals) return { selections };
-  const values: Partial<EntityValues2014> = {};
-  if (typeof rawVals["character-name"] === "string") values.name = rawVals["character-name"];
-  const armor = decodeSlot(rawVals["worn-armor"]);
-  if (armor !== undefined) values.wornArmor = armor;
-  const shield = decodeSlot(rawVals["wielded-shield"]);
-  if (shield !== undefined) values.wieldedShield = shield;
-  const main = decodeSlot(rawVals["main-hand-weapon"]);
-  if (main !== undefined) values.mainHandWeapon = main;
-  const off = decodeSlot(rawVals["off-hand-weapon"]);
-  if (off !== undefined) values.offHandWeapon = off;
-  const attuned = asArray(rawVals["attuned-magic-items"]);
-  if (attuned) values.attunedItems = attuned.filter((x): x is string => typeof x === "string").map(stripKw);
-  return Object.keys(values).length > 0 ? { selections, values } : { selections };
-}
 
 interface ExpectedGolden {
   race: string;
@@ -150,9 +40,9 @@ interface ExpectedGolden {
 }
 
 function loadGolden(name: string): { entity: Entity2014; expected: ExpectedGolden } {
-  const raw = JSON.parse(readFileSync(resolve(CHAR_DIR, `${name}.strict.json`), "utf8")) as Record<string, unknown>;
+  const raw = JSON.parse(readFileSync(resolve(CHAR_DIR, `${name}.strict.json`), "utf8")) as unknown;
   const expected = JSON.parse(readFileSync(resolve(CHAR_DIR, `${name}.expected.json`), "utf8")) as ExpectedGolden;
-  return { entity: decodeTransitEntity(raw), expected };
+  return { entity: transitToEntity2014(raw), expected };
 }
 
 function expectedHitDice(exp: ExpectedGolden): Record<string, number> {
@@ -175,11 +65,11 @@ function expectedSpellSlots(exp: ExpectedGolden): number[] {
 function expectedSkills(exp: ExpectedGolden): string[] {
   const raw = exp["skill-profs"];
   const list = Array.isArray(raw) ? raw : Object.keys(raw ?? {});
-  return list.map(stripKw).sort();
+  return list.map(bareKey).sort();
 }
 
 function expectedResistances(exp: ExpectedGolden): string[] {
-  return (exp.resistances ?? []).map((entry) => (typeof entry === "string" ? stripKw(entry) : entry.value)).sort();
+  return (exp.resistances ?? []).map((entry) => (typeof entry === "string" ? bareKey(entry) : entry.value)).sort();
 }
 
 function expectedKeyFromLabel(label: string | null): string | null {
@@ -379,7 +269,7 @@ function verifyOriginAndDefenses(built: Built2014, expected: ExpectedGolden, spe
   expect(built.background).toBe(expectedKeyFromLabel(expected.background));
   expect(built.darkvision).toBe(expected.darkvision ?? 0);
   expect([...built.skillProficiencies].sort()).toEqual(expectedSkills(expected));
-  expect([...built.languages].sort()).toEqual([...expected.languages].map(stripKw).sort());
+  expect([...built.languages].sort()).toEqual([...expected.languages].map(bareKey).sort());
 
   const capped = new Set<string>(spec.cappedAbilities ?? []);
   for (const ability of ABILITIES_2014) {
@@ -438,7 +328,7 @@ describe("14 golden characters against fixtures/characters/*.expected.json", () 
       expect(built.maxHitPoints).toBe(expected["max-hit-points"]);
 
       // Saving throw proficiencies & attacks per action
-      expect([...built.savingThrowProficiencies].sort()).toEqual(expected["saving-throws"].map(stripKw).sort());
+      expect([...built.savingThrowProficiencies].sort()).toEqual(expected["saving-throws"].map(bareKey).sort());
       expect(built.attacksPerAction).toBe(expected["number-of-attacks"]);
 
       // Spell slots & native Wizard spell modifiers (save DC / attack bonus)
@@ -519,7 +409,7 @@ describe("14 golden characters against fixtures/characters/*.expected.json", () 
     const sBuilt = evaluate(scaled.entity, OPTS).built;
     expect(sBuilt.background).toBe("acolyte");
     expect([...sBuilt.skillProficiencies].sort()).toEqual(expectedSkills(scaled.expected));
-    expect([...sBuilt.languages].sort()).toEqual([...scaled.expected.languages].map(stripKw).sort());
+    expect([...sBuilt.languages].sort()).toEqual([...scaled.expected.languages].map(bareKey).sort());
     expect(sBuilt.classLevels).toEqual({ fighter: 6, barbarian: 1 });
     expect(sBuilt.hitPointDice).toEqual({ d10: 6, d12: 1 });
     expect(sBuilt.maxHitPoints).toBe(scaled.expected["max-hit-points"]);
