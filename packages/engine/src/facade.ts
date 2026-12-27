@@ -15,19 +15,11 @@ import { isMonstersLoaded2014, isSrd51Loaded, loadMonsters2014, loadSrd51 } from
 import { type Content2014, type RecordEntry2014, type Srd51Catalogs, srd51Catalogs } from "./rules2014/content.ts";
 import { type EditableRecordIdentity2014, type EditableRecordType2014, editableRecord2014 } from "./rules2014/editable-record.ts";
 import { addCoins, setCoins, subtractCoins } from "./rules2014/equipment.ts";
-import {
-  buildCharacter2014,
-  contentFor2014,
-  type EvaluateOptions2014,
-  type Evaluation2014,
-  evaluate2014,
-  getRecord2014,
-  listRecords2014,
-  needsMonsters2014,
-} from "./rules2014/evaluate.ts";
+import { buildCharacter2014, type Evaluation2014, evaluate2014, getRecord2014, listRecords2014, needsMonsters2014 } from "./rules2014/evaluate.ts";
 import { itemOptionSpentId, itemSpentId } from "./rules2014/item-facts.ts";
 import { type SuggestedItemUses, suggestItemUses } from "./rules2014/item-uses-suggestions.ts";
 import { addClass2014, deselect2014, previewChange2014, removeClass2014, replaceClass2014, select2014, setClassLevel2014 } from "./rules2014/lifecycle.ts";
+import { contentFor2014, type EvaluateOptions2014 } from "./rules2014/options.ts";
 import { getPreparedSpells, preparedSpellCount2014, setPreparedSpells, togglePreparedSpell } from "./rules2014/spell-helpers.ts";
 import { multiclassCasterLevel2014, PACT_SLOTS_2014, pactSlots2014, SCHEDULES, SUBCLASS_SPELL_LEVELS, spellSlots2014 } from "./rules2014/spell-slots.ts";
 import { mysticArcanumSelection2014 } from "./rules2014/spellcasting.ts";
@@ -121,37 +113,44 @@ export function listRecords(
   return listRecords2024(type as RecordType, options as EvaluateOptions2024);
 }
 
-/** Looks up one record of `type` by bare key (`"2014"`) or reference (`"2024"`). */
-export function getRecord<T extends RecordType2014>(type: T, key: string, options: FacadeOptions2014): Records2014[T] | undefined;
+/**
+ * Looks up one record of `type` by bare key (`"2014"`) or reference (`"2024"`). For 2014, `parentKey` is the race of a
+ * subrace or the class of a subclass, for two parents that have a record with the same key.
+ */
+export function getRecord<T extends RecordType2014>(type: T, key: string, options: FacadeOptions2014, parentKey?: string): Records2014[T] | undefined;
 export function getRecord<T extends RecordType>(type: T, reference: string, options?: EvaluateOptions2024): Records[T] | undefined;
 export function getRecord(
   type: RecordType | RecordType2014,
   keyOrReference: string,
   options?: EvaluateOptions,
+  parentKey?: string,
 ): Records2014[RecordType2014] | Records[RecordType] | undefined;
 export function getRecord(
   type: RecordType | RecordType2014,
   keyOrReference: string,
   options: EvaluateOptions = DEFAULT_2024,
+  parentKey?: string,
 ): Records2014[RecordType2014] | Records[RecordType] | undefined {
   const edition = resolveEdition(options.rules);
-  if (edition === "2014") return getRecord2014(type as RecordType2014, keyOrReference, options as FacadeOptions2014);
+  if (edition === "2014") return getRecord2014(type as RecordType2014, keyOrReference, options as FacadeOptions2014, parentKey);
   return getRecord2024(type as RecordType, keyOrReference, options as EvaluateOptions2024);
 }
 
 /**
  * An editable copy of a 2014 race, subrace, background or feat, as a record for `characterCustom`, or undefined when no
  * content has the key. Under the same key, the copy takes the place of the original. With `as`, it has its own key and name.
+ * `parentKey` is the race of a subrace, for two races that have a subrace with the same key.
  */
 export function editableRecord<T extends EditableRecordType2014>(
   type: T,
   key: string,
   options: FacadeOptions2014,
   as?: EditableRecordIdentity2014,
+  parentKey?: string,
 ): Records2014[T] | undefined {
   // The types refuse 2024, and a caller without types gets an error in place of a 2014 record.
   if (resolveEdition(options.rules) !== "2014") throw new Error("Editable records are for the 2014 rules only");
-  return editableRecord2014(type, key, options, as);
+  return editableRecord2014(type, key, options, as, parentKey);
 }
 
 /** Returns true if any active selection of `entity` needs monster data. */

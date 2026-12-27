@@ -16,6 +16,7 @@ import {
   m2014,
   type WeaponStats2014,
 } from "./built.ts";
+import { isCoinKey } from "./constants.ts";
 import { type Content2014, findRecord2014, grantFor2014, layerOf2014, recordsOf2014 } from "./content.ts";
 import { readItemValue2014 } from "./item-facts.ts";
 
@@ -175,10 +176,6 @@ export function equipmentOptions2014(content: Content2014): Option<Built2014>[] 
       ],
     });
   });
-}
-
-function isCoinKey(key: string): key is CoinType {
-  return (COIN_KEYS as readonly string[]).includes(key);
 }
 
 /** Treasure options (5 coin types and 6 gem types) from `content`. */

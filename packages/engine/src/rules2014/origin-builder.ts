@@ -4,7 +4,7 @@
 // racial HP per level, Standard/Variant Human, Acolyte equipment/replacement
 // skills, and structured feat prerequisites.
 
-import type { Modifier } from "../core/modifiers.ts";
+import type { Modifier, ModifierOptions } from "../core/modifiers.ts";
 import { nameToKey, type Option, option, type Prereq, type Selection, selection } from "../core/template.ts";
 import type { BackgroundRecord2014, CoinsGrant2014, FeatPrereq2014, FeatRecord2014, RaceRecord2014, SubraceRecord2014 } from "../format/srd51-schema.ts";
 import { normalizeCoins } from "./base-rules.ts";
@@ -14,7 +14,7 @@ import { type Content2014, grantFor2014, recordsOf2014 } from "./content.ts";
 import { nestedOriginContext2014, type OriginSlotScope2014, originSlotSelections2014 } from "./custom-origin.ts";
 import { proseBlocksToText2014 } from "./invocation-builder.ts";
 import { applyOriginMechanics2014, buildBreathWeaponModifiers2014, buildOriginChoiceSelection2014, type OriginContext2014 } from "./origin-choices.ts";
-import { orderSelectionsByKeys2014, skillPoolOptions2014, titleFromKey2014 } from "./pool-helpers.ts";
+import { gated2014, orderSelectionsByKeys2014, skillPoolOptions2014, titleFromKey2014 } from "./pool-helpers.ts";
 import { moveRefs2014 } from "./record-refs.ts";
 import type { PendingFeature2014 } from "./resources.ts";
 
@@ -39,6 +39,7 @@ function buildSubraceOption(
     content,
     recordKey: record.key,
     recordType: "subraces",
+    parentKey: record.raceKey,
     sourceKey: record.key,
     sourceName: record.name,
     idPrefix: `subrace/${raceKey}/${record.key}`,
@@ -52,10 +53,18 @@ function buildSubraceOption(
     key: record.key,
     name: record.name,
     ...(desc ? { help: desc } : {}),
-    grant: grantFor2014(content, record.key, "subraces"),
+    grant: grantFor2014(content, record.key, "subraces", undefined, { parentKey: record.raceKey }),
     modifiers: [m2014.set("subrace", record.key, { name: record.name }), ...applyOriginMechanics2014(ctx, record)],
     selections: [...orderSelectionsByKeys2014(selections, record.selectionOrder), ...originSlotSelections2014(ctx, record)],
   });
+}
+
+/** The modifiers of a race. The darkvision of a subrace replaces the one of its race, also when its range is shorter. */
+function raceModifiers(ctx: OriginContext2014, race: RaceRecord2014, subraces: readonly SubraceRecord2014[]): Modifier<Built2014>[] {
+  const range = race.darkvision ?? 0;
+  const shorter = new Set(subraces.filter(({ darkvision = range }) => darkvision < range).map(({ key }) => key));
+  const gate: ModifierOptions<Built2014> = shorter.size === 0 ? {} : { deps: ["subrace"], when: (q) => !shorter.has(q("subrace") ?? "") };
+  return applyOriginMechanics2014(ctx, race).map((modifier) => (modifier.key === "darkvision" ? gated2014(modifier, gate) : modifier));
 }
 
 /** Builds a Contract C3 `Option<Built2014>` for a 2014 race record and its matching subraces. */
@@ -94,7 +103,14 @@ export function buildRaceOption2014(content: Content2014, record: RaceRecord2014
     name: record.name,
     ...(desc ? { help: desc } : {}),
     grant: grantFor2014(content, record.key, "races"),
-    modifiers: [m2014.set("race", record.key, { name: record.name }), ...applyOriginMechanics2014(ctx, record)],
+    modifiers: [
+      m2014.set("race", record.key, { name: record.name }),
+      ...raceModifiers(
+        ctx,
+        record,
+        subraces.map((sub) => sub.record),
+      ),
+    ],
     selections: [...orderSelectionsByKeys2014(selections, record.selectionOrder), ...originSlotSelections2014(ctx, record)],
   });
 }
@@ -235,13 +251,14 @@ function buildFeatPrereqs(record: FeatRecord2014, sentinelId: string, featId: st
     });
   }
   if (req.armorProficiency) {
-    const armor = req.armorProficiency;
-    const label = `Proficiency with ${titleFromKey2014(armor)} armor`;
-    prereqs.push({
-      label,
-      canChoose: (b) => b.armorProficiencies.includes(armor),
-      failure: { code: "proficiency", label, required: armor },
-    });
+    for (const armor of [req.armorProficiency].flat()) {
+      const label = `Proficiency with ${titleFromKey2014(armor)} armor`;
+      prereqs.push({
+        label,
+        canChoose: (b) => b.armorProficiencies.includes(armor),
+        failure: { code: "proficiency", label, required: armor },
+      });
+    }
   }
   if (req.race?.length) {
     const races = req.race;

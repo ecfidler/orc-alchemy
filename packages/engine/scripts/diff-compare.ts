@@ -132,7 +132,7 @@ const DMV_MAGIC_SHIELD_KEYS = new Set(
 );
 
 const stripNs = (key: string): string => (key.includes("/") ? key.slice(key.lastIndexOf("/") + 1) : key);
-const normalizeSourceName = (source: string): string => source.trim().toLowerCase().replace(/\s+/g, "-");
+const normalizeSourceName = (source: string | null): string => (source ?? "none").trim().toLowerCase().replace(/\s+/g, "-");
 const sortedNumberRecord = (entries: readonly [string, number][]): Record<string, number> =>
   Object.fromEntries([...entries].sort(([a], [b]) => a.localeCompare(b)));
 const projectSkillBonuses = (source: Readonly<Record<string, number>> | null | undefined): Record<string, number> =>

@@ -318,6 +318,15 @@ describe("EDN error reporting (exact 1-indexed line, column, code, log)", () => 
     expectParseError("1 2", "trailing-forms", 1, 3);
     expectParseError("{:a 1}\n{:b 2}", "trailing-forms", 2, 1);
   });
+
+  it("does not read the text after the first value with trailing: ignore", () => {
+    for (const rest of ["}", " {:b 2}", ' "not closed', " 08x"]) {
+      expect(tryParseEdn(`{:a 1}${rest}`).ok).toBe(false);
+      expect(printEdn(parseEdn(`#_ 0 {:a 1}${rest}`, { trailing: "ignore" }))).toBe("{:a 1}");
+    }
+    expectParseError("{:a 1", "unclosed-delimiter", 1, 1, { trailing: "ignore" });
+    expectParseError("}", "unmatched-delimiter", 1, 1, { trailing: "ignore" });
+  });
 });
 
 describe("parseOrcbrewPack validation", () => {
