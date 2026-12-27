@@ -146,7 +146,7 @@ test("the bookmarklet exports the old server's characters, and the app imports t
   await expect(page.getByRole("button", { name: `Hit points, ${current} of ${hp}` })).toHaveText(`${current} / ${hp}`);
 });
 
-// The guide's way without the bookmark (ORC-68, doc 03 Path A): open a
+// The guide's way without the bookmark (ORC-68): open a
 // character's public URL with no login. The browser downloads a file with no
 // extension, and step 3 of the Import page imports it.
 test("a character's public URL downloads a file that imports in step 3", async ({ browser, page }) => {

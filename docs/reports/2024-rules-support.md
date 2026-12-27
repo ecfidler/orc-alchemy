@@ -12,7 +12,9 @@ generated: { by: claude-code/agent, at: 2026-12-27T15:59:00Z }
 > Status: decided 2026-09-23. The owner chose option E (ORC-94). The
 > *Decision* section records the answers and what follows from them. The
 > analysis below it is kept as written on 2026-09-22, before M1 (ORC-15 to
-> ORC-26) started. The plan itself is Plan Set 2, `docs/plan/`.
+> ORC-26) started. The plan itself is Plan Set 2, which
+> is retired (ORC-629). Its files are in the git history, in
+> [`docs/plan/` at `2a5b6809`](https://github.com/ecfidler/orc-alchemy/tree/2a5b6809/docs/plan).
 >
 > Location: this report was written in the fork `ecfidler/orcpub` and
 > moved here on 2026-09-29 (ORC-101), from the fork's `pubdoor` branch at
@@ -596,7 +598,7 @@ These smaller decisions follow from the answers:
   licensing, the backward-compatibility guidance, and how Foundry VTT
   `dnd5e`, 5e-bits, Open5e, and Charnik handle both editions, with
   primary-source citations.
-- `docs/plan/`: the active plan, in particular
+- [`docs/plan/` at `2a5b6809`](https://github.com/ecfidler/orc-alchemy/tree/2a5b6809/docs/plan): the plan at that time, in particular
   `02-engine-library.md`, `06-milestones-and-risks.md`, and
   `HANDOFF-phase-a.md`.
 - `fixtures/README.md` and `fixtures/orcbrew/private/all-content3.summary.json`.

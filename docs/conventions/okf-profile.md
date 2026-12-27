@@ -4,7 +4,7 @@ title: How this project uses the Open Knowledge Format
 description: The project rules for OKF v0.2 bundles, frontmatter, types, actors, links, indexes, and logs in orc-alchemy and the orcpub fork.
 tags: [docs, okf, conventions]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-27T21:15:00Z }
 sources:
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
@@ -26,7 +26,7 @@ applies.
 
 | Repository | Bundle root | Contents |
 |---|---|---|
-| `ecfidler/orc-alchemy` | `docs/` | All project knowledge: the plan, reports, the knowledge base, conventions, and agent guides. |
+| `ecfidler/orc-alchemy` | `docs/` | All project knowledge: design specs, reports, the knowledge base, conventions, and agent guides. |
 | `ecfidler/orcpub` | `docs/pubdoor/` | Fork-owned knowledge about Pubdoor-clj, the old engine, and the fork. |
 
 orc-alchemy is the home of project knowledge. If a new document describes
@@ -61,10 +61,10 @@ The spec requires only `type`. This project also requires `title`,
 
 ```yaml
 ---
-type: Plan
-title: "04: Homebrew"
+type: Reference
+title: Homebrew forms spec
 description: One sentence that says what the document contains.
-tags: [plan, homebrew]
+tags: [design, homebrew]
 status: stable
 generated: { by: claude-code/agent, at: 2026-10-05T02:23:51Z }
 ---
@@ -106,8 +106,6 @@ this table in the same change.
 
 | Type | Use it for | Diátaxis mode |
 |---|---|---|
-| `Plan` | One document of a plan set. | Explanation |
-| `Plan Overview` | The README of a plan set. | Explanation |
 | `Handoff` | The start point for an agent or a person who takes over a phase. | How-to |
 | `Report` | An investigation with options and a decision. | Explanation |
 | `Reference` | Facts for lookup, for example a rules delta. | Reference |
@@ -131,7 +129,7 @@ this table in the same change.
 
 # Links
 
-Use relative links, for example `[the plan](../plan/README.md)`. GitHub
+Use relative links, for example `[the theme spec](../design/theme.md)`. GitHub
 resolves a link that starts with `/` from the repository root, not from the
 bundle root. Thus bundle-absolute links break on GitHub.
 

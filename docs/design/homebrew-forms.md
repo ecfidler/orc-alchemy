@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested interactivity for imported content, the engine and the stored content, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-27T21:15:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -1666,8 +1666,7 @@ Scenarios:
 * The key of the copy is the key of its name, without a "-" at the start
   or the end. "Skill Expert (Custom)" gives `skill-expert-custom`.
 * A background is different. The engine keys a background by the key of
-  its name, and it ignores the stored key (ORC-130; quirk in
-  `docs/plan/01-compatibility-contract.md`). Thus the key of a background
+  its name, and it ignores the stored key (ORC-130). Thus the key of a background
   copy is the key of its name, with its "-" at the start and the end
   kept. This is the key that the engine gives. "Sage (Custom)" gives
   `sage-custom-`. The copy is stored under this key, and the pick uses

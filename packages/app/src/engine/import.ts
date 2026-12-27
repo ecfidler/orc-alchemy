@@ -1,4 +1,4 @@
-// Character files (doc 03): a strict entity saved from the old app, the old
+// Character files (docs/design/dmv-compatibility.md): a strict entity saved from the old app, the old
 // server's EDN for one character or the list, the app's dmv-character
 // envelope, or a dmv-export bundle, whose characters can hold the old
 // server's EDN as text, and custom magic items. Each character goes
@@ -121,8 +121,8 @@ const issueLines = (issues: readonly CharacterImportIssue[]) => issues.map(impor
 
 /**
  * One character, a strict entity or a dmv-character envelope, and what the
- * import changed or left out. A version 1 file has no custom content as doc
- * 03 defines it, but the app wrote the stored record's custom into version 1
+ * import changed or left out. A version 1 file has no custom content by its
+ * definition, but the app wrote the stored record's custom into version 1
  * files before ORC-137, so the engine reads custom from each version.
  */
 function importOne(value: unknown, content: Content | undefined): CharacterFile {
@@ -238,7 +238,7 @@ export interface BundleHomebrew {
 
 /**
  * A dmv-export bundle of these stored characters, packs and magic items
- * (doc 03), as version FILE_VERSION: each character is its dmv-character
+ * as version FILE_VERSION: each character is its dmv-character
  * file (characterFile), with its custom content. homebrew is the
  * multi-plugin map, as the old app's :plugins; homebrewFlags is this app's
  * own. Both are left out with no packs. magicItems holds the item maps, in

@@ -1,4 +1,4 @@
-// Local-first character storage (doc 03 §Storage): one IndexedDB record per
+// Local-first character storage (docs/design/2014-engine.md, "The stored form of a character"): one IndexedDB record per
 // character holding its dmv-character envelope, a summaries index for the
 // list page, and drafts of unsaved changes. A record or a draft of version 1
 // or 2 is read as it is, and the old one is kept in a store of its own: the
@@ -15,7 +15,7 @@ import type { StoredPlugin } from "../engine/engine-2014.ts";
 import type { FILE_VERSION } from "../engine/import.ts";
 import type { Sheet } from "../engine/sheet.ts";
 
-/** The dmv-character envelope (doc 03), without the version and the character. */
+/** The dmv-character envelope, without the version and the character. */
 interface Envelope {
   format: "dmv-character";
   rules: "2014";

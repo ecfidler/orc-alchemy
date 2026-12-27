@@ -1,4 +1,4 @@
-// The open character (Plan Set 1 doc 04): the entity and the play state are
+// The open character: the entity and the play state are
 // the single source of truth; built, the sheet and the selections are
 // derived from them (engine/character-2014.ts).
 import { useMemo } from "react";

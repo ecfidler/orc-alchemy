@@ -1,4 +1,4 @@
-// Homebrew pack storage (doc 04 §Storage): one record per pack, in the
+// Homebrew pack storage (docs/design/2014-engine.md, "The homebrew store"): one record per pack, in the
 // characters database's packs store, and one record per custom magic item,
 // in its magicItems store. A stored record is read back as unknown, and
 // the homebrew store checks each one before it uses it (shapeProblem for a

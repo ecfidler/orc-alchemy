@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-26T21:25:00Z }
+generated: { by: claude-code/agent, at: 2026-12-27T21:15:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -26,8 +26,8 @@ sources:
     resource: 2024-content-format.md
     title: 2024 content format
   - id: compat
-    resource: ../plan/01-compatibility-contract.md
-    title: "01: The compatibility contract"
+    resource: dmv-compatibility.md
+    title: "Compatibility with Dungeon Master's Vault"
   - id: rules-report
     resource: ../reports/2024-rules-support.md
     title: Supporting the 2024 rules
@@ -675,7 +675,7 @@ Scenarios:
 
 ## Contract C3 key preservation
 
-Every built-in SRD 5.1 record keeps the exact bare DMV key from `@pubdoor/dmv` (`fixtures/orcbrew/_srd-baseline.template.json.gz`), per [01: The compatibility contract](../plan/01-compatibility-contract.md).[^compat]
+Every built-in SRD 5.1 record keeps the exact bare DMV key from `@pubdoor/dmv` (`fixtures/orcbrew/_srd-baseline.template.json.gz`), per [Content keys](dmv-compatibility.md#content-keys).[^compat]
 
 Examples include `elf`, `wizard`, `acid-arrow`, `champion`, `martial-archetype`, the 16 explicit spell keys, subclass selection keys, and `ref` paths. Keys stay bare inside `rules: "2014"` and gain an edition prefix only at the app storage and route seam.
 
@@ -814,7 +814,7 @@ ORC-242 implements legacy character and magic-item import and export plus 2014 `
 - An old item outside the SRD 5.1 becomes a custom item (`convertRemovedItems`), as [Magic item charges, uses, and attunement](#magic-item-charges-uses-and-attunement) says.
 - Legacy magic-item import reads server EDN through `readServerEdn` and validates each item with `validate.magicItem`. `convertMagicItems(items)` gives a content pack with the items for `packs`. An item with the key of an SRD item is left out with an issue, because the SRD item wins.
 - `validate` has one check for each of the 14 record types of Pubdoor-clj, with the same problems.
-- `importCharacter` preserves all compatibility quirks R1 through R10 from [01: The compatibility contract](../plan/01-compatibility-contract.md).[^compat]
+- `importCharacter` preserves all compatibility quirks R1 through R10 from [Old characters](dmv-compatibility.md#old-characters).[^compat]
 - `importCharacter` throws a `CharacterImportError` with a code for a non-character object instead of an empty character, and with the line and the column for a syntax error in EDN. This replaces `packages/app/src/engine/import.ts` lines 398 to 402.
 - `importCharacter` runs legacy play-state migrations: `importOldUsesSpent` (old `features-used`), R3 `slotPositions` (vectors and integer keys), and removal of Transit `escapeKey`.
 - `checkCustom` runs strict validation on untrusted custom content on a character with consistent `KEYED_BY_NAME` lookup (ORC-402).

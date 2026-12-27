@@ -1,4 +1,4 @@
-// The loaded homebrew (doc 04 §Storage): the stored pack records, and the
+// The loaded homebrew (docs/design/2014-engine.md, "The homebrew store"): the stored pack records, and the
 // multi-plugin map built from them, the old app's :plugins, keyed by pack
 // name; and the stored custom magic items (ORC-77). A stored pack record that
 // cannot be read (shapeProblem) is quarantined: it stays in storage as it is,

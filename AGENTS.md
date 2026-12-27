@@ -7,10 +7,14 @@ siblings.
 
 You are the owner and long-term maintainer of this codebase, and its design is up to you.
 
-- **The plan is `docs/plan/`.** Plan Set 2 (`docs/plan/README.md`) is
-  active; Plan Set 1 (`docs/plan/plan-set-1/`) is reference material it
-  builds on. The docs were written in the fork, so "this fork" in them means
-  `ecfidler/orcpub`. Doc 00 §Phase B describes this repo.
+- **Linear says what to build next.** The specs in `docs/design/` say how
+  the app behaves. The two plan sets that the project started with are
+  retired (ORC-629). They are in the git history, in `docs/plan/` at commit
+  `2a5b6809`. Do not follow them.
+- **Data of Dungeon Master's Vault must keep working.**
+  `docs/design/dmv-compatibility.md` has the forms of old packs and
+  characters, and the content keys that never change. Read it before a
+  change to the import, the export or a key.
 - **The engine is Pubdoor-ts, `packages/engine`.** The old Clojure engine of
   the `ecfidler/orcpub` fork is Pubdoor-clj. Use these two names. "Pubdoor"
   alone most likely means Pubdoor-ts, but in texts from before 2026-12-27
@@ -59,8 +63,7 @@ AGENTS.md                this file: the rules for each agent tool (ORC-420)
 CLAUDE.md                imports AGENTS.md and adds the rules for Claude Code alone
 .agents/skills.json      points Antigravity to .claude/skills (ORC-440)
 tsconfig.base.json       shared compiler options; each package extends it
-docs/                    OKF bundle: plan, reports, kb, conventions
-docs/plan/               the plan
+docs/                    OKF bundle: design specs, reports, kb, conventions, guides
 biome.jsonc              formatter and linter config (ORC-213, rules ORC-215)
 knip.json                the check for unused files, exports and dependencies (ORC-364)
 PRODUCT.md               product record that the Impeccable skill reads (ORC-260)

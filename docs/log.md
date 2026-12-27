@@ -2,6 +2,8 @@
 
 ## 2026-12-27
 
+* **Deprecation**: Removed the `plan/` directory with Plan Set 1 and Plan Set 2. Their work is done, and the git history has them at commit `2a5b6809` (ORC-629).
+* **Creation**: Added [Compatibility with Dungeon Master's Vault](design/dmv-compatibility.md), with the parts of the plan that are still rules: the forms of old packs and characters, the content keys, and the `dmv-export` file (ORC-629).
 * **Update**: The two engines have names. Pubdoor-ts is the TypeScript engine in `packages/engine`, and Pubdoor-clj is the old Clojure engine, `@pubdoor/dmv`. The documents use them, and the `GLOSSARY.md` of the repository defines them. The plan sets and the two 2024 reports keep "the compiled engine" and "the 2024 engine" and have a note with the names; only "PubDoor" alone changed there (ORC-628).
 
 ## 2026-12-25

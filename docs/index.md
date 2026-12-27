@@ -11,10 +11,9 @@ before you add or change a document.
 # Subdirectories
 
 * [Guides](guides/index.md) - Steps for people who use Alchemy 5e.
-* [Plan Set 2](plan/index.md) - The active plan, and Plan Set 1 as reference.
 * [Reports](reports/index.md) - Investigations that compare options and record a decision.
 * [Design](design/index.md) - The settled designs of the app, the 2024 content format, and the prototypes that the app designs come from.
-* [Knowledge base](kb/index.md) - External facts that the plan and the reports rely on.
+* [Knowledge base](kb/index.md) - External facts that the specs and the reports rely on.
 * [Conventions](conventions/index.md) - The documentation format and the writing standard.
 * [Operations](operations/index.md) - How the project deploys and runs Alchemy 5e.
 * [Agent guides](agents/index.md) - Files that skills and agents read.
