@@ -3,7 +3,9 @@
 // A line only shows what the text says. Nothing is stored until the user
 // presses "Use this". A line shows while the feature has no uses, or while
 // its type is Other.
+
 import { NoteLine } from "@orc-alchemy/ui";
+import type { StoredMap } from "../../engine/engine-2014.ts";
 import type { Options } from "./fields.tsx";
 import { suggestedUsesText } from "./resource-suggestion-form.ts";
 import { suggestedUsesValue } from "./suggested-resources.ts";
@@ -61,7 +63,7 @@ export function SuggestionLines({
   onType,
 }: {
   name: string;
-  feature: Record<string, unknown>;
+  feature: StoredMap;
   types: Options;
   /** True in the class form and the subclass form, whose features can store a resource: a pool text there gives no line. */
   resources?: boolean;

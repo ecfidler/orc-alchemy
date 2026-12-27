@@ -1,14 +1,16 @@
 // The new features of a level with their full texts (ORC-609, docs/design/level-up.md "New features"): the picks of the
 // player, the new features of the sheet, and the gains of the class text that have no entry on the sheet. The texts come
 // from compendium/option-text.ts.
+
+import { plainName } from "../compendium/markdown-blocks.ts";
 import {
   classOptionText,
   featText,
   invocationText,
   isPackChoice,
-  type LevelTexts,
   type OptionText,
   placeText,
+  type SrdFeature,
   type SrdPlace,
   srdFeatures,
   srdOptionName,
@@ -16,7 +18,6 @@ import {
   subclassSentence,
   type TextSources,
 } from "../compendium/option-text.ts";
-import { plainName, type SrdFeature } from "../compendium/srd-text.ts";
 import { isFeatSelection } from "../components/FeatPick.tsx";
 import { isInvocations } from "../components/InvocationPick.tsx";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
@@ -26,7 +27,7 @@ import type { SheetFeature } from "../engine/sheet.ts";
 import { isChoiceName } from "../engine/sheet-changes.ts";
 import type { LevelUpFrame } from "./frame.ts";
 
-/** A new feature of the Summary. It has no text only when neither the files, a pack nor the sheet has one. */
+/** A new feature of the Summary. It has no text only when neither the SRD, a pack nor the sheet has one. */
 export interface NewFeature {
   name: string;
   text?: OptionText;
@@ -40,9 +41,8 @@ const LAST = Number.POSITIVE_INFINITY;
 export type NewFeaturesFrame = Pick<LevelUpFrame, "classKey" | "subclassKey" | "level" | "choices">;
 
 /** The new features, in the order of the class text. `sheetFeatures` has the new features of the sheet (sheetChanges). */
-export function newFeatures(sheetFeatures: readonly SheetFeature[], frame: NewFeaturesFrame, texts: LevelTexts, packs: Omit<TextSources, "srd">): NewFeature[] {
+export function newFeatures(sheetFeatures: readonly SheetFeature[], frame: NewFeaturesFrame, sources: TextSources): NewFeature[] {
   const { classKey, subclassKey, level, choices } = frame;
-  const sources = { ...packs, srd: texts.srd };
   const srd = srdFeatures(sources, classKey, subclassKey);
   const all = [...srd.ofClass, ...srd.ofSubclass];
   const nameAt = (name: string) => {
@@ -50,12 +50,12 @@ export function newFeatures(sheetFeatures: readonly SheetFeature[], frame: NewFe
     return at < 0 ? LAST : at;
   };
 
-  const found = levelPicks(choices, sources, texts);
+  const found = levelPicks(choices, sources);
   // The sheet has the heading of a choice with no pick, such as "Fighting Style". A choice of spells has a feature of its own.
   const featureChoices = choices.filter(({ page, selection }) => page !== "spells" || isInvocations(selection));
   const left = sheetFeatures.filter(
     (feature) =>
-      !isOnlyChoice(feature, featureChoices, texts.srd?.subclassTitle) && !found.some((pick) => pick.text !== undefined && isFeatureOf(feature, pick)),
+      !isOnlyChoice(feature, featureChoices, sources.srd?.subclassTitle) && !found.some((pick) => pick.text !== undefined && isFeatureOf(feature, pick)),
   );
   // A pick shows one time: with its text, or else as its features with the text of the sheet, or else by its name alone.
   const picks = found.filter((pick) => pick.text !== undefined || !left.some((feature) => isFeatureOf(feature, pick)));
@@ -67,7 +67,7 @@ export function newFeatures(sheetFeatures: readonly SheetFeature[], frame: NewFe
     place: isOfClass(feature) ? srdPlace(isOfSubclass(feature) ? srd.ofSubclass : all, feature.name) : undefined,
   }));
   const shown = new Set(placed.flatMap(({ place }) => (place && !place.part ? [place.feature] : [])));
-  const gains = all.filter((feature) => feature.level === level && !shown.has(feature) && !isOnlyChoice(feature, featureChoices, texts.srd?.subclassTitle));
+  const gains = all.filter((feature) => feature.level === level && !shown.has(feature) && !isOnlyChoice(feature, featureChoices, sources.srd?.subclassTitle));
   const partsOf = (of: SrdFeature) => placed.flatMap(({ place }) => (place?.feature === of && place.part ? [place.part] : []));
   const atPlace = (place: SrdPlace): Placed => ({
     name: place.feature.name,
@@ -99,13 +99,13 @@ interface LevelPick {
 }
 
 /** The picks that show as features: the feats, the subclass, the invocations, and the options of the other class choices. */
-const levelPicks = (choices: readonly LevelUpChoice[], sources: TextSources, texts: LevelTexts): LevelPick[] =>
+const levelPicks = (choices: readonly LevelUpChoice[], sources: TextSources): LevelPick[] =>
   choices.flatMap(({ selection: choice, page }) =>
     choice.options
       .filter((option) => option.selected)
       .flatMap((option): LevelPick[] => {
-        if (isFeatSelection(choice)) return [{ choice, option, text: featText(sources, texts.feats, option.key) }];
-        if (isInvocations(choice)) return [{ choice, option, text: invocationText(sources, texts.invocations, option.key)?.text }];
+        if (isFeatSelection(choice)) return [{ choice, option, text: featText(sources, option.key) }];
+        if (isInvocations(choice)) return [{ choice, option, text: invocationText(sources, option.key)?.text }];
         return page === "class-choices" && choice.actualPath[0] === "class" ? classPick(choice, option, sources) : [];
       }),
   );

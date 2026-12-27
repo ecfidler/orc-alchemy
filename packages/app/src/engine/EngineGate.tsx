@@ -1,12 +1,12 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { loadEngine } from "./engine.ts";
+import { loadEngine2014 } from "./engine-2014.ts";
 
-/** Shows a splash until the engines and their content have loaded, then renders its children. */
+/** Shows a splash until the 2014 engine and its content have loaded, then renders its children. */
 export function EngineGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
-    loadEngine().then(
+    loadEngine2014().then(
       () => setState("ready"),
       () => setState("failed"),
     );

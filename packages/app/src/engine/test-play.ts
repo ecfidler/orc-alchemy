@@ -2,8 +2,7 @@
 // after actions of the sheet.
 import { type Character2014, characterOf, type PlayedEntity, type UnbuiltCharacter } from "./character-2014.ts";
 import { statusOf } from "./conditions.ts";
-import type { Content } from "./engine.ts";
-import { type Built2014, engine2014, type PlayState, type StoredPlay } from "./engine-2014.ts";
+import { type Built2014, type Content, engine2014, type PlayState, type StoredPlay } from "./engine-2014.ts";
 import { applyPlay, type PlayAction, slotsChange } from "./play-change.ts";
 import type { SlotGroup } from "./spells.ts";
 

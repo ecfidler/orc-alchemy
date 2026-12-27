@@ -1,11 +1,10 @@
 import { beforeAll, expect, test } from "vitest";
 import { DESCRIPTION_FIELDS, setDescription, storedValue } from "./description.ts";
-import { loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { exportBundle, readCharacterFile } from "./import.ts";
 import { sheetOf } from "./sheet.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** A distinct text for each field: XP is "6500", and the flaws are blank. */
 const typed = (key: string) => (key === "xps" ? "6500" : key === "flaws" ? "" : key.endsWith("Url") ? `https://example.com/${key}.png` : `The ${key}`);

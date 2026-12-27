@@ -5,15 +5,14 @@
 import { Button, ListPanel, type ListPanelItem, type ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef } from "react";
 import { EntryText } from "../compendium/EntryText.tsx";
-import { PlainText, useLoaded } from "../compendium/entry-parts.tsx";
-import { classOptionText, type FeatureText, loadClassText, type OptionText, subclassText, type TextSources } from "../compendium/option-text.ts";
+import { PlainText } from "../compendium/entry-parts.tsx";
+import { classOptionText, type FeatureText, type OptionText, srdClassText, subclassText, type TextSources } from "../compendium/option-text.ts";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { isSubclass } from "../engine/class-choices.ts";
 import { SUBCLASS_TYPE } from "../engine/class-detail.ts";
 import { hasSearch, picksMany } from "../engine/selection-control.ts";
 import { useBuilderCharacter } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
-import { SubclassControl } from "./ClassChoices.tsx";
 import { SubclassDetail } from "./ClassDetail.tsx";
 import { ChooseAction, optionItem } from "./MainPick.tsx";
 import { OptionDetailView, useOptionPack } from "./OptionDetail.tsx";
@@ -21,17 +20,14 @@ import { FULL_SELECTION, isFull, SelectionControl, usePick, useUnavailable } fro
 
 /**
  * The control of a choice of the class with the key: the list with the texts, or the control of the builder for a choice
- * whose options have no text, and when the text file cannot load. Nothing while the file loads.
+ * whose options have no text.
  */
 export function ClassChoiceControl({ selection, classKey }: { selection: BuilderSelection; classKey: string }) {
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const custom = useBuilderCharacter((state) => state.custom);
-  const { value: srd, failed } = useLoaded(`classes/${classKey}`, () => loadClassText(classKey));
-  const sources = useMemo(() => (srd === undefined ? undefined : { homebrew, custom, srd }), [homebrew, custom, srd]);
-  const subclass = isSubclass(selection);
-  if (failed) return subclass ? <SubclassControl selection={selection} classKey={classKey} /> : <SelectionControl selection={selection} />;
-  if (sources === undefined) return null;
-  return subclass ? <SubclassPick selection={selection} classKey={classKey} sources={sources} /> : <OtherPick selection={selection} sources={sources} />;
+  const sources = useMemo(() => ({ homebrew, custom, srd: srdClassText(classKey) }), [homebrew, custom, classKey]);
+  if (isSubclass(selection)) return <SubclassPick selection={selection} classKey={classKey} sources={sources} />;
+  return <OtherPick selection={selection} sources={sources} />;
 }
 
 interface PickProps {

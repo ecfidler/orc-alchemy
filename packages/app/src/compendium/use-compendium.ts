@@ -2,13 +2,14 @@
 // of the Inventory, for an item with links to the entries (ORC-566).
 
 import { useEffect, useMemo, useState } from "react";
+import type { Homebrew, StoredMap } from "../engine/engine-2014.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { displayNames } from "../storage/packs.ts";
 import { type CompendiumIndex, loadSrd, makeIndex, type SrdContent } from "./index.ts";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-type IndexParts = [srd: SrdContent, homebrew: Record<string, object> | undefined, packs: Parameters<typeof displayNames>[0], magicItems?: readonly object[]];
+type IndexParts = [srd: SrdContent, homebrew: Homebrew | undefined, packs: Parameters<typeof displayNames>[0], magicItems?: readonly StoredMap[]];
 
 let last: { parts: IndexParts; index: CompendiumIndex } | undefined;
 

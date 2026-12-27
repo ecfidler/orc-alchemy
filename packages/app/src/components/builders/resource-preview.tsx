@@ -1,36 +1,45 @@
 // The preview of a resource card (homebrew-forms.md, "The preview of a resource"; ORC-477): the group as the sheet
 // draws it, for an example character of the class at a level that the user can change. It calls the functions of the
-// sheet: characterResources (resources.ts) gives the count, the die, the facts and the rest rules at the level, and
-// resourceBubbleProps (ResourceEntries.tsx) and ResourceGroup draw them. From ORC-478 the options of the resource
-// show below it, drawn by the GroupOption of the sheet: the features with a cost that names the resource, and three
-// picks of each selection whose picks spend it (cost-form.ts resourceExamples). The preview of a feature card with a
-// cost is the group with that feature only. The buttons spend from a local count, and nothing is saved.
+// sheet: the 2014 engine evaluates the resource with the features of the form (evaluateStoredFeatures), sheetResources
+// makes the count, and resourceBubbleProps (ResourceEntries.tsx) and ResourceGroup draw it. From ORC-478 the options of
+// the resource show below it, drawn by the GroupOption of the sheet: the features with a cost that names the resource,
+// and three picks of each selection whose picks spend it. The preview of a feature card with a cost is the group with
+// that feature only. The buttons spend from a local count, and nothing is saved.
+
+import { tag } from "@orc-alchemy/engine/2014/stored";
 import { Button, Label, ResourceGroup, Select } from "@orc-alchemy/ui";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { Sheet } from "../../engine/sheet.ts";
-import { allFeatures } from "../../engine/sheet-features.ts";
-import { ABILITIES } from "../../engine/sheet-text.ts";
-import { exampleNumbers } from "../../engine/uses-preview.ts";
+import { maps } from "../../engine/content.ts";
+import { engine2014, type StoredMap } from "../../engine/engine-2014.ts";
+import type { SheetFeature } from "../../engine/sheet.ts";
+import { toSheetFeature } from "../../engine/sheet-features-2014.ts";
 import { useClosed } from "../../features/closing.ts";
-import { type AmountNumbers, UNLIMITED } from "../../resources/amount.ts";
-import { NO_PACK_RESOURCES, type PackResourceRecord } from "../../resources/pack-resources.ts";
-import { characterResources, type ResourceSheet } from "../../resources/resources.ts";
-import type { CostSpend, ResourceEntry, SheetResources } from "../../resources/sheet-resources.ts";
+import { PICK_COSTS_KEY } from "../../resources/pack-keys.ts";
+import type { PackResourceRecord } from "../../resources/pack-resources.ts";
+import { type CostSpend, type ResourceEntry, resourceEntries, type SheetResources, sheetResources } from "../../resources/sheet-resources.ts";
 import { GroupOption } from "../FeaturesBox.tsx";
 import { resourceBubbleProps } from "../ResourceEntries.tsx";
 import { LEVELS } from "./amount-fields.tsx";
-import { NO_EXAMPLES, type ResourceExamples } from "./cost-form.ts";
-import { EXAMPLE_LEVEL, EXAMPLE_SCORE } from "./uses-example.ts";
+import { itemSelections, type SelectionInfo } from "./cost-form.ts";
+import type { ItemRecord } from "./fields.tsx";
+import { EXAMPLE_LEVEL, EXAMPLE_SCORE, exampleNumbers, itemOf } from "./uses-example.ts";
 
-const NO_FEATURES: Sheet["features"] = { actions: [], bonusActions: [], reactions: [], traits: [] };
+/** Where the example options of a preview come from: the features of the item with their costs, and its selections. */
+export interface Examples {
+  item: ItemRecord;
+  /** The selections of the loaded packs, by key. */
+  selections: Readonly<Record<string, SelectionInfo>>;
+}
 
-/** The example options of a preview at the numbers of its example character. */
-export type ExamplesAt = (numbers: AmountNumbers) => ResourceExamples;
+const NO_EXAMPLES: Examples = { item: {}, selections: {} };
+
+/** The number of picks of a selection that the preview shows. */
+const EXAMPLE_PICKS = 3;
 
 /** The resource of a preview: its entry, its options as the sheet shows them, and the resources for the cost buttons. */
 interface ExampleResource {
   entry: ResourceEntry;
-  options: Sheet["features"]["traits"];
+  options: SheetFeature[];
   resources: SheetResources;
   /** The line under the preview that says which picks are examples, or "". */
   note: string;
@@ -41,48 +50,40 @@ interface ExampleResource {
  * of a subclass), as the sheet builds it, with the example options of `examples`, or undefined below the level of the
  * resource. Each ability score is EXAMPLE_SCORE.
  */
-export function exampleResource(
-  record: PackResourceRecord,
-  level: number,
-  spent: number,
-  examples: ExamplesAt = () => NO_EXAMPLES,
-): ExampleResource | undefined {
-  const numbers = exampleNumbers(level, EXAMPLE_SCORE);
-  const { features, options } = examples(numbers);
-  const sheet: ResourceSheet = {
-    features: { ...NO_FEATURES, traits: features },
-    classes: [{ key: record.class, name: record.class, level, hitDie: 6, subclass: record.subclass ?? null }],
-    abilities: ABILITIES.map((ability) => ({ ability, score: EXAMPLE_SCORE, modifier: numbers.abilityModifier(ability), save: 0, saveProficient: false })),
-    proficiencyBonus: numbers.proficiencyBonus,
+export function exampleResource(record: PackResourceRecord, level: number, spent: number, { item, selections }: Examples): ExampleResource | undefined {
+  const { class: classKey, subclass: subclassKey, ...resource } = record;
+  const stored = { ...itemOf(maps(item[tag("traits")])), [PICK_COSTS_KEY]: item[PICK_COSTS_KEY] ?? [] } as StoredMap;
+  const picks = itemSelections(item).flatMap((selectionKey) =>
+    (selections[selectionKey]?.options ?? []).slice(0, EXAMPLE_PICKS).map((pick) => ({ ...pick, selectionKey })),
+  );
+  const built = {
+    ...engine2014().evaluateStoredFeatures(stored, { numbers: exampleNumbers(level, EXAMPLE_SCORE), classKey, subclassKey, resources: [resource], picks }),
+    classLevels: { [classKey]: level },
   };
-  const pack = { data: { ...NO_PACK_RESOURCES, resources: [record], options }, subclasses: { [record.class]: record.subclass } };
-  const built = characterResources(sheet, { resources: [], slotCosts: [] }, pack);
-  const resource = built.resources[0];
-  if (!resource) return undefined;
-  const { count } = resource;
-  const left = count.amount === UNLIMITED ? 0 : Math.min(spent, count.amount);
-  const shown = allFeatures(built.features);
-  return {
-    entry: { resource, count, spent: left },
-    options: resource.options.flatMap((id) => shown.filter((f) => f.id === id).slice(0, 1)),
-    resources: { ...built, spent: { [count.id]: left } },
-    note: picksNote(features.filter((f) => resource.options.includes(f.id))),
-  };
+  const [shown] = built.resources;
+  if (!shown) return undefined;
+  const isOption = (id: string) => shown.options.some(({ featureId }) => featureId === id);
+  const features = built.features
+    .filter(({ id }) => isOption(id))
+    .map((feature) => toSheetFeature(feature, { inventory: [] }, { level: feature.level ?? null, uses: feature.uses }));
+  const play = { spent: { [shown.id]: spent } };
+  const resources = sheetResources({ built, play }, { actions: [], bonusActions: [], reactions: [], traits: features });
+  const [entry] = resourceEntries({ classes: [], features: resources.features, resources });
+  const shownPicks = built.features.flatMap(({ id, pickGroup }) => (pickGroup !== undefined && isOption(id) ? [pickGroup] : []));
+  return { entry: entry!, options: resources.features.traits, resources, note: picksNote(shownPicks, selections) };
 }
 
 /**
  * "The picks of Gadgets show here. These 3 options are examples.", for each selection whose picks the preview shows.
- * options are the example features before the resource takes them into its group.
+ * `picks` has the key of the selection of each pick.
  */
-function picksNote(options: ExampleResource["options"]): string {
-  const groups = [...new Set(options.flatMap((f) => (f.group?.kind === "pick" ? [f.group.name] : [])))];
-  return groups
-    .map((name) => {
-      const n = options.filter((f) => f.group?.kind === "pick" && f.group.name === name).length;
-      return `The picks of ${name} show here. ${n === 1 ? "This option is an example." : `These ${n} options are examples.`}`;
+const picksNote = (picks: readonly string[], selections: Examples["selections"]): string =>
+  [...new Set(picks)]
+    .map((key) => {
+      const n = picks.filter((pick) => pick === key).length;
+      return `The picks of ${selections[key]?.name} show here. ${n === 1 ? "This option is an example." : `These ${n} options are examples.`}`;
     })
     .join(" ");
-}
 
 /**
  * The preview of the resource of the record, with its example level. name names the preview, such as "Resource 1".
@@ -93,12 +94,12 @@ function picksNote(options: ExampleResource["options"]): string {
 export function ResourcePreview({
   name,
   record,
-  examples,
+  examples = NO_EXAMPLES,
   shortText = false,
 }: {
   name: string;
   record: PackResourceRecord;
-  examples?: ExamplesAt;
+  examples?: Examples;
   shortText?: boolean;
 }) {
   const [level, setLevel] = useState(() => Math.max(EXAMPLE_LEVEL, record.level));

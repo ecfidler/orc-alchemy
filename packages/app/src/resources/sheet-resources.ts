@@ -1,21 +1,25 @@
 // The resources on the sheet (features-and-traits.md, "The resource control" and "The All tab"; ORC-469). toSheet
 // adds them to a 2014 sheet with the spent count of each count. The box of "Features & traits" shows each count in
 // the section Resources, and each option of a resource with its cost button in the section of its type.
-import type { Character2014 } from "../engine/character-2014.ts";
-import type { Resource2014 } from "../engine/engine-2014.ts";
+import type { Built2014, PlayState, Resource2014 } from "../engine/engine-2014.ts";
 import type { FeatureCost } from "../engine/feature-identity.ts";
 import type { Sheet, SheetFeature } from "../engine/sheet.ts";
-import { DAWN, recharge } from "../engine/sheet-features.ts";
+import { DAWN } from "../engine/sheet-features.ts";
 import { classKeyOf, featureTypeOf } from "../engine/sheet-features-2014.ts";
 import type { SlotGroup } from "../engine/spells.ts";
-import { type AmountNumbers, type ResourceAmount, type Rest, type RestRule, resourceAmountAt, UNLIMITED } from "./amount.ts";
-import { type CharacterResource, type CharacterResources, DEFAULT_RESOURCE_UNIT, type ResourceCount } from "./resources.ts";
-import type { ResourceUnit } from "./srd-resources.ts";
+import { type Rest, type RestRule, UNLIMITED } from "./amount.ts";
+import { type CharacterResource, type CharacterResources, DEFAULT_RESOURCE_UNIT, type ResourceCount, type ResourceUnit } from "./resources.ts";
 
 /** The resources of a sheet, with the spent count of each count. */
 export interface SheetResources extends CharacterResources {
   /** The spent units of each count, by the id of the count, from 0 to its amount. An Unlimited count has 0. */
   spent: Record<string, number>;
+}
+
+/** The parts of a character (character-2014.ts) that its resources come from. A preview of a homebrew form has these parts only. */
+export interface ResourceCharacter {
+  built: Pick<Built2014, "features" | "resources" | "classLevels">;
+  play: Pick<PlayState, "spent">;
 }
 
 /** The class key and the resource key of `resource/<class key>/<resource key>`. */
@@ -25,7 +29,7 @@ const partsOf = (id: string) => id.split("/").slice(1) as [classKey: string, key
  * The resource of each class that spends from a count of the engine. The engine has one resource for a shared count, such
  * as Channel Divinity, with the features of each class.
  */
-function classResources({ built, play }: Character2014, resource: Resource2014): { resources: CharacterResource[]; spent: number } {
+function classResources({ built, play }: ResourceCharacter, resource: Resource2014): { resources: CharacterResource[]; spent: number } {
   const count: ResourceCount = {
     id: resource.id,
     amount: resource.max,
@@ -70,7 +74,7 @@ function withCosts(features: Sheet["features"], resources: readonly CharacterRes
 }
 
 /** The resources of a 2014 character, and its sheet features (sheet-features-2014.ts) with the group and the cost of each option. */
-export function sheetResources(character: Character2014, features: Sheet["features"]): SheetResources {
+export function sheetResources(character: ResourceCharacter, features: Sheet["features"]): SheetResources {
   const { built } = character;
   const entries = built.resources.map((resource) => ({ id: resource.id, ...classResources(character, resource) }));
   const resources = entries.flatMap((entry) => entry.resources);
@@ -85,20 +89,6 @@ export function sheetResources(character: Character2014, features: Sheet["featur
     replaced: built.resources.flatMap(({ replaces }) => replaces),
     spent: Object.fromEntries(entries.map(({ id, spent }) => [id, spent])),
   };
-}
-
-/**
- * A sheet feature with the app amount of its plain use at the numbers: Unlimited has no spent count, and an amount of
- * 0 or less makes the feature a plain feature. No use is spent. A feature with no
- * engine uses does not change. The uses preview of the forms (engine/uses-preview.ts) calls it.
- */
-export function withAppAmount(feature: SheetFeature, amount: ResourceAmount, numbers: AmountNumbers): SheetFeature {
-  const { uses, ...rest } = feature;
-  if (!uses) return feature;
-  const n = resourceAmountAt(amount, numbers);
-  if (n === UNLIMITED) return { ...rest, uses: { ...uses, amount: n, spent: 0 } };
-  if (n <= 0) return rest;
-  return { ...rest, uses: { ...uses, amount: n, recharge: recharge(uses.units ?? undefined, n), spent: 0 } };
 }
 
 /** An entry of the section Resources: one count, with the resource of its first class. */

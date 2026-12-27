@@ -5,21 +5,21 @@
 // :attack-roll? booleans, :components a map of :verbal, :somatic and
 // :material booleans and the :material-component text, and :spell-lists a
 // map of class keyword to true or false.
-import { Checkbox, Field, FieldLabel, Fieldset, Select, TextArea, TextInput } from "@orc-alchemy/ui";
-import { packType, tag } from "../../engine/content.ts";
-import { ordinal } from "../../engine/sheet-text.ts";
-import { type BuilderType, editor, FieldRow, FormColumn, type FormProps, fieldErrors, type ItemRecord, orFirst, type Problem, title } from "./fields.tsx";
-import { MapPicker, type PickItem } from "./picker-fields.tsx";
 
-const SCHOOLS = ["abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation"];
-/** The old builder's spellcasting classes. */
-const CLASSES: PickItem[] = ["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"].map((key) => ({ key, name: title(key) }));
+import { tag } from "@orc-alchemy/engine/2014/stored";
+import { Checkbox, Field, FieldLabel, Fieldset, Select, TextArea, TextInput } from "@orc-alchemy/ui";
+import { srdSpellClasses } from "../../engine/builder-choices.ts";
+import { mapOf, packType } from "../../engine/content.ts";
+import type { StoredValue } from "../../engine/engine-2014.ts";
+import { ordinal } from "../../engine/sheet-text.ts";
+import { type BuilderType, editor, FieldRow, FormColumn, type FormProps, fieldErrors, orFirst, type Problem, title } from "./fields.tsx";
+import { spellSchools } from "./form-lists.ts";
+import { MapPicker } from "./picker-fields.tsx";
+
 const COMPONENTS = ["verbal", "somatic", "material"];
 
 // The levels read Cantrip, 1st, 2nd, as each other level select of the forms (ORC-489).
 const LEVELS = Array.from({ length: 10 }, (_, n): [number, string] => [n, n === 0 ? "Cantrip" : ordinal(n)]);
-// The stored value is the lower-case word. The select shows it with a capital (ORC-489).
-const SCHOOL_OPTIONS = SCHOOLS.map((school): [string, string] => [school, title(school)]);
 
 /**
  * The problems of the class spell lists. The validator has two for this field, a field that is not there and a map
@@ -28,8 +28,10 @@ const SCHOOL_OPTIONS = SCHOOLS.map((school): [string, string] => [school, title(
 const spellListErrors = (problems: Problem[]) => (problems.some((p) => p.path[0] === "spell-lists") ? ["Add at least one class."] : []);
 
 function SpellForm({ record, onChange, problems }: FormProps) {
-  const set = (field: string, value: unknown) => onChange({ ...record, [tag(field)]: value });
-  const components = (record[tag("components")] ?? {}) as ItemRecord;
+  // The stored value is the lower-case word. The select shows it with a capital (ORC-489).
+  const schools = spellSchools().map((school): [string, string] => [school, title(school)]);
+  const set = (field: string, value: StoredValue) => onChange({ ...record, [tag(field)]: value });
+  const components = mapOf(record[tag("components")]);
   const text = (field: string, label: string) => (
     <Field label={label} errors={fieldErrors(problems, field, label)}>
       <FieldLabel label={label}>
@@ -55,7 +57,7 @@ function SpellForm({ record, onChange, problems }: FormProps) {
         </Field>
         <Field label="School" errors={fieldErrors(problems, "school", "School")}>
           <FieldLabel label="School">
-            <Select value={orFirst(record[tag("school")], SCHOOL_OPTIONS)} options={SCHOOL_OPTIONS} onValueChange={(school) => set("school", school)} />
+            <Select value={orFirst(record[tag("school")], schools)} options={schools} onValueChange={(school) => set("school", school)} />
           </FieldLabel>
         </Field>
       </FieldRow>
@@ -89,7 +91,7 @@ function SpellForm({ record, onChange, problems }: FormProps) {
       </Fieldset>
       {text("duration", "Duration")}
       <Fieldset legend="Class spell lists" look="section" errors={spellListErrors(problems)}>
-        <MapPicker edit={editor(record, onChange)} path={["spell-lists"]} items={CLASSES} picker={{ add: "Add a class", others: true }} />
+        <MapPicker edit={editor(record, onChange)} path={["spell-lists"]} items={srdSpellClasses()} picker={{ add: "Add a class", others: true }} />
       </Fieldset>
     </FormColumn>
   );

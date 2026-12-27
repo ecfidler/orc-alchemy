@@ -4,20 +4,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
-import { loadSrdClass, SRD_CLASS_KEYS } from "../compendium/srd-text.ts";
+import { srdClassText } from "../compendium/option-text.ts";
 import { optionsOf } from "./character-2014.ts";
-import { subclassChoice } from "./class-steps.ts";
 import { CUSTOM_PACK, characterContent, newCopy } from "./custom.ts";
-import { engine, loadEngine } from "./engine.ts";
-import { engine2014 } from "./engine-2014.ts";
+import { engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { type SheetFeature, sheetOf } from "./sheet.ts";
 import { FEATURE_SECTIONS } from "./sheet-features.ts";
-import { ALL_15, buildCharacter, strictCharacter, withItem } from "./test-characters.ts";
+import { ALL_15, buildCharacter, SRD_CLASS_KEYS, srdSubclass, strictCharacter, withItem } from "./test-characters.ts";
 import { RACE_TYPE } from "./test-races.ts";
 
 const fixtures = join(import.meta.dirname, "../../../../fixtures");
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 type WithFeatures = { features: Record<string, SheetFeature[]> };
 const allOf = (sheet: WithFeatures) => Object.values(sheet.features).flat();
@@ -140,7 +138,7 @@ test("a Dragonborn has the Breath Weapon action with 1 use, and the Breath Weapo
 
 test("scaled-uses: each typed homebrew feature is in the section of its type, once, with its resolved uses", () => {
   const name = "scaled-uses";
-  const { data } = engine().parseOrcbrew(readFileSync(join(fixtures, `orcbrew/${name}.orcbrew`), "utf8"), { name });
+  const { data } = engine2014().parseOrcbrew(readFileSync(join(fixtures, `orcbrew/${name}.orcbrew`), "utf8"), { name });
   const sheet = sheetOf(strictCharacter("scaled-uses-fighter-6-barbarian-1"), { homebrew: data! });
   const sections = Object.fromEntries(FEATURE_SECTIONS.map((section) => [section, namesOf(sheet.features[section])]));
   expect(sections.actions).toEqual(["Action Surge", "Crashing Wave", "Stormcaller", "Undertow"]);
@@ -232,10 +230,10 @@ describe("each SRD class at level 20, with its SRD subclass", () => {
   };
   const plain = (name: string) => name.replaceAll("\u2019", "'").toLowerCase();
 
-  test.each(SRD_CLASS_KEYS)("%s: the sheet has no announcement, and each other feature has the level of the SRD text", async (key) => {
-    const srd = (await loadSrdClass(key))!;
-    const choice = subclassChoice(key, { homebrew: undefined })!;
-    const subclass: [string[], string] = [["class", key, "levels", `level-${choice.level}`, choice.key], srd.subclasses[0].key];
+  test.each(SRD_CLASS_KEYS)("%s: the sheet has no announcement, and each other feature has the level of the SRD text", (key) => {
+    const srd = srdClassText(key)!;
+    const choice = srdSubclass(key);
+    const subclass: [string[], string] = [choice.path, choice.subclass];
     const features = allOf(sheetOf(buildCharacter([[key, 20]], [subclass, ...(PICKS[key] ?? [])]))).filter((f) => f.source.kind === "class");
     expect(features.length).toBeGreaterThan(0);
     expect(namesOf(features).filter((name) => LEFT_OUT.includes(name))).toEqual([]);

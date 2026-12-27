@@ -3,8 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { optionsOf, type PlayedEntity, type SavedCharacter, type UnbuiltCharacter } from "./character-2014.ts";
-import type { Content } from "./engine.ts";
-import { engine2014 } from "./engine-2014.ts";
+import { type Content, engine2014 } from "./engine-2014.ts";
 import { convertOldCharacter, OLD_VALUES } from "./import.ts";
 
 const root = join(import.meta.dirname, "../../../..");
@@ -26,10 +25,10 @@ export function withOldValues(entity: OldEntity, values: Record<string, unknown>
   return { ...entity, [OLD_VALUES]: Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined)) };
 }
 
-/** The character of a strict entity, as the app opens an old record: its choices and its play state. Await loadEngine first. */
+/** The character of a strict entity, as the app opens an old record: its choices and its play state. Await loadEngine2014 first. */
 export const fromStrict = (entity: OldEntity, content: Content = { homebrew: undefined }): SavedCharacter => convertOldCharacter({ entity }, content);
 
-/** The character of a fixture (strictEntity). Give the content when the character has homebrew. Await loadEngine first. */
+/** The character of a fixture (strictEntity). Give the content when the character has homebrew. Await loadEngine2014 first. */
 export const strictCharacter = (name: string, content?: Content): SavedCharacter => fromStrict(strictEntity(name), content);
 
 /** 15 in each ability, so that each multiclass is allowed. */
@@ -69,3 +68,27 @@ export const withItem = <T extends PlayedEntity>(character: T, list: string, key
   ...character,
   entity: engine2014().select(character.entity, [list], key, optionsOf(content), { quantity: 1, equipped }),
 });
+
+/** The keys of the SRD classes, for a test of each class: a test file lists its tests before the engine loads. */
+export const SRD_CLASS_KEYS = [
+  "barbarian",
+  "bard",
+  "cleric",
+  "druid",
+  "fighter",
+  "monk",
+  "paladin",
+  "ranger",
+  "rogue",
+  "sorcerer",
+  "warlock",
+  "wizard",
+] as const;
+
+/** The subclass choice of an SRD class: the level of the choice, its key, its path, and the key of the SRD subclass. */
+export function srdSubclass(classKey: string) {
+  const { getRecord, listRecords } = engine2014();
+  const { subclassLevel: level = 1, subclassSelectionKey: key = "" } = getRecord("classes", classKey)!;
+  const { record } = listRecords("subclasses").find((entry) => entry.record.classKey === classKey)!;
+  return { level, key, path: ["class", classKey, "levels", `level-${level}`, key], subclass: record.key };
+}

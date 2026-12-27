@@ -9,8 +9,7 @@ import { evaluationOf, optionsOf } from "../engine/character-2014.ts";
 import { addAClass } from "../engine/class-block.ts";
 import { storedHitPoints } from "../engine/classes.ts";
 import { splitPack } from "../engine/content.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { buildCharacter, strictCharacter } from "../engine/test-characters.ts";
 import { CLASS_PACK, runeKnightOrcbrew } from "../engine/test-classes.ts";
 import { useCharacter } from "../state/character.ts";
@@ -37,7 +36,7 @@ const fighterAt = (level: number): Entity2014 => buildCharacter([["fighter", lev
 /** A new character with the first class, with the loaded packs. */
 const newWith = (classKey: string): Entity2014 => addAClass(engine2014().emptyCharacter(), classKey, optionsOf(useHomebrew.getState().content));
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   vi.restoreAllMocks();
   await resetBuilder();

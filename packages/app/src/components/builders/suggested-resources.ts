@@ -5,10 +5,14 @@
 // result is data in the shape of the stored keys: toResourceRecord makes the resource record, an option has the value
 // of the Cost control (withFeatureCost), and a selection has the value of the cost block (withPickCost). The forms,
 // the Review uses page and the import log show and write them (ORC-480). This module reads only text.
-import { maps, tag, untag } from "../../engine/content.ts";
+
+import { tag, untag } from "@orc-alchemy/engine/2014/stored";
+import { maps } from "../../engine/content.ts";
+import type { StoredMap } from "../../engine/engine-2014.ts";
 import type { LevelStep, ResourceAmount, Rest } from "../../resources/amount.ts";
+import { srdClassResources } from "../../resources/pack-resources.ts";
 import { writeAmount, writeSteps } from "../../resources/pack-writer.ts";
-import { type ResourceUnit, SRD_RESOURCES } from "../../resources/srd-resources.ts";
+import type { ResourceUnit } from "../../resources/resources.ts";
 import { type CostAmount, type FeatureCostValue, featureCost, itemSelections, type PickCostValue, pickCost, type SelectionInfo } from "./cost-form.ts";
 import type { ItemRecord } from "./fields.tsx";
 import { newResource, resourceKey, storedResources, unitNames, withFirstRest, withUnit } from "./resource-form.ts";
@@ -18,7 +22,7 @@ import { each, literal, matchOf, NUMBER, numberOf, type ReadText, readText, type
 import { suggestedFrequency, usesKind } from "./uses.ts";
 import type { FeatureUsesValue } from "./uses-amount.ts";
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 
 /** A feature of the item whose text reads as a pool: the resource that "Use this" makes from it. */
 export interface ResourceSuggestion {
@@ -99,9 +103,9 @@ const SRD_COST_KEYS = ["ki", "sorcery-points", "bardic-inspiration", "channel-di
 
 /** The SRD resources of the class that a cost can name. */
 const srdResources = (classKey: string): KnownResource[] =>
-  SRD_RESOURCES.resources
-    .filter((r) => r.class === classKey && SRD_COST_KEYS.includes(r.key))
-    .map((r) => ({ key: r.key, name: r.replaces.name, ...(r.unit ? { unit: r.unit } : {}) }));
+  srdClassResources(classKey)
+    .filter((r) => SRD_COST_KEYS.includes(r.key))
+    .map((r) => ({ key: r.key, name: r.name, ...(r.unit ? { unit: r.unit } : {}) }));
 
 /** The resources that the item stores. */
 const ownResources = (item: ItemRecord): KnownResource[] =>

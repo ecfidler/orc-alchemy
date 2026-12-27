@@ -5,13 +5,13 @@
 //   too. A magic item has one row for each name, not for each record: "Weapon, +1" is one row with an option for each
 //   base item.
 // * The weight of one, the cost and the notes of a custom item are in its facts.
-import { nameToKw } from "../engine/content.ts";
+import { nameToKey } from "@orc-alchemy/engine/2014/stored";
 import { type Content2014, type Entity2014, engine2014 } from "../engine/engine-2014.ts";
 import type { ItemFacts, ItemUses } from "./facts.ts";
+import type { Rec } from "./homebrew-magic-items.ts";
 import { type ItemList, itemIdentity, MAGIC_LISTS } from "./identity.ts";
 import type { InventoryItem } from "./inventory.ts";
 import { notesToWrite } from "./item-changes.ts";
-import type { Rec } from "./item-lines.ts";
 
 /** The types of the list to add from. Treasure has no type row: the coins have their own popup. */
 export type AddType = "weapon" | "armor" | "magic-item" | "gear";
@@ -65,7 +65,7 @@ function magicRows(content: Content2014, homebrew: ReadonlyMap<string, Rec>): Ad
     const isHomebrew = layerOf(content, key, "magicItems").layer !== "built-in";
     const id = `magic/${isHomebrew ? `homebrew/${record.list}/` : ""}${name}`;
     // An option of a homebrew weapon or armor has the key of its name, "<item>, <base>".
-    const stored = isHomebrew ? (homebrew.get(key) ?? homebrew.get(nameToKw(name))) : undefined;
+    const stored = isHomebrew ? (homebrew.get(key) ?? homebrew.get(nameToKey(name))) : undefined;
     const row = rows.get(id) ?? { id, type: "magic-item" as const, name, options: [], homebrew: isHomebrew, ...(stored && { record: stored }) };
     rows.set(id, row);
     // The view of an SRD item has the weight of its record.

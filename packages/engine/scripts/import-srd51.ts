@@ -44,6 +44,7 @@ import {
 } from "./srd51-catalogs.ts";
 import { buildSrd51ClassesAndSubclasses } from "./srd51-classes.ts";
 import { SRD51_MISSING_ARMOR_COSTS, SRD51_MISSING_EQUIPMENT_COSTS, SRD51_MISSING_WEAPON_COSTS } from "./srd51-costs.ts";
+import { ARMOR_TEXTS, EQUIPMENT_GROUPS, EQUIPMENT_TEXTS, WEAPON_PROPERTY_TEXTS, WEAPON_TEXTS } from "./srd51-item-texts.ts";
 import { MAGIC_ITEM_EXTRA_MODIFIERS, MAGIC_ITEM_TRAITS } from "./srd51-magic-item-modifiers.ts";
 import {
   CONSUMED_EQUIPMENT_SET,
@@ -121,7 +122,7 @@ function convertArmor(rawList: RawRecord[]): ArmorRecord2014[] {
     const record: ArmorRecord2014 = { key, name: String(raw.name), ...details };
     if (weight !== undefined) record.weight = weight;
     if (cost !== undefined) record.cost = cost;
-    return record;
+    return { ...record, ...ARMOR_TEXTS[key] };
   });
 }
 
@@ -199,7 +200,7 @@ function convertWeapons(rawList: RawRecord[]): WeaponRecord2014[] {
     if (fields.subtype) record.subtype = fields.subtype;
     if (weight !== undefined) record.weight = weight;
     if (cost !== undefined) record.cost = cost;
-    return record;
+    return { ...record, ...WEAPON_TEXTS[record.key] };
   });
 }
 
@@ -235,7 +236,7 @@ function convertEquipment(rawList: RawRecord[]): EquipmentRecord2014[] {
     const uses = EQUIPMENT_USES[key];
     if (uses) record.uses = uses;
     if (CONSUMED_EQUIPMENT_SET.has(key)) record.consumed = true;
-    return record;
+    return { ...record, ...EQUIPMENT_TEXTS[key] };
   });
 }
 
@@ -512,7 +513,8 @@ function main(): void {
     conditions: CONDITIONS_2014,
     languages,
     tools: TOOLS_2014,
-    weaponProperties: WEAPON_PROPERTIES_2014,
+    weaponProperties: WEAPON_PROPERTIES_2014.map((property) => ({ ...property, text: WEAPON_PROPERTY_TEXTS[property.key] })),
+    equipmentGroups: EQUIPMENT_GROUPS,
     sizes: SIZES_2014,
     creatureTypes: CREATURE_TYPES_2014,
     alignments: ALIGNMENTS_2014,

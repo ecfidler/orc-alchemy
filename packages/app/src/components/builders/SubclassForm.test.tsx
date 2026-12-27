@@ -1,10 +1,11 @@
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { optionNames, pickFromPicker, removeToken } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { buildCharacter } from "../../engine/test-characters.ts";
 import { packCharacter, packSheetOf } from "../../resources/test-resource-pack.ts";
 import { useCharacter } from "../../state/character.ts";
@@ -14,7 +15,7 @@ import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { pickIn } from "../test-pick.ts";
 import { addList, addModifier, choose, groups, pick, shown, tokens } from "./test-picks.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -43,7 +44,7 @@ const type = (label: string, value: string) =>
 const problems = (label: string) => screen.queryByRole("list", { name: `Problems: ${label}` })?.textContent ?? null;
 const stored = (key: string) => {
   const pack = useHomebrew.getState().packs.find((p) => p.id === DEFAULT);
-  return pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/subclasses", `~:${key}`) as Record<string, unknown> | undefined);
+  return pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/subclasses", `~:${key}`) as StoredMap | undefined);
 };
 async function saved(router: ReturnType<typeof renderAt>) {
   fireEvent.click(save());
@@ -107,7 +108,7 @@ test("a cleric subclass stores its domain spells as the old app stores them, and
     "~:level-modifiers": [{ "~:type": "~:flying-speed", "~:value": 30 }],
     "~:traits": [],
   });
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 
   cleanup();
   renderAt(`/content/edit/subclass/${encodeURIComponent(DEFAULT)}/waves-domain`);
@@ -207,7 +208,6 @@ test("a class and a subclass authored in the forms are a character's choices, an
   await saved(router);
   cleanup();
 
-  const e = engine();
   const content = useHomebrew.getState().content;
   useCharacter.getState().load("homebrew-rune-knight", buildCharacter([["rune-knight", 3]], [], undefined, content));
   render(<Builder />);
@@ -222,7 +222,7 @@ test("a class and a subclass authored in the forms are a character's choices, an
   await pickIn(screen.getByRole("region", { name: /^Rune Path/ }), "Frost Path");
   expect(within(await screen.findByRole("region", { name: /^Frost Gifts/ })).getByRole("button", { name: "Cold Breath" })).toBeTruthy();
 
-  expect(e.validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 });
 
 test("the spells table: a level column for a paladin and a cleric, none for a warlock, and one help line", async () => {
@@ -298,11 +298,11 @@ test("a spell slot: a pick goes to the slot that was clicked, a picked spell lea
   await saved(router);
   // An X removes the index, as the old select's clear did: the level map stays, empty.
   expect(stored("oath-of-the-lantern")!["~:paladin-spells"]).toEqual({ "~i1": {}, "~i2": { "~i1": "~:zone-of-truth", "~i0": "~:lesser-restoration" } });
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 });
 
 test("an imported paladin, cleric and warlock subclass each open with their spells in their slots, and a save keeps them as they were", async () => {
-  const items = [
+  const items: StoredMap[] = [
     {
       "~:name": "Oath of Tides",
       "~:key": "~:oath-of-tides",
@@ -376,7 +376,7 @@ test("an imported paladin, cleric and warlock subclass each open with their spel
     await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
     cleanup();
     const pack = useHomebrew.getState().packs.find((p) => p.id === "Reef")!;
-    expect(itemAt(pack.plugin, "~:orcpub.dnd.e5/subclasses", item["~:key"])).toEqual(item);
+    expect(itemAt(pack.plugin, "~:orcpub.dnd.e5/subclasses", String(item["~:key"]))).toEqual(item);
   }
 }, 30_000);
 
@@ -397,7 +397,7 @@ test("a monk subclass form shows the card of Ki, and a resource of the subclass 
   fireEvent.click(screen.getByRole("button", { name: "Add a resource" }));
   type("Resource 1 name", "Ki");
   await saved(router);
-  const resources = stored("way-of-the-kettle")?.["~:orc-alchemy.content/resources"] as Record<string, unknown>[];
+  const resources = stored("way-of-the-kettle")?.["~:orc-alchemy.content/resources"] as StoredMap[];
   expect(resources.map((r) => r["~:key"])).toEqual(["~:ki-2"]);
 });
 
@@ -467,7 +467,7 @@ test("a monk subclass feature that costs 2 ki points: the Cost control, the prev
   expect(screen.getByText(/^1 option in this subclass\./)).toBeTruthy();
   expect(within(screen.getByRole("group", { name: "Ki (Monk) preview" })).getByText("Kettle Strike")).toBeTruthy();
   await saved(router);
-  const traits = (stored("way-of-the-kettle")?.["~:traits"] ?? []) as Record<string, unknown>[];
+  const traits = (stored("way-of-the-kettle")?.["~:traits"] ?? []) as StoredMap[];
   expect(traits[0]?.["~:orc-alchemy.content/cost"]).toEqual({ "~:resource": "~:ki", "~:amount": 2 });
 
   // On the sheet, a monk 3 of the subclass spends 2 ki points from Ki with the feature.
@@ -514,7 +514,7 @@ test("the cost of the picks of a selection: one amount for all, an option with i
   type("Resource 1 name", "Vapor");
   await saved(router);
   const pack = useHomebrew.getState().packs.find((p) => p.id === DEFAULT);
-  const tinker = pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/classes", "~:tinker") as Record<string, unknown>);
+  const tinker = pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/classes", "~:tinker") as StoredMap);
   expect(tinker?.["~:orc-alchemy.content/pick-costs"]).toEqual([
     { "~:selection": "~:gadgets", "~:resource": "~:vapor", "~:amount": 1, "~:picks": [{ "~:name": "Hook", "~:amount": 2 }] },
   ]);
@@ -540,6 +540,6 @@ test("a cost line: a feature whose text spends ki points gets a line below its C
   expect(screen.queryByRole("button", { name: "Feature 1 cost: Use this" })).toBeNull();
   expect(screen.getByRole("combobox", { name: "Feature 1 cost resource" })).toBeTruthy();
   await saved(router);
-  const traits = (stored("way-of-the-tide")?.["~:traits"] ?? []) as Record<string, unknown>[];
+  const traits = (stored("way-of-the-tide")?.["~:traits"] ?? []) as StoredMap[];
   expect(traits[0]?.["~:orc-alchemy.content/cost"]).toEqual({ "~:resource": "~:ki", "~:amount": 2 });
 });

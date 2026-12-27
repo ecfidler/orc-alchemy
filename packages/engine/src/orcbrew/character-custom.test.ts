@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import { evaluate } from "../facade.ts";
-import { checkCustom, parseOrcbrew, type StoredMap } from "./index.ts";
+import { checkCustom, parseOrcbrew } from "./index.ts";
+import type { StoredMap } from "./stored-helpers.ts";
 import { FIXTURES, read } from "./testing.ts";
 
 const FEATS = "~:orcpub.dnd.e5/feats";

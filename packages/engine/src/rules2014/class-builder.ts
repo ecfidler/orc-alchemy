@@ -27,6 +27,7 @@ import {
   maxTotalLevelPrereq2014,
   type PoolContext2014,
 } from "./class-selections.ts";
+import { withoutLinks2014 } from "./class-text.ts";
 import { type Content2014, findRecord2014, grantFor2014, recordsOf2014 } from "./content.ts";
 import { buildBoonOption2014, buildInvocationOption2014 } from "./invocation-builder.ts";
 import { addUnique2014, grantToolModifiers2014, orderSelectionsByKeys2014, titleFromKey2014 } from "./pool-helpers.ts";
@@ -173,7 +174,7 @@ function buildExplicitOption(ctx: ChoiceCtx, opt: ClassOptionChoice2014, minClas
   return option<Built2014>({
     key: opt.key,
     name: opt.name,
-    ...(opt.text ? { help: opt.text } : {}),
+    ...(opt.text ? { help: withoutLinks2014(opt.text) } : {}),
     modifiers: mods,
     selections,
     prereqs: buildExplicitPrereqs(ctx, opt),
@@ -375,7 +376,7 @@ function buildSubclassOption(content: Content2014, classRecord: ClassRecord2014,
   return option<Built2014>({
     key: subclass.key,
     name: subclass.name,
-    ...(subclass.description ? { help: subclass.description } : {}),
+    ...(subclass.description ? { help: withoutLinks2014(subclass.description) } : {}),
     grant: grantFor2014(content, subclass.key, "subclasses", undefined, { parentKey: classKey }),
     modifiers: mods,
     selections,
@@ -543,7 +544,7 @@ export function buildClassOption2014(content: Content2014, record: ClassRecord20
   return option<Built2014>({
     key: record.key,
     name: record.name,
-    ...(record.description ? { help: record.description } : {}),
+    ...(record.description ? { help: withoutLinks2014(record.description) } : {}),
     grant: grantFor2014(content, record.key, "classes"),
     prereqs: classMulticlassPrereqs2014(content, record.key, record),
     modifiers: [

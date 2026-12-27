@@ -5,14 +5,14 @@ import "fake-indexeddb/auto";
 import { notBusy } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { BACKGROUND_PACK, SAGE, TAGGED_BACKGROUNDS, VALE_BACKGROUNDS, VALE_PACK } from "../engine/test-backgrounds.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { OTHER_STEPS_TITLE } from "./MainPick.tsx";
 import { openBuild, openFighter, resetBuilder } from "./test-builder.tsx";
 import { pickIn, section } from "./test-pick.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(resetBuilder);
 
 /** A new fighter with these picks, open in the builder on the Background step. */

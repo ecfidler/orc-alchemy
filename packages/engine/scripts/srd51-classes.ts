@@ -1,7 +1,7 @@
 // Offline assembly of all 12 SRD 5.1 (2014) classes and 12 subclasses by merging
 // mechanical definitions with full Compendium prose and 1-20 level tables (ORC-240).
 
-import type { ClassFeatureSpec2014, ClassRecord2014, SubclassRecord2014 } from "../src/format/srd51-class-schema.ts";
+import type { ClassFeatureSpec2014, ClassRecord2014, SplitFeature2014, SubclassRecord2014 } from "../src/format/srd51-class-schema.ts";
 import { BARBARIAN_CLASS, BARD_CLASS, BERSERKER_SUBCLASS, LORE_SUBCLASS } from "./srd51-classes-a1.ts";
 import { CLERIC_CLASS, DRUID_CLASS, LAND_SUBCLASS, LIFE_DOMAIN_SUBCLASS } from "./srd51-classes-a2.ts";
 import { CHAMPION_SUBCLASS, FIGHTER_CLASS, MONK_CLASS, OPEN_HAND_SUBCLASS } from "./srd51-classes-b1.ts";
@@ -24,7 +24,7 @@ function mergeFeatures(
   mechanics: readonly ClassFeatureSpec2014[] | undefined,
   proseFeatures: readonly Srd51FeatureProse[],
   keepReplacedNames: ReadonlySet<string>,
-): ClassFeatureSpec2014[] {
+): Pick<ClassRecord2014, "features" | "splitFeatures"> {
   const mechList = mechanics ?? [];
   const mechByKey = new Map<string, ClassFeatureSpec2014>();
   for (const feature of mechList) {
@@ -34,6 +34,7 @@ function mergeFeatures(
 
   const matchedMech = new Set<ClassFeatureSpec2014>();
   const merged: ClassFeatureSpec2014[] = [];
+  const split: SplitFeature2014[] = [];
 
   for (const pf of proseFeatures) {
     const key = featureLookupKey(pf.level, pf.name);
@@ -43,11 +44,10 @@ function mergeFeatures(
       merged.push({ ...mech, text: pf.text });
     } else {
       const normalized = normalizeApostrophe(pf.name).trim();
-      const prefix = `${normalized.toLowerCase()}: `;
-      const isSplitIntoSubfeatures =
-        !keepReplacedNames.has(normalized.toLowerCase()) &&
-        mechList.some((m) => m.level === pf.level && normalizeApostrophe(m.name).trim().toLowerCase().startsWith(prefix));
-      if (!isSplitIntoSubfeatures) {
+      const isSplit = !keepReplacedNames.has(normalized.toLowerCase()) && mechList.some((m) => m.level === pf.level && m.partOf === normalized);
+      if (isSplit) {
+        split.push({ name: normalized, level: pf.level, text: pf.text });
+      } else {
         merged.push({
           name: normalized,
           level: pf.level,
@@ -60,11 +60,14 @@ function mergeFeatures(
 
   for (const mech of mechList) {
     if (!matchedMech.has(mech)) {
+      if (!proseFeatures.some(({ name, level }) => name === mech.partOf && level === mech.level)) {
+        throw new Error(`The class text has no feature "${mech.name}" at level ${mech.level}, and "partOf" names none`);
+      }
       merged.push(mech);
     }
   }
 
-  return merged.sort((a, b) => a.level - b.level);
+  return { features: merged.sort((a, b) => a.level - b.level), ...(split.length > 0 ? { splitFeatures: split } : {}) };
 }
 
 function mergeClassRecord(cls: ClassRecord2014, prose: Srd51ClassProse | undefined, replacedNames: ReadonlySet<string>): ClassRecord2014 {
@@ -78,7 +81,7 @@ function mergeClassRecord(cls: ClassRecord2014, prose: Srd51ClassProse | undefin
     proficiencies: prose.proficiencies,
     table: prose.table,
     subclassTitle: prose.subclassTitle || cls.subclassTitle,
-    features: mergeFeatures(cls.features, prose.features, replacedNames),
+    ...mergeFeatures(cls.features, prose.features, replacedNames),
   };
   if (prose.subclassesText !== undefined) {
     merged.subclassesText = prose.subclassesText;
@@ -96,7 +99,7 @@ function mergeSubclassRecord(sub: SubclassRecord2014, prose: Srd51SubclassProse 
   return {
     ...sub,
     description: prose.description,
-    features: mergeFeatures(sub.features, prose.features, replacedNames),
+    ...mergeFeatures(sub.features, prose.features, replacedNames),
   };
 }
 

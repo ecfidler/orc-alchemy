@@ -3,11 +3,12 @@
 // a stored pack's plugin. The character builds against the loaded content
 // with `custom` as the content of the character (characterContent). Other
 // characters never see it.
+
+import { disabledInFile, isStoredMap, itemAt, itemsAt, nameToKey, optionKeyOf, tag, withItem, withoutItem } from "@orc-alchemy/engine/2014/stored";
 import { optionsOf } from "./character-2014.ts";
 import { closedIds, setClosedIds } from "./closed.ts";
-import { BACKGROUND_TYPE, disabledInFile, isMap, itemAt, itemsAt, nameToKw, OPTION_PACK, optionKeyOf, tag, withItem, withoutItem } from "./content.ts";
-import type { Content, ContentType } from "./engine.ts";
-import { type Entity2014, engine2014, type StoredPlay, type StoredPlugin } from "./engine-2014.ts";
+import { BACKGROUND_TYPE, OPTION_PACK } from "./content.ts";
+import { type Content, type ContentType, type Entity2014, engine2014, type StoredMap, type StoredPlay, type StoredPlugin } from "./engine-2014.ts";
 import { organization, setOrganization } from "./organization.ts";
 import { sameJson } from "./same-json.ts";
 
@@ -19,8 +20,8 @@ export const reservedPackMessage = (name: string = CUSTOM_PACK) =>
   `The pack name ${name} is reserved for content that one character customizes. Rename the pack.`;
 
 /** True if custom holds at least one item. */
-export function hasCustomItems(custom: object | undefined): custom is object {
-  return custom !== undefined && Object.values(custom).some((items) => isMap(items) && Object.keys(items).length > 0);
+export function hasCustomItems(custom: StoredPlugin | undefined): custom is StoredPlugin {
+  return custom !== undefined && Object.values(custom).some((items) => isStoredMap(items) && Object.keys(items).length > 0);
 }
 
 const memo = new WeakMap<Content, WeakMap<object, Content>>();
@@ -30,7 +31,7 @@ const memo = new WeakMap<Content, WeakMap<object, Content>>();
  * when custom is undefined or has no items, else content with custom. The same pair gives the same object,
  * so a hook that memoizes on it does not run again.
  */
-export function characterContent(content: Content, custom: object | undefined): Content {
+export function characterContent(content: Content, custom: StoredPlugin | undefined): Content {
   if (!hasCustomItems(custom)) return content;
   let forContent = memo.get(content);
   if (forContent === undefined) {
@@ -49,7 +50,7 @@ export function characterContent(content: Content, custom: object | undefined): 
  * The custom content without the items that the entity does not select, or
  * undefined when no item is left. custom itself when nothing is dropped.
  */
-export const pruneCustom = (entity: Entity2014, custom: object | undefined): object | undefined =>
+export const pruneCustom = (entity: Entity2014, custom: StoredPlugin | undefined): StoredPlugin | undefined =>
   hasCustomItems(custom) ? engine2014().pruneStoredCustom(entity, custom as StoredPlugin) : undefined;
 
 // Customize (ORC-134): a character's copy of one option, such as a feat. The
@@ -63,21 +64,21 @@ export const customName = (name: string) => `${name} (Custom)`;
  * The key of a copy of the content type with the name, which is also the
  * key of its option. A background's copy has the key that the engine gives
  * a background with the name (optionKeyOf), with each "-" kept: "Sage
- * (Custom)" is sage-custom-. A copy of each other type has the nameToKw key
+ * (Custom)" is sage-custom-. A copy of each other type has the nameToKey key
  * without a "-" at the start or the end: "Skill Expert (Custom)" is
  * skill-expert-custom. The engine keys a feat or a race by its stored key,
  * which saveCopy sets to this key. "" for a name without letters or
  * digits.
  */
 export function copyKey(contentType: ContentType, name: string): string {
-  const trimmed = nameToKw(name).replace(/^-+|-+$/g, "");
-  if (trimmed === "") return "";
-  return contentType === BACKGROUND_TYPE ? optionKeyOf(contentType, { "~:name": name }) : trimmed;
+  const key = nameToKey(name);
+  const trimmed = key.replace(/^-+|-+$/g, "");
+  return trimmed === "" || contentType !== BACKGROUND_TYPE ? trimmed : key;
 }
 
 /** The copy key of the item's name (copyKey), or "" when the item has no name. */
-export function copyKeyOf(contentType: ContentType, item: object): string {
-  const name = (item as Record<string, unknown>)[tag("name")];
+export function copyKeyOf(contentType: ContentType, item: StoredMap): string {
+  const name = item[tag("name")];
   return typeof name === "string" ? copyKey(contentType, name) : "";
 }
 
@@ -86,10 +87,10 @@ export function copyKeyOf(contentType: ContentType, item: object): string {
  * key: the item at the key, or for a background the last item with that
  * option key (optionKeyOf), as the engine finds it.
  */
-function itemFor(plugin: object, contentType: ContentType, key: string): unknown {
+function itemFor(plugin: StoredPlugin, contentType: ContentType, key: string): unknown {
   const type = tag(contentType);
   if (contentType !== BACKGROUND_TYPE) return itemAt(plugin, type, tag(key));
-  return Object.entries(itemsAt(plugin, type) ?? {}).findLast(([tagged, item]) => isMap(item) && optionKeyOf(contentType, item, tagged) === key)?.[1];
+  return Object.entries(itemsAt(plugin, type) ?? {}).findLast(([tagged, item]) => isStoredMap(item) && optionKeyOf(contentType, item, tagged) === key)?.[1];
 }
 
 /**
@@ -105,19 +106,16 @@ function itemFor(plugin: object, contentType: ContentType, key: string): unknown
  *   engine cannot give a built-in option as a pack item.
  * homebrew is the loaded content's, without custom.
  */
-export type OptionOrigin =
-  | { from: "custom"; item: Record<string, unknown> }
-  | { from: "pack"; pack: string; item: Record<string, unknown> }
-  | { from: "built-in" };
+export type OptionOrigin = { from: "custom"; item: StoredMap } | { from: "pack"; pack: string; item: StoredMap } | { from: "built-in" };
 
-export function optionOrigin(homebrew: Content["homebrew"], custom: object | undefined, contentType: ContentType, key: string): OptionOrigin {
+export function optionOrigin(homebrew: Content["homebrew"], custom: StoredPlugin | undefined, contentType: ContentType, key: string): OptionOrigin {
   const own = custom && itemFor(custom, contentType, key);
-  if (isMap(own)) return { from: "custom", item: own };
+  if (isStoredMap(own)) return { from: "custom", item: own };
   // The app's content always holds a multi-plugin map (characterContent).
-  if (isMap(homebrew)) {
+  if (isStoredMap(homebrew)) {
     for (const [pack, plugin] of Object.entries(homebrew).reverse()) {
-      const item = isMap(plugin) && !disabledInFile(plugin) ? itemFor(plugin, contentType, key) : undefined;
-      if (isMap(item) && !disabledInFile(item)) return { from: "pack", pack, item };
+      const item = isStoredMap(plugin) && !disabledInFile(plugin) ? itemFor(plugin, contentType, key) : undefined;
+      if (isStoredMap(item) && !disabledInFile(item)) return { from: "pack", pack, item };
     }
   }
   return { from: "built-in" };
@@ -126,7 +124,7 @@ export function optionOrigin(homebrew: Content["homebrew"], custom: object | und
 const KEY = tag("key");
 
 /** The item as the form edits it: without its key and its option source, which the save sets. */
-export function formRecord(item: Record<string, unknown>): Record<string, unknown> {
+export function formRecord(item: StoredMap): StoredMap {
   const { [KEY]: _key, [OPTION_PACK]: _pack, ...rest } = item;
   return rest;
 }
@@ -140,10 +138,10 @@ export type CopiedType = keyof typeof COPIED_TYPES;
  * with the name of a copy. It names its original, so the engine gives the copy what the stored form cannot hold, such as
  * the tool of the Dwarf. The copy of a pack item also names the pack. A copy of a copy names the first original. Undefined when no content has the option.
  */
-export function newCopy(content: Content, contentType: CopiedType, key: string, name: string): Record<string, unknown> | undefined {
+export function newCopy(content: Content, contentType: CopiedType, key: string, name: string): StoredMap | undefined {
   const { COPY_OF, COPY_OF_PACK, contentFor2014, getRecord, storedRecordOf } = engine2014();
   const origin = optionOrigin(content.homebrew, content.custom, contentType, key);
-  let item: Record<string, unknown>;
+  let item: StoredMap;
   if (origin.from !== "built-in") item = formRecord(origin.item);
   else {
     const options = optionsOf(content);
@@ -161,7 +159,7 @@ export interface Customization {
   /** The path of the option that the character selects now, such as ["feats", "skill-expert"]. */
   path: string[];
   /** The copy, as the form's validator returned it. Its key comes from its name (copyKey). */
-  item: object;
+  item: StoredMap;
   /** The key of the copy in custom that item replaces, when the user edits a copy. */
   replacedKey?: string;
 }
@@ -171,19 +169,19 @@ export interface Customization {
  * of its name, with CUSTOM_PACK as its option source. key is "" for a name
  * without letters or digits.
  */
-function storedCopy(contentType: ContentType, item: object): { key: string; stored: Record<string, unknown> } {
+function storedCopy(contentType: ContentType, item: StoredMap): { key: string; stored: StoredMap } {
   const key = copyKeyOf(contentType, item);
   return { key, stored: { ...item, [KEY]: tag(key), [OPTION_PACK]: CUSTOM_PACK } };
 }
 
 /** True when the option with the key is a copy in the character's custom content (optionOrigin "custom"). */
-export const isCustomCopy = (homebrew: Content["homebrew"], custom: object | undefined, contentType: ContentType, key: string) =>
+export const isCustomCopy = (homebrew: Content["homebrew"], custom: StoredPlugin | undefined, contentType: ContentType, key: string) =>
   optionOrigin(homebrew, custom, contentType, key).from === "custom";
 
 export interface SavedCopy {
   /** The entity with the copy selected, and without the picks that the save removes (removed). */
   entity: Entity2014;
-  custom: object;
+  custom: StoredPlugin;
   /** The key of the copy (copyKeyOf). */
   key: string;
   /** What the character builds against with the new custom content. */
@@ -204,7 +202,12 @@ export interface SavedCopy {
  * builds against, without custom. The dialog's Save stores the result, and its line of removed picks shows `removed`
  * before Save. Throws if the name gives no key.
  */
-export function saveCopy(entity: Entity2014, custom: object | undefined, content: Content, { contentType, path, item, replacedKey }: Customization): SavedCopy {
+export function saveCopy(
+  entity: Entity2014,
+  custom: StoredPlugin | undefined,
+  content: Content,
+  { contentType, path, item, replacedKey }: Customization,
+): SavedCopy {
   const { key, stored } = storedCopy(contentType, item);
   if (key === "") throw new Error("The copy needs a name with a letter or a digit");
   const type = tag(contentType);

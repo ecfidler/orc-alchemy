@@ -3,7 +3,6 @@
 import { Button, Dialog, StepRail, useConfirm } from "@orc-alchemy/ui";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { createPath, useLocation, useNavigate } from "react-router";
-import { loadClassText } from "../compendium/option-text.ts";
 import { BuilderStatusToast, StepFrameProvider, useBuilderStatus } from "../components/builder-context.tsx";
 import { UNNAMED } from "../components/CharacterList.tsx";
 import { usePhoneTaps } from "../components/phone-taps.ts";
@@ -89,9 +88,6 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange, onRep
     heading.current?.scrollIntoView?.({ block: "start" });
     heading.current?.focus({ preventScroll: true });
   }, [visit]);
-
-  // The page Class choices then has the texts of its options when it opens. It shows a load that fails itself.
-  useEffect(() => void loadClassText(run.classKey).catch(() => {}), [run.classKey]);
 
   const { pages } = frame;
   // A page goes away with the pick that gave it.

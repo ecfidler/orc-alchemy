@@ -7,8 +7,7 @@ import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { characterOf, evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { customItems, storedItems } from "../engine/equipment.ts";
 import { characterFile, readCharacterFile } from "../engine/import.ts";
 import { sheetOf } from "../engine/sheet.ts";
@@ -42,7 +41,7 @@ function unequippedFighter20(): SavedCharacter {
   return { entity: { selections: entity.selections.filter(({ key }) => !LISTS.includes(key)), values }, play };
 }
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 const entity = () => useCharacter.getState().entity!;
@@ -253,7 +252,7 @@ test("Variant encumbrance is off at the start; on, the Weight box shows the mark
 
 test("an imported magic item is offered, and wearing it changes the build", async () => {
   const edn = readFileSync(join(charactersDir, "../magic-items/custom-items.edn"), "utf8");
-  await useHomebrew.getState().loadMagicItems(engine().readServerEdn(edn));
+  await useHomebrew.getState().loadMagicItems(engine2014().readServerEdn(edn));
   try {
     await openEquipment(unequippedFighter20());
     const built = () => characterOf({ entity: entity() }, useHomebrew.getState().content).built;

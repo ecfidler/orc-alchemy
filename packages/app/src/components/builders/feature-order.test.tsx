@@ -2,20 +2,20 @@
 // Duplicate on each card, the focus after each, the state of a card that goes with its feature, and the order of the
 // saved record. A harness renders Traits on a record in state, as a form does; the last record is in `current`.
 import "fake-indexeddb/auto";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt } from "../../engine/content.ts";
-import { loadEngine } from "../../engine/engine.ts";
+import { loadEngine2014 } from "../../engine/engine-2014.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { Traits } from "./feature-fields.tsx";
 import { editor, type ItemRecord } from "./fields.tsx";
 import { copyItem, moveItem } from "./list-order.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);

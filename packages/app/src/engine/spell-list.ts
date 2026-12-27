@@ -9,8 +9,8 @@
 import type { BuilderOption, BuilderSelection } from "./builder.ts";
 import type { Ability, KnownSpell, Sheet, Spellcasting } from "./sheet.ts";
 import { ordinal } from "./sheet-text.ts";
-import { type SpellLookup, spellName } from "./spell-records.ts";
 import { slotEntries } from "./spell-slots.ts";
+import { type SpellLookup, spellName } from "./spells.ts";
 
 /** A known spell as the sheet and the panel show it: `name` is the name to show, and `level` is its spell level. */
 export interface ListedSpell extends KnownSpell {
@@ -40,15 +40,14 @@ export interface SpellGroup<S extends ListSpell = ListedSpell> {
  * prepared. The order stays A to Z.
  *
  * A spell that two sources give is two entries. Each spell has the name of
- * its record, or the name from its key when it has no record or the lookup
- * is null (the spell chunk is not loaded). In a group the spells are A to Z
- * by that name. A level with slots (or the pact slots) and no spell that
+ * its record, or the name from its key when it has no record. In a group the
+ * spells are A to Z by that name. A level with slots (or the pact slots) and no spell that
  * shows has a group with no spells. A level with no slots and no spell has
  * no group.
  */
 export function spellGroups(
   spellcasting: Pick<Spellcasting, "byLevel" | "slots" | "pact">,
-  lookup: SpellLookup | null,
+  lookup: SpellLookup,
   { unprepared = false }: { unprepared?: boolean } = {},
 ): SpellGroup[] {
   const { byLevel, slots, pact } = spellcasting;
@@ -57,7 +56,7 @@ export function spellGroups(
       level,
       spells
         .filter((spell) => unprepared || spell.prepareKind !== "can-change" || spell.prepared)
-        .map((spell): ListedSpell => ({ ...spell, level, name: lookup ? spellName(lookup, spell.key, spell.name) : spell.name }))
+        .map((spell): ListedSpell => ({ ...spell, level, name: spellName(lookup, spell.key, spell.name) }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     ]),
   );

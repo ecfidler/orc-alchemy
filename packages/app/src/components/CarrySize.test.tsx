@@ -4,8 +4,7 @@ import { notBusy, optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { CUSTOM_PACK, characterContent } from "../engine/custom.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { characterFile, readCharacterFile } from "../engine/import.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
 import { itemSize } from "../items/facts.ts";
@@ -14,7 +13,7 @@ import { CARRY_SIZE } from "./CarrySize.tsx";
 import { inventoryPart, openBuilder } from "./test-builder-inventory.tsx";
 import { pickIn, section } from "./test-pick.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 const entity = () => useCharacter.getState().entity!;

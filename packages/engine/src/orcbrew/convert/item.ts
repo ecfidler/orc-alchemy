@@ -70,7 +70,7 @@ export function readAt<T>(item: StoredItem, path: readonly string[], what: strin
 /** The value when `read` can read it, else undefined and an issue. */
 export function readValue<T>(item: StoredItem, path: StoredPath, value: StoredValue, what: string, read: (value: StoredValue) => T | undefined): T | undefined {
   const result = read(value);
-  if (result === undefined) report(item, path, `has a value that is not ${what}, and the engine leaves it out`);
+  if (result === undefined) report(item, path, `has a value that is not ${what}, so it is left out`);
   return result;
 }
 

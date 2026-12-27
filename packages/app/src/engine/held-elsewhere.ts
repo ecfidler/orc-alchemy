@@ -1,9 +1,11 @@
 // The sign of the Customize dialog of a race (ORC-246, docs/design/homebrew-forms.md "A value that the character has
 // from another pick"): what the form adds to the race that the character has already, from its class, its background or
 // another pick.
+
+import { isStoredMap, setItems, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import type { BuilderChoices, Choice } from "./builder-choices.ts";
 import type { CharacterBuild } from "./character-2014.ts";
-import { isMap, setItems, tag, untag } from "./content.ts";
+import type { StoredMap } from "./engine-2014.ts";
 
 type Contributions = CharacterBuild["contributions"];
 
@@ -32,9 +34,9 @@ export const hasHeldElsewhere = (contributions: Contributions) =>
   ([...FIELDS, "languages"] as const).some((field) => heldElsewhere(contributions, field).size > 0);
 
 /** The keys of the map in a stored race that are on. */
-function keysAt(record: Record<string, unknown>, path: readonly string[]): string[] {
-  const map = path.reduce<unknown>((value, key) => (isMap(value) ? value[tag(key)] : undefined), record);
-  return isMap(map) ? Object.keys(map).flatMap((key) => (map[key] === true ? [untag(key)] : [])) : [];
+function keysAt(record: StoredMap, path: readonly string[]): string[] {
+  const map = path.reduce<unknown>((value, key) => (isStoredMap(value) ? value[tag(key)] : undefined), record);
+  return isStoredMap(map) ? Object.keys(map).flatMap((key) => (map[key] === true ? [untag(key)] : [])) : [];
 }
 
 /** The lists that give the names of the values. */
@@ -44,7 +46,7 @@ export type HeldLists = Pick<BuilderChoices, "languages"> & Record<keyof typeof 
  * The names of the languages and the proficiencies that the stored race gives and `before` does not, and that the
  * character has without its race. A stored race has the name of a language, and the engine its key.
  */
-export function addedHeldElsewhere(record: Record<string, unknown>, before: Record<string, unknown>, contributions: Contributions, lists: HeldLists): string[] {
+export function addedHeldElsewhere(record: StoredMap, before: StoredMap, contributions: Contributions, lists: HeldLists): string[] {
   const held = heldElsewhere(contributions, "languages");
   const had = new Set(setItems(before[tag("languages")]));
   const languages = setItems(record[tag("languages")]).filter((name) => !had.has(name) && lists.languages.some((l) => l.name === name && held.has(l.key)));

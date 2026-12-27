@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { type Sheet, sheetOf } from "../engine/sheet.ts";
-import { loadSpellContent, setPrepared } from "../engine/spells.ts";
+import { setPrepared } from "../engine/spells.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
@@ -32,28 +32,11 @@ vi.mock("../engine/sheet.ts", async (importOriginal) => {
   };
 });
 
-/** When true, the spell lookup is null, as while the SRD spells load. */
-const noLookup = vi.hoisted(() => ({ on: false }));
-vi.mock("../state/spell-records.ts", async (importOriginal) => {
-  const records = await importOriginal<typeof import("../state/spell-records.ts")>();
-  return {
-    ...records,
-    useSpellLookup: () => {
-      const lookup = records.useSpellLookup();
-      return noLookup.on ? null : lookup;
-    },
-  };
-});
-
-beforeAll(async () => {
-  await loadEngine();
-  await loadSpellContent();
-});
+beforeAll(() => loadEngine2014());
 
 afterEach(() => {
   cleanup();
   noLimit.on = false;
-  noLookup.on = false;
 });
 
 const prepareAll = (character: SavedCharacter, className: string, keys: string[]): SavedCharacter => ({
@@ -110,20 +93,6 @@ async function openPanel(character: SavedCharacter) {
   fireEvent.click(within(dialog).getByRole("button", { name: "Prepare spells" }));
   return dialog;
 }
-
-test("while the spell records load, the section shows its count and no names, so no name comes from a key", async () => {
-  noLookup.on = true;
-  const section = await openBuilder("prepared-no-lookup", strictCharacter("life-cleric-9"));
-  expect(mark(section)).toEqual(["left", "Choose 4"]);
-  expect(counts(section)).toEqual([]);
-  expect(nameLines(section)).toEqual([]);
-  // With the records, the names show, with the names of the records.
-  noLookup.on = false;
-  cleanup();
-  const loaded = await openBuilder("prepared-lookup", strictCharacter("life-cleric-9"));
-  expect(nameLines(loaded)).toHaveLength(2);
-  expect(nameLines(loaded)[1]).toMatch(/^Always prepared: .*Bless/);
-});
 
 test("the spells to prepare are picks left in the rail and on the last step, with the number of the heading mark (ORC-504)", async () => {
   const section = await openBuilder("prepared-rail", strictCharacter("life-cleric-9"));

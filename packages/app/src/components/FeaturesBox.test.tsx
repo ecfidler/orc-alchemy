@@ -9,8 +9,7 @@ import { useState } from "react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import type { PlayedEntity } from "../engine/character-2014.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
-import { loadEngine } from "../engine/engine.ts";
-import type { Entity2014 } from "../engine/engine-2014.ts";
+import { type Entity2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { organization, setOrganization } from "../engine/organization.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { toSheet2024 } from "../engine/sheet-2024.ts";
@@ -25,7 +24,7 @@ import { FeaturesBox } from "./FeaturesBox.tsx";
 import { playMocks, sheetTestHooks } from "./test-sheet.ts";
 
 sheetTestHooks();
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(() => localStorage.clear());
 
 /** A cleric 6 / paladin 4 with a race and a background, so that the tabs Race and Background show. */

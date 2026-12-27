@@ -2,20 +2,14 @@ import { flattenOptions } from "@orc-alchemy/engine/2014";
 import { beforeAll, expect, test } from "vitest";
 import { asksFirst, type CastAction, type CastSpell, castChoices, castStatus, concentrationQuestion } from "./cast.ts";
 import { optionsOf, type UnbuiltCharacter } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
-import { type Built2014, type CastWay, engine2014, type PlayState } from "./engine-2014.ts";
+import { type Built2014, type CastWay, engine2014, loadEngine2014, type PlayState } from "./engine-2014.ts";
 import { type SpellUses, sheetOf } from "./sheet.ts";
-import type { SpellRecord } from "./spell-records.ts";
-import { loadSpellContent, type SpellContent } from "./spells.ts";
+import type { SpellRecord } from "./spells.ts";
 import { strictCharacter } from "./test-characters.ts";
 import { testCharacter } from "./test-play.ts";
 
-let srd: SpellContent;
-beforeAll(async () => {
-  await loadEngine();
-  srd = await loadSpellContent();
-});
-const record = (key: string): SpellRecord => srd.get(key)!;
+beforeAll(() => loadEngine2014());
+const record = (key: string): SpellRecord => engine2014().getRecord("spells", key)!;
 
 /** The slots of a character, and the ones that are spent. */
 interface Slots {

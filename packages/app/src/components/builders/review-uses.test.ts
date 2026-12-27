@@ -1,7 +1,10 @@
 // The rows of the Review uses page (ORC-207): which features of a pack it
 // lists, and the item that Save makes from the choices of its rows.
-import { expect, test } from "vitest";
-import { itemAt, maps } from "../../engine/content.ts";
+
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
+import { beforeAll, expect, test } from "vitest";
+import { maps } from "../../engine/content.ts";
+import { loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { AMOUNT_KEY, RESOURCES_KEY } from "../../resources/pack-keys.ts";
 import { pickCost, withFeatureCost, withPickCost } from "./cost-form.ts";
 import type { ItemRecord } from "./fields.tsx";
@@ -23,6 +26,8 @@ import { toResourceRecord } from "./suggested-resources.ts";
 import { bigPlugin, REVIEW_ROWS, resourceReviewPlugin, reviewPlugin, WITH_USES } from "./test-review-pack.ts";
 import { SUGGESTION_PACK } from "./test-suggestion-pack.ts";
 import { suggestedFrequency } from "./uses.ts";
+
+beforeAll(() => loadEngine2014());
 
 const LONG = "~:orcpub.dnd.e5.units/long-rest";
 const row = (rows: UsesRow[], name: string) => rows.find((r) => r.name === name)!;
@@ -73,7 +78,7 @@ test("a type shows only when the stored type is Other and the form's type list h
   // A stored type that is not Other gets no type. A new plugin object each time, as a stored pack is after a change.
   const typed = (type: string) => {
     const plugin = reviewPlugin();
-    const race = (plugin["~:orcpub.dnd.e5/races"] as Record<string, Record<string, Record<string, unknown>[]>>)["~:tidecaller"];
+    const race = (plugin["~:orcpub.dnd.e5/races"] as Record<string, Record<string, StoredMap[]>>)["~:tidecaller"];
     race["~:traits"][0] = { ...race["~:traits"][0], "~:type": type };
     return row(usesRows(plugin), "Tidecaller Tidal Surge").type;
   };
@@ -92,7 +97,7 @@ test("a class feature counts its class's level, named as the class form names it
   expect(levelName(row(rows, "Deep Path Warding Hand"), classes)).toBe("Barbarian");
   expect(levelName(row(rows, "Tidecaller Tidal Surge"), classes)).toBeNull();
   // A subclass of the homebrew class gets the name from the list, not from the key.
-  const plugin = reviewPlugin() as Record<string, Record<string, Record<string, unknown>>>;
+  const plugin = reviewPlugin() as Record<string, Record<string, StoredMap>>;
   plugin["~:orcpub.dnd.e5/subclasses"]["~:deep-path"]["~:class"] = "~:wavecaller";
   expect(levelName(row(usesRows(plugin), "Deep Path Warding Hand"), classes)).toBe("Caller of Waves (Review Pack)");
   // A class that is not in the list is "Class", as in the subclass form.
@@ -110,7 +115,7 @@ test("the count leaves out the skipped rows", () => {
 
 test("withChoices sets :frequency and a changed :type at each path, and keeps every other key", () => {
   const plugin = reviewPlugin();
-  const feat = (plugin["~:orcpub.dnd.e5/feats"] as Record<string, Record<string, unknown>>)["~:tide-touched"];
+  const feat = (plugin["~:orcpub.dnd.e5/feats"] as Record<string, StoredMap>)["~:tide-touched"];
   const rows = usesRows(plugin).filter((r) => r.one === "feat");
   const frequency = { "~:units": LONG, "~:amount": 1 };
   const changed = withChoices(feat, [
@@ -121,7 +126,7 @@ test("withChoices sets :frequency and a changed :type at each path, and keeps ev
   expect(changed).toEqual({ ...feat, "~:frequency": frequency, "~:type": "~:action" });
   expect(withChoices(feat, [{ row: rows[0], choice: { frequency: undefined, type: "~:action" } }])).toBe(feat);
   // The monster's Other ("") stores no type.
-  const monster = (plugin["~:orcpub.dnd.e5/monsters"] as Record<string, Record<string, Record<string, unknown>[]>>)["~:sea-hag"];
+  const monster = (plugin["~:orcpub.dnd.e5/monsters"] as Record<string, Record<string, StoredMap[]>>)["~:sea-hag"];
   const hag = usesRows(plugin).find((r) => r.name === "Sea Hag Tidal Surge")!;
   const withOther = withChoices(monster, [{ row: hag, choice: { frequency, type: "" } }]) as typeof monster;
   expect(withOther["~:traits"][0]).toEqual({ ...monster["~:traits"][0], "~:frequency": frequency });
@@ -186,7 +191,9 @@ test("the offer writes what Save writes for the rows as they start, and leaves o
   // has no row: its picks have different costs) and of Gadgets.
   const ofTinker = rows.filter((r) => r.key === "~:tinker");
   const usesRow = ofTinker.find((r): r is UsesRow => r.kind === "uses")!;
-  const original = withChoices(itemAt(plugin, "~:orcpub.dnd.e5/classes", "~:tinker")!, [{ row: usesRow, choice: startChoice(usesRow) }]) as ItemRecord;
+  const original = withChoices(itemAt(plugin, "~:orcpub.dnd.e5/classes", "~:tinker") as StoredMap, [
+    { row: usesRow, choice: startChoice(usesRow) },
+  ]) as ItemRecord;
   const lines = ofTinker.flatMap((r) => (r.kind === "resource" ? [r.line] : []));
   const costs = new Map(ofTinker.flatMap((r) => (r.kind === "option" ? [[r.option.feature, r.option.cost] as const] : [])));
   const gone = lines.map((line) => line.resource.feature);
@@ -258,7 +265,7 @@ test("after a write that takes resource features out of :traits, a skipped featu
 
 test("a row of plain uses by level stores the table with the frequency", () => {
   const plugin = reviewPlugin();
-  const feat = (plugin["~:orcpub.dnd.e5/feats"] as Record<string, Record<string, unknown>>)["~:tide-touched"];
+  const feat = (plugin["~:orcpub.dnd.e5/feats"] as Record<string, StoredMap>)["~:tide-touched"];
   const amount = { "~:kind": "~:table" };
   const frequency = { "~:units": LONG, "~:amount": 1 };
   const changed = withChoices(feat, [{ row: usesRows(plugin).find((r) => r.one === "feat")!, choice: { frequency, amount, type: undefined } }]);

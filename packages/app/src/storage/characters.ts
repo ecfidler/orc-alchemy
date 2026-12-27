@@ -11,14 +11,14 @@
 import { create } from "zustand";
 import type { SavedCharacter } from "../engine/character-2014.ts";
 import { hasCustomItems } from "../engine/custom.ts";
-import type { Rules } from "../engine/engine.ts";
+import type { StoredPlugin } from "../engine/engine-2014.ts";
 import type { FILE_VERSION } from "../engine/import.ts";
 import type { Sheet } from "../engine/sheet.ts";
 
 /** The dmv-character envelope (doc 03), without the version and the character. */
 interface Envelope {
   format: "dmv-character";
-  rules: Rules;
+  rules: "2014";
   id: string;
   name: string | null;
   updatedAt: string;
@@ -35,7 +35,7 @@ export interface CharacterRecord extends Envelope, SavedCharacter {
 export interface OldCharacter {
   entity: unknown;
   play?: never;
-  custom?: object;
+  custom?: StoredPlugin;
 }
 
 /** A character that no app since version 3 has saved. The app converts it when it reads it (convertOldCharacter). */
@@ -51,7 +51,7 @@ export const isOldCharacter = (stored: SavedCharacter | OldCharacter): stored is
 /** What the list page shows for a character. Content keys are qualified by edition, as "2014/fighter". */
 export interface CharacterSummary {
   id: string;
-  rules: Rules;
+  rules: "2014";
   name: string | null;
   race: string | null;
   classes: { key: string; name: string; level: number }[];
@@ -90,7 +90,7 @@ export const useSummariesVersion = create<number>(() => 0);
 const summariesChanged = () => useSummariesVersion.setState((version) => version + 1, true);
 
 /** A short hash of the custom content, for a character summary's fingerprint; undefined with no items. */
-export function customHash(custom: object | undefined): string | undefined {
+export function customHash(custom: StoredPlugin | undefined): string | undefined {
   if (!hasCustomItems(custom)) return undefined;
   // FNV-1a, 32 bits.
   const text = JSON.stringify(custom);

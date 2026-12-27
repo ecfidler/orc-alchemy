@@ -4,8 +4,7 @@ import { beforeAll, expect, test } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
 import { optionsOf } from "./character-2014.ts";
 import { addAClass } from "./class-block.ts";
-import { type Content, type Homebrew, loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Content, type Entity2014, engine2014, type Homebrew, loadEngine2014 } from "./engine-2014.ts";
 import {
   keepOldPick,
   keptReplacements,
@@ -20,7 +19,7 @@ import {
 import { homes } from "./picks-over-max.ts";
 import { character, choice, levelUp, type Picks, pick, SRD } from "./test-level-up.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const BARD = "class/bard/bard-spells-known";
 const WARLOCK = "class/warlock/warlock-spells-known";

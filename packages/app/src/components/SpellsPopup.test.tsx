@@ -3,17 +3,12 @@
 import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
-import { loadSpellContent } from "../engine/spells.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { strictCharacter, withPicks } from "../engine/test-characters.ts";
 import { box, caster, chosen, entity, marks, open, openPopup, openPreparer, region } from "./spells-step-testing.tsx";
 
 // The prepare boxes wait for the spell records (ORC-288), so the records load first.
-beforeAll(async () => {
-  await loadEngine();
-  await loadSpellContent();
-});
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 /** The spells of the class that the character has prepared, without the spells that are always prepared. */

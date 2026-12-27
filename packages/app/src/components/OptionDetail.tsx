@@ -7,7 +7,7 @@ import type { ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, useMemo } from "react";
 import { optionsOf } from "../engine/character-2014.ts";
 import { CUSTOM_PACK, optionOrigin } from "../engine/custom.ts";
-import type { ContentType } from "../engine/engine.ts";
+import type { ContentType, StoredMap } from "../engine/engine-2014.ts";
 import { backgroundDetail, type OptionDetail, plainRecord, raceDetail, type SubraceRow, subraceDetail } from "../engine/origin-detail.ts";
 import { useBuilderCharacter, useBuilderContent } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -29,11 +29,11 @@ export function useOptionPack(contentType: ContentType): (key: string) => string
  * The record of a pack option or of the character's custom copy with the key, as it is stored, without its Transit marks.
  * Undefined for an SRD option.
  */
-export function useRecord(contentType: ContentType, key: string): Record<string, unknown> | undefined {
+export function useRecord(contentType: ContentType, key: string): StoredMap | undefined {
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const custom = useBuilderCharacter((state) => state.custom);
   const origin = optionOrigin(homebrew, custom, contentType, key);
-  return origin.from === "built-in" ? undefined : (plainRecord(origin.item) as Record<string, unknown>);
+  return origin.from === "built-in" ? undefined : (plainRecord(origin.item) as StoredMap);
 }
 
 /**

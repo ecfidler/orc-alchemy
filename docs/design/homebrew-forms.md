@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Homebrew forms spec
-description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested interactivity for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
+description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested interactivity for imported content, the engine and the stored content, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T17:08:38Z }
+generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -842,7 +842,7 @@ Uses are the `:frequency` of a feature: `{:units <unit> :amount <amount>}`.
   app stores these two amounts under a key of its own. See
   [Amounts that the app computes](#amounts-that-the-app-computes).
 
-Engine 0.4.0 settles the key names of the map (ORC-192). The engine reads
+The engine reads
 the bases in this order: `:ability`, `:prof-bonus`, `:level`. A map with no
 base gives the value of `:plus`, then applies `:min` if the map has it.
 
@@ -860,7 +860,7 @@ character. The sheet gets a plain number.
 
 ### Amounts that the app computes
 
-Two amounts are not in the engine: the proficiency bonus times a number
+Two amounts are not in the `:frequency` map: the proficiency bonus times a number
 above 1, and a table by level. The
 [Features and traits spec](features-and-traits.md#the-new-amounts-of-a-plain-use)
 has the stored shape and the rule of the sheet. The old app shows the
@@ -912,13 +912,10 @@ A segmented toggle None / Fixed / Scaled / By level, under the label
 * The user can click the circles and the pool. Nothing is saved.
 * The example character has level 5 and 16 in the ability. The user can
   change both from the preview.
-* The preview calls the same functions as the sheet to draw the feature
-  and to choose its section, so the two cannot differ there.
-* The app computes a scaled amount for the example character with the
-  engine's rule. It does not run the engine, because one evaluation takes
-  about 100 ms for each change. Two tests guard the rule: one compares it
-  with the golden character of the fork, and one with an engine evaluation
-  of the same feature.
+* The 2014 engine reads the stored feature and evaluates its uses for the
+  example character (`evaluateStoredFeatures`), and the sheet functions
+  choose its section and draw it. Thus the preview and the sheet agree.
+  The preview builds no character.
 
 For scaled uses only, one sentence is under the preview: "Uses equal 5 ×
 your paladin level. A level 5 character gets 25." For an ability: "… with 16
@@ -1006,8 +1003,9 @@ Scenarios:
 
 ## On the sheet
 
-* The engine puts every pack feature in `built.traits`. `engine/sheet-features.ts`
-  sorts them by type: Action to Actions, Bonus Action to Bonus Actions,
+* The engine gives each pack feature a section from its type, and
+  `engine/sheet-features-2014.ts` puts the feature in the list of the
+  section: Action to Actions, Bonus Action to Bonus Actions,
   Reaction to Reactions. A feature with no type, or with Passive, stays in
   "Features, Traits, and Feats".
 * A feature with 0 uses or fewer shows no bubble. It is a plain feature.
@@ -1498,8 +1496,7 @@ state:
   the stored type is Other and the type list of the form has the type. It
   starts on the suggested type. The row has no preview, so a pack with
   hundreds of rows stays quick.
-* Save stores the checked rows in one write, with the same build check as
-  the form. An unchecked hint row is not skipped. It stays on the page.
+* Save stores the checked rows in one write. An unchecked hint row is not skipped. It stays on the page.
 * A row with no uses stores nothing, not even its type, and counts as
   unchecked at Save. Uses in the control check the row, and None unchecks
   it.
@@ -1523,45 +1520,37 @@ state:
   leave the page, and after a Save the rows start again, so the page is
   not changed.
 
-# Engine 0.4.0
+# The engine and the stored content
 
-The uses need `@pubdoor/dmv` 0.4.0, built in the fork `ecfidler/orcpub`
-(ORC-192) and released by Ethan (ORC-193).
-
-* The engine resolves a scaled amount in the path that reads pack features.
-  SRD content does not use that path.
-* A homebrew feat reads `:frequency` and `:type` for its own entry, and
-  passes its `:traits` through the feature path. Before 0.4.0, a homebrew
-  feat ignores `:traits`.
-* The TypeScript types have the feature `type`. They also have
-  `ScaledAmount` and `PackFrequency`, which describe the map form of
-  `amount` in a pack. The built `frequency.amount` stays a number.
-* The fork has a new fixture pack and a golden character with expected
-  values.
-
-A fixed amount works with engine 0.3.2 and needs no engine change. The old
-Dungeon Master's Vault does not need to show the new content correctly. It
-imports a scaled amount with no error, but its sheet shows the amount
-incorrectly and can fail.
+* A homebrew feat reads `:frequency` and `:type` for its own entry on the
+  sheet, and its `:traits` give features of their own.
+* A pack that has a problem in one value loads. The engine leaves out the
+  value, and the rest of the item works.
+* The old Dungeon Master's Vault does not need to show the new content
+  correctly. It imports a scaled amount with no error, but its sheet
+  shows the amount incorrectly and can fail.
 
 ## Unknown weapons in a race's weapon choice
 
-Added by ORC-310. Old packs can name a weapon that the engine does not
-have in the weapon proficiency choice of a race, such as `:thunder-cannon`
-from the UA Artificer of the old app. Engine 0.4.0 then cannot build the
-template. Every save on a form or on the Review interactivity page then fails, and
-a reload quarantines the pack.
+Old packs can name a weapon that no content has in the weapon proficiency
+choice of a race, such as `:thunder-cannon` from the UA Artificer of the
+old app (ORC-310).
 
-* When the app imports a file, it removes each such key from the choice.
-  The import log shows each removal under Text and key fixes.
-* When the app loads the stored packs, it removes such keys and stores
-  the changed packs again. It writes each removal only to the console.
-* The known keys are the SRD weapons and the SRD magic weapons. These are
-  the weapons that the build checks of the store use.
-* The choice then asks for no more weapons than it has. When no weapon is
-  left, the app removes the choice.
+* The app keeps the key in the stored pack. The import log names the race
+  and the key in the section "Missing content"
+  ([2014 engine § The homebrew store](2014-engine.md#the-homebrew-store)).
+* The choice on a character has only the weapons that the engine knows. It
+  asks for no more weapons than it has. When no weapon is left, the race
+  has no weapon choice.
 
-Engine 0.4.1 (orcpub PR #44) also skips unknown keys in this choice.
+Scenarios:
+
+* **Given** a race with a choice of 2 weapons from the Longsword and
+  `thunder-cannon`, **when** a character has the race, **then** the
+  choice asks for 1 weapon and offers only the Longsword.
+* **Given** a file with that race, **when** the user loads it, **then**
+  the race stays unchanged in the stored pack, and "Missing content"
+  lists `thunder-cannon`.
 
 # Customize
 
@@ -1774,7 +1763,6 @@ it.
 * The engine builds the weapons of a class as "simple" and "martial".
   Thus "All martial weapons" gets a line for a Fighter, and one weapon of
   such a group gets no line.
-* While the content lists load, the line does not show.
 * The line names only a value that the form adds. A value that the race
   had when the dialog opened gets no line.
 * The line follows the form at each change. It stops no save.

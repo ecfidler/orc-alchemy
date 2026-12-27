@@ -6,8 +6,9 @@
 
 import { describe, expect, it } from "vitest";
 import { ednKeyword, ednList, ednMap, ednSet, ednVector, parseEdn, printEdn } from "../edn/index.ts";
-import { checkHomebrew, disabledInFile, knownSrd51, optionKeyOf, parseOrcbrew, withItem, withoutItem } from "./index.ts";
-import { ednToStored, storedToEdn } from "./stored.ts";
+import { checkHomebrew, knownSrd51, parseOrcbrew } from "./index.ts";
+import { ednToStored, storedToEdn } from "./stored-edn.ts";
+import { disabledInFile, optionKeyOf, withItem, withoutItem } from "./stored-helpers.ts";
 
 const E5 = ":orcpub.dnd.e5/";
 const known = knownSrd51();
@@ -113,7 +114,7 @@ describe("the reference check", () => {
         path: ["level-modifiers", 0, "value"],
         reference: "laser-rifle",
         kind: "unknown-weapon",
-        message: 'The subclass "Laser Knight" of P names the weapon "laser-rifle", and no loaded content has it',
+        message: 'The subclass "Laser Knight" of P uses the weapon "laser-rifle", which is not loaded',
       },
     ]);
     expect(JSON.stringify(data)).toContain("~:laser-rifle");

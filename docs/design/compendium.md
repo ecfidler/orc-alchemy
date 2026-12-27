@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Compendium spec
-description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of thirteen types of content (with weapons, armor, gear and magic items), the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
+description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of thirteen types of content (with weapons, armor, gear and magic items), the spells table and its filters, the class entry and its level table, the SRD text in the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T16:03:36Z }
+generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -107,7 +107,7 @@ Boon feature. See [The class entry](#the-class-entry). The index holds
 them for that entry.
 
 The item types have one row and one entry for each SRD 5.1 item of the
-engine lists. The 20 engine names that SRD 5.1 does not have are not
+engine lists. The 14 engine names that SRD 5.1 does not have are not
 in the Compendium (see [The item types](#the-item-types)). The SRD
 counts of the table leave them out. The build reads the counts from the
 data. The Treasure items, the coins and the custom items of a character
@@ -138,11 +138,8 @@ toast. The rules of the
 
 * A count line, a filter mark and a sort mark each have a place that is
   always there.
-* A part that the app must compute shows a wait line in the place where
-  the part starts. The parts below it show at once, and move down when
-  the part is ready. A reader can read them during the wait, which is
-  more important than the move.[^orc-407] See
-  [The wait for the table of a pack class](#the-wait-for-the-table-of-a-pack-class).
+* The parts of an entry show together, the level table of a pack class
+  included.
 
 ## Text
 
@@ -215,40 +212,38 @@ One module makes the index of the Compendium. For each type it gives the
 items of each source, and for a type, a source and a key it gives one
 item. The pages read only the index.
 
-The lookups of today keep one record for each key, so they are not
+The other lookups of the app keep one record for each key, so they are not
 sufficient. `spellLookup` lets the last pack win. `useBuilderChoices`
 drops the SRD item when a pack has the key.[^orc-381] The index keeps each
 source.
 
-Where the index gets the SRD items:
+The items come from three places:
 
-| Type | List of the SRD items | Text of an SRD item |
-|---|---|---|
-| Spells | `spells.json` of `@pubdoor/dmv` | The same record |
-| Races | `races.json` | The SRD text files |
-| Subraces | The records inside `races.json`, keyed as the template keys them | The SRD text files |
-| Backgrounds | `backgrounds.json` | The SRD text files |
-| Classes | `classes.json` | The SRD text files |
-| Subclasses, feats, invocations, boons | The SRD text files | The SRD text files |
-| Weapons, armor, gear | The content lists of `@pubdoor/dmv`, less the names outside SRD 5.1. The cost, the weight and the gear category come from the item data of the [Inventory spec](inventory.md#the-item-data). | The SRD text files |
-| Magic items | The magic item lists of `@pubdoor/dmv`, one item for each name, less the names outside SRD 5.1 | The engine record |
-| Homebrew magic items | The `magicItems` store, the items that are on | The record |
+| Items | Source |
+|---|---|
+| Each SRD type | The records of the 2014 engine, from `packages/engine/content/srd51.json`. See [The SRD text in the app](#the-srd-text-in-the-app). |
+| The pack items | The stored records in the `homebrew` view of the store |
+| The homebrew magic items | The `magicItems` store, the items that are on |
 
-A test compares the keys of the SRD text files with the options of the
-engine template. Thus each engine item has a text, and each text has an
-engine item. See [The tests](#the-tests).
+* A subrace shows only when its record has an SRD text. The nine human
+  ethnic groups, such as Calishite, are names of the engine only.
+* A weapon, an armor, a gear item or a magic item whose name is outside
+  SRD 5.1 has no entry. `packages/app/src/items/compendium-items.ts` has
+  the list of the 14 names.
+* The magic items are one item for each name. See
+  [The item types](#the-item-types).
+* A test compares the engine items with the index and the list of names.
+  See [The tests](#the-tests).
 
-Where the index gets the pack items: the helpers of
-`packages/app/src/engine/content.ts`, with `optionKeyOf` for the key. The
-items of a pack keep the order of the pack. The engine keys a pack
+The pack items keep the order of the pack. The key comes from
+`optionKeyOf` of `@orc-alchemy/engine/2014/stored`. The engine keys a pack
 subclass, subrace, background, eldritch invocation and pact boon by the
 key of its name, and not by its stored key. The index uses the key of the
 engine, because a character stores that key. It keeps the stored key
 also, for the address of the homebrew form.
 
-The index needs no build of a character. Only the entry of a pack class
-needs one, for its proficiencies and its level table. Each other page of
-the Compendium opens without the engine.
+The index loads the engine and needs no build of a character. No page of
+the Compendium builds a character.
 
 ## Two items with the same key
 
@@ -262,8 +257,7 @@ hold the same key.[^orc-381] The Compendium does not hide one of them.
 
   | Type | A character gets |
   |---|---|
-  | Class, subclass, race, subrace, spell, background | The item of the last pack that is on which has the key, or else the SRD item |
-  | Feat, eldritch invocation, pact boon | The SRD item, or else the item of the last pack that is on |
+  | Class, subclass, spell, race, subrace, background, feat, eldritch invocation, pact boon | The item of the last pack that is on which has the key, or else the SRD item |
   | Magic item | The SRD item for each engine option that the SRD also has, or else the homebrew item |
 
   The last pack is the last in the order in which the engine reads the
@@ -294,17 +288,25 @@ hold the same key.[^orc-381] The Compendium does not hide one of them.
   the two items, because the index keeps only the last item for an
   address.
 
+Scenarios:
+
+* **Given** a pack that is on with a feat that has the key of the
+  Grappler, **when** the user opens the SRD entry of the Grappler,
+  **then** the line "Characters get the Grappler of Tricks in place of
+  this one." shows, and the entry of the pack feat has no such line.
+* **Given** two packs that are on with a spell of the same key, **when**
+  a link opens the spell, **then** the entry is that of the last pack.
+* **Given** a homebrew magic item "Longsword +1", **when** the user opens
+  its entry, **then** the line names the SRD entry "Weapon, +1".
+
 ## The spells of a class
 
-The engine package has no SRD table of spell to class.[^orc-381] The app
-holds one: a data file that gives the class keys of each SRD spell, taken
-from the spell lists of SRD 5.1. A test compares it with the spell
-selections of the engine template for the bard, ranger, sorcerer, warlock
-and wizard.
+The SRD record of a spell gives the keys of its classes, from the spell
+lists of SRD 5.1.
 
 The classes of a spell are:
 
-* For an SRD spell, the classes of the data file.
+* For an SRD spell, the `classes` of its record.
 * For a pack spell, the class keys in its `spell-lists` that are true.
 * Also, each pack class whose `spellcasting.spell-list` holds the key of
   the spell.
@@ -334,10 +336,11 @@ The Compendium has these pages.[^orc-384]
 * The address has no edition word. See
   [What a 2024 section needs](#what-a-2024-section-needs).
 * The pages are in the router of `packages/app/src/routes/routes.tsx`.
-  The code of the Compendium pages, the index and the SRD text files are
-  chunks of their own. The code of the pages loads only when a Compendium
-  page opens. The Inventory of a character loads the text of the item
-  that it shows. It loads the index only for an item with links in
+  The code of the pages is in chunks of its own, which load only when a
+  Compendium page opens. Each page needs the 2014 engine with the SRD
+  content, and loads it when the app has not loaded it. The Inventory of a
+  character reads the text of an item from the engine. It loads the index
+  only for an item with links in
   [the item view](inventory.md#the-item-view): a pack with contents, or a
   text with a marked link. The links are plain text until the index is
   there.
@@ -645,17 +648,10 @@ The look of the frame:
   Characteristics". The name of a trait or a feature is a heading
   below it, in the entry heading style of
   [theme.md](theme.md#type-and-texture) (ORC-439).
-* The text of an SRD entry loads after the frame. Until it loads, the
-  place of the parts is empty. Nothing is below that place, so nothing
-  moves. The load is short and has no wait line, so this is not the rule
-  for a part that the app computes, whose parts below show at once (see
-  [No layout shift](#no-layout-shift)). A race also waits for the file
-  of the SRD races, for the traits of its SRD subraces, and an SRD race
-  or subrace for its text. The darkvision of an SRD race, which a pack
-  subrace compares its own with, is the list field `darkvision` of the
-  race in `index.json`, such as "60 ft.".[^orc-405] When that file does
-  not load, a pack item shows its parts, and the Traits cell of an SRD
-  subrace is empty.
+* The text of an SRD entry is in the records that the index loads, so
+  the frame and the parts show together. The darkvision of an SRD race,
+  which a pack subrace compares its own with, is the list field
+  `darkvision` of the race in the index, such as "60 ft.".[^orc-405]
 * A pack subrace shows its Size, Speed and Darkvision only when they
   differ from the race that a character gets for its key. When no such
   race is there, it shows them all.
@@ -681,12 +677,13 @@ item, which is in no pack, has the address `content/edit/magicItem/:key`.
 
 ## The text of an entry
 
-The text of an SRD item is the full SRD 5.1 text, not the short lines
-that the engine gives.[^orc-388] The short lines stay on the sheet, where
-the numbers are those of the real character.
+The text of an SRD item is the full SRD 5.1 text.[^orc-388] The sheet
+shows the text of a feature with no links, and with the numbers of the
+real character as facts
+([Features and traits § The text of a feature](features-and-traits.md#the-text-of-a-feature)).
 
-* The text of an SRD spell comes from the engine package, as on the sheet.
-* The text of each other SRD item comes from the SRD text files. See
+* The text of each SRD item comes from its record in the 2014 engine. The
+  text of a spell is the same as on the sheet. See
   [The SRD text in the app](#the-srd-text-in-the-app).
 * The text of a pack item comes from its record: `description`, `help`,
   and the `description` of each trait. The reader of spell text
@@ -700,7 +697,7 @@ the numbers are those of the real character.
 
 ## The parts of each type
 
-"File" is the SRD text file of the item. "Record" is the pack record.
+"Record" is the pack record.
 
 | Type | Parts, in order |
 |---|---|
@@ -727,7 +724,7 @@ the numbers are those of the real character.
   commas between them.
 * An SRD subclass, race or subrace has no list of spells. The spells that
   it gives are in its text, as marked links.
-* The prerequisite of an SRD feat or invocation comes from the file. The
+* The prerequisite of an SRD feat or invocation comes from its record. The
   prerequisite of a pack feat comes from `prereqs` and `path-prereqs`,
   in the words of the feat form.
 * The link to the Warlock opens the entry of the class with the key
@@ -777,16 +774,13 @@ The rules of the four item types (ORC-526).[^orc-526]
   no entry.
 * A pack holds no weapons, armor, gear or magic items. Thus the Weapons,
   Armor and Gear lists show SRD items only.
-* **The 20 engine names outside SRD 5.1** have no row and no entry. The
-  index holds a list of their keys, and a test compares the list with
+* **The 14 engine names outside SRD 5.1** have no row and no entry. The
+  app holds a list of their keys, and a test compares the list with
   the engine lists. Weapons (3): Firearm, Hand (DMV), Firearm, Burst
   (DMV), Firearm, Long (DMV). Armor (1): Spiked Armor. Gear (6): Monster
   Hunter's Pack, Firearm bullet, Wooden Stake, Dragonchess Set,
-  Three-Dragon Ante Set, Purse. Magic items (10 names): Alchemy Jug, Cap
-  of Water Breathing, Cloak of Invisibility, Driftglobe, Gloves of
-  Thievery, Rod of the Pact Keeper +1, +2 and +3, Sending Stones, Weapon
-  of Warning.
-* The Wikipedia link of a weapon in the engine data does not show.
+  Three-Dragon Ante Set, Purse. Magic items (4 names): Alchemy Jug, Cap
+  of Water Breathing, Gloves of Thievery, Weapon of Warning.
 
 Scenarios:
 
@@ -889,8 +883,7 @@ A page of its own, in the entry frame.[^orc-383]
    [The spells of a class](#the-spells-of-a-class).
 
 The entry does not link to the subclasses or the races that give the
-spell.[^orc-385] The text of a spell has no marked links, because the text
-of the SRD spells is in the engine package.
+spell.[^orc-385] The text of a spell has no marked links.
 
 A pack spell whose pack gives no level has only its school in the level
 line, as in its Level cell. A field that the pack does not give has no
@@ -958,14 +951,14 @@ Where the parts come from:
 | Part | SRD class | Pack class |
 |---|---|---|
 | Description | The sentence of the class card. SRD 5.1 has no description of a class[^orc-396] | `help` |
-| Features | The file | The `traits` that have a level, in the order of the levels, then the traits with no level |
-| Hit die | The file | `hit-die` |
-| Hit points at level 1 | The file, for example "12 + your Constitution modifier" | The number of the hit die, plus "your Constitution modifier" |
-| Saving throws, Armor and weapons, Skills | The file | `classFacts` of `packages/app/src/engine/class-detail.ts`, which builds a trial character |
-| Starting equipment | The file | No line. A pack class has no such field |
-| Level table | The file | The engine. See below |
+| Features | The record of the engine | The `traits` that have a level, in the order of the levels, then the traits with no level |
+| Hit die | The record | `hit-die` |
+| Hit points at level 1 | The record, for example "12 + your Constitution modifier" | The number of the hit die, plus "your Constitution modifier" |
+| Saving throws, Armor and weapons, Skills | The record | `classFacts` of `packages/app/src/engine/class-detail.ts`, from the record that the engine makes of the class |
+| Starting equipment | The record | No line. A pack class has no such field |
+| Level table | The record | The record that the engine makes of the class. See below |
 | Subclasses | Each subclass in the Compendium whose class is this key | The same |
-| Pact boons | The Pact Boon feature of the file, then the pack records | The pack records |
+| Pact boons | The Pact Boon feature of the record, then the pack records | The pack records |
 
 **The pact boons** have no part of their own on the Warlock entry.[^orc-404]
 They are inside the class table and its features:
@@ -992,25 +985,27 @@ the SRD class entry.
 
 The table has a row for each level, 1 to 20.[^orc-382]
 
-**An SRD class.** The table is in the file of the class, with the columns
+**An SRD class.** The table is in the record of the class, with the columns
 and the cells of the SRD 5.1 table, in the SRD order. The first columns
 are Level and Proficiency bonus. The class columns are, for example,
 Rages and Rage Damage for the Barbarian, and Martial Arts, Ki Points and
 Unarmored Movement for the Monk. A cell with no value is a dash. The
 Rages cell at level 20 is "Unlimited".
 
-The file holds the table for two reasons. Three SRD columns are in the
-engine only as text: Rage Damage, Sneak Attack and Ki Points. And the
-engine has 6 Rages at level 20. A test compares each cell that the engine
-gives as data with the engine. See [The tests](#the-tests).
+The record holds the table as text. A test compares each cell that the
+engine gives as data with a character of the class. See
+[The tests](#the-tests).
 
 **A caster.** A caster table has one column for each spell level that the
 class gets, under one heading, "Spell slots per spell level". The
 sub-headings are 1st to 9th. The Warlock has the two plain columns Spell
 Slots and Slot Level, as the SRD has them.
 
-**A pack class.** The engine makes the table, from the trial character of
-`classFeatureSteps`. The columns, in this order:
+**A pack class.** The app makes the table from the record that the engine
+makes of the class (`packages/app/src/engine/class-table.ts`). It builds
+no character, so the table shows at once, with the proficiencies. The
+table is that of the pack of the entry, also when a later pack or the SRD
+has the same key. The columns, in this order:
 
 1. Level and Proficiency bonus.
 2. Features: the names of the features of the level, with commas.
@@ -1022,6 +1017,9 @@ Slots and Slot Level, as the SRD has them.
    level 20 and do not depend on an ability score. The heading is the
    name of the feature.
 6. The spell slot columns, as for an SRD caster.
+
+The table of a pack class always shows. A value of the pack that the engine
+cannot read does not change the rest of the table.
 
 A pack class cannot give a dice column or a free column.[^orc-382] The
 Compendium does not make one from the text.
@@ -1039,129 +1037,53 @@ Signature Spells.[^orc-407] Another name that ends in " feature", for
 example "Arcane Tradition feature" or "Path feature", is a feature of the
 subclass: it is a link to the Subclasses part.[^orc-407]
 
-## The wait for the table of a pack class
+Scenarios:
 
-The entry of a pack class needs the engine for its proficiencies and its
-level table. The proficiencies come from one trial character. The table
-takes about 1 second with a small pack, because the engine builds a
-character at each level.[^orc-381] With a large pack, it takes 1 to 2
-seconds on a desktop and about 4 to 6 seconds on a phone.[^orc-408] An
-SRD class has no wait.
-
-* The description and the facts boxes show at once. They come from the
-  record.
-* The place where the proficiencies start shows the line "Making the
-  level table". The parts below the table, which come from the record,
-  show at once.[^orc-407]
-* When the table is ready, the proficiencies and the table show
-  together in the place of the line. The line goes.
-* The engine work runs in parts, as `useMadeInParts` does today, so that
-  the page stays usable.
-* The app keeps the table for the content, as `class-detail.ts` does
-  today. A second visit in the same session has no wait.
-* The app also stores the made proficiencies and the table in the
-  browser, so a visit in a later session has no wait.[^orc-408]
-  * The store is `localStorage`, under one key (`state/class-tables.ts`).
-    A read from it is immediate, so the wait line does not show.
-  * The stored parts are for one build of the app and one content. The
-    content is the fingerprint of the homebrew store, which changes with
-    each change to a pack or to a magic item. Parts of another build or
-    another content are not used, and the next write replaces them.
-  * A build with no commit, such as the dev server, stores nothing.
-  * When the browser refuses the store, the entry has its wait again.
-* When the engine cannot make the table, the place of the table shows
-  "The level table could not load. Reload the page to try again." and
-  the other parts show.
-
-The Compendium needs hooks that take the content of the store. The hooks
-of `ClassDetail.tsx` read the character that the builder controls work on.[^orc-381]
+* **When** the entry of a pack class opens, **then** the proficiencies
+  and the level table show at once, with no wait line.
+* **When** the entry of the Barbarian shows, **then** the Rages cell at
+  level 20 is "Unlimited".
 
 # The SRD text in the app
 
-The app holds the SRD 5.1 text of eight types: classes, subclasses,
-races, subraces, the background, the feat, eldritch invocations and pact
-boons.[^orc-388] It also holds the text of gear, armor and weapon
-properties (ORC-526). The text of a magic item stays in the engine
-package and has no links, as the text of a spell. The text of the pact boons is in the file of the
-Warlock, inside the Pact Boon feature. The engine package `@pubdoor/dmv`
-does not change.
+The 2014 engine holds the SRD 5.1 text of each type of the Compendium:
+classes, subclasses, races, subraces, the background, the feat, eldritch
+invocations and pact boons,[^orc-388] and gear, armor and weapon
+properties (ORC-526). The text of a magic item and the text of a spell
+have no links. The Warlock entry shows the pact boons from the text of
+its Pact Boon feature.
 
-## The files
+## The records
 
-The files are JSON data in `packages/app/src/compendium/srd/`.
+The text is in the records of `packages/engine/content/srd51.json`, with
+the rules data of the same items.
+[2014 engine § SRD 5.1 packs and reference catalogs](2014-engine.md#srd-51-packs-and-reference-catalogs)
+lists what the file holds, and the schemas are in
+`packages/engine/src/format/`. The content has a chunk of its own, which
+loads with the engine. The files that make the texts are
+`packages/engine/scripts/srd51-*.ts`.
 
-| File | Content |
-|---|---|
-| `classes/<key>.json`, 12 files | One class and its subclass |
-| `races.json` | The 9 races and the 4 subraces |
-| `backgrounds.json` | The Acolyte |
-| `feats.json` | The Grappler |
-| `invocations.json` | The 32 invocations |
-| `spell-classes.json` | The class keys of each SRD spell |
-| `gear.json` | The SRD text of the gear: 46 items with a paragraph of their own, and the paragraph of each group (for example "Musical instrument") that 46 other items show. 49 items have only facts. |
-| `armor.json` | The SRD sentence of each armor |
-| `weapon-properties.json` | The SRD text of each weapon property, and the special text of the Lance and the Net |
-| `index.json` | The key, the name and the list fields of each SRD item of the types with a text file |
-
-* The decision was one file for each type.[^orc-388] This document
-  changes two points. Each class has a file of its own, with its
-  subclass, so that a class entry loads only its class. The subraces are
-  in the file of the races.
-* `index.json` is small. The first page and the lists load it. The other
-  files load only when an entry needs them.
-* The text is the text of the CC BY 4.0 release of SRD 5.1. The file in
-  the project files is the OGL release, so the build ticket compares the
-  words with the CC BY 4.0 release before it copies text. The full SRD
+* The text is the text of the CC BY 4.0 release of SRD 5.1. The full SRD
   files stay out of the repository.
-
-## The shape of an item
-
-Each item has the key that the engine uses and these fields. A field that
-the type does not need is absent.
-
-```json
-{
-  "key": "barbarian",
-  "name": "Barbarian",
-  "facts": { "hitDie": "d12", "hitPointsAtLevel1": "12 + your Constitution modifier" },
-  "proficiencies": { "savingThrows": "", "armorAndWeapons": [], "skills": "", "startingEquipment": [] },
-  "table": { "columns": [], "rows": [] },
-  "features": [{ "name": "Rage", "level": 1, "text": [] }],
-  "subclassTitle": "Primal Path",
-  "subclasses": []
-}
-```
-
-* `description`, a feature `text` and each other text field is a list of
-  blocks.
-* SRD 5.1 has no description of a class, so a class has no
-  `description`.[^orc-396] A subclass has one.
-* `armorAndWeapons` is a list of blocks: the SRD lines Armor, Weapons and
-  Tools, each as a paragraph with a lead.
-* A class can have `subclassesText`: the SRD text about the subclass
-  choice, which comes before the subclass in the SRD.
+* SRD 5.1 has no description of a class, so a class entry shows the
+  sentence of the class card.[^orc-396] A subclass has a description.
+* A class has `subclassesText`: the SRD text about the subclass choice,
+  which comes before the subclass in the SRD.
 * A sidebar of the SRD, for example "Your Spellbook", is at the end of
   the feature that it is about, after a small heading with its name.
-* `table.columns` is a list of headings. A heading can have a `group`,
-  which is the heading above it ("Spell slots per spell level").
-  `table.rows` has 20 rows, and each row has one string for each column.
-* A feature has `name`, `text`, and `level` when it has one. A subclass
-  is an item of the same shape inside the file of its class, with `class`
-  as the key of the class.
-* A race has `facts` (`abilityScores`, `size`, `speed`, `darkvision`,
-  `languages`), `traits` and `subraces`. A subrace has `race`, and it is
-  in the `subraces` of its race.
+* The features of a class or a subclass are those of `classTextFeatures`
+  of the engine: the list of the SRD text, not the list of the sheet.
 * The value of a race fact is the SRD text of the trait with that name,
-  without its lead. The `traits` do not hold these five traits
-  again.[^orc-392] A race with no darkvision has no `darkvision` fact.
-* A background has `facts` (`skills`, `tools`, `languages`, `equipment`),
-  `feature` (a trait with `name` and `text`) and `characteristics` (the
-  blocks of "Suggested Characteristics"). The Acolyte has no `tools`.
-* A feat and an invocation have `prerequisite`, as text. The text of a
-  feat or an invocation is its `description`. An invocation with no
-  prerequisite has no `prerequisite`. The SRD paragraph before the
-  invocations, on their prerequisites, is the last paragraph of the
-  Eldritch Invocations feature in the file of the Warlock.[^orc-398]
+  without its lead. The traits do not hold these facts
+  again.[^orc-392] A race with no darkvision has no Darkvision fact.
+* The Acolyte has no Tools fact.
+* An invocation with no prerequisite has no prerequisite line. The SRD
+  paragraph on the prerequisites is the last paragraph of the Eldritch
+  Invocations feature of the Warlock.[^orc-398]
+* A gear item with no text of its own can show the text of its group, for
+  example "Musical Instrument". Some items have only facts.
+* The text of a class feature is Markdown, and the app makes blocks from
+  it (`markdownBlocks`). The other texts are blocks in the record.
 
 ## A block
 
@@ -1182,15 +1104,12 @@ Inside a string, the only marks are:
 
 ## A marked link
 
-The SRD text files mark each name that is a link.[^orc-385]
+The SRD texts mark each name that is a link.[^orc-385]
 
 * The form is `[[<type word>:<key>|<text>]]`, for example
   `[[spells:mage-armor|mage armor]]`. The text is what the page shows.
 * The type word is a word of the table in [Scope](#scope). The item
   types add four words: `weapons`, `armor`, `gear` and `magic-items`.
-  The build runs the mark script one time on the files that exist, for
-  the names of these types (for example the starting equipment of a
-  class, and the equipment of the Acolyte).
 * A mark has no source. The link opens the item that a character gets.
 * A mark of a pact boon opens a Warlock entry that shows the boon, at
   the Pact Boon feature.[^orc-398] Only the SRD Warlock shows an SRD
@@ -1205,15 +1124,15 @@ The SRD text files mark each name that is a link.[^orc-385]
 * A name is not marked in the text of its own entry.
 * The text of a subclass does not mark the name of its class. The link
   back of the subclass entry is that link.[^orc-396]
-* The marks are made by hand, with the help of a script. The script
-  reads a file, finds the names of the items of the thirteen types, and
-  proposes the marks. A person or an agent accepts each mark. The script
-  is in `packages/app/scripts/` and it is not part of the app.
+* The marks are made by hand, in `packages/engine/scripts/`.
+* The sheet and the builder show these texts with no links. The engine
+  leaves out the marks of a text for a built character
+  (`withoutLinks2014`).
 * The text of a pack has no links. The app does not find names in a text
   by itself.
 
 One part of the app, the entry text reader, draws a list of blocks. It is
-the only code that reads the marks.
+the only code that draws the marks.
 
 ## The credit line
 
@@ -1221,7 +1140,7 @@ The CC BY 4.0 release needs an attribution. The Compendium shows it in
 one fixed place: the foot of the first page.[^orc-388]
 
 The sentence is the attribution statement of the CC BY 4.0 release of
-SRD 5.1. The build ticket copies it from that release. After it, one
+SRD 5.1. After it, one
 sentence says that the app changed the form of the text, as the
 [2024 content format](2024-content-format.md) does for SRD 5.2.1.
 
@@ -1231,31 +1150,24 @@ word.[^orc-414]
 
 ## The tests
 
-* The items agree in two directions. Each class, subclass, feat,
-  invocation and boon option of the engine template with no homebrew has
-  an item in the files. Each item of the files has such an option.
-* The same applies to the races and the backgrounds of the engine lists.
-  It applies to the subraces also, without the Human ethnic groups.
-* The features agree in two directions. Each feature of an SRD class or
-  subclass in the engine, and each trait of an SRD race or subrace, has
-  a feature in the files. Each feature of the files has one in the
-  engine. A short list in the test holds the known differences.
 * Each cell of an SRD level table that the engine gives as data agrees
-  with the engine.[^orc-382] These are the cells:
+  with a character of the class at that level.[^orc-382] These are the
+  cells:
   * the proficiency bonus
   * the spell slots, and the two Warlock columns
   * cantrips known, spells known and invocations known
-  * Rages, for levels 1 to 19
-  * Sorcery Points, the Martial Arts die and Unarmored Movement
+  * Rages, Ki Points and Sorcery Points
+  * Sneak Attack, the Martial Arts die and Unarmored Movement
 * The Bard column Spells Known is the sum of two engine selections. The
   Wizard has no such column.
 * Each marked link has a type word of the thirteen and a key that is in the
   index.
-* `spell-classes.json` agrees with the engine template for the five
-  classes that learn spells.
-
-These tests need many builds of the engine, so the table test builds each
-class one time.
+* Each engine item of the four item types is in the index or in the list
+  of the names outside SRD 5.1.
+* The item that a character gets agrees with the engine for each type.
+* In `packages/engine`, a test holds the list of the features of each
+  class text and subclass text, with their levels, and a test checks that
+  each marked link opens a record.
 
 One end-to-end pass, `packages/app/e2e/compendium-pass.spec.ts`, opens
 each page with the SRD and four packs: a public pack, a pack with the
@@ -1281,8 +1193,8 @@ app.[^orc-385]
 | A spell | Its classes |
 
 For a pack item, the relation is a key in the record (`class`, `race`,
-`spell-lists`, `spells`). For an SRD item, the relation is in the SRD
-text files and in `spell-classes.json`.[^orc-381]
+`spell-lists`, `spells`). For an SRD item, the relation is a key in the
+record of the engine, or a marked link in its text.[^orc-381]
 
 ## Which entry a link opens
 
@@ -1404,7 +1316,6 @@ A relation and a marked link hold a type and a key, and no source.
   `packages/ui`, with their keys.
 * The box of the level table at 390 can take focus, so that the arrow
   keys scroll it.
-* The wait line of the level table is a status region.
 * A card of the first page and of the class list is one link, with the
   name as its text.
 
@@ -1425,8 +1336,8 @@ these:
 * **Another reader of the items.** The 2024 engine, `packages/engine`,
   holds full records with their text
   ([2024 content format](2024-content-format.md)), so the section needs
-  no text files in the app and no trial character. The index needs a
-  second reader with the same output.
+  no text files in the app. The index needs a second reader with the
+  same output.
 * **A second credit line,** for SRD 5.2.1. The 2024 pack holds its
   attribution.
 * **A source name.** "SRD" is then not sufficient. The 2024 section
@@ -1512,7 +1423,6 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
   Compendium.**
 * **Links inside the text of a pack,** and names that the app finds in a
   text by itself.
-* **Changes to the engine `@pubdoor/dmv`.**
 
 [^orc-380]: Map: Compendium, <https://linear.app/orc-alchemy/issue/ORC-380/map-compendium>
 [^orc-381]: What the engine and the packs give for each type of entry, <https://linear.app/orc-alchemy/issue/ORC-381/what-the-engine-and-the-packs-give-for-each-type-of-entry>
@@ -1534,7 +1444,6 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
 [^orc-405]: Compendium entries: one home for the tool choices and the darkvision of an SRD race, <https://linear.app/orc-alchemy/issue/ORC-405>
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
-[^orc-408]: The level table of a pack class takes some seconds to make with a large pack, <https://linear.app/orc-alchemy/issue/ORC-408/the-level-table-of-a-pack-class-takes-some-seconds-to-make-with-a>
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
 [^orc-410]: Compendium: richer cards on the first page, <https://linear.app/orc-alchemy/issue/ORC-410/compendium-richer-cards-on-the-first-page>
 [^orc-411]: Compendium: one search across all types, <https://linear.app/orc-alchemy/issue/ORC-411/compendium-one-search-across-all-types>

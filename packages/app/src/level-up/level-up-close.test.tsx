@@ -6,8 +6,7 @@ import { answerConfirmDialog, confirmDialogOpen } from "@orc-alchemy/ui/testing"
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { character, levelUp, pick, withClassAt } from "../engine/test-level-up.ts";
 import { flushAutosave, useCharacter } from "../state/character.ts";
 import { lostPicks } from "./lost-picks.tsx";
@@ -33,7 +32,7 @@ import {
 // pickInDraft finds the draft of the popup in the results of createDraft.
 vi.mock("../state/builder-character.tsx", { spy: true });
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(closeApp);
 
 const BARD_SPELLS = "class/bard/bard-spells-known";

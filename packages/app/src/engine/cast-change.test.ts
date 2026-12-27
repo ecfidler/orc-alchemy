@@ -2,14 +2,14 @@ import { beforeAll, expect, test } from "vitest";
 import { paladin5, paladinWarlock } from "../resources/test-characters.ts";
 import { type CastAction, castChange, slotCostChange, undoChange } from "./cast.ts";
 import type { PlayedEntity } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
+import { loadEngine2014 } from "./engine-2014.ts";
 import { sheetOf } from "./sheet.ts";
 import { allFeatures } from "./sheet-features.ts";
 import type { SlotGroup } from "./spells.ts";
 import { strictCharacter } from "./test-characters.ts";
 import { applied, playOf, spendSlots, withPlay, withSpent } from "./test-play.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** Wizard 3 / warlock 2: 4 1st-level and 2 2nd-level slots, and 2 pact slots of the 1st level. */
 const wizardWarlock = () => strictCharacter("wizard-3-warlock-2");

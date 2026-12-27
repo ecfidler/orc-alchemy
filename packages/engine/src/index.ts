@@ -77,8 +77,6 @@ export * from "./format/srd51-schema.ts";
 export {
   type AppliedRename,
   applyResolutions,
-  type BackgroundKeyWarning,
-  backgroundKeyWarnings,
   type ConflictSource,
   type ConvertedHomebrew,
   type ConvertIssue,
@@ -92,7 +90,6 @@ export {
   type ExportOptions,
   type ExternalConflict,
   exportOrcbrew,
-  type Homebrew,
   type ImportChange,
   type ImportLog,
   type InternalConflict,
@@ -123,10 +120,10 @@ export {
   renameKey,
   resolutionsFor,
   type SkippedItem,
-  type StoredPlugin,
   settledBy,
   validateForExport,
 } from "./orcbrew/index.ts";
+export { type BackgroundKeyWarning, backgroundKeyWarnings, type Homebrew, type StoredPlugin } from "./orcbrew/stored-helpers.ts";
 export * from "./play/index.ts";
 export {
   type AbilityScoreMethod2014,
@@ -187,7 +184,7 @@ export {
   type Unlimited2014,
   type WeaponAttack2014,
 } from "./rules2014/index.ts";
-export { type ArmorClassFormula, type Built2024, isProficient, SPEED_KINDS, UNARMED_STRIKE } from "./rules2024/built.ts";
+export { type ArmorClassFormula, type Built2024, isProficient, SKILLS, SPEED_KINDS, UNARMED_STRIKE } from "./rules2024/built.ts";
 export { type Content, findRecord, grantFor, KEYED_BY_NAME_TYPES, layerOf, pruneCharacterCustom, recordsOf } from "./rules2024/content.ts";
 export {
   type AutofillOptions2024,

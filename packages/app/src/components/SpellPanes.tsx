@@ -12,7 +12,7 @@ import { Button } from "@orc-alchemy/ui";
 import { type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import type { SpellRef } from "../engine/sheet.ts";
 import { type ListSpell, type SpellGroup, searchSpellGroups, spellId } from "../engine/spell-list.ts";
-import type { SpellLookup, SpellRecordResult } from "../engine/spell-records.ts";
+import type { SpellLookup, SpellRecordResult } from "../engine/spells.ts";
 import { usePhone } from "../state/phone.ts";
 import { HEADING, INITIAL_FOCUS, LEVEL, NO_MATCH, ROW, type RowMark, SpellList } from "./SpellList.tsx";
 import { useAnnounce } from "./status-line.ts";
@@ -71,14 +71,11 @@ export interface SpellPanesProps<S extends ListSpell> {
    * default, the spells of `groups`.
    */
   selectable?: S[];
-  /** Null while the spell chunk loads. */
-  lookup: SpellLookup | null;
+  lookup: SpellLookup;
   /** The spell to open at; undefined opens at the top of the list. */
   at?: SpellRef;
   /** The element of the two panes, where the Dialog finds the initial focus (INITIAL_FOCUS). */
   panes: RefObject<HTMLDivElement>;
-  /** The first control of the body, which has the focus while the spells load: when they show, the selected row gets it. */
-  fallback: () => Element | null | undefined;
   handle?: Ref<SpellPanesHandle>;
   /** The block above the list, which does not scroll with it. On a phone it is at the top of the two views. */
   top?: (context: TopContext) => ReactNode;
@@ -131,7 +128,6 @@ export function SpellPanes<S extends ListSpell>({
   lookup,
   at,
   panes,
-  fallback,
   handle,
   top,
   headingSlots,
@@ -142,7 +138,6 @@ export function SpellPanes<S extends ListSpell>({
   scrollKey,
   concentration = null,
 }: SpellPanesProps<S>) {
-  const loaded = lookup !== null;
   const phone = usePhone();
   const spells = all.flatMap((group) => group.spells);
   const [query, setQuery] = useState("");
@@ -163,7 +158,7 @@ export function SpellPanes<S extends ListSpell>({
       })
     : undefined;
   const { atId, selectedId, selected } = selection(spells, selectable, at, picked, firstWithBox ?? spells[0]);
-  const selectedRecord = selected && lookup ? lookup(selected.key) : undefined;
+  const selectedRecord = selected ? lookup(selected.key) : undefined;
   const [focused, setFocused] = useState<string | null>(null);
   const tabStop = tabStopOf(shown, focused, selectedId);
   // On a phone the list and the spell view are two views. An open at a spell shows its spell view.
@@ -213,7 +208,7 @@ export function SpellPanes<S extends ListSpell>({
     const observer = new ResizeObserver(measure);
     for (const heading of pane.querySelectorAll(`[${HEADING}]`)) observer.observe(heading);
     return () => observer.disconnect();
-  }, [headingsKey, loaded, spellView]);
+  }, [headingsKey, spellView]);
   // A level link scrolls the list so that the level's heading is at the top. The focus stays on the link.
   const goTo = (level: number) => {
     const pane = list.current;
@@ -262,27 +257,14 @@ export function SpellPanes<S extends ListSpell>({
     if (!phone) select(spell);
   };
 
-  // The selected row scrolls into view at the open, when the spells load, after a search, and after a change of
+  // The selected row scrolls into view at the open, after a search, and after a change of
   // `scrollKey`, if it is in the list. jsdom has no scrollIntoView.
   const rowOf = (id: string | null) => (id === null ? null : (list.current?.querySelector<HTMLElement>(`[${ROW}="${CSS.escape(id)}"]`) ?? null));
   // biome-ignore lint/correctness/useExhaustiveDependencies: only these changes scroll (see the comment in the effect).
   useLayoutEffect(() => {
     if (!spellView) rowOf(selectedId)?.scrollIntoView?.({ block: "nearest" });
     // Only these changes scroll: an arrow key or a click scrolls by itself.
-  }, [loaded, query, scrollKey]);
-  // While the spells load, the dialog gives the focus to its fallback (or the popup on a touch screen). When the
-  // spells show, the selected row gets the focus, but only while the user has not moved it, for example to the X.
-  const waitsForRows = useRef(!loaded);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect runs once, when the spells show.
-  useLayoutEffect(() => {
-    if (!loaded || !waitsForRows.current) return;
-    waitsForRows.current = false;
-    if (spellView && selected) say(selected.name);
-    // The focus is still on the fallback only when it is on the fallback control or on the popup itself.
-    const active = document.activeElement;
-    const onFallback = (active !== null && active === fallback()) || active?.closest('[role="dialog"]') === active;
-    if (onFallback) (spellView ? back() : rowOf(tabStop))?.focus();
-  }, [loaded]);
+  }, [query, scrollKey]);
   // On a phone, the "Back to the list" button of a new spell view gets the focus, as its row is hidden, and the
   // live region says the spell name, which the focus on the button does not read. At the open in the spell view the
   // dialog gives the button the focus. Back to the list: the list is at the same scroll position, and the row has
@@ -306,15 +288,14 @@ export function SpellPanes<S extends ListSpell>({
     viewChanges.current += 1;
     const change = viewChanges.current;
     if (spellView) {
-      // A live region that has just shown can miss a message, so at the open the message waits a moment. While the
-      // spells load the name is not known yet; the effect above says it when they show.
+      // A live region that has just shown can miss a message, so at the open the message waits a moment.
       const name = selected?.name;
       if (!opened) {
         if (name) say(name);
         back()?.focus({ preventScroll: true });
         return;
       }
-      if (!loaded || !name) return;
+      if (!name) return;
       // A close, or a Back and an open again, in the delay cancels the message: the timer checks that the view did not
       // change. The cleanup does not clear the timer, because StrictMode runs the cleanup at the mount and the second run stops
       // at the check of wasSpellView, so the name would never be said (ORC-487).
@@ -380,10 +361,7 @@ export function SpellPanes<S extends ListSpell>({
               Back to the list
             </Button>
           )}
-          {/* While the spell chunk loads there is no record yet, so the view waits: it would say "no text". */}
-          {!loaded ? (
-            spellView && <p className="text-ink-muted">Loading spells…</p>
-          ) : selected ? (
+          {selected ? (
             renderView(selected, { record: selectedRecord, phone, mark: keptMarks?.(selected), kept })
           ) : (
             <p className="text-ink-muted">Select a spell to read it.</p>

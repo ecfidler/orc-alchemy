@@ -3,11 +3,11 @@
 // skill picks, the subclass with its level) and the features table by level. All of it comes from the records of the
 // engine, so an SRD class and a pack class have the same rules.
 
-import type { ContentType } from "./engine.ts";
-import { type EvaluateOptions2014, engine2014 } from "./engine-2014.ts";
+import { srdCatalogs } from "./catalogs.ts";
+import { type ContentType, type EvaluateOptions2014, engine2014 } from "./engine-2014.ts";
 import { countWord, type DetailFact, type OptionDetail } from "./origin-detail.ts";
 import { listText } from "./selection-control.ts";
-import { ABILITIES, ABILITY_NAMES, capitalized, keyToName, SKILLS } from "./sheet-text.ts";
+import { ABILITIES, ABILITY_NAMES, capitalized, keyToName } from "./sheet-text.ts";
 
 /** The content type of the classes. */
 export const CLASS_TYPE: ContentType = "orcpub.dnd.e5/classes";
@@ -79,7 +79,7 @@ type ClassRecord = NonNullable<ReturnType<typeof classRecord>>;
 function skillText({ skillChoices }: ClassRecord, options: EvaluateOptions2014): string | null {
   if (skillChoices === undefined || skillChoices.choose <= 0) return null;
   const { choose, from } = skillChoices;
-  if (from === undefined || from.length >= SKILLS.length) return `${countWord(choose)} of your choice`;
+  if (from === undefined || from.length >= srdCatalogs().skills.length) return `${countWord(choose)} of your choice`;
   const names = from.map((key) => engine2014().getRecord("skills", key, options)?.name ?? keyToName(key));
   return `${countWord(choose)} of ${names.sort((a, b) => a.localeCompare(b)).join(", ")}`;
 }

@@ -4,7 +4,8 @@
 // and of the pr-str calls of import_validation.cljs.
 
 import { isEdnKeyword, printEdn, symbolString } from "../edn/index.ts";
-import { compositeEntries, isStoredMap, isStoredSet, listItems, type StoredValue, setItems, storedToEdn, untag } from "./stored.ts";
+import { compositeEntries, isStoredMap, isStoredSet, listItems, type StoredValue, setItems, untag } from "./stored.ts";
+import { storedToEdn } from "./stored-edn.ts";
 
 /** A place in stored data: a stored map key, or the index of a vector item. */
 export type StoredPath = readonly (string | number)[];

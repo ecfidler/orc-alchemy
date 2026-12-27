@@ -12,10 +12,13 @@
 // writes what the old checkbox wrote: a pick is the old check, and a removed
 // token the old second click. The base weapon or armor section is in
 // MagicItemBase.tsx, and the section Interactivity in ItemUsesSection.tsx (ORC-568).
+
+import { MAGIC_ITEM_NAMESPACE, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { Checkbox, Field, FieldErrors, FieldLabel, Fieldset, NumberField, Select, TextArea, TextInput } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import type { Choice } from "../../engine/builder-choices.ts";
-import { MAGIC_ITEM_NS, magicItemKey, tag, untag, WEAPON_NS } from "../../engine/content.ts";
+import { isText, listOf, magicItemKey, mapRows, WEAPON_NS } from "../../engine/content.ts";
+import type { StoredMap, StoredValue } from "../../engine/engine-2014.ts";
 import { HOMEBREW_CONSUMED, HOMEBREW_USES } from "../../items/homebrew-uses.ts";
 import { RARITIES } from "../../items/item-lines.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
@@ -27,37 +30,22 @@ import {
   fieldErrors,
   Help,
   type ItemRecord,
-  nameToKw,
   numberOrNull,
   orFirst,
   title,
   WithChoices,
 } from "./fields.tsx";
+import { characterAlignments, conditions, damageTypes, magicItemTypes } from "./form-lists.ts";
 import { ItemUsesSection } from "./ItemUsesSection.tsx";
 import { storeUsesDraft, USES_DRAFT, usesDraftProblems } from "./item-uses-record.ts";
 import { BaseItem, NewWeaponDetails, WEAPON_FIELDS } from "./MagicItemBase.tsx";
-import { CONDITION_CHOICES, DAMAGE_CHOICES } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers, type ModifierValues } from "./modifiers.tsx";
 import type { PickItem } from "./picker-fields.tsx";
 import { TogglePicker } from "./picker-fields.tsx";
 
-const MI = MAGIC_ITEM_NS;
+const MI = MAGIC_ITEM_NAMESPACE;
 const W = WEAPON_NS;
 
-/** The old builder's types (subs.cljs ::mi/item-types). Its rarities (::mi/rarities) are RARITIES of item-lines.ts. */
-const TYPES = ["wondrous-item", "weapon", "armor", "ring", "wand", "rod", "scroll", "potion", "other"];
-/** The alignments of the old attunement checkboxes, after Good and Evil. */
-const ALIGNMENTS = [
-  "Lawful Good",
-  "Lawful Neutral",
-  "Lawful Evil",
-  "Neutral Good",
-  "Neutral",
-  "Neutral Evil",
-  "Chaotic Good",
-  "Chaotic Neutral",
-  "Chaotic Evil",
-];
 /** Each ability with its keyword arg, such as :orcpub.dnd.e5.character/str. */
 const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"].map((ability) => ({ ability, arg: `orcpub.dnd.e5.character/${ability}` }));
 const ABILITY_ARGS = ABILITIES.map(({ arg }) => arg);
@@ -69,7 +57,7 @@ const SPEEDS: { label: string; increases: string; atLeast: string; walking?: str
   { label: "Climbing speed", increases: "climbing-speed", atLeast: "climbing-speed-override", walking: "climbing-speed-equal-to-walking" },
 ];
 
-type Mod = Record<string, unknown>;
+type Mod = StoredMap;
 const MOD_KEY = tag("orcpub.modifiers/key");
 const MOD_ARGS = tag("orcpub.modifiers/args");
 /** A modifier as the old save stores it (magic_items.cljc mod-cfg): a string arg here is always a keyword. */
@@ -84,14 +72,14 @@ function modCfg(key: string, ...args: (string | number)[]): Mod {
 const modKey = (mod: Mod) => untag(mod[MOD_KEY]);
 /** The modifier's arg values: a keyword arg without its "~:". */
 const modArgs = (mod: Mod) =>
-  ((mod[MOD_ARGS] ?? []) as Record<string, unknown>[]).map((arg) =>
+  mapRows(mod[MOD_ARGS]).map((arg) =>
     tag("orcpub.modifiers/int-arg") in arg
       ? Number(arg[tag("orcpub.modifiers/int-arg")])
       : untag(arg[tag("orcpub.modifiers/keyword-arg")] ?? arg[tag("orcpub.modifiers/string-arg")]),
   );
 
 const MODS = tag(`${MI}modifiers`);
-const modsOf = (record: ItemRecord) => (record[MODS] ?? []) as Mod[];
+const modsOf = (record: ItemRecord): Mod[] => mapRows(record[MODS]);
 /** The record with the mods; with none, without the key, as setMod stores it. */
 function withMods(record: ItemRecord, mods: Mod[]): ItemRecord {
   const next = { ...record, [MODS]: mods };
@@ -142,7 +130,7 @@ function modEntries(belongs: (mod: Mod) => boolean): ModifierValues {
 function AttunementLimits({ attunement, classes, onToggle }: { attunement: string[]; classes: Choice[]; onToggle: (key: string) => void }) {
   const items: PickItem[] = [
     ...[{ key: "spellcaster", name: "Spellcaster" }, ...classes].map((c) => ({ ...c, group: "Classes" })),
-    ...["Good", "Evil", ...ALIGNMENTS].map((name) => ({ key: nameToKw(name), name, group: "Alignments" })),
+    ...[{ key: "good", name: "Good" }, { key: "evil", name: "Evil" }, ...characterAlignments()].map((c) => ({ ...c, group: "Alignments" })),
   ];
   const value = attunement.map(untag).filter((key) => key !== "any");
   return (
@@ -155,7 +143,7 @@ function AttunementLimits({ attunement, classes, onToggle }: { attunement: strin
 
 function MagicItemForm({ record, onChange, problems }: FormProps) {
   const get = (field: string) => record[tag(MI + field)];
-  const change = (fields: Record<string, unknown>) => {
+  const change = (fields: Record<string, StoredValue | undefined>) => {
     const next = { ...record };
     for (const [field, value] of Object.entries(fields)) {
       if (value === undefined) delete next[tag(MI + field)];
@@ -165,8 +153,8 @@ function MagicItemForm({ record, onChange, problems }: FormProps) {
   };
   const type = untag(get("type"));
   const baseLegend = type === "weapon" ? "Base weapon" : "Base armor";
-  const subtypes = (get("subtypes") ?? []) as string[];
-  const attunement = (get("attunement") ?? []) as string[];
+  const subtypes = listOf(get("subtypes")).filter(isText);
+  const attunement = listOf(get("attunement")).filter(isText);
   const mods = modsOf(record);
 
   /** Replaces the first modifier that matches with next, or removes it with null, or adds next. */
@@ -341,10 +329,10 @@ function MagicItemForm({ record, onChange, problems }: FormProps) {
         </Fieldset>
       ),
     },
-    toggleModifier("damage-resistance", "Damage resistances", "Fire, cold …", DAMAGE_CHOICES, "Add a damage resistance"),
-    toggleModifier("damage-vulnerability", "Damage vulnerabilities", "Radiant, necrotic …", DAMAGE_CHOICES, "Add a damage vulnerability"),
-    toggleModifier("damage-immunity", "Damage immunities", "Poison, psychic …", DAMAGE_CHOICES, "Add a damage immunity"),
-    toggleModifier("condition-immunity", "Condition immunities", "Charmed, frightened …", CONDITION_CHOICES, "Add a condition"),
+    toggleModifier("damage-resistance", "Damage resistances", "Fire, cold …", damageTypes(), "Add a damage resistance"),
+    toggleModifier("damage-vulnerability", "Damage vulnerabilities", "Radiant, necrotic …", damageTypes(), "Add a damage vulnerability"),
+    toggleModifier("damage-immunity", "Damage immunities", "Poison, psychic …", damageTypes(), "Add a damage immunity"),
+    toggleModifier("condition-immunity", "Condition immunities", "Charmed, frightened …", conditions(), "Add a condition"),
   ];
 
   return (
@@ -362,7 +350,12 @@ function MagicItemForm({ record, onChange, problems }: FormProps) {
             {field(
               "type",
               "Type",
-              select("type", TYPES, title, (v) => change({ type: tag(v), subtypes: undefined })),
+              select(
+                "type",
+                magicItemTypes().map(({ key }) => key),
+                title,
+                (v) => change({ type: tag(v), subtypes: undefined }),
+              ),
             )}
             {field(
               "rarity",

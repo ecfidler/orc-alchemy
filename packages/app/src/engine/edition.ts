@@ -6,7 +6,7 @@
 
 import type { Entity2024 } from "@orc-alchemy/engine";
 import type { PlayedEntity } from "./character-2014.ts";
-import { type Content, loadEngine } from "./engine.ts";
+import { type Content, loadEngine2014 } from "./engine-2014.ts";
 import { type Sheet, sheetOf } from "./sheet.ts";
 
 export type Edition = "2014" | "2024";
@@ -29,7 +29,7 @@ export function editionOf(envelope: RulesTag): Edition {
  */
 export async function loadSheet(envelope: RulesTag, character: PlayedEntity | { entity: Entity2024 }, content?: Content): Promise<Sheet> {
   if (editionOf(envelope) === "2014") {
-    await loadEngine();
+    await loadEngine2014();
     return sheetOf(character as PlayedEntity, content);
   }
   const [{ evaluate, loadMonsters, needsMonsters }, { toSheet2024 }] = await Promise.all([import("@orc-alchemy/engine"), import("./sheet-2024.ts")]);

@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { CUSTOM_PACK } from "../engine/custom.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { FEATS_AT } from "../engine/test-feats.ts";
 import { remapChoice } from "../engine/unresolved.ts";
@@ -24,7 +24,7 @@ function withCustomFeat() {
 
 const downloads: string[] = [];
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 beforeEach(() => {
   downloads.length = 0;
   vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:test", revokeObjectURL: () => {} });

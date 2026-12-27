@@ -4,6 +4,7 @@
 
 import { Example, Examples, Gallery, type GallerySection } from "@orc-alchemy/ui/gallery";
 import type { ReactNode } from "react";
+import { EngineGate } from "../engine/EngineGate.tsx";
 import { ItemView, type ItemViewProps } from "./ItemView.tsx";
 
 /** One state: its label, the name that the frame draws, and the view. */
@@ -43,13 +44,15 @@ const STATES: { label: string; name: string; props: ItemViewProps }[] = [
 
 function ItemViews() {
   return (
-    <Examples>
-      {STATES.map(({ label, name, props }) => (
-        <Framed key={name} label={label} name={name}>
-          <ItemView {...props} />
-        </Framed>
-      ))}
-    </Examples>
+    <EngineGate>
+      <Examples>
+        {STATES.map(({ label, name, props }) => (
+          <Framed key={name} label={label} name={name}>
+            <ItemView {...props} />
+          </Framed>
+        ))}
+      </Examples>
+    </EngineGate>
   );
 }
 

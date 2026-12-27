@@ -5,8 +5,7 @@
 import type { CastUndo } from "./cast.ts";
 import { type Character2014, characterOf, type PlayedEntity, playToStore } from "./character-2014.ts";
 import type { ConcentrationNote } from "./conditions.ts";
-import type { Content } from "./engine.ts";
-import { type DeathSaves, engine2014, type PlayState, type StoredPlay } from "./engine-2014.ts";
+import { type Content, type DeathSaves, engine2014, type PlayState, type StoredPlay } from "./engine-2014.ts";
 import { sameJson } from "./same-json.ts";
 import type { SlotGroup } from "./spells.ts";
 

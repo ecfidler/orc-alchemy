@@ -2,8 +2,7 @@
 // version 3 and keeps the old record, and one that does not convert stays as it is.
 import "fake-indexeddb/auto";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { usesChange } from "../engine/play-change.ts";
 import { fromStrict, type OldEntity, strictCharacter, strictEntity, withOldValues } from "../engine/test-characters.ts";
 import { afterActions } from "../engine/test-play.ts";
@@ -56,7 +55,7 @@ function seedVersion4(record: OldCharacterRecord): Promise<void> {
 
 beforeAll(async () => {
   await seedVersion4(oldRecord("seeded", usedFighter()));
-  await loadEngine();
+  await loadEngine2014();
 });
 afterEach(async () => {
   await closeCharacter();

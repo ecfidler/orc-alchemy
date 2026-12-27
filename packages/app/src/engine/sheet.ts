@@ -6,11 +6,11 @@
 import type { InventoryItem } from "../items/inventory.ts";
 import type { Unlimited } from "../resources/amount.ts";
 import { type SheetResources, sheetResources } from "../resources/sheet-resources.ts";
+import { srdCatalogs } from "./catalogs.ts";
 import { type Character2014, characterOf, type UnbuiltCharacter } from "./character-2014.ts";
 import { type ConditionMenuEntry, type RollDisadvantage, speedAt, statusOf } from "./conditions.ts";
 import { raceNames } from "./custom-origin.ts";
-import type { Content } from "./engine.ts";
-import type { ActiveCondition, CastWay, DeathSaves, PrepareKind } from "./engine-2014.ts";
+import type { ActiveCondition, CastWay, Content, DeathSaves, PrepareKind } from "./engine-2014.ts";
 import type { FeatureCost, FeatureSource, SheetFeatureGroup, SheetFeatureType } from "./feature-identity.ts";
 import { type HitDie, hitDiceOf } from "./hit-dice.ts";
 import { armorRows, cantripRows, speedsOf, weaponRows } from "./sheet-combat.ts";
@@ -18,7 +18,7 @@ import { equipmentOf } from "./sheet-equipment.ts";
 import { toFeatureSections, toSpecialAttacks } from "./sheet-features-2014.ts";
 import { classNameOf, classRecordsOf, itemNameOf, languageNameOf, namedItem, originNameOf } from "./sheet-records.ts";
 import { toSpellcasting } from "./sheet-spellcasting.ts";
-import { ABILITIES, blankToNull, byName, keyToName, SKILLS } from "./sheet-text.ts";
+import { ABILITIES, blankToNull, byName, keyToName } from "./sheet-text.ts";
 import type { SlotGroup, SpentSlotGroups } from "./spells.ts";
 
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
@@ -95,7 +95,7 @@ export interface CantripAttack extends Named {
 
 /** A feature, action, or special attack, ready to print. */
 export interface SheetFeature {
-  /** The identity of the feature: the id of the 2014 engine, for example "class/fighter/second-wind"; 2024: featureId in feature-path.ts. */
+  /** The identity of the feature: the id of the 2014 engine, for example "class/fighter/second-wind"; 2024: featureId in sheet-2024.ts. */
   id: string;
   /** The Feature source. */
   source: FeatureSource;
@@ -157,7 +157,7 @@ export interface Spellcaster {
 
 /**
  * A known spell. A component shows the name from its spell record (see
- * spell-records.ts), and `name` for a spell with no record there.
+ * spells.ts), and `name` for a spell with no record there.
  */
 export interface KnownSpell extends Named {
   /** The class or race name it is known through. */
@@ -469,7 +469,7 @@ export function toSheet(character: Character2014): Sheet {
     proficiencyBonus: built.proficiencyBonus,
     initiative: built.initiative,
     passivePerception: built.passivePerception,
-    skills: SKILLS.map(([key, name, ability]) => ({
+    skills: srdCatalogs().skills.map(({ key, name, ability }) => ({
       key,
       name,
       ability,

@@ -1,7 +1,8 @@
 // The names on the 2014 sheet, from the content records that the character builds against (character-2014.ts). A key
 // with no record shows as a name made from the key, as the old app's kw-to-name does.
+
+import { isStoredMap, tag } from "@orc-alchemy/engine/2014/stored";
 import type { CharacterBuild } from "./character-2014.ts";
-import { isMap, tag } from "./content.ts";
 import { engine2014 } from "./engine-2014.ts";
 import type { Named } from "./sheet.ts";
 import { keyToName } from "./sheet-text.ts";
@@ -37,7 +38,7 @@ export function classNameOf(character: CharacterBuild, key: string): string {
   const { packs = [], characterCustom } = character.options;
   const pack = [...packs, characterCustom].findLast((p) => {
     const classes = p && "plugin" in p ? p.plugin[CLASS_TYPE] : undefined;
-    return isMap(classes) && classes[tag(key)] !== undefined;
+    return isStoredMap(classes) && classes[tag(key)] !== undefined;
   });
   const name = nameIn(character, ["classes"], key);
   return pack && "plugin" in pack ? `${name} (${pack.name})` : name;

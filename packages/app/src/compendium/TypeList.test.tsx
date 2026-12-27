@@ -3,16 +3,16 @@ import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014, type StoredMap } from "../engine/engine-2014.ts";
 import { routes } from "../routes/routes.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { MI, magicItem } from "./test-magic-items.ts";
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 const packItem = (key: string, name: string, more: Rec = {}): Rec => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "x", ...more });
 
 beforeAll(async () => {
-  await loadEngine();
+  await loadEngine2014();
   const { saveItem } = useHomebrew.getState();
   await saveItem("Reef", "~:orcpub.dnd.e5/races", packItem("sylvar", "Sylvar", { "~:size": "~:medium", "~:speed": 35 }));
   await saveItem("Tome of Tricks", "~:orcpub.dnd.e5/races", packItem("gnoll", "Gnoll"));
@@ -452,8 +452,8 @@ test("the subclasses and the subraces have no list, and the pact boons have no l
   }
 });
 
-test("the spells table: the columns, the marks, a pack spell with only a name, and the order by level (ORC-393)", async () => {
-  await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/spells", packItem("hush", "Hush"));
+test("the spells table: the columns, the marks, a pack spell with only a name and a level, and the order by level (ORC-393)", async () => {
+  await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/spells", packItem("abyssal-hush", "Abyssal Hush", { "~:level": 0 }));
   renderAt("/compendium/spells?q=fireball&level=3");
   await count("1 spell");
   expect(screen.getByRole("link", { name: "Back to Compendium" }).getAttribute("href")).toBe("/compendium");
@@ -485,13 +485,13 @@ test("the spells table: the columns, the marks, a pack spell with only a name, a
   cleanup();
   renderAt("/compendium/spells?q=hush");
   await count("1 spell");
-  expect(rows()).toEqual(["Hush|||||||Reef"]);
+  expect(rows()).toEqual(["Abyssal Hush|Cantrip||||||Reef"]);
   cleanup();
   renderAt("/compendium/spells");
   await count("320 spells");
   expect(within(table()).getByRole("columnheader", { name: "Level" }).getAttribute("aria-sort")).toBe("ascending");
-  expect(rows().slice(0, 2)).toEqual(["Hush|||||||Reef", "Acid Splash|Cantrip|Conjuration|1 action|60 feet|Instantaneous|V, S|SRD"]);
-  await act(() => useHomebrew.getState().removeItem("Reef", "~:orcpub.dnd.e5/spells", "~:hush"));
+  expect(rows().slice(0, 2)).toEqual(["Abyssal Hush|Cantrip||||||Reef", "Acid Splash|Cantrip|Conjuration|1 action|60 feet|Instantaneous|V, S|SRD"]);
+  await act(() => useHomebrew.getState().removeItem("Reef", "~:orcpub.dnd.e5/spells", "~:abyssal-hush"));
 });
 
 test("the level chips, the class menu and More filters set the address, the counts and the rows; Clear filters clears them (ORC-393)", async () => {

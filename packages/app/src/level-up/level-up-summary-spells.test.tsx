@@ -5,8 +5,7 @@ import { notBusy } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
-import { loadEngine } from "../engine/engine.ts";
-import { loadSpellContent } from "../engine/spells.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { character } from "../engine/test-level-up.ts";
 import {
   closeApp,
@@ -25,10 +24,7 @@ import {
 
 vi.mock("../state/builder-character.tsx", { spy: true });
 
-beforeAll(async () => {
-  await loadEngine();
-  await loadSpellContent();
-});
+beforeAll(() => loadEngine2014());
 afterEach(closeApp);
 
 /** The lines of the group as a screen reader reads them. */

@@ -5,11 +5,12 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { evaluationOf, optionsOf, type PlayedEntity, type SavedCharacter } from "../engine/character-2014.ts";
 import { characterContent, pruneCustom } from "../engine/custom.ts";
-import { type Content, loadEngine } from "../engine/engine.ts";
-import { type Entity2014, engine2014, type StoredPlay } from "../engine/engine-2014.ts";
+import { type Content, type Entity2014, engine2014, loadEngine2014, type StoredPlay, type StoredPlugin } from "../engine/engine-2014.ts";
 import { convertOldCharacter, FILE_VERSION, hasUnplacedFeats } from "../engine/import.ts";
 import { sameJson } from "../engine/same-json.ts";
 import { sheetOf } from "../engine/sheet.ts";
+import { keyToName } from "../engine/sheet-text.ts";
+import { type SpellLookup, spellLookup, spellName } from "../engine/spells.ts";
 import { remapChoice, type UnresolvedChoice, unresolvedChoices } from "../engine/unresolved.ts";
 import {
   type CharacterRecord,
@@ -44,7 +45,7 @@ interface CharacterState {
   /** Its play state, as the record has it (StoredPlay); null with no character. */
   play: StoredPlay | null;
   /** The open character's custom content (CharacterRecord.custom), or undefined with none. */
-  custom: object | undefined;
+  custom: StoredPlugin | undefined;
   dirty: boolean;
   /**
    * Whether the save status says that there are unsaved changes. It has a
@@ -67,7 +68,7 @@ interface CharacterState {
    * Replaces the custom content and changes the character in one change, so autosave stores them together. mutate gives
    * what it changes: the entity, the play state, or the two.
    */
-  updateWithCustom: (custom: object | undefined, mutate: SheetMutation) => void;
+  updateWithCustom: (custom: StoredPlugin | undefined, mutate: SheetMutation) => void;
   /** As update, for a change of the builder that can change the play state too, such as a pick whose item has spent uses. */
   updateWithPlay: (mutate: SheetMutation) => void;
   /**
@@ -80,7 +81,7 @@ interface CharacterState {
    */
   sheetChange: (mutate: SheetMutation) => void;
   /** As sheetChange, and replaces the custom content in the same change: the end of the Level up popup (ORC-600). */
-  sheetChangeWithCustom: (custom: object | undefined, mutate: SheetMutation) => void;
+  sheetChangeWithCustom: (custom: StoredPlugin | undefined, mutate: SheetMutation) => void;
   /** As sheetChange, for what the record keeps of the view, such as the closed features: it saves, but `changes` does not count it. */
   viewChange: (mutate: (entity: Entity2014) => Entity2014) => void;
 }
@@ -89,7 +90,7 @@ interface CharacterState {
 let inSheetChange = false;
 
 export const useCharacter = create<CharacterState>()((set, get) => {
-  const write = (custom: object | undefined, mutate: SheetMutation, counted: boolean) => {
+  const write = (custom: StoredPlugin | undefined, mutate: SheetMutation, counted: boolean) => {
     const { entity, play, dirty, unsaved, changes } = get();
     if (entity === null || play === null) throw new Error("No character is open");
     const next = { entity, play, ...mutate({ entity, play }) };
@@ -130,10 +131,19 @@ export function useCharacterContent(): Content {
 }
 
 /** The loaded content with the custom content of a character (characterContent). */
-export function useContentWith(custom: object | undefined): Content {
+export function useContentWith(custom: StoredPlugin | undefined): Content {
   const content = useHomebrew((state) => state.content);
   return characterContent(content, custom);
 }
+
+/** The lookup from a spell key to its record, over the SRD and the packs that are on. The engine is loaded. */
+export function useSpellLookup(): SpellLookup {
+  const homebrew = useHomebrew((state) => state.homebrew);
+  return useMemo(() => spellLookup(homebrew), [homebrew]);
+}
+
+/** The name of the spell of the concentration mark that shows: the name of its record, or the name that the app makes from the key. */
+export const useMarkName = (key: string): string => spellName(useSpellLookup(), key, keyToName(key));
 
 /**
  * The open character, built with the loaded homebrew and its custom content,
@@ -277,7 +287,7 @@ export async function refreshSummaries(summaries: CharacterSummary[], isCurrent:
   const { content, fingerprint } = useHomebrew.getState();
   const stale = summaries.filter((s) => s.fingerprint !== summaryFingerprint(fingerprint, s.customHash));
   if (stale.length === 0) return;
-  await loadEngine();
+  await loadEngine2014();
   // A pending autosave would write its own summary; saving it now keeps a rebuild from replacing that one.
   await flushAutosave().catch(console.error);
   const live = () => isCurrent() && useHomebrew.getState().fingerprint === fingerprint;
@@ -308,7 +318,7 @@ export async function readCharacter(id: string): Promise<{ character: SavedChara
   const [record, draft] = await Promise.all([getCharacter(id), getDraft(id)]);
   if (record === undefined) return null;
   const stored = draft ?? record;
-  if (needsEngine(stored)) await Promise.all([loadEngine(), restorePacks()]);
+  if (needsEngine(stored)) await Promise.all([loadEngine2014(), restorePacks()]);
   const character = currentForm(stored);
   if (draft && isOldCharacter(draft)) await keepOldDraft(record, draft);
   return { character, dirty: draft !== undefined };

@@ -3,16 +3,14 @@
 import "fake-indexeddb/auto";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadSrdClass } from "../compendium/srd-text.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import type { ScaledFeature } from "../engine/sheet-changes.ts";
 import { ScaledFeatures } from "./SummaryFeatures.tsx";
 import { closeApp, hero, popup, read, summaryOf } from "./test-level-up-popup.tsx";
 
 vi.mock("../state/builder-character.tsx", { spy: true });
-vi.mock("../compendium/srd-text.ts", { spy: true });
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(closeApp);
 
 const group = (name: string) => within(popup()).getByRole("region", { name });
@@ -47,12 +45,6 @@ test("given a long text, when the Summary opens, then it ends with … and Show 
   expect(ki.textContent).toContain("Ki save DC");
   fireEvent.click(within(ki).getByRole("button", { name: "Show less of Ki", expanded: true }));
   expect(ki.querySelector("p")!.textContent).toBe(cut);
-});
-
-test("given a class text file that does not load, when the Summary opens, then each new feature has the text of the sheet", async () => {
-  vi.mocked(loadSrdClass).mockRejectedValue(new Error("offline"));
-  await summaryOf(hero("rogue", 4));
-  expect(read(feature("New features", "Uncanny Dodge"))).toMatch(/^Uncanny Dodge ?Starting at 5th level, when an attacker that you can see hits you/);
 });
 
 test("when a Rogue 4 levels up to 5, then the extra damage of Sneak Attack has 2d6 struck out and 3d6 in bold", async () => {

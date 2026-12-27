@@ -3,8 +3,7 @@
 import "fake-indexeddb/auto";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { type CharacterRecord, deleteCharacter, getCharacter, getDraft, listSummaries, saveDraft, useStorage } from "../storage/characters.ts";
 import {
@@ -19,7 +18,7 @@ import {
 } from "./character.ts";
 import { closeCharacter, empty, named, openCharacter } from "./test-open-character.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(closeCharacter);
 
 /** Stores a new character with no choices. */

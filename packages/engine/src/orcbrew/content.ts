@@ -3,8 +3,8 @@
 // Spec: docs/design/2014-engine.md ("`.orcbrew` pipeline, conflict
 // settlement, and static validation").
 
-import { nameToKey } from "../core/template.ts";
-import { KEYED_BY_NAME_TYPES_2014 } from "../rules2014/content.ts";
+import { nameToKey } from "../core/name-key.ts";
+import { KEYED_BY_NAME_TYPES_2014 } from "../rules2014/keyed-by-name.ts";
 import {
   type Homebrew,
   isNothing,

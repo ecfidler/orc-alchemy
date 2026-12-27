@@ -5,7 +5,7 @@ import { type Built2024, evaluate, select } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { describe, expect, test } from "vitest";
 import { editionOf, loadSheet } from "./edition.ts";
-import { loadEngine } from "./engine.ts";
+import { loadEngine2014 } from "./engine-2014.ts";
 import type { Sheet } from "./sheet.ts";
 import { toSheet2024 } from "./sheet-2024.ts";
 import { recoveryTag } from "./sheet-features.ts";
@@ -129,7 +129,7 @@ describe("the edition of a character", () => {
   });
 
   test("picks the 2014 engine without a tag", async () => {
-    await loadEngine();
+    await loadEngine2014();
     const sheet = await loadSheet({}, strictCharacter("ranger-20-evasion"));
     expect(sheet.classes.map((c) => [c.name, c.level])).toEqual([["Ranger", 20]]);
     expect(sheet.features.traits.map((f) => f.id)).toContain("class/ranger/favored-enemy");

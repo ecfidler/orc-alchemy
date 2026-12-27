@@ -7,12 +7,12 @@
 // exportCharacter. The texts are in import-texts.ts.
 
 import type * as Orcbrew from "@orc-alchemy/engine/2014/orcbrew";
+import { isStoredMap, tag } from "@orc-alchemy/engine/2014/stored";
 import type { SavedCharacter } from "./character-2014.ts";
 import { optionsOf } from "./character-2014.ts";
 import { closedIds, setClosedIds } from "./closed.ts";
-import { magicItemKey, magicItemName, tag } from "./content.ts";
-import { type Content, engine, type Rules } from "./engine.ts";
-import { type CharacterImportIssue, type Entity2014, engine2014, type StoredPlugin } from "./engine-2014.ts";
+import { magicItemKey, magicItemName } from "./content.ts";
+import { type CharacterImportIssue, type Content, type Entity2014, engine2014, type Homebrew, type StoredMap, type StoredPlugin } from "./engine-2014.ts";
 import { fieldProblems, importErrorText, importIssueText } from "./import-texts.ts";
 import { importOrganization } from "./organization.ts";
 import { type UnresolvedChoice, unresolvedChoices } from "./unresolved.ts";
@@ -26,7 +26,7 @@ export const FILE_VERSION = 3;
 
 /** A character of a file. `custom` is checked, and has only the items that the entity selects. */
 export interface CharacterFileEntry extends SavedCharacter {
-  rules: Rules;
+  rules: "2014";
   /** The old app's id, or null. */
   legacyId: string | null;
   name: string | null;
@@ -84,7 +84,7 @@ export function readCharacterFile(text: string, content?: Content): CharacterFil
  * character is 2014.
  */
 function readServerCharacters(text: string, content: Content | undefined): CharacterFile {
-  let values: object[];
+  let values: StoredMap[];
   try {
     values = engine2014().readServerEdn(text);
   } catch {
@@ -154,7 +154,7 @@ function withoutOldUses(entity: unknown): unknown {
  * A stored character of version 1 or 2, a strict entity, as the app stores
  * it now. Throws when the engine cannot read or build it.
  */
-export function convertOldCharacter({ entity, custom }: { entity: unknown; custom?: object }, content: Content): SavedCharacter {
+export function convertOldCharacter({ entity, custom }: { entity: unknown; custom?: StoredPlugin }, content: Content): SavedCharacter {
   const { character, issues } = importedCharacter({ format: "dmv-character", version: 2, entity: withoutOldUses(entity), custom }, content);
   if (issues.length > 0) console.warn("The stored character changed in its new form:", issues);
   return { entity: character.entity, play: character.play, ...(character.custom && { custom: character.custom }) };
@@ -231,7 +231,7 @@ export interface PackFlags {
 
 /** The homebrew of a dmv-export bundle: the multi-plugin map, and the flags of each pack in it. */
 export interface BundleHomebrew {
-  homebrew: Record<string, object>;
+  homebrew: Homebrew;
   /** Only for the packs that have flags; a pack without flags loads enabled. */
   flags: Record<string, PackFlags>;
 }
@@ -244,7 +244,7 @@ export interface BundleHomebrew {
  * own. Both are left out with no packs. magicItems holds the item maps, in
  * the old server's form.
  */
-export function exportBundle<T extends SavedCharacter | OldRecord>(records: T[], exportedFrom: string, packs?: BundleHomebrew, magicItems: object[] = []) {
+export function exportBundle<T extends SavedCharacter | OldRecord>(records: T[], exportedFrom: string, packs?: BundleHomebrew, magicItems: StoredMap[] = []) {
   const hasPacks = packs !== undefined && Object.keys(packs.homebrew).length > 0;
   return {
     format: "dmv-export",
@@ -268,9 +268,9 @@ export function isBundleText(text: string): boolean {
 
 /**
  * The homebrew of a dmv-export bundle's text, or null for any other file or a
- * bundle with no packs. Throws when a pack is not a map. Flags that are not
- * well formed are dropped, so their pack keeps its stored flags. The packs'
- * content is checked when they are loaded.
+ * bundle with no packs. Flags that are not well formed are dropped, so their
+ * pack keeps its stored flags. The packs' content is checked when they are
+ * loaded.
  */
 export function readBundleHomebrew(text: string): BundleHomebrew | null {
   let data: unknown;
@@ -283,9 +283,6 @@ export function readBundleHomebrew(text: string): BundleHomebrew | null {
   checkVersion(data);
   const homebrew = bundlePacks(data);
   if (homebrew === null) return null;
-  // parseOrcbrew would skip a pack that is not a map. The export is damaged, so refuse all of it.
-  const notPack = Object.keys(homebrew).find((pack) => !isObject(homebrew[pack]));
-  if (notPack !== undefined) throw new Error(`The export's homebrew pack ${notPack} is not a pack`);
   const flags: Record<string, PackFlags> = {};
   if (isObject(data.homebrewFlags)) {
     for (const [pack, value] of Object.entries(data.homebrewFlags)) {
@@ -302,7 +299,7 @@ export function readBundleHomebrew(text: string): BundleHomebrew | null {
 /** The custom magic items of a dmv-export bundle, each one valid, and why each other one was skipped. */
 export interface BundleMagicItems {
   /** The item maps to store, in the old server's form, one for each key: a later item replaces an earlier one with its key. */
-  items: object[];
+  items: StoredMap[];
   failures: string[];
 }
 
@@ -324,25 +321,25 @@ export function readBundleMagicItems(text: string): BundleMagicItems | null {
   if (!isObject(data) || data.format !== "dmv-export") return null;
   checkVersion(data);
   const entries = Array.isArray(data.magicItems) ? data.magicItems : [];
-  const items = new Map<string, object>();
+  const items = new Map<string, StoredMap>();
   const failures: string[] = [];
   entries.forEach((entry, i) => {
     let values: unknown[] = [entry];
     if (typeof entry === "string") {
       try {
-        values = engine().readServerEdn(entry);
+        values = engine2014().readServerEdn(entry);
       } catch {
         failures.push(`Magic item list ${i + 1} of ${entries.length}: This is not the old server's EDN`);
         return;
       }
     }
     for (const value of values) {
-      if (!isObject(value)) {
+      if (!isStoredMap(value)) {
         failures.push("Unnamed magic item: This is not a magic item");
         continue;
       }
       const name = magicItemName(value) || "Unnamed magic item";
-      const { ok, problems, item } = engine().validate.magicItem(value);
+      const { ok, problems, item } = engine2014().validate.magicItem(value);
       if (ok) items.set(magicItemKey(item), item);
       else failures.push(`${name}: ${fieldProblems(problems)}`);
     }
@@ -350,10 +347,10 @@ export function readBundleMagicItems(text: string): BundleMagicItems | null {
   return items.size === 0 && failures.length === 0 ? null : { items: [...items.values()], failures };
 }
 
-function bundlePacks(data: Record<string, unknown>): Record<string, object> | null {
+function bundlePacks(data: Record<string, unknown>): Homebrew | null {
   const { homebrew } = data;
   if (!isObject(homebrew) || Object.keys(homebrew).length === 0) return null;
-  return homebrew as Record<string, object>; // readBundleHomebrew checks each pack
+  return homebrew as Homebrew; // The parse of the store reports a pack that is not a map
 }
 
 function isFlags(value: unknown): value is PackFlags {

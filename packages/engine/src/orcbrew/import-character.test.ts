@@ -16,13 +16,13 @@ import {
   convertMagicItems,
   exportCharacter,
   featureIdOf,
-  type Homebrew,
   type ImportedCharacter,
   importCharacter,
   readServerEdn,
   readStoredPlay,
 } from "./index.ts";
 import type { StoredMap } from "./stored.ts";
+import type { Homebrew } from "./stored-helpers.ts";
 import { type CharacterFolder, CUSTOM_ITEMS_EDN, characterNames, EQUIPMENT, readStrict, strictOfClass, withItems, withValues } from "./testing.ts";
 
 const SERVER_EDN = readFileSync(new URL("fighter-1.server.edn", import.meta.url), "utf8");

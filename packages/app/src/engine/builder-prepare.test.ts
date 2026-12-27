@@ -1,14 +1,14 @@
 import { beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, builderSteps, openingStep, remainingByStep, withSpellsToPrepare } from "./builder.ts";
 import { evaluationOf } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
+import { loadEngine2014 } from "./engine-2014.ts";
 import type { Spellcasting } from "./sheet.ts";
 import { buildCharacter } from "./test-characters.ts";
 
 // A spell to prepare is a pick left of the Spells step (ORC-504, docs/design/character-builder.md "The step rail").
 // Apart from builder.test.ts, which is near the limit of lines of a file.
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 test("with the sheet, the Spells step counts the spells to prepare and the spells to remove; the step that opens does not (ORC-504)", () => {
   // No pick is left on any step, and the Spells step has nothing to pick.

@@ -1,18 +1,19 @@
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { optionNames } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt, withoutDisabledFlag } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
-import { exportOrcbrew } from "../../engine/orcbrew-export.ts";
+import { withoutDisabledFlag } from "../../engine/content.ts";
+import { engine2014, type Homebrew, loadEngine2014 } from "../../engine/engine-2014.ts";
 import { orcbrewHomebrew, useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { addList, addModifier, choose, groups, pick, press, pressed, shown, tokens, unpick } from "./test-picks.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -104,17 +105,17 @@ test("the form recreates the Star Elf subrace of the community fixture, and Edit
   fireEvent.click(save());
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
 
-  const parsed = engine().parseOrcbrew(readFileSync(join(orcbrewDir, "community-dandwiki-star-elf.orcbrew"), "utf8")).data as Record<string, object>;
+  const parsed = engine2014().parseOrcbrew(readFileSync(join(orcbrewDir, "community-dandwiki-star-elf.orcbrew"), "utf8")).data as Homebrew;
   const fixture = itemAt(parsed["Imported Content"], "~:orcpub.dnd.e5/subraces", "~:star-elf");
   expect(fixture).toHaveProperty("~:name", "Star Elf");
   const plugin = useHomebrew.getState().packs.find((p) => p.id === "dand wiki")!.plugin;
   // The old save changes nothing that the fixture does not have, so nothing is normalized.
   expect(itemAt(plugin, "~:orcpub.dnd.e5/subraces", "~:star-elf")).toEqual(fixture);
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
   // My Content's .orcbrew export of the pack reads back as the fixture's pack, without the old pack flag the fixture carries.
-  const exported = exportOrcbrew(orcbrewHomebrew(), { pack: "dand wiki" });
+  const exported = engine2014().exportOrcbrew(orcbrewHomebrew(), { pack: "dand wiki" });
   if (!("text" in exported)) throw new Error("The pack did not export");
-  expect(engine().parseOrcbrew(exported.text, { name: "dand wiki" }).data!["dand wiki"]).toEqual(withoutDisabledFlag(parsed["Imported Content"]));
+  expect(engine2014().parseOrcbrew(exported.text, { name: "dand wiki" }).data!["dand wiki"]).toEqual(withoutDisabledFlag(parsed["Imported Content"]));
 
   cleanup();
   renderAt(`/content/edit/subrace/${encodeURIComponent("dand wiki")}/star-elf`);

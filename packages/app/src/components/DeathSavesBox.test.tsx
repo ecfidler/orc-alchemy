@@ -2,11 +2,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { useState } from "react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { deathSaveRules } from "../engine/conditions.ts";
-import { loadEngine } from "../engine/engine.ts";
-import type { DeathSaves } from "../engine/engine-2014.ts";
+import { type DeathSaves, loadEngine2014 } from "../engine/engine-2014.ts";
 import { DeathSavesBox } from "./DeathSavesBox.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(cleanup);
 
 /** The box with its own state, as the sheet page gives it, and a spy on each change. */

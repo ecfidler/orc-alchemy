@@ -4,7 +4,7 @@ import "fake-indexeddb/auto";
 import { answerConfirmDialog, confirmDialogOpen, notBusy } from "@orc-alchemy/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { character, pick, stateOf } from "../engine/test-level-up.ts";
 import { useCharacter } from "../state/character.ts";
 import {
@@ -38,7 +38,7 @@ import {
 // pickInDraft finds the draft of the popup in the results of createDraft.
 vi.mock("../state/builder-character.tsx", { spy: true });
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(closeApp);
 
 /** A Bard 2 that can take a level of Rogue, but not of Wizard: its Intelligence is 10. */

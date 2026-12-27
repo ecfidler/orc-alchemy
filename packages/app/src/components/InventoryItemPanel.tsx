@@ -8,7 +8,7 @@ import { Button, Checkbox, Label } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Part } from "../compendium/entry-parts.tsx";
-import { ItemView, type ItemViewProps, useItemLine } from "../items/ItemView.tsx";
+import { ItemView, type ItemViewProps, itemLine } from "../items/ItemView.tsx";
 import type { InventoryItem } from "../items/inventory.ts";
 import { BoxTag } from "./BoxTag.tsx";
 import { type ItemControls, NotesField, QuantityField, RemoveButton } from "./InventoryItemControls.tsx";
@@ -121,7 +121,7 @@ export function InventoryItemPanel({ item, controls = {}, onEdit }: { item: Inve
   const Heading = `h${useItemHeadingLevel()}` as const;
   // The type line: "Custom item, gear" for a custom item, else the line of the item view. A homebrew item puts
   // "Homebrew" first, as "Homebrew, wand, rare", in the form of "Custom item, gear".
-  const viewLine = useItemLine(view.item);
+  const viewLine = itemLine(view.item);
   const typeLine = item.homebrew ? homebrewLine(viewLine) : viewLine;
   const control = onEquip ? item.control : null;
   return (

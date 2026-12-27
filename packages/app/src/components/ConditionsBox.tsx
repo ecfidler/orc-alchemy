@@ -2,6 +2,7 @@
 // docs/design/sheet-interactivity.md "Conditions and statuses"). The rules are in
 // engine/conditions.ts; the sheet page applies an action as one sheet change.
 // The Exhaustion token (ORC-323) comes after the condition tokens.
+
 import { FramedBox, Menu, SlotCircles, Token, Tokens } from "@orc-alchemy/ui";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -19,7 +20,7 @@ import {
 import type { ConditionKey } from "../engine/engine-2014.ts";
 import { EXHAUSTION_LIMIT } from "../engine/play.ts";
 import type { Sheet } from "../engine/sheet.ts";
-import { useMarkName } from "../state/spell-records.ts";
+import { useMarkName } from "../state/character.ts";
 
 export interface ConditionsBoxProps {
   sheet: Pick<Sheet, "concentration" | "conditions" | "conditionMenu" | "exhaustion">;

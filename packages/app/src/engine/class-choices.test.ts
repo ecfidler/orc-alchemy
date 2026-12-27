@@ -7,12 +7,11 @@ import { evaluationOf, optionsOf } from "./character-2014.ts";
 import { asksBeforeClassPick, choiceLevels, IMPROVEMENT_OPTION, improvementLine, opensAtStart, pointsText, rowPicks } from "./class-choices.ts";
 import { subclassDescription, subclassFeatures } from "./class-detail.ts";
 import { hitPointSelections } from "./classes.ts";
-import { loadEngine } from "./engine.ts";
-import { type Entity2014, engine2014 } from "./engine-2014.ts";
+import { type Entity2014, engine2014, loadEngine2014 } from "./engine-2014.ts";
 import { controlKind } from "./selection-control.ts";
 import { buildCharacter } from "./test-characters.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** A new character with the class at the level, and these picks. */
 const character = (classKey: string, level: number, picks: [path: string[], key: string][] = []): Entity2014 =>

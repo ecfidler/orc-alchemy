@@ -1,13 +1,15 @@
 // The plug-in seam of the homebrew builder (HomebrewBuilder.tsx): what a
 // type's form gets, and what it gives the frame. It is in its own file so a
 // form and the frame do not import each other. It also holds the toolkit
-// the forms share: the old app's lists, a record editor, and the controls.
-// The pickers are in picker-fields.tsx, and the feature list in feature-fields.tsx.
+// the forms share: a record editor and the controls. The SRD lists are in form-lists.ts,
+// the pickers in picker-fields.tsx, and the feature list in feature-fields.tsx.
+
+import { isStoredKeyword, nameToKey, tag, textOf, unqualify, untag } from "@orc-alchemy/engine/2014/stored";
 import { Button, Checkbox, Field, FieldLabel, Fieldset, NumberToggle, PixelIcon, Select, type SelectOption, TextArea, TextInput } from "@orc-alchemy/ui";
 import { type ComponentType, type ReactNode, useEffect, useId, useRef } from "react";
 import { type BuilderChoices, type Choice, useBuilderChoices } from "../../engine/builder-choices.ts";
-import { nameToKw, tag, untag } from "../../engine/content.ts";
-import type { ContentType, Engine, ValidationProblem } from "../../engine/engine.ts";
+import { isText, listOf, mapOf, mapRows } from "../../engine/content.ts";
+import type { ContentType, FieldProblem, StoredMap, StoredValue, ValidatorName } from "../../engine/engine-2014.ts";
 import { ABILITY_NAMES, ordinal, ABILITIES as SHEET_ABILITIES } from "../../engine/sheet-text.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { CardActionButtons, type CardActions } from "./card-actions.tsx";
@@ -17,10 +19,10 @@ import { CardActionButtons, type CardActions } from "./card-actions.tsx";
  * its items, so the key "~:name" is the field :name and the value "~:wizard"
  * is the keyword :wizard. The validators take this form and return it.
  */
-export type ItemRecord = Record<string, unknown>;
+export type ItemRecord = StoredMap;
 
-/** A validator's problem, or one that the frame adds, with its own text. */
-export type Problem = ValidationProblem | { path: (string | number)[]; text: string };
+/** A validator's problem with the wrong value (withValues), or one that the frame adds, with its own text. */
+export type Problem = (FieldProblem & { value?: unknown }) | { path: (string | number)[]; text: string };
 
 export interface FormProps {
   record: ItemRecord;
@@ -48,16 +50,16 @@ interface OutsidePacks {
    * Stores the item as the validator returned it. storedKey is the key of
    * the item that was edited, or undefined for a new item.
    */
-  save: (item: object, storedKey?: string) => Promise<void>;
+  save: (item: StoredMap, storedKey?: string) => Promise<void>;
   /** The stored item with the key, or undefined. */
   load: (key: string) => ItemRecord | undefined;
   /** More problems with the item, as validated, that stop its save. storedKey is as for save. */
-  check?: (item: object, storedKey?: string) => Problem[];
+  check?: (item: StoredMap, storedKey?: string) => Problem[];
 }
 
 interface BuilderBase {
   /** The validator for the type. */
-  validator: keyof Engine["validate"];
+  validator: ValidatorName;
   /** The name of one item, such as "spell", for the UI. */
   one: string;
   /** The record of a new item. */
@@ -77,51 +79,14 @@ interface BuilderBase {
   recordProblems?: (record: ItemRecord) => Problem[];
 }
 
-export const DAMAGE_TYPES = [
-  "acid",
-  "bludgeoning",
-  "cold",
-  "fire",
-  "force",
-  "lightning",
-  "necrotic",
-  "piercing",
-  "poison",
-  "psychic",
-  "radiant",
-  "slashing",
-  "thunder",
-];
-export const CONDITIONS = [
-  "Blinded",
-  "Charmed",
-  "Deafened",
-  "Exhausted",
-  "Frightened",
-  "Grappled",
-  "Incapacitated",
-  "Invisible",
-  "Paralyzed",
-  "Petrified",
-  "Poisoned",
-  "Prone",
-  "Restrained",
-  "Stunned",
-  "Unconscious",
-];
-
 /** A stored number, or null for a number field when the value is not one. */
 export const numberOrNull = (value: unknown) => (typeof value === "number" ? value : null);
 
 /** A key as a title, such as "very-rare" to "Very Rare". */
-export const title = (key: string) =>
-  key
-    .split("-")
-    .map((word) => word[0].toUpperCase() + word.slice(1))
-    .join(" ");
+export const title = (key: string) => key.split("-").map(capital).join(" ");
 /** A stored word with a capital at its start, such as "lawful evil" to "Lawful evil". The other words keep their case. */
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-export { nameToKw };
+export { nameToKey };
 
 /**
  * The options, with one more for a stored key that is not an option, such as a spell of a pack that is not loaded: its
@@ -131,16 +96,21 @@ export const withStored = (options: Options, value: unknown): Options =>
   typeof value !== "string" || options.some(([key]) => key === value) ? options : [...options, [value, `${title(untag(value))} (${NOT_IN_CONTENT})`]];
 /** The note of a stored key that the loaded content does not have (ORC-489). */
 export const NOT_IN_CONTENT = "not in your content";
-/** The names as choices, each keyed by nameToKw. */
-export const named = (names: string[]): Choice[] => names.map((name) => ({ key: nameToKw(name), name }));
+/** The fields that hold a name or a key. A text of one is not valid when it does not start with a letter. */
+const LETTER_FIRST: ReadonlySet<string> = new Set(["name", "key", "race", "class", "type"]);
+const startsWithLetter = (value: string) => /^[a-zA-Z]/.test(isStoredKeyword(value) ? unqualify(untag(value)) : textOf(value));
+
+/** The problems of the validator, each with the value of the record at its place, for problemText. */
+export const withValues = (problems: readonly FieldProblem[], record: ItemRecord): Problem[] =>
+  problems.map((problem) => ({ ...problem, value: getIn(record, problem.path) }));
 
 /** The text of one problem with the field labelled label. */
 export function problemText(label: string, problem: Problem): string {
   if ("text" in problem) return problem.text;
-  const { reason, pred } = problem;
+  const { reason, path, value } = problem;
   if (reason === "missing") return `${label} is required.`;
   if (reason === "duplicate") return `${label} has two options with the same name.`;
-  if (pred.includes("starts-with-letter")) return `${label} must start with a letter.`;
+  if (LETTER_FIRST.has(unqualify(String(path.at(-1)))) && isText(value) && !startsWithLetter(value)) return `${label} must start with a letter.`;
   return `${label} is not valid.`;
 }
 
@@ -153,55 +123,8 @@ export function fieldErrors(problems: Problem[], field: string, label: string): 
 export const ABILITIES = SHEET_ABILITIES.map((key) => [key, ABILITY_NAMES[key]]);
 /** An ability's key as the old app stores it, such as :orcpub.dnd.e5.character/con. */
 export const abilityKey = (ability: string) => `orcpub.dnd.e5.character/${ability}`;
-export const SKILLS: Choice[] = [
-  "Acrobatics",
-  "Animal Handling",
-  "Arcana",
-  "Athletics",
-  "Deception",
-  "History",
-  "Insight",
-  "Intimidation",
-  "Investigation",
-  "Medicine",
-  "Nature",
-  "Perception",
-  "Performance",
-  "Persuasion",
-  "Religion",
-  "Sleight of Hand",
-  "Stealth",
-  "Survival",
-].map((name) => ({ key: nameToKw(name), name }));
-// The old tool lists (equipment.cljc), keyed as common/name-to-kw keys them.
-export const MUSICAL_INSTRUMENTS = named(["Bagpipes", "Drum", "Dulcimer", "Flute", "Lute", "Lyre", "Horn", "Pan Flute", "Shawm", "Viol"]);
-export const ARTISANS_TOOLS = named([
-  "Alchemist's Supplies",
-  "Brewer's Supplies",
-  "Calligrapher's Supplies",
-  "Carpenter's Tools",
-  "Cartographer's Tools",
-  "Cobbler's Tools",
-  "Cook's Utensils",
-  "Glassblower's Tools",
-  "Jeweler's Tools",
-  "Leatherworker's Tools",
-  "Mason's Tools",
-  "Painter's Supplies",
-  "Potter's Tools",
-  "Smith's Tools",
-  "Tinker's Tools",
-  "Weaver's Tools",
-  "Woodcarver's Tools",
-]);
-export const MISC_TOOLS = named(["Disguise Kit", "Forgery Kit", "Herbalism Kit", "Navigator's Tools", "Poisoner's Kit", "Thieves' Tools"]);
-export const GAMING_SETS = named(["Dice Set", "Dragonchess Set", "Playing Card Set", "Three-Dragon Ante Set"]);
-export const VEHICLES = named(["Water Vehicles", "Land Vehicles"]);
-/** The old tools (equipment.cljc tools). */
-export const TOOLS: Choice[] = [...MUSICAL_INSTRUMENTS, ...ARTISANS_TOOLS, ...MISC_TOOLS, ...GAMING_SETS, ...VEHICLES];
-
 /** A select's options: the stored value and its text. */
-export type Options = [value: unknown, text: string][];
+export type Options = [value: StoredValue, text: string][];
 
 /** The spell levels, with their stored numbers: Cantrip, 1st, 2nd … 9th. */
 export const SPELL_LEVELS: Options = Array.from({ length: 10 }, (_, n) => [n, n === 0 ? "Cantrip" : ordinal(n)]);
@@ -235,17 +158,18 @@ const transitKey = (k: string) => (k.startsWith("~") ? k : tag(k));
 export const getIn = (value: unknown, path: Path): unknown =>
   path.reduce<unknown>((v, k) => (v as Record<string | number, unknown> | undefined)?.[typeof k === "number" ? k : transitKey(k)], value);
 
-/** The value with the path set, or without its last key when the value is undefined; a missing map or vector is created. */
+/** The value with the path set, or without its last key when the value is undefined; a map or a vector is created where the value is not one. */
 export function setIn(value: unknown, [k, ...rest]: Path, v: unknown): unknown {
   if (typeof k === "number") {
-    const next = [...((value as unknown[] | undefined) ?? [])];
+    const next: unknown[] = [...listOf(value)];
     next[k] = rest.length > 0 ? setIn(next[k], rest, v) : v;
     return next;
   }
   const key = transitKey(k);
-  const next = { ...((value as ItemRecord | undefined) ?? {}) };
-  next[key] = rest.length > 0 ? setIn(next[key], rest, v) : v;
-  if (next[key] === undefined) delete next[key];
+  const next = { ...mapOf(value) };
+  const child = rest.length > 0 ? setIn(next[key], rest, v) : v;
+  if (child === undefined) delete next[key];
+  else next[key] = child as StoredValue;
   return next;
 }
 
@@ -265,7 +189,7 @@ export function removeIn(value: unknown, [k, ...rest]: Path): unknown {
     const child = removeIn(map[key], rest);
     if (child === map[key]) return value;
     if (child !== null && typeof child === "object" && !Array.isArray(child) && Object.keys(child).length === 0) delete next[key];
-    else next[key] = child;
+    else next[key] = child as StoredValue;
   }
   return next;
 }
@@ -273,6 +197,10 @@ export function removeIn(value: unknown, [k, ...rest]: Path): unknown {
 /** Reads and changes a record by paths. */
 export interface Edit {
   get: (...path: Path) => unknown;
+  /** The map at the path; an empty one for another value. */
+  map: (...path: Path) => ItemRecord;
+  /** The rows of the vector at the path (mapRows). */
+  rows: (...path: Path) => ItemRecord[];
   set: (path: Path, value: unknown) => void;
   /** As the old toggle events: a missing or false value becomes true, and true becomes false. */
   toggle: (path: Path) => void;
@@ -286,7 +214,14 @@ export function editor(record: ItemRecord, onChange: (record: ItemRecord) => voi
   const setAll = (changes: [Path, unknown][]) => {
     if (changes.length > 0) onChange(changes.reduce<ItemRecord>((r, [path, value]) => setIn(r, path, value) as ItemRecord, record));
   };
-  return { get, set, toggle: (path) => set(path, get(...path) !== true), setAll };
+  return {
+    get,
+    map: (...path) => mapOf(get(...path)),
+    rows: (...path) => mapRows(get(...path)),
+    set,
+    toggle: (path) => set(path, get(...path) !== true),
+    setAll,
+  };
 }
 
 /** The value when it is an option, and else the first option's value, as the old dropdowns showed. */
@@ -318,18 +253,18 @@ export function SelectField({
   name?: string;
   value: unknown;
   options: Options;
-  onSelect: (value: unknown) => void;
+  onSelect: (value: StoredValue | undefined) => void;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
 }) {
-  const all: SelectOption<unknown>[] = placeholder === undefined ? options : [[null, placeholder], ...options];
+  const all: SelectOption<StoredValue>[] = placeholder === undefined ? options : [[null, placeholder], ...options];
   return (
     <FieldLabel label={label} className={className}>
       <Select
         aria-label={name}
         disabled={disabled}
-        value={placeholder === undefined ? orFirst(value, options) : value}
+        value={placeholder === undefined ? orFirst(value, options) : (value as StoredValue)}
         options={all}
         onValueChange={(v) => onSelect(v ?? undefined)}
       />
@@ -556,11 +491,9 @@ export function Card({ top, actions, children }: { top: ReactNode; actions?: Car
   );
 }
 
-/** The lists of the SRD and the enabled packs, or a status line until they load. */
+/** The lists of the SRD and the enabled packs. */
 export function WithChoices({ children }: { children: (choices: BuilderChoices) => ReactNode }) {
-  const homebrew = useHomebrew((state) => state.homebrew);
-  const choices = useBuilderChoices(homebrew);
-  return choices === null ? <p role="status">Reading the content lists…</p> : children(choices);
+  return children(useBuilderChoices(useHomebrew((state) => state.homebrew)));
 }
 
 /** A name and a :description, as the old language, invocation and boon builders have them. */

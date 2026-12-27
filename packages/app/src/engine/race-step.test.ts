@@ -4,15 +4,14 @@ import { flattenOptions } from "@orc-alchemy/engine/2014";
 import { beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, builderSteps, treeNodes } from "./builder.ts";
 import { evaluationOf, optionsOf } from "./character-2014.ts";
-import { type Homebrew, loadEngine } from "./engine.ts";
-import type { Entity2014 } from "./engine-2014.ts";
+import { type Entity2014, type Homebrew, loadEngine2014 } from "./engine-2014.ts";
 import { lineKind, otherStepLines } from "./other-steps.ts";
 import { choiceSelections, isSubraceFact, soleSubraceOf, subracesOf } from "./race-step.ts";
 import { planChange } from "./removed-picks.ts";
 import { buildCharacter, withPicks } from "./test-characters.ts";
 import { ASH_DWARF_PACKS } from "./test-races.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const fighter = () => buildCharacter([["fighter", 1]]).entity;
 /** The entity with one more pick. */

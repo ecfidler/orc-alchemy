@@ -4,15 +4,15 @@ import { expect, test } from "vitest";
 import { MI, magicItem, subtypes } from "../compendium/test-magic-items.ts";
 import { fighter, inventoryFor, inventoryTestHooks, withItem as withListItem } from "../components/test-inventory.tsx";
 import { evaluationOf, type SavedCharacter } from "../engine/character-2014.ts";
-import { engine } from "../engine/engine.ts";
+import { engine2014 } from "../engine/engine-2014.ts";
 import { equipItem } from "./equipped.ts";
-import { needsAttunement, type Rec } from "./item-lines.ts";
+import { homebrewFacts, homebrewOptionKeys, type Rec } from "./homebrew-magic-items.ts";
 
 inventoryTestHooks();
 
 /** A record as the store has it: what the validator of the engine gives. */
 function storedItem(name: string, type: string, more: Rec = {}): Rec {
-  const { ok, item } = engine().validate.magicItem(magicItem(name, type, { [`${MI}rarity`]: "~:rare", ...more }));
+  const { ok, item } = engine2014().validate.magicItem(magicItem(name, type, { [`${MI}rarity`]: "~:rare", ...more }));
   expect(ok).toBe(true);
   return item as Rec;
 }
@@ -39,10 +39,10 @@ test("the Inventory and the Compendium agree on each form of the attunement; tru
     [false, false],
     [undefined, false],
   ]) {
-    const record = magicItem("Ember Ring", "ring", { [`${MI}attunement`]: value });
+    const record = magicItem("Ember Ring", "ring", value === undefined ? {} : { [`${MI}attunement`]: value });
     const row = rowOf(withItem(record, "other-magic-items", "ember-ring"), record, "other-magic-items/ember-ring");
     expect(row?.control, String(value)).toBe(needs ? "Attuned" : "Equipped");
-    expect(needsAttunement(record), String(value)).toBe(needs);
+    expect(homebrewFacts(record).attunement !== undefined, String(value)).toBe(needs);
   }
 });
 
@@ -76,4 +76,15 @@ test("a homebrew magic shield that requires attunement goes in the shield of the
     .map((item) => item.identity);
   expect(items).toEqual(expect.arrayContaining(["armor/plate", "magic-armor/ember-ward"]));
   expect(items).not.toContain("armor/shield");
+});
+
+test("a set of base weapons and of attunements has the facts of a vector", () => {
+  const values = { subtypes: ["~:longsword", "~:whip"], attunement: ["~:wizard"] };
+  const itemWith = (wrap: (list: string[]) => Rec[string]) =>
+    magicItem("Odd Blade", "weapon", Object.fromEntries(Object.entries(values).map(([field, list]) => [`${MI}${field}`, wrap(list)])));
+  const vectors = itemWith((list) => list);
+  const sets = itemWith((list) => ({ "~#set": list }));
+  expect(homebrewFacts(sets)).toEqual(homebrewFacts(vectors));
+  expect(homebrewOptionKeys(sets)).toEqual(homebrewOptionKeys(vectors));
+  expect(homebrewOptionKeys(sets)).toHaveLength(2);
 });

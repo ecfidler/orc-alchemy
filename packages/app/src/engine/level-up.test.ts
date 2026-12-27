@@ -6,15 +6,14 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
 import type { BuilderStep } from "./builder.ts";
-import { engine, type Homebrew, loadEngine } from "./engine.ts";
-import { engine2014 } from "./engine-2014.ts";
+import { engine2014, type Homebrew, loadEngine2014, type StoredMap } from "./engine-2014.ts";
 import { firstOpenStep, type LevelUpChoice, levelUpPages, pageTree } from "./level-up.ts";
 import { strictCharacter } from "./test-characters.ts";
 import { CLASS_PACK, CLASS_PACKS } from "./test-classes.ts";
 import { FEAT_PACK, SKILL_EXPERT } from "./test-feats.ts";
 import { character, choice, levelUp, type Picks, pick, stateOf } from "./test-level-up.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const fixture = (path: string) => readFileSync(join(import.meta.dirname, "../../../../fixtures", path), "utf8");
 
@@ -164,7 +163,7 @@ test("a feat goes with its improvement when the player picks the other one", () 
 });
 
 test("a feat, and the ability point that it gives, are on ASI or Feat; the skill of a feat is on Proficiencies", () => {
-  const drift = engine().parseOrcbrew(fixture("orcbrew/drift-12-ability-key-places.orcbrew"), { name: "Drift 12" }).data!;
+  const drift = engine2014().parseOrcbrew(fixture("orcbrew/drift-12-ability-key-places.orcbrew"), { name: "Drift 12" }).data!;
   const homebrew = { ...drift, [FEAT_PACK]: { "~:orcpub.dnd.e5/feats": { "~:skill-expert": SKILL_EXPERT } } } as unknown as Homebrew;
   const content = { homebrew };
   const { start, show } = levelUp(character("fighter", 3, {}, content), "fighter", content);
@@ -179,7 +178,7 @@ test("a feat, and the ability point that it gives, are on ASI or Feat; the skill
 });
 
 test("given two picks that open one choice, then the page has the choice one time, under the first pick", () => {
-  const node = (key: string, options: object[]) => ({ key, actualPath: [key], options, moved: [], selected: options.length > 0 ? ["pick"] : [] });
+  const node = (key: string, options: StoredMap[]) => ({ key, actualPath: [key], options, moved: [], selected: options.length > 0 ? ["pick"] : [] });
   const shared = node("shared", []);
   const nodes = ["first", "second"].map((key) => node(key, [{ key: "pick", selected: true, selections: [shared] }]));
   const steps = [{ name: "Proficiencies", selections: nodes, empty: false }] as unknown as BuilderStep[];
@@ -210,7 +209,7 @@ test("a wizard as the second class: the spellbook takes the 6 spells of the leve
 
 test("a homebrew class: its subclass at 3 and its improvement at 4", () => {
   const path = { "~:key": "~:path-of-frost", "~:name": "Path of Frost", "~:option-pack": CLASS_PACK, "~:class": "~:rune-knight" };
-  const packs = CLASS_PACKS as unknown as Record<string, object>;
+  const packs = CLASS_PACKS as unknown as Homebrew;
   const homebrew = { [CLASS_PACK]: { ...packs[CLASS_PACK], "~:orcpub.dnd.e5/subclasses": { "~:path-of-frost": path } } } as unknown as Homebrew;
   const content = { homebrew };
   const names = (level: number) =>

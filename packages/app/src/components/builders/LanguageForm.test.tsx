@@ -1,18 +1,19 @@
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, builderSteps } from "../../engine/builder.ts";
 import { evaluationOf } from "../../engine/character-2014.ts";
-import { itemAt } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { engine2014, type Homebrew, loadEngine2014 } from "../../engine/engine-2014.ts";
 import { buildCharacter } from "../../engine/test-characters.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -78,11 +79,11 @@ test("the form recreates the Deep Stone language of the drift-04 fixture, Edit l
   type("Name", "Deep Stone");
   await saved(router);
 
-  const parsed = engine().parseOrcbrew(readFileSync(join(orcbrewDir, "drift-04-trailing-commas.orcbrew"), "utf8")).data as Record<string, object>;
+  const parsed = engine2014().parseOrcbrew(readFileSync(join(orcbrewDir, "drift-04-trailing-commas.orcbrew"), "utf8")).data as Homebrew;
   const fixture = itemAt(Object.values(parsed)[0], "~:orcpub.dnd.e5/languages", "~:deep-stone");
   expect(fixture).toHaveProperty("~:name", "Deep Stone");
   expect(stored("Drift 04", "deep-stone")).toEqual(fixture);
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 
   // The language is one of a human's language choices.
   const { homebrew } = useHomebrew.getState().content;
@@ -119,5 +120,5 @@ test("the description is stored as :description", async () => {
   renderAt("/content/edit/language/Default%20Option%20Source/thieves-hand");
   await screen.findByRole("form", { name: "Edit language" });
   expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Description" }).value).toBe("Signs made with the hands.");
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 });

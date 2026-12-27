@@ -4,26 +4,26 @@
 // features. The engine evaluates a character with the saved feat, and the
 // sheet shows the feat's bubble and its features. An .orcbrew export reads
 // back equal, and an imported feat opens and saves equal.
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { optionNames } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { engine2014, type Homebrew, loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import type { SheetFeatureType } from "../../engine/feature-identity.ts";
-import { exportOrcbrew } from "../../engine/orcbrew-export.ts";
 import { type SheetFeature, sheetOf } from "../../engine/sheet.ts";
 import { buildCharacter } from "../../engine/test-characters.ts";
-import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
 import { orcbrewHomebrew, useHomebrew } from "../../state/homebrew.ts";
 import { CharacterSheet } from "../CharacterSheet.tsx";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { choose, groups, press, shown } from "./test-picks.ts";
+import { exampleNumbers, previewFeature } from "./uses-example.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -54,7 +54,7 @@ async function saveAndLeave(router: ReturnType<typeof renderAt>) {
 }
 const type = (label: string, value: string) => fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value } });
 const plugin = (pack = DEFAULT) => useHomebrew.getState().packs.find((p) => p.id === pack)!.plugin;
-const stored = (key: string, pack = DEFAULT) => itemAt(plugin(pack), FEATS, `~:${key}`) as Record<string, unknown>;
+const stored = (key: string, pack = DEFAULT) => itemAt(plugin(pack), FEATS, `~:${key}`) as StoredMap;
 
 /** Opens a new feat, and fills its name, its own uses (an action, 3 on a long rest) and two features. */
 async function makeStormcaller() {
@@ -78,7 +78,7 @@ async function makeStormcaller() {
   return router;
 }
 
-const STORMCALLER = {
+const STORMCALLER: StoredMap = {
   "~:name": "Stormcaller",
   "~:key": "~:stormcaller",
   "~:option-pack": DEFAULT,
@@ -109,7 +109,7 @@ const ofFeat = (key: string, name: string, type: SheetFeatureType) => ({
 const withoutSource = ({ section, feature: { id, source, level, ...shown } }: { section: string; feature: SheetFeature }) => ({ section, feature: shown });
 
 /** The sheet of a variant human barbarian of `levels` levels who takes the pack feat `key`. */
-function sheetWithFeat(homebrew: Record<string, object>, key: string, levels: number) {
+function sheetWithFeat(homebrew: Homebrew, key: string, levels: number) {
   const variant = ["race", "human", "variant"];
   const picks: [string[], string][] = [
     [["race"], "human"],
@@ -126,7 +126,7 @@ test("the form shows Interactivity of the feat and Features last, and stores :ty
   expect(groups().slice(-2)).toEqual(["Interactivity of the feat", "Features"]);
   await saveAndLeave(router);
   expect(stored("stormcaller")).toEqual(STORMCALLER);
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 });
 
 test("a feat with 3 uses for each long rest shows one bubble, on the feat's own entry; its two features show with it", async () => {
@@ -172,19 +172,14 @@ test("a feat with 3 uses for each long rest shows one bubble, on the feat's own 
 });
 
 test("a feat with no uses and two features shows the feat and its two features on the sheet", async () => {
-  const homebrew = {
-    Reef: {
-      [FEATS]: {
-        "~:sea-legs": {
-          "~:key": "~:sea-legs",
-          "~:name": "Sea Legs",
-          "~:option-pack": "Reef",
-          "~:description": "You are at home on a ship.",
-          "~:traits": STORMCALLER["~:traits"],
-        },
-      },
-    },
+  const seaLegs: StoredMap = {
+    "~:key": "~:sea-legs",
+    "~:name": "Sea Legs",
+    "~:option-pack": "Reef",
+    "~:description": "You are at home on a ship.",
+    "~:traits": STORMCALLER["~:traits"],
   };
+  const homebrew = { Reef: { [FEATS]: { "~:sea-legs": seaLegs } } };
   const sheet = sheetWithFeat(homebrew, "sea-legs", 5);
   const names = (list: { name: string }[]) => list.map((f) => f.name);
   expect(names(sheet.features.traits)).toEqual(expect.arrayContaining(["Sea Legs", "Steady Footing"]));
@@ -194,7 +189,7 @@ test("a feat with no uses and two features shows the feat and its two features o
     text: "You are at home on a ship.",
   });
   // The preview of Interactivity of the feat gives the same section and entry as the sheet.
-  expect(withoutSource(previewFeature(homebrew.Reef[FEATS]["~:sea-legs"], exampleNumbers(5, 10)))).toEqual(
+  expect(withoutSource(previewFeature(seaLegs, exampleNumbers(5, 10)))).toEqual(
     withoutSource({ section: "traits", feature: sheet.features.traits.find((f) => f.name === "Sea Legs")! }),
   );
   expect(sheet.features.bonusActions.find((f) => f.name === "Rolling Gait")!.uses).toMatchObject({ amount: 5, recharge: "Short rest" });
@@ -202,9 +197,9 @@ test("a feat with no uses and two features shows the feat and its two features o
 
 test("the saved feat exports to .orcbrew and imports again with no change", async () => {
   await saveAndLeave(await makeStormcaller());
-  const exported = exportOrcbrew(orcbrewHomebrew(), { pack: DEFAULT });
+  const exported = engine2014().exportOrcbrew(orcbrewHomebrew(), { pack: DEFAULT });
   if (!("text" in exported)) throw new Error("The pack did not export");
-  const read = engine().parseOrcbrew(exported.text, { name: DEFAULT }).data![DEFAULT] as Record<string, unknown>;
+  const read = engine2014().parseOrcbrew(exported.text, { name: DEFAULT }).data![DEFAULT] as StoredMap;
   expect(itemAt(read, FEATS, "~:stormcaller")).toEqual(STORMCALLER);
   expect(read).toEqual(plugin());
 });
@@ -260,12 +255,12 @@ test("adding a feature and deleting it stores an empty feature list, as the race
 
 const fixturePack = () => {
   const text = readFileSync(join(import.meta.dirname, "../../../../../fixtures/orcbrew/scaled-uses.orcbrew"), "utf8");
-  const pack = engine().parseOrcbrew(text, { name: "Scaled Uses" }).data!["Scaled Uses"] as Record<string, Record<string, unknown>>;
-  return Object.values(pack[FEATS]) as Record<string, unknown>[];
+  const pack = engine2014().parseOrcbrew(text, { name: "Scaled Uses" }).data!["Scaled Uses"] as Record<string, StoredMap>;
+  return Object.values(pack[FEATS]) as StoredMap[];
 };
 
 /** Feats of every shape the two sections read: with and without :type, :frequency and :traits, and with unknown keys. */
-const SHAPES: [string, Record<string, unknown>][] = [
+const SHAPES: [string, StoredMap][] = [
   ["no uses, no type, no features", { "~:key": "~:plain", "~:name": "Plain", "~:option-pack": "Reef", "~:description": "Nothing more." }],
   ["a type only", { "~:key": "~:typed", "~:name": "Typed", "~:option-pack": "Reef", "~:type": "~:reaction" }],
   ["the type Other", { "~:key": "~:other", "~:name": "Other", "~:option-pack": "Reef", "~:type": "~:other" }],

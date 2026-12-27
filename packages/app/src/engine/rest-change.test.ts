@@ -1,13 +1,12 @@
 import { beforeAll, expect, test } from "vitest";
 import { optionsOf, type PlayedEntity } from "./character-2014.ts";
-import { loadEngine } from "./engine.ts";
-import { engine2014, type StoredPlay } from "./engine-2014.ts";
+import { engine2014, loadEngine2014, type StoredPlay } from "./engine-2014.ts";
 import { dawnRest, dawnStart, type RestAction, restChange } from "./rest.ts";
 import { sheetOf } from "./sheet.ts";
 import { strictCharacter } from "./test-characters.ts";
 import { applied, spendSlots, withPlay, withSpent } from "./test-play.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 /** Cleric 6 / paladin 3 / rogue 1 / wizard 1: 3 d10, 7 d8 and 1 d6, Constitution +1, 91 hit points. */
 const multiclass = () => strictCharacter("cleric-6-paladin-3-rogue-1-wizard-1");

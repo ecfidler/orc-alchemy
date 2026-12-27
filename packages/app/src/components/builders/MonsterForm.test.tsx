@@ -1,15 +1,16 @@
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { addList, addModifier, choose, groups, pick, shown, tokens, unpick } from "./test-picks.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -41,7 +42,7 @@ const ADDED = ["Armor notes", "Damage vulnerabilities", "Senses", "Special trait
 const COMMON = ["Hit points", "Abilities", "Saving throws", "Skills", "Damage resistances", "Damage immunities", "Condition immunities", "Languages"];
 const stored = (key = "mud-imp") => {
   const pack = useHomebrew.getState().packs.find((p) => p.id === DEFAULT);
-  return pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/monsters", `~:${key}`) as Record<string, unknown> | undefined);
+  return pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/monsters", `~:${key}`) as StoredMap | undefined);
 };
 
 test("a new monster form opens with no problem; a Save with problems shows each under its field and saves nothing (ORC-489)", async () => {
@@ -144,7 +145,7 @@ test("Save stores the monster in the default pack as the old app stores it, and 
     ],
     "~:legendary-actions": { "~:description": "The imp can take 1 legendary action." },
   });
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 
   cleanup();
   renderAt(`/content/edit/monster/${encodeURIComponent(DEFAULT)}/mud-imp`);

@@ -1,6 +1,7 @@
 // ORC-76 done-when: the forms recreate the whole warlock-test-content pack of
 // the fixtures (the Spy background, the Keen Mind feat and the Drow subrace),
 // and its .orcbrew export reads back as the fixture's pack.
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,13 +9,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { withoutDisabledFlag } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
-import { exportOrcbrew } from "../../engine/orcbrew-export.ts";
+import { engine2014, type Homebrew, loadEngine2014 } from "../../engine/engine-2014.ts";
 import { orcbrewHomebrew, useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { addModifier, choose, pick } from "./test-picks.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -82,12 +82,12 @@ test("the background, feat and subrace forms recreate the warlock test content p
   addTrait("Sunlight Sensitivity", "Disadvantage on attack and perception rolls in direct sunlight");
   await save(router);
 
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
-  const parsed = engine().parseOrcbrew(readFileSync(fixture, "utf8"), { name: PACK }).data as Record<string, object>;
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  const parsed = engine2014().parseOrcbrew(readFileSync(fixture, "utf8"), { name: PACK }).data as Homebrew;
   expect(Object.keys(parsed)).toEqual([PACK]);
   expect(Object.keys(parsed[PACK]).sort()).toEqual(["~:orcpub.dnd.e5/backgrounds", "~:orcpub.dnd.e5/feats", "~:orcpub.dnd.e5/subraces"]);
-  const exported = exportOrcbrew(orcbrewHomebrew(), { pack: PACK });
+  const exported = engine2014().exportOrcbrew(orcbrewHomebrew(), { pack: PACK });
   if (!("text" in exported)) throw new Error("The pack did not export");
   // The whole pack, without the old pack flag, as in the ORC-75 fixture tests.
-  expect(engine().parseOrcbrew(exported.text, { name: PACK }).data![PACK]).toEqual(withoutDisabledFlag(parsed[PACK]));
+  expect(engine2014().parseOrcbrew(exported.text, { name: PACK }).data![PACK]).toEqual(withoutDisabledFlag(parsed[PACK]));
 });

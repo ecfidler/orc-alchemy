@@ -5,8 +5,8 @@
 // with one. All of it comes from the record of the option in the engine, of the SRD, of a content pack or of the
 // character's custom content.
 
-import { type Block, blocksText, plainName } from "../compendium/srd-text.ts";
-import { isMap, untag } from "./content.ts";
+import { isStoredMap, untag } from "@orc-alchemy/engine/2014/stored";
+import { type Block, blocksText, plainName } from "../compendium/markdown-blocks.ts";
 import { type EvaluateOptions2014, engine2014 } from "./engine-2014.ts";
 import { soleSubraceOf, subracesOf } from "./race-step.ts";
 import { listText } from "./selection-control.ts";
@@ -66,7 +66,7 @@ function subraceRecords(race: string, options: EvaluateOptions2014) {
 /** The value with the Transit keyword marks taken off: each key of each map at any depth, and each keyword value. A pack item has its keys as "~:name". */
 export function plainRecord(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(plainRecord);
-  if (isMap(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [untag(k), plainRecord(v)]));
+  if (isStoredMap(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [untag(k), plainRecord(v)]));
   return typeof value === "string" ? untag(value) : value;
 }
 

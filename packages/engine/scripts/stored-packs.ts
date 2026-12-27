@@ -5,7 +5,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Pack2014 } from "../src/format/srd51-schema.ts";
-import { convertMagicItems, type Homebrew, type OrcbrewPack2014, parseOrcbrew, readServerEdn, type StoredMap } from "../src/orcbrew/index.ts";
+import { convertMagicItems, type OrcbrewPack2014, parseOrcbrew, readServerEdn } from "../src/orcbrew/index.ts";
+import type { Homebrew, StoredMap } from "../src/orcbrew/stored-helpers.ts";
 import { DEFAULT_ORCBREW_DIR } from "./generate-corpus.ts";
 
 /** The packs of each list of files. The engine knows packs that it has converted by the identity of their plugins. */

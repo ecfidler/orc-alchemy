@@ -1,6 +1,6 @@
 // The pack class of the Class step tests (ORC-349): a class with a description, a hit die, saves, a skill choice, a
 // feature at level 2 and a subclass title, in a pack, for the facts and the features table of its modal.
-import type { Homebrew } from "./engine.ts";
+import type { Homebrew } from "./engine-2014.ts";
 import { toEdn } from "./test-edn.ts";
 
 export const CLASS_PACK = "Class Pack";

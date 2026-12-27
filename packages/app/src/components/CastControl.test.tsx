@@ -3,16 +3,12 @@ import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { type CastAction, CONCENTRATING } from "../engine/cast.ts";
-import { loadEngine } from "../engine/engine.ts";
+import { loadEngine2014 } from "../engine/engine-2014.ts";
 import { type Sheet, type SpellRef, sheetOf } from "../engine/sheet.ts";
-import { loadSpellContent } from "../engine/spells.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { SpellsPanel } from "./SpellsPanel.tsx";
 
-beforeAll(async () => {
-  await loadEngine();
-  await loadSpellContent();
-});
+beforeAll(() => loadEngine2014());
 
 afterEach(cleanup);
 

@@ -11,7 +11,8 @@ import { backgroundKeyWarnings, isMultiPlugin } from "./content.ts";
 import { dedupSelectionOptions, fillMissingFields } from "./fill.ts";
 import { defaultSkillChoose, qualifyAbilityKeys } from "./item-fixes.ts";
 import { checkHomebrew } from "./references.ts";
-import { DuplicateKeyError, ednToStored, type Homebrew, isStoredMap, isStoredSet, type StoredMap, type StoredPlugin, type StoredValue } from "./stored.ts";
+import { type Homebrew, isStoredMap, isStoredSet, type StoredMap, type StoredPlugin, type StoredValue } from "./stored.ts";
+import { DuplicateKeyError, ednToStored } from "./stored-edn.ts";
 import type { ImportChange, ImportLog, ParsedOrcbrew, ParseOrcbrewOptions } from "./types.ts";
 import { type Validated, validateProgressive, validateStrict } from "./validate.ts";
 

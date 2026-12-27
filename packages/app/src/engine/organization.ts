@@ -5,6 +5,7 @@
 // A reader accepts a value that is not valid and gives the empty state for it, and keeps an id that no feature has now. A
 // write leaves out each empty part; with no part, the value goes. nextTab, the number of the next user tab (ORC-475),
 // stays only while the value holds another part.
+
 import { isMap } from "./content.ts";
 import type { Entity2014 } from "./engine-2014.ts";
 import { sheetValue, withSheetValue } from "./sheet-value.ts";

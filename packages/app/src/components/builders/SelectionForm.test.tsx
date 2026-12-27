@@ -1,16 +1,17 @@
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { optionNames } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { engine2014, type Homebrew, loadEngine2014 } from "../../engine/engine-2014.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(async () => {
   cleanup();
   for (const { id } of useHomebrew.getState().packs) await useHomebrew.getState().remove(id);
@@ -97,11 +98,11 @@ test("the form recreates Divergent Soul Quirks of the GM Binder fixture, Edit lo
   });
   await saved(router);
 
-  const parsed = engine().parseOrcbrew(readFileSync(join(orcbrewDir, "community-gmbinder-homebrew.orcbrew"), "utf8")).data as Record<string, object>;
+  const parsed = engine2014().parseOrcbrew(readFileSync(join(orcbrewDir, "community-gmbinder-homebrew.orcbrew"), "utf8")).data as Homebrew;
   const fixture = itemAt(parsed["Imported Content"], "~:orcpub.dnd.e5/selections", "~:divergent-soul-quirks");
   expect(fixture).toHaveProperty("~:name", "Divergent Soul Quirks");
   expect(stored(PACK, "divergent-soul-quirks")).toEqual(fixture);
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 
   cleanup();
   renderAt(`/content/edit/selection/${encodeURIComponent(PACK)}/divergent-soul-quirks`);
@@ -137,5 +138,5 @@ test("an option description is stored as :description, and a deleted option is r
     "~:option-pack": "Default Option Source",
     "~:options": [{ "~:name": "Feint", "~:description": "You trick your foe." }, { "~:name": "Trip" }],
   });
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 });

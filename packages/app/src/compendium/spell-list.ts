@@ -1,7 +1,7 @@
 // The filters, the sort and the cells of the spells table (ORC-393, docs/design/compendium.md "The spells table"), with
 // no React: the table and its tests read this module. The generic parts of a list are in list.ts.
 
-import { isMap, tag } from "../engine/content.ts";
+import { isStoredMap, tag } from "@orc-alchemy/engine/2014/stored";
 import { capitalized, ordinal } from "../engine/sheet-text.ts";
 import { durationParts } from "../engine/spell-text.ts";
 import type { CompendiumIndex, CompendiumItem } from "./index.ts";
@@ -48,7 +48,7 @@ export type SpellAddress = AddressValues<ReturnType<typeof spellParts>>;
 export function classOptions(index: CompendiumIndex): [key: string, name: string][] {
   const packCasters = index.items("classes").flatMap((item) => {
     const spellcasting = item.record?.[tag("spellcasting")];
-    const own = isMap(spellcasting) && spellcasting[tag("spell-list-kw")] === undefined;
+    const own = isStoredMap(spellcasting) && spellcasting[tag("spell-list-kw")] === undefined;
     return own ? [item.key] : [];
   });
   const keys = [...new Set([...SRD_CASTERS, ...packCasters])];
@@ -102,7 +102,7 @@ export function schoolText(item: CompendiumItem): string {
 }
 
 /** The Casting time cell: the time without the trigger of a reaction, such as "1 reaction". */
-export const timeText = (item: CompendiumItem) => (item.spell?.["casting-time"] ?? "").split(",")[0].trim();
+export const timeText = (item: CompendiumItem) => (item.spell?.castingTime ?? "").split(",")[0].trim();
 
 /** The Components cell: the letters V, S and M. */
 export function componentsText(item: CompendiumItem): string {

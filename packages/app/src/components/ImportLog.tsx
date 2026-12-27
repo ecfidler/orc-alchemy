@@ -1,7 +1,8 @@
+import { isStoredMap, itemAt } from "@orc-alchemy/engine/2014/stored";
 import { Button, ButtonLink } from "@orc-alchemy/ui";
-import { type ReactNode, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { itemAt } from "../engine/content.ts";
+import type { StoredPlugin } from "../engine/engine-2014.ts";
 import { type ItemChange, type LastImport, useHomebrew } from "../state/homebrew.ts";
 import { replaceSkipped, skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import { pageRows, reviewUsesPath, type SuggestedOffer, shiftSkipped, suggestedOffer, usesCount } from "./builders/review-uses.ts";
@@ -15,12 +16,8 @@ interface Change {
   from?: unknown;
   to?: unknown;
   description?: string;
-  /** key-renamed and removed-unknown-weapon: the pack of the item. */
+  /** key-renamed: the pack of the item. */
   pack?: unknown;
-  /** removed-unknown-weapon: the name of the race (ORC-310). */
-  name?: unknown;
-  /** removed-unknown-weapon: the weapon key that the app removed from the choice of the race. */
-  weapon?: unknown;
   details?: {
     key?: unknown;
     "content-type"?: unknown;
@@ -40,7 +37,7 @@ const SECTIONS: { types: string[]; title: (changes: Change[]) => string }[] = [
     },
   },
   {
-    types: ["string-fix", "text-normalization", "renamed-plugin-key", "normalized-ability-key", "defaulted-choose", "removed-unknown-weapon"],
+    types: ["string-fix", "text-normalization", "renamed-plugin-key", "normalized-ability-key", "defaulted-choose"],
     title: (changes) => `Text and key fixes (${changes.length})`,
   },
 ];
@@ -137,12 +134,6 @@ function ChangeText({ change }: { change: Change }) {
           Set skill choice to <Code>{show(to)}</Code> at <Code>{show(path)}</Code>
         </>
       );
-    case "removed-unknown-weapon":
-      return (
-        <>
-          Removed the unknown weapon <Code>{show(change.weapon)}</Code> from the weapon proficiency choice of {show(change.name)} in {show(change.pack)}
-        </>
-      );
     case "key-renamed":
       return (
         <>
@@ -178,8 +169,6 @@ function Section({ title, open = true, warning = false, children }: { title: str
   );
 }
 
-const NO_PACKS: string[] = [];
-
 /** "1 feature has", "3 features have". */
 const featuresHave = (n: number) => `${n} ${n === 1 ? "feature has" : "features have"}`;
 
@@ -198,10 +187,10 @@ function kindsText({ uses, resources, options }: Omit<SuggestedOffer["counts"], 
 }
 
 /** The items of the changes as they are in plugin before the add, so that Undo can store them again. */
-const itemsBefore = (plugin: object, changes: readonly ItemChange[]): ItemChange[] =>
+const itemsBefore = (plugin: StoredPlugin, changes: readonly ItemChange[]): ItemChange[] =>
   changes.map(({ contentType, key }) => {
     const item = itemAt(plugin, contentType, key);
-    if (item === undefined) throw new Error(`No item ${key} in the pack`);
+    if (!isStoredMap(item)) throw new Error(`No item ${key} in the pack`);
     return { contentType, key, item };
   });
 
@@ -221,7 +210,7 @@ interface PackUndo {
  * pack, without its skipped rows. With more than one pack, each line names its pack.
  */
 function SuggestedUses({ result }: { result: LastImport }) {
-  const packs = result.packs ?? NO_PACKS;
+  const { packs } = result;
   const stored = useHomebrew((state) => state.packs);
   const skipped = useSkippedUses();
   const [hidden, setHidden] = useState(false);
@@ -373,22 +362,37 @@ function SuggestedUses({ result }: { result: LastImport }) {
   );
 }
 
+/** The content that is not loaded, by the item that names it: each key one time. */
+function missingByItem(issues: LastImport["issues"]) {
+  const items = new Map<string, { pack: string; name: string; references: string[] }>();
+  for (const { pack, contentType, key, name, reference } of issues) {
+    const id = JSON.stringify([pack, contentType, key]);
+    const item = items.get(id) ?? { pack, name, references: [] };
+    if (!item.references.includes(reference)) item.references.push(reference);
+    items.set(id, item);
+  }
+  return [...items.values()];
+}
+
 /**
  * The log of one homebrew import, in the sections of the old app's import
  * log panel: errors, skipped items, the automatic fixes by kind, and the
  * other changes under Other automatic fixes, closed. It also lists the key
- * conflicts the import found, and the backgrounds in the loaded packs whose
- * key is not the key of their name. Under the notice, it offers to add the
+ * conflicts the import found, the backgrounds in the loaded packs whose
+ * key is not the key of their name, and the content that the packs of the
+ * file name and that is not loaded. Under the notice, it offers to add the
  * suggested uses of the packs of the file, and says how many features of each
  * pack may have uses.
  */
 export function ImportLog({ result }: { result: LastImport }) {
-  const { log, conflicts, skipped, fileName, backgroundKeyWarnings = [] } = result;
+  const { log, conflicts, skipped, fileName, backgroundKeyWarnings, issues } = result;
   const changes = log.changes as Change[];
+  const missing = missingByItem(issues);
   const advanced = changes.filter((c) => !USER_TYPES.has(c.type ?? ""));
   // A parse error's line and hint, when the engine has them, are in log.message, which shows above.
   const errors = log.errors;
-  const clean = errors.length === 0 && skipped.length === 0 && changes.length === 0 && conflicts.length === 0 && backgroundKeyWarnings.length === 0;
+  const clean =
+    errors.length === 0 && skipped.length === 0 && changes.length === 0 && conflicts.length === 0 && backgroundKeyWarnings.length === 0 && issues.length === 0;
 
   return (
     <section aria-label="Import log" className="space-y-2 border border-rule-strong p-2">
@@ -455,6 +459,24 @@ export function ImportLog({ result }: { result: LastImport }) {
             {backgroundKeyWarnings.map(({ pack, name, key, nameKey }, i) => (
               <li key={i}>
                 {name} in {pack} has the key <Code>{key}</Code>. A character gets it by the key <Code>{nameKey}</Code>.
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {issues.length > 0 && (
+        <Section title={`Missing content (${missing.length} ${missing.length === 1 ? "item" : "items"})`} warning>
+          <p>These items use content that is not loaded. To add it, load the homebrew that has it.</p>
+          <ul className="ml-6 list-disc">
+            {missing.map(({ pack, name, references }, i) => (
+              <li key={i}>
+                {name} in {pack}:{" "}
+                {references.map((key, n) => (
+                  <Fragment key={key}>
+                    {n > 0 && ", "}
+                    <Code>{key}</Code>
+                  </Fragment>
+                ))}
               </li>
             ))}
           </ul>

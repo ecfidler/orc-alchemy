@@ -6,15 +6,14 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { optionsOf } from "../engine/character-2014.ts";
 import { CUSTOM_PACK, characterContent } from "../engine/custom.ts";
-import { type Content, loadEngine } from "../engine/engine.ts";
-import { type Built2014, type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import { type Built2014, type Content, type Entity2014, engine2014, loadEngine2014, type StoredPlugin } from "../engine/engine-2014.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { customHash, deleteCharacter, getCharacter, getDraft, listSummaries, saveDraft, summaryFingerprint } from "../storage/characters.ts";
 import { addCharacter, checkStoredCharacter, flushAutosave, readCharacter, refreshSummaries, useCharacter, useOpenCharacter } from "./character.ts";
 import { useHomebrew } from "./homebrew.ts";
 import { closeCharacter, empty, loadPack, openCharacter, removePack } from "./test-open-character.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 afterEach(closeCharacter);
 
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
@@ -148,14 +147,14 @@ const customFeat = (description = "You are an expert.") => ({
 const CUSTOM_FEAT = { [FEATS]: { "~:skill-expert-custom": customFeat() } };
 const CUSTOM_RACE = { [RACES]: { "~:gnome-custom": { "~:key": "~:gnome-custom", "~:name": "Gnome Custom", "~:option-pack": CUSTOM_PACK, "~:speed": 30 } } };
 const PLAIN: Content = { homebrew: undefined };
-const optionsWith = (custom: object) => optionsOf(characterContent(PLAIN, custom));
+const optionsWith = (custom: StoredPlugin) => optionsOf(characterContent(PLAIN, custom));
 /** The feat selection of the Warlock of the fixture that has no pick. */
 const LEVEL_8_FEATS = ["class", "warlock", "levels", "level-8", "asi-or-feat", "feat", "feats"];
 const selectFeat = (entity: Entity2014) => engine2014().select(entity, LEVEL_8_FEATS, "skill-expert-custom", optionsWith(CUSTOM_FEAT));
 const deselectFeat = (entity: Entity2014) => engine2014().clearChoice(entity, LEVEL_8_FEATS, "skill-expert-custom", optionsWith(CUSTOM_FEAT));
 
 /** Stores a new character with this custom content, changed by mutate, through the open character and autosave. */
-async function addWithCustom(character: { entity: Entity2014 }, custom: object, mutate: (e: Entity2014) => Entity2014 = (e) => e) {
+async function addWithCustom(character: { entity: Entity2014 }, custom: StoredPlugin, mutate: (e: Entity2014) => Entity2014 = (e) => e) {
   const id = await addCharacter(character);
   await openCharacter(id);
   useCharacter.getState().updateWithCustom(custom, ({ entity }) => ({ entity: mutate(entity) }));

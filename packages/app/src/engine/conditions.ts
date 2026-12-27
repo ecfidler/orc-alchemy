@@ -1,6 +1,8 @@
 // The Conditions and statuses box (ORC-322, ORC-323, docs/design/sheet-interactivity.md "Conditions and statuses",
 // "Exhaustion" and "Marks on the sheet"): the names, the tokens and the menu of the box, the marks of the sheet with their
 // causes, the texts, and the actions of the box. The engine has the rules, and its content has the rule texts.
+
+import { srdCatalogs } from "./catalogs.ts";
 import type { Character2014 } from "./character-2014.ts";
 import { type ActiveCondition, type ConditionKey, engine2014, type PlayCause, type PlayState } from "./engine-2014.ts";
 import { EXHAUSTION_LIMIT } from "./play.ts";
@@ -12,14 +14,11 @@ import { capitalized } from "./sheet-text.ts";
 /** The name of a condition on the sheet: "Poisoned". */
 export const conditionName = (condition: ConditionKey) => capitalized(condition);
 
-/** The rule texts of the SRD 5.1 content. */
-const ruleTexts = () => engine2014().srd51Catalogs(engine2014().contentFor2014());
-
 /** The rule points of a condition, one sentence each: what it does in play. */
-export const conditionRules = (condition: ConditionKey): readonly string[] => ruleTexts().conditions.find(({ key }) => key === condition)?.rules ?? [];
+export const conditionRules = (condition: ConditionKey): readonly string[] => srdCatalogs().conditions.find(({ key }) => key === condition)?.rules ?? [];
 
 /** The rules of the death saves, one sentence each. */
-export const deathSaveRules = (): readonly string[] => ruleTexts().deathSaveRules;
+export const deathSaveRules = (): readonly string[] => srdCatalogs().deathSaveRules;
 
 /** True for a character that is dead of exhaustion, whatever its death saves are. */
 export const isDeadOfExhaustion = ({ exhaustion }: Pick<Sheet, "exhaustion">): boolean => exhaustion >= EXHAUSTION_LIMIT;
@@ -130,7 +129,7 @@ export const exhaustionValueText = (level: number, limit: number) => `level ${le
 
 /** The effects of the six levels for the popup of the token: the level, its rule text, and true for a level that applies. */
 export function exhaustionEffects(level: number): { level: number; text: string; applies: boolean }[] {
-  return ruleTexts().exhaustionLevels.map((effect) => ({ ...effect, applies: effect.level <= level }));
+  return srdCatalogs().exhaustionLevels.map((effect) => ({ ...effect, applies: effect.level <= level }));
 }
 
 // The concentration mark.

@@ -1,9 +1,11 @@
 // The pickers of the homebrew forms: a picker of a map, of a set, and of a proficiency choice.
+
+import { asSet, setItems, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { type ListItem, Picker } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import type { Choice } from "../../engine/builder-choices.ts";
-import { asSet, setItems, tag, untag } from "../../engine/content.ts";
-import { type Edit, type ItemRecord, NOT_IN_CONTENT, numbers, type Path, range, Section, SelectField, title } from "./fields.tsx";
+import { isText } from "../../engine/content.ts";
+import { type Edit, NOT_IN_CONTENT, numbers, type Path, range, Section, SelectField, title } from "./fields.tsx";
 
 /** One option of a picker group: a Choice, with the small heading of its run in the list, and a note after the text of its token. */
 export type PickItem = Choice & { group?: string; note?: string };
@@ -58,7 +60,7 @@ export function MapPicker({
   picker: PickerOptions;
   removeKey?: boolean;
 }) {
-  const map = (edit.get(...path) ?? {}) as ItemRecord;
+  const map = edit.map(...path);
   const value = Object.keys(map)
     .filter((key) => (removeKey ? Boolean(map[key]) : map[key] === true))
     .map(untag);
@@ -102,7 +104,7 @@ export function SetPicker({
     <Picker
       label={picker.add}
       options={listItems(items, stored)}
-      value={setItems(edit.get(...path)) as string[]}
+      value={setItems(edit.get(...path)).filter(isText)}
       search={picker.search}
       pickedText={pickedText}
       onValueChange={(next) => edit.set(path, asSet(next))}

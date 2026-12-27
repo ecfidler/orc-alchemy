@@ -32,7 +32,7 @@ const withStaff = (spent = 0) => {
 };
 
 /** The text of the quantity field of the panel; undefined while the uses form is open. */
-const quantity = () => (document.querySelector("[data-pane=item] dl") ? panel().getByRole<HTMLInputElement>("textbox", { name: "Quantity" }).value : undefined);
+const quantity = () => panel().queryByRole<HTMLInputElement>("textbox", { name: "Quantity" })?.value;
 
 /** The count of a pool in the panel: "Charges, 10 of 10 charges left". */
 const pool = (left: number, max: number) => panel().getByRole("button", { name: `Charges, ${left} of ${max} charges left` });

@@ -1,7 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import type { StoredPlay } from "../engine/engine-2014.ts";
+import { loadEngine2014, type StoredPlay, type StoredPlugin } from "../engine/engine-2014.ts";
 import { sheetOf as sheetOfCharacter } from "../engine/sheet.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import {
@@ -21,7 +20,7 @@ import {
   useStorage,
 } from "./characters.ts";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 const sheetOf = (name: string) => sheetOfCharacter(strictCharacter(name));
 
@@ -152,7 +151,7 @@ test("a failed write is thrown and reported, and storage stays on IndexedDB", as
   await saveCharacter(record("d", sheet.name), sheet, "");
 
   // A function cannot be stored, so IndexedDB refuses this draft.
-  await expect(saveDraft({ id: "d", ...DRAFT, custom: { notData: () => {} }, updatedAt: "" })).rejects.toThrow();
+  await expect(saveDraft({ id: "d", ...DRAFT, custom: { notData: () => {} } as unknown as StoredPlugin, updatedAt: "" })).rejects.toThrow();
   expect(useStorage.getState()).toEqual({ inMemory: false, failed: true, outdated: false });
   expect((await getCharacter("d"))?.name).toBe("Fimble Nackle");
 

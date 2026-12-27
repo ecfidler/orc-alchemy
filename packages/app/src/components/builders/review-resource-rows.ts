@@ -5,8 +5,9 @@
 // (suggested-resources.ts), with the context that the pack gives. The page computes the rows from the text each
 // time, so a pack stored before this change gets them too. This module only reads a pack and makes the changed
 // items; the page shows the rows (ReviewResourceRow.tsx), and review-uses.ts adds the plain uses.
-import { isMap, maps, tag, trimmedString, untag } from "../../engine/content.ts";
-import type { ContentType } from "../../engine/engine.ts";
+import { isStoredMap, tag, untag } from "@orc-alchemy/engine/2014/stored";
+import { maps, trimmedString } from "../../engine/content.ts";
+import type { ContentType, StoredMap, StoredPlugin } from "../../engine/engine-2014.ts";
 import { readResource } from "../../resources/pack-resources.ts";
 import {
   type CostResource,
@@ -25,7 +26,7 @@ import { featureName, formItemContext, type ResourceLine, resourceLines, withRes
 import { type OptionSuggestion, type SelectionSuggestion, suggestItemResources, toResourceRecord } from "./suggested-resources.ts";
 import { RECHARGES, unitName, usesKind } from "./uses.ts";
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 
 /** What the rows of a resource and its options have in common with a row of plain uses: where they are, and their names. */
 interface RowBase {
@@ -124,8 +125,8 @@ const title = (key: string) => key.charAt(0).toUpperCase() + key.slice(1);
 /** The name of a class: of the class item of the pack, else from its key ("monk" is "Monk", as the SRD names it). */
 function classNameOf(plugin: Rec, classKey: string): string {
   const classes = plugin[tag("orcpub.dnd.e5/classes")];
-  const item = isMap(classes) ? classes[tag(classKey)] : undefined;
-  return (isMap(item) && trimmedString(item[tag("name")])) || title(classKey) || "Class";
+  const item = isStoredMap(classes) ? classes[tag(classKey)] : undefined;
+  return (isStoredMap(item) && trimmedString(item[tag("name")])) || title(classKey) || "Class";
 }
 
 /** The rows of one item, in the order of its features, then its selections. */
@@ -202,16 +203,16 @@ const cache = new WeakMap<object, ResourcePageRow[]>();
  * subclasses, by item key, each item in the order of its features, then its selections. The rows of a plugin object
  * are worked out once.
  */
-export function resourceRows(plugin: object): ResourcePageRow[] {
+export function resourceRows(plugin: StoredPlugin): ResourcePageRow[] {
   const known = cache.get(plugin);
   if (known) return known;
   const rows: ResourcePageRow[] = [];
   for (const holder of RESOURCE_HOLDERS) {
     const items = (plugin as Rec)[tag(holder.type)];
-    if (!isMap(items)) continue;
+    if (!isStoredMap(items)) continue;
     for (const key of Object.keys(items).sort()) {
       const item = items[key];
-      if (isMap(item)) rows.push(...itemRows(plugin as Rec, holder, key, item));
+      if (isStoredMap(item)) rows.push(...itemRows(plugin as Rec, holder, key, item));
     }
   }
   cache.set(plugin, rows);
@@ -244,7 +245,7 @@ export const draftStores = (draft: ResourceDraft) =>
  * whose picks have different costs, which have no row, as the resource line of the form does. The item may have the
  * plain uses of its rows already: the features leave :traits last, so the paths of the other rows hold.
  */
-export function withResourceDrafts(item: object, drafts: readonly { row: ResourcePageRow; draft: ResourceDraft }[]): object {
+export function withResourceDrafts(item: StoredMap, drafts: readonly { row: ResourcePageRow; draft: ResourceDraft }[]): StoredMap {
   let next = item as ItemRecord;
   for (const { row, draft } of drafts) {
     if (row.kind === "option" && draft.kind === "option") {
@@ -269,7 +270,7 @@ export const rowlessSelections = (row: ResourceRow) => row.line.selections.filte
 /** The stored plain use of a feature in words, for the row whose resource replaces it: "1 use, long rest", "Scaled uses, short rest". */
 export function storedUsesText(feature: Rec): string {
   const frequency = feature[tag("frequency")];
-  const amount = isMap(frequency) ? frequency[tag("amount")] : undefined;
+  const amount = isStoredMap(frequency) ? frequency[tag("amount")] : undefined;
   const uses =
     usesKind(frequency) === "scaled" ? "Scaled uses" : `${typeof amount === "number" ? amount : 1} ${amount === undefined || amount === 1 ? "use" : "uses"}`;
   const unit = unitName(frequency);

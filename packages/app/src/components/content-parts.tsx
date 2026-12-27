@@ -5,8 +5,7 @@ import { Button, ButtonLink, Checkbox, PixelIcon, Toast, useConfirm } from "@orc
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { create } from "zustand";
-import { loadEngine } from "../engine/engine.ts";
-import { exportOrcbrew, type PackProblems } from "../engine/orcbrew-export.ts";
+import { engine2014, loadEngine2014, type PackProblems } from "../engine/engine-2014.ts";
 import { useFlashStatus } from "../state/flash.ts";
 import { orcbrewHomebrew, restorePacks } from "../state/homebrew.ts";
 import { downloadText } from "./Export.tsx";
@@ -137,8 +136,8 @@ export function OrcbrewExport({ label, pack }: { label: string; pack?: string })
     setError(null);
     setInvalid(null);
     try {
-      await loadEngine();
-      const result = exportOrcbrew(orcbrewHomebrew(), { pack, pretty, anyway });
+      await loadEngine2014();
+      const result = engine2014().exportOrcbrew(orcbrewHomebrew(), { pack, pretty, anyway });
       if ("invalid" in result) setInvalid(result.invalid);
       else downloadText(result.fileName, result.text, "application/edn");
     } catch (e) {

@@ -1,6 +1,6 @@
 // The pack of the option text tests (ORC-604): a fighter subclass with features and a choice of its own, the choice with
 // the texts of its options, and a pact boon.
-import type { Homebrew } from "./engine.ts";
+import type { Homebrew } from "./engine-2014.ts";
 import { toEdn } from "./test-edn.ts";
 
 export const RUNE_PACK = "Rune Pack";

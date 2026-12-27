@@ -1,10 +1,11 @@
+import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
+import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { pickFromPicker, pickOption, removeToken } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { itemAt } from "../engine/content.ts";
-import { engine, loadEngine } from "../engine/engine.ts";
+import { type Homebrew, loadEngine2014, type StoredMap } from "../engine/engine-2014.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
 import { useCharacter } from "../state/character.ts";
 import { useFlash } from "../state/flash.ts";
@@ -14,7 +15,7 @@ import { Builder } from "./Builder.tsx";
 import { spellBuilder } from "./builders/SpellForm.tsx";
 import { BUILDERS, HomebrewBuilder } from "./HomebrewBuilder.tsx";
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 afterEach(async () => {
   cleanup();
@@ -45,7 +46,7 @@ const type = (label: string, value: string) => fireEvent.change(screen.getByLabe
 const problems = (label: string) => screen.queryByRole("list", { name: `Problems: ${label}` })?.textContent ?? null;
 const storedItem = (pack: string, key: string) => {
   const record = useHomebrew.getState().packs.find((p) => p.id === pack);
-  return record && (itemAt(record.plugin, SPELLS, `~:${key}`) as Record<string, unknown> | undefined);
+  return record && (itemAt(record.plugin, SPELLS, `~:${key}`) as StoredMap | undefined);
 };
 
 /** Fills the new spell form with Fire Pop, a 1st-level wizard evocation, and saves it. */
@@ -140,7 +141,7 @@ test("Save stores the spell in the default pack, enabled, as the old app stores 
   });
   // It is stored, and the characters' content has it.
   expect(((await listPacks()) as PackRecord[]).map((p) => p.id)).toEqual([DEFAULT]);
-  expect(itemAt((useHomebrew.getState().content.homebrew as Record<string, object>)[DEFAULT], SPELLS, "~:fire-pop")).toBeDefined();
+  expect(itemAt((useHomebrew.getState().content.homebrew as Homebrew)[DEFAULT], SPELLS, "~:fire-pop")).toBeDefined();
 });
 
 test("the option source names the pack; Edit loads the stored spell, and a rename keeps its key", async () => {
@@ -159,7 +160,7 @@ test("the option source names the pack; Edit loads the stored spell, and a renam
   await screen.findByRole("heading", { name: "My Content" }, { timeout: 10_000 });
   const pack = useHomebrew.getState().packs.find((p) => p.id === "My Spells")!;
   expect(Object.keys(pack.plugin)).toEqual([SPELLS]);
-  expect(Object.keys((pack.plugin as Record<string, object>)[SPELLS])).toEqual(["~:fire-pop"]);
+  expect(Object.keys((pack.plugin as Homebrew)[SPELLS])).toEqual(["~:fire-pop"]);
   expect(storedItem("My Spells", "fire-pop")!["~:name"]).toBe("Fire Burst");
 });
 
@@ -227,5 +228,5 @@ test("a spell authored in the form is in a wizard's spell selection, and its pac
   fireEvent.click(await screen.findByRole("button", { name: "Add spells: Wizard Spells Known" }));
   expect(await within(screen.getByRole("dialog", { name: "Wizard Spells Known" })).findByRole("checkbox", { name: "Chosen: Fire Pop" })).toBeTruthy();
 
-  expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
+  expect(validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
 });

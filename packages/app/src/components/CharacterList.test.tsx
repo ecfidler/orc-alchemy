@@ -3,8 +3,7 @@ import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { loadEngine } from "../engine/engine.ts";
-import { engine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { getCharacter, listSummaries, saveCharacter, useStorage } from "../storage/characters.ts";
@@ -15,7 +14,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-beforeAll(() => loadEngine());
+beforeAll(() => loadEngine2014());
 
 function store(
   id: string,

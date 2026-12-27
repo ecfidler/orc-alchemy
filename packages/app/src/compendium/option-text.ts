@@ -1,29 +1,25 @@
 // The text of an option where the player picks it (ORC-604, docs/design/level-up.md "The text of an option"): a subclass
 // with its features, and an option of another choice of a class, such as a Fighting Style. An SRD option has the text of
-// the file of its class, and an option of a pack has the text of its record. This is the only module that finds these
-// texts: a view gets them as OptionText and SubclassText, and does not read the files or the records itself. An eldritch
-// invocation has its prerequisite too (ORC-606), and a text file of its own. The Summary of a level up reads the texts of
-// the feats and of the features of the class here too (ORC-609).
+// the SRD record, and an option of a pack has the text of its stored record. This is the only module that finds these
+// texts: a view gets them as OptionText and SubclassText, and does not read the records itself. An eldritch invocation
+// has its prerequisite too (ORC-606). The Summary of a level up reads the texts of the feats and of the features of the
+// class here too (ORC-609), and the Compendium the features of an SRD class.
 
+import { tag } from "@orc-alchemy/engine/2014/stored";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { CLASS_TYPE, type ClassFeatureRow, SUBCLASS_TYPE, subclassDescription } from "../engine/class-detail.ts";
-import { FEAT_TYPE, maps, tag, trimmedString } from "../engine/content.ts";
+import { FEAT_TYPE, maps, plainText } from "../engine/content.ts";
 import { optionOrigin } from "../engine/custom.ts";
-import type { Content, ContentType } from "../engine/engine.ts";
 import {
-  type Block,
-  headingOf,
-  loadSrdClass,
-  loadSrdText,
-  type PartRange,
-  partRange,
-  plainName,
-  type SrdClass,
-  type SrdFeat,
-  type SrdFeature,
-  type SrdInvocation,
-  srdFeaturePart,
-} from "./srd-text.ts";
+  type ClassRecord2014,
+  type Content,
+  type ContentType,
+  engine2014,
+  type StoredMap,
+  type StoredPlugin,
+  type SubclassRecord2014,
+} from "../engine/engine-2014.ts";
+import { type Block, blocksText, drawnName, headingOf, markdownBlocks, type PartRange, partRange, plainName } from "./markdown-blocks.ts";
 
 /** A text to show: the blocks of an SRD text, or a plain text with no marks: that of a pack or of the sheet. */
 export type OptionText = { from: "srd"; blocks: readonly Block[] } | { from: "pack"; text: string };
@@ -47,25 +43,84 @@ export interface SubclassText {
   features: FeatureText[];
 }
 
-/** Where the texts come from: the loaded packs, the custom content of the character, and the file of the class. */
-export interface TextSources {
-  homebrew: Content["homebrew"];
-  custom: object | undefined;
-  /** What loadClassText gives. */
-  srd: SrdClass | null;
+/** A feature in the text of an SRD class or subclass. `level` is the level at which the class gets it. */
+export interface SrdFeature {
+  name: string;
+  level: number;
+  text: Block[];
 }
 
-/** The SRD texts of the options of the class; null for a class that is not in the SRD. Each file loads one time. */
-export const loadClassText = (classKey: string): Promise<SrdClass | null> => loadSrdClass(classKey).then((file) => file ?? null);
+/** The SRD text of a class: its features, and its subclasses with their features. */
+export interface SrdClassText {
+  /** The name of the subclass choice, such as "Primal Path". */
+  subclassTitle?: string;
+  features: readonly SrdFeature[];
+  subclasses: readonly { key: string; features: readonly SrdFeature[] }[];
+}
+
+/** The features that the SRD text of a class or a subclass lists, in the order of the text. */
+export const srdTextFeatures = (record: ClassRecord2014 | SubclassRecord2014): SrdFeature[] =>
+  engine2014()
+    .classTextFeatures(record)
+    .map(({ name, level, text }) => ({ name: drawnName(name), level, text: markdownBlocks(text) }));
+
+const classTexts = new Map<string, SrdClassText | null>();
+
+/** The SRD text of the class with the key; null for a class that is not in the SRD. The text is made one time. */
+export function srdClassText(classKey: string): SrdClassText | null {
+  let text = classTexts.get(classKey);
+  if (text === undefined) {
+    const { getRecord, listRecords } = engine2014();
+    const record = getRecord("classes", classKey);
+    const subclasses = listRecords("subclasses").flatMap(({ record: subclass }) => (subclass.classKey === classKey ? [subclass] : []));
+    text = record
+      ? {
+          subclassTitle: record.subclassTitle,
+          features: srdTextFeatures(record),
+          subclasses: subclasses.map((subclass) => ({ key: subclass.key, features: srdTextFeatures(subclass) })),
+        }
+      : null;
+    classTexts.set(classKey, text);
+  }
+  return text;
+}
+
+/** The part of a feature of the class, or of one of its subclasses, under the name (partRange). The first feature that has the name counts. */
+function srdFeaturePart(srd: SrdClassText, name: string, startOf: (block: Block) => string | undefined): Block[] | undefined {
+  for (const { text } of [...srd.features, ...srd.subclasses.flatMap((s) => s.features)]) {
+    const range = partRange(text, name, startOf);
+    if (range) return text.slice(range.from, range.to);
+  }
+  return undefined;
+}
+
+/**
+ * The text of the SRD feature of the class with the name, from the class or one of its subclasses, or else the part
+ * of a feature under a heading with the name, as Sorcery Points in Font of Magic; "" with none. The resources of a
+ * class in a subclass form show it (ORC-477).
+ */
+export function srdFeatureText(srd: SrdClassText | null, name: string): string {
+  if (srd === null) return "";
+  const feature = [...srd.features, ...srd.subclasses.flatMap((s) => s.features)].find((f) => plainName(f.name) === plainName(name));
+  return blocksText(feature?.text ?? srdFeaturePart(srd, name, headingOf)?.slice(1) ?? []);
+}
+
+/** Where the texts come from: the loaded packs, the custom content of the character, and the SRD text of the class. */
+export interface TextSources {
+  homebrew: Content["homebrew"];
+  custom: StoredPlugin | undefined;
+  /** What srdClassText gives. */
+  srd: SrdClassText | null;
+}
 
 const SELECTION_TYPE: ContentType = "orcpub.dnd.e5/selections";
 const BOON_TYPE: ContentType = "orcpub.dnd.e5/boons";
 /** The key of the choice of the warlock whose options can be boons of a pack. */
 const PACT_BOON = "pact-boon";
 
-type Rec = Record<string, unknown>;
+type Rec = StoredMap;
 
-const field = (record: Rec, name: string) => trimmedString(record[tag(name)]);
+const field = (record: Rec, name: string) => plainText(record[tag(name)])?.trim() ?? "";
 const packText = (text: string): OptionText | undefined => (text === "" ? undefined : { from: "pack", text });
 
 /** The text that a pack gives for a subclass as a whole: its description and its help. "" with none. */
@@ -82,13 +137,13 @@ export function packFeatures(record: Rec): { name: string; level?: number; text:
 }
 
 /** The features in rows by level, for the features table. */
-function featureRows(features: { name: string; level?: number }[]): ClassFeatureRow[] {
+function featureRows(features: readonly { name: string; level?: number }[]): ClassFeatureRow[] {
   const levels = new Map<number, string[]>();
   for (const { name, level } of features) if (level !== undefined) levels.set(level, [...(levels.get(level) ?? []), name]);
   return [...levels].map(([level, names]) => ({ level, names }));
 }
 
-/** The text of the subclass with the key; undefined when neither a pack nor the SRD file has it. */
+/** The text of the subclass with the key; undefined when neither a pack nor the SRD has it. */
 export function subclassText({ homebrew, custom, srd }: TextSources, key: string): SubclassText | undefined {
   const origin = optionOrigin(homebrew, custom, SUBCLASS_TYPE, key);
   if (origin.from !== "built-in") {
@@ -104,7 +159,7 @@ export function subclassText({ homebrew, custom, srd }: TextSources, key: string
   };
 }
 
-/** The sentence of the subclass, or the text that the pack gives for it; undefined with none. The sentence of an SRD subclass is not in the class file. */
+/** The sentence of the subclass, or the text that the pack gives for it; undefined with none. The sentence of an SRD subclass is not in its record. */
 export function subclassSentence(sources: TextSources, key: string): OptionText | undefined {
   return packText(subclassText(sources, key)?.description ?? subclassDescription(key));
 }
@@ -117,13 +172,13 @@ const startOf = (block: Block): string | undefined =>
  * The part of a class feature about the option with the name, such as Archery in Fighting Style, without that name. A
  * pact boon has its rules, which come first, and not the notes on its look later in the same feature.
  */
-function srdOptionBlocks(srd: SrdClass, name: string): Block[] | undefined {
+function srdOptionBlocks(srd: SrdClassText, name: string): Block[] | undefined {
   const part = srdFeaturePart(srd, name, startOf);
   return part && withoutName(part);
 }
 
 /** The name that the SRD text gives the option of a class choice: "Two-Weapon Fighting" for the "Two Weapon Fighting" of the engine. */
-export function srdOptionName(srd: SrdClass, name: string): string | undefined {
+export function srdOptionName(srd: SrdClassText, name: string): string | undefined {
   const [start] = srdFeaturePart(srd, name, startOf) ?? [];
   return start && startOf(start)?.replace(/\.$/, "");
 }
@@ -170,31 +225,28 @@ export function classOptionText(sources: TextSources, choice: OptionChoice, opti
 
 export const INVOCATION_TYPE: ContentType = "orcpub.dnd.e5/invocations";
 
-/** The texts of the eldritch invocations of the SRD. The file loads one time. */
-export const loadInvocationTexts = (): Promise<SrdInvocation[]> => loadSrdText("invocations");
-
 export interface InvocationText {
   /** What it requires, such as "5th level". Undefined with none, and for a pack, whose record has no prerequisite. */
   prerequisite?: OptionText;
   text?: OptionText;
 }
 
-/** The text of the eldritch invocation with the key; undefined when neither a pack nor the SRD file has it. */
-export function invocationText({ homebrew, custom }: Omit<TextSources, "srd">, srd: SrdInvocation[], key: string): InvocationText | undefined {
+/** The text of the eldritch invocation with the key; undefined when neither a pack nor the SRD has it. */
+export function invocationText({ homebrew, custom }: Omit<TextSources, "srd">, key: string): InvocationText | undefined {
   const origin = optionOrigin(homebrew, custom, INVOCATION_TYPE, key);
   if (origin.from !== "built-in") return { text: packText(field(origin.item, "description")) };
-  const found = srd.find((invocation) => invocation.key === key);
-  if (found === undefined) return undefined;
-  const { prerequisite, description } = found;
-  return { prerequisite: prerequisite === undefined ? undefined : { from: "srd", blocks: [prerequisite] }, text: { from: "srd", blocks: description } };
+  const srd = engine2014().getRecord("invocations", key);
+  if (srd === undefined) return undefined;
+  const { prerequisiteText, blocks = [] } = srd;
+  return { prerequisite: prerequisiteText === undefined ? undefined : { from: "srd", blocks: [prerequisiteText] }, text: { from: "srd", blocks } };
 }
 
 /** The text of the feat with the key, without its facts; undefined for a feat with no text. */
-export function featText({ homebrew, custom }: Omit<TextSources, "srd">, srd: readonly SrdFeat[], key: string): OptionText | undefined {
+export function featText({ homebrew, custom }: Omit<TextSources, "srd">, key: string): OptionText | undefined {
   const origin = optionOrigin(homebrew, custom, FEAT_TYPE, key);
   if (origin.from !== "built-in") return packText(field(origin.item, "description"));
-  const found = srd.find((feat) => feat.key === key);
-  return found && { from: "srd", blocks: found.description };
+  const srd = engine2014().getRecord("feats", key);
+  return srd && { from: "srd", blocks: srd.blocks ?? [] };
 }
 
 /** The SRD features of a class and of the subclass of a character. */
@@ -246,21 +298,4 @@ export function srdPlace(features: readonly SrdFeature[], name: string): SrdPlac
 export function placeText({ feature, part }: SrdPlace, without: readonly PartRange[] = []): OptionText {
   if (part) return { from: "srd", blocks: withoutName(feature.text.slice(part.from, part.to)) };
   return { from: "srd", blocks: feature.text.filter((_, i) => !without.some(({ from, to }) => i >= from && i < to)) };
-}
-
-/** The SRD texts that the new features of a level can need. A file that does not load gives nothing: the sheet then has the text. */
-export interface LevelTexts {
-  srd: SrdClass | null;
-  invocations: SrdInvocation[];
-  feats: SrdFeat[];
-}
-
-/** The texts for a level of the class. It does not fail. */
-export async function loadLevelTexts(classKey: string): Promise<LevelTexts> {
-  const [srd, invocations, feats] = await Promise.all([
-    loadClassText(classKey).catch(() => null),
-    loadInvocationTexts().catch(() => []),
-    loadSrdText("feats").catch(() => []),
-  ]);
-  return { srd, invocations, feats };
 }

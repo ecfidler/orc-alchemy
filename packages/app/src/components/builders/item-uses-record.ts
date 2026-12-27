@@ -4,7 +4,10 @@
 // uses cannot. Thus the fields as typed are in the record under one key of the form, USES_DRAFT, and the two stored keys
 // (items/homebrew-uses.ts) stay as they were until Save. At Save, BuilderType.toStore turns the key into the two stored
 // keys, so it never reaches the store, an export or the engine.
-import { isMap, sameRecord, tag } from "../../engine/content.ts";
+
+import { tag } from "@orc-alchemy/engine/2014/stored";
+import { isMap, sameRecord } from "../../engine/content.ts";
+import type { StoredMap } from "../../engine/engine-2014.ts";
 import { homebrewConsumable, homebrewUses, withHomebrewUses } from "../../items/homebrew-uses.ts";
 import { readUsesDraft, storedNames, type UsesDraft, type UsesProblems, usesDraft } from "../../items/uses-form.ts";
 import type { ItemRecord, Problem } from "./fields.tsx";
@@ -26,9 +29,9 @@ export function usesDraftOf(record: ItemRecord): UsesDraft {
 
 /** The record with the fields as typed. Fields that are the same as the stored uses are no change, thus the key goes. */
 export function withUsesDraft(record: ItemRecord, draft: UsesDraft): ItemRecord {
-  const next = { ...record, [tag(USES_DRAFT)]: draft };
-  if (sameRecord(draft, storedDraft(record))) delete next[tag(USES_DRAFT)];
-  return next;
+  const { [tag(USES_DRAFT)]: _, ...rest } = record;
+  // The draft is plain JSON, and storeUsesDraft takes it out of the record.
+  return sameRecord(draft, storedDraft(record)) ? rest : { ...record, [tag(USES_DRAFT)]: draft as unknown as StoredMap };
 }
 
 /** The record to store: the fields as typed become the two stored keys. A record with no change of the fields keeps its keys as they are. */

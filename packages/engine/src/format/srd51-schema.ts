@@ -3,18 +3,21 @@
 
 import { z } from "zod";
 import { Ability, CURRENT_VERSION, FORMAT, PackInfo, Size, SkillKey } from "./schema.ts";
-import { ClassRecord2014Schema, DmvKey, ItemRecharge, SubclassRecord2014Schema, TOOL_CATEGORIES_2014 } from "./srd51-class-schema.ts";
+import { ClassRecord2014Schema, DmvKey, SubclassRecord2014Schema, TOOL_CATEGORIES_2014 } from "./srd51-class-schema.ts";
+import { ItemUses } from "./srd51-item-uses-schema.ts";
 import { MonsterRecord2014Schema } from "./srd51-monster-schema.ts";
 import {
   BackgroundRecord2014Schema,
   BoonRecord2014Schema,
   FeatRecord2014Schema,
   InvocationRecord2014Schema,
+  ProseBlock2014Schema,
   RaceRecord2014Schema,
   SubraceRecord2014Schema,
 } from "./srd51-origin-schema.ts";
 
 export * from "./srd51-class-schema.ts";
+export * from "./srd51-item-uses-schema.ts";
 export * from "./srd51-monster-schema.ts";
 export * from "./srd51-origin-schema.ts";
 
@@ -37,6 +40,7 @@ export const RECORD_TYPES_2014 = [
   "languages",
   "tools",
   "weaponProperties",
+  "equipmentGroups",
   "sizes",
   "creatureTypes",
   "alignments",
@@ -56,61 +60,6 @@ export const RECORD_TYPES_2014 = [
   "monsters",
 ] as const;
 export type RecordType2014 = (typeof RECORD_TYPES_2014)[number];
-
-// Item uses and charges (ORC-527).
-
-/** Recovery rule on recharge: `"all"`, a fixed integer, or a dice roll such as `"1d6 + 1"`. */
-export const ItemRecover = z.union([z.literal("all"), z.int().min(0), z.string().min(1)]);
-export type ItemRecover = z.infer<typeof ItemRecover>;
-
-/** Charge cost of one item option: fixed count, player-chosen count, or bounded range. A stored "choice" of the app reads as "chosen". */
-export const ItemUseCost = z.union([
-  z.int().min(0),
-  z.literal("chosen"),
-  z.literal("choice").transform(() => "chosen" as const),
-  z.strictObject({ min: z.int().min(1), max: z.int().min(1).optional() }),
-]);
-export type ItemUseCost = z.infer<typeof ItemUseCost>;
-
-/** Independent use pool owned by a single item option (for example Ivory Goats or Rod of Lordly Might). */
-export const ItemOptionUses = z.strictObject({
-  amount: z.int().min(0),
-  recharge: ItemRecharge,
-  recover: ItemRecover.optional(),
-});
-export type ItemOptionUses = z.infer<typeof ItemOptionUses>;
-
-/** One named action or spell option on an item with uses. */
-export const ItemUseOption = z.strictObject({
-  name: z.string().min(1),
-  cost: ItemUseCost.optional(),
-  uses: ItemOptionUses.optional(),
-  note: z.string().min(1).optional(),
-});
-export type ItemUseOption = z.infer<typeof ItemUseOption>;
-
-/**
- * Uses and recharge metadata for an SRD 5.1 magic item or piece of gear. Uses with an amount have a unit, a recharge and
- * a recovery too. Uses with no amount have only options, each with its own uses or cost.
- */
-export const ItemUses = z
-  .strictObject({
-    unit: z.string().min(1).optional(),
-    amount: z.int().min(0).optional(),
-    recharge: ItemRecharge.optional(),
-    recover: ItemRecover.optional(),
-    options: z.array(ItemUseOption).min(1).optional(),
-  })
-  .superRefine((uses, ctx) => {
-    if (uses.amount === undefined) {
-      if (!uses.options) ctx.addIssue({ code: "custom", path: ["amount"], message: "Uses need an amount or options" });
-      return;
-    }
-    for (const field of ["unit", "recharge", "recover"] as const) {
-      if (uses[field] === undefined) ctx.addIssue({ code: "custom", path: [field], message: `Uses with an amount need "${field}"` });
-    }
-  });
-export type ItemUses = z.infer<typeof ItemUses>;
 
 // Equipment, weapons, armor, treasure.
 
@@ -146,6 +95,12 @@ export const EquipmentRecord2014 = z.strictObject({
   contents: z.record(DmvKey, z.int().min(1)).optional(),
   uses: ItemUses.optional(),
   consumed: z.boolean().optional(),
+  /** The name in the SRD text, when it is not the name of the record: "Arrows (20)". */
+  srdName: z.string().min(1).optional(),
+  /** The SRD text of the item. */
+  text: z.array(ProseBlock2014Schema).min(1).optional(),
+  /** The key of the equipment group whose text the item shows, for an item with no text of its own. */
+  textGroup: DmvKey.optional(),
 });
 export type EquipmentRecord2014 = z.infer<typeof EquipmentRecord2014>;
 
@@ -174,6 +129,8 @@ export const WeaponRecord2014 = z.strictObject({
   subtype: DmvKey.optional(),
   weight: z.number().min(0).optional(),
   cost: z.number().min(0).optional(),
+  /** The SRD text of the property "special" of the weapon. */
+  text: z.array(ProseBlock2014Schema).min(1).optional(),
 });
 export type WeaponRecord2014 = z.infer<typeof WeaponRecord2014>;
 
@@ -187,6 +144,10 @@ export const ArmorRecord2014 = z.strictObject({
   stealthDisadvantage: z.boolean().optional(),
   weight: z.number().min(0).optional(),
   cost: z.number().min(0).optional(),
+  /** The name in the SRD text, when it is not the name of the record: "Arrows (20)". */
+  srdName: z.string().min(1).optional(),
+  /** The SRD text of the item. */
+  text: z.array(ProseBlock2014Schema).min(1).optional(),
 });
 export type ArmorRecord2014 = z.infer<typeof ArmorRecord2014>;
 
@@ -440,6 +401,14 @@ export const ToolRecord2014 = z.strictObject({
 export const WeaponPropertyRecord2014 = z.strictObject({
   key: DmvKey,
   name: z.string().min(1),
+  text: z.array(ProseBlock2014Schema).min(1).optional(),
+});
+
+/** A group of equipment, such as "Musical Instrument", whose text each of its items shows (`textGroup`). */
+export const EquipmentGroupRecord2014 = z.strictObject({
+  key: DmvKey,
+  name: z.string().min(1),
+  text: z.array(ProseBlock2014Schema).min(1),
 });
 
 export const SizeRecord2014 = z.strictObject({
@@ -550,6 +519,7 @@ export const RECORD_SCHEMAS_2014 = {
   languages: LanguageRecord2014,
   tools: ToolRecord2014,
   weaponProperties: WeaponPropertyRecord2014,
+  equipmentGroups: EquipmentGroupRecord2014,
   sizes: SizeRecord2014,
   creatureTypes: CreatureTypeRecord2014,
   alignments: AlignmentRecord2014,
