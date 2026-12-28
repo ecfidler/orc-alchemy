@@ -4,7 +4,7 @@ title: Plan Set 2
 description: "The active plan: a new app on the compiled cljc engine library, with user-level content compatibility."
 tags: [plan]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-27T15:59:00Z }
 ---
 
 # Plan Set 2: a new app on the cljc engine library, with user-level content compatibility
@@ -13,7 +13,7 @@ generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
 > "The plan", unqualified, means this plan set.
 >
 > Tracking: the work is managed in Linear, workspace *Orc Alchemy*. Project
-> PubDoor holds the engine package (Phase A, built in this fork). M0 is
+> Pubdoor-clj holds the engine package (Phase A, built in this fork). M0 is
 > done. Project Alchemy 5e holds the new app (Phase B, its own repository).
 > Milestones, issues with acceptance criteria, the risk register, and
 > condensed copies of these documents are there. These files remain the
@@ -31,6 +31,13 @@ generated: { by: claude-code/agent, at: 2026-12-25T21:16:00Z }
 > 2026-12-25 (ORC-243). The [2014 engine spec](../design/2014-engine.md)
 > describes the TypeScript engine that replaced it, so the parts of the plan
 > about the engine package are history.
+>
+> Names: since 2026-12-27 (ORC-628), the compiled Clojure engine of this
+> plan is Pubdoor-clj, and the TypeScript engine that replaced it is
+> Pubdoor-ts. In both plan sets, "the engine", "the compiled engine" and
+> "the engine package" are Pubdoor-clj, and "the 2024 engine" and "the later
+> engine" are Pubdoor-ts. The Linear project of Pubdoor-clj was "PubDoor"
+> when the plan was written.
 
 This plan builds a new web application: a new TypeScript and React UI and,
 in time, its own backend. Its rules engine is the existing `.cljc` core,

@@ -4,7 +4,7 @@ title: Supporting the 2024 rules
 description: "Options for 2024 rules (SRD 5.2) support in the engine library, and the decision: option E, a separate later engine."
 tags: [rules-2024, engine, decision]
 status: stable
-generated: { by: claude-code/agent, at: 2026-11-17T03:51:47Z }
+generated: { by: claude-code/agent, at: 2026-12-27T15:59:00Z }
 ---
 
 # Supporting the 2024 rules: options for the engine library
@@ -19,6 +19,11 @@ generated: { by: claude-code/agent, at: 2026-11-17T03:51:47Z }
 > `26f57e07`. In it, "this repository" means the fork, and source paths
 > such as `entity.cljc` and `classes.cljc` are fork paths at the commit
 > named below. Paths under `docs/` and `fixtures/` are in orc-alchemy.
+>
+> Names: since 2026-12-27 (ORC-628), the compiled Clojure engine
+> (`@pubdoor/dmv`) is Pubdoor-clj, and the TypeScript engine of option E,
+> `packages/engine`, is Pubdoor-ts. This report calls them "the compiled
+> engine" and "the 2024 engine" or "the new engine".
 
 This report asks two things. Could a future engine library support both
 D&D 5e 2014 (SRD 5.1, what orcpub implements) and D&D 5e 2024 (SRD 5.2)?
@@ -595,5 +600,5 @@ These smaller decisions follow from the answers:
   `02-engine-library.md`, `06-milestones-and-risks.md`, and
   `HANDOFF-phase-a.md`.
 - `fixtures/README.md` and `fixtures/orcbrew/private/all-content3.summary.json`.
-- Linear: the Plan overview and Risk register documents, project PubDoor
+- Linear: the Plan overview and Risk register documents, project Pubdoor-clj
   (M1 is ORC-15 to ORC-26), and project Alchemy 5e (ORC-44 to ORC-92).

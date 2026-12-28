@@ -1595,7 +1595,7 @@ one depends only on parts of the frame.
   than the "Add spells" popup, the "Add items" list modal and the
   inventory tables.
 * **Fewer or other ability score methods.**
-* **Changes to the engine `@pubdoor/dmv`.**
+* **Changes to the engine**, which was Pubdoor-clj (`@pubdoor/dmv`) then.
 * **Changes to the Customize dialog and the Custom Origin dialog.**
 
 [^orc-327]: Map: Character creation, <https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation>

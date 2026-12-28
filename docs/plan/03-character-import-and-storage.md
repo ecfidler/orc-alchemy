@@ -230,7 +230,7 @@ order, survives every round-trip.
 
 ## Deliverables
 
-Linear tracks the deliverables. On PubDoor, `importCharacter` and the
+Linear tracks the deliverables. On Pubdoor-clj, `importCharacter` and the
 legacy fixtures are M1 (ORC-20, ORC-21), and `reconcileMissingContent` is
 M3 (ORC-33). On Alchemy 5e, the native envelope, IndexedDB storage, and
 file export and import are M2 (ORC-47, ORC-49, ORC-50). The exporter

@@ -1,5 +1,9 @@
 # Bundle update log
 
+## 2026-12-27
+
+* **Update**: The two engines have names. Pubdoor-ts is the TypeScript engine in `packages/engine`, and Pubdoor-clj is the old Clojure engine, `@pubdoor/dmv`. The documents use them, and the `GLOSSARY.md` of the repository defines them. The plan sets and the two 2024 reports keep "the compiled engine" and "the 2024 engine" and have a note with the names; only "PubDoor" alone changed there (ORC-628).
+
 ## 2026-12-25
 
 * **Creation**: Added [the last difference report of the 2014 engine](reports/2014-engine-differences.md), the record of what changed on the sheet when the TypeScript engine replaced `@pubdoor/dmv` (ORC-243).

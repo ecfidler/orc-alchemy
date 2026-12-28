@@ -4,7 +4,7 @@ title: 2024 engine spec
 description: The spec of the 2024 rules engine in packages/engine - the engine model, the facade, the seam to the app, the content format and pipeline, the test strategy with golden characters, and the run order of the E1 build tickets.
 tags: [rules-2024, engine, design]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-16T15:15:00Z }
+generated: { by: claude-code/agent, at: 2026-12-27T15:59:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-218/map-plan-the-2024-engine
 sources:
   - id: orc-218
@@ -37,9 +37,14 @@ this document has an error.
 
 # Scope
 
-The engine computes a 2024 character from its choices. It is the workspace
-package `packages/engine` (`@orc-alchemy/engine`) in orc-alchemy. It is
-TypeScript and it is not published to npm.
+The engine computes a 2024 character from its choices. Its name is Pubdoor-ts.
+It is the workspace package `packages/engine` (`@orc-alchemy/engine`) in
+orc-alchemy. It is TypeScript and it is not published to npm.
+
+Pubdoor-ts also runs the 2014 rules now ([2014 engine spec](2014-engine.md)).
+In this document, "the 2024 engine" is the 2024 part of Pubdoor-ts. In
+*Changes from the 2014 engine*, "the 2014 engine" is Pubdoor-clj, the old
+Clojure engine.
 
 In scope for E1:
 
@@ -114,8 +119,9 @@ use.
 
 # The facade
 
-The facade is the set of functions that the app calls. It copies the shape
-of the `@pubdoor/dmv` facade where the shape is neutral.
+The facade is the set of functions that the app calls. It copies the shape of
+the facade of Pubdoor-clj, the old Clojure engine (`@pubdoor/dmv`), where the
+shape is neutral.
 
 ## `evaluate`
 
@@ -132,7 +138,7 @@ evaluate(entity, { rules: "2024", packs }): {
 |---|---|
 | `entity` | The 2024 entity. |
 | `packs` | The homebrew packs of the user. The built-in pack `srd52` is always present. The pack `srd52-monsters` loads on demand. |
-| `built` | The typed built character of the 2024 engine. It is not `BuiltCharacter` of `@pubdoor/dmv`. Its names are 2024 names, for example `species`. |
+| `built` | The typed built character of the 2024 engine. It is not `BuiltCharacter` of Pubdoor-clj. Its names are 2024 names, for example `species`. |
 | `selections` | The same `AvailableSelection` type as the 2014 facade, with one entry for each `ref` pool. |
 | `problems` | See *Changes from the 2014 engine*, item 3. Each problem has the path of the choice and a reason. |
 | `contributions` | For each sheet value that modifiers change, the list of changes with the `name` and the source of each. The app uses it to show why a value is what it is. |

@@ -22,7 +22,7 @@ These are settled for the work itself:
 - **The spec changes with the code.** The PR that changes a behaviour changes its spec. The PR that changes a look changes `theme.md`. The issue names each change in its spec changes (`docs/conventions/spec-format.md`).
 - **A map** ends with a spec and build tickets, and it makes only prototypes. The spec follows `docs/conventions/spec-format.md`.
 - **Editions.** A spec follows the 2014 rules. The shape of its data fits 2024, and the spec lists what 2024 needs.
-- **Engine data.** An error in the engine data gets one PubDoor ticket in the fork, and the app keeps no table of corrections. Display text, and data whose shape will change, live in the app.
+- **Engine data.** An error in the engine data gets one Pubdoor-ts ticket (`packages/engine`), and the app keeps no table of corrections. Display text, and data whose shape will change, live in the app.
 - **A rare case** stays text, and the spec lists it as later work.
 - **The old Dungeon Master's Vault** is not a reason for an option.
 

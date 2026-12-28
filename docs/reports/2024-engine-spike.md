@@ -4,7 +4,7 @@ title: The 2024 engine spike
 description: "Results of the ORC-95 spike: a TypeScript port of the generic core, a 2024 Fighter slice on it, an estimate for the full SRD 5.2.1 ruleset, and answers on the facade and the engine model."
 tags: [rules-2024, engine, spike]
 status: stable
-generated: { by: claude-code/agent, at: 2026-11-16T04:22:00Z }
+generated: { by: claude-code/agent, at: 2026-12-27T15:59:00Z }
 sources:
   - id: orc-95
     resource: https://linear.app/orc-alchemy/issue/ORC-95
@@ -27,6 +27,9 @@ sources:
 ---
 
 # The 2024 engine spike
+
+> Names: since 2026-12-27 (ORC-628), the engine that this spike started is
+> Pubdoor-ts, and the Clojure engine (`@pubdoor/dmv`) is Pubdoor-clj.
 
 > Status: written 2026-11-16 for ORC-95. The findings feed the decision
 > ORC-220 (the engine model and the facade) and the decision ORC-96 (the

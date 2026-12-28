@@ -143,7 +143,7 @@ The facade exposes these as follows:
 
 ## Deliverables
 
-Linear tracks the deliverables. The engine half is PubDoor M3 (ORC-27 to
+Linear tracks the deliverables. The engine half is Pubdoor-clj M3 (ORC-27 to
 ORC-43). The minimal app-side loader and storage are Alchemy 5e M3 (ORC-52
 to ORC-54). The import flow, conflict UI, reconciliation UI, My Content
 page, export, builders, magic items, and the real-user acceptance run are

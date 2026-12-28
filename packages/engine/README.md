@@ -1,6 +1,7 @@
 # @orc-alchemy/engine
 
-The unified 2014 (SRD 5.1) and 2024 (SRD 5.2.1) rules engine. Its specs are
+**Pubdoor-ts**, the unified 2014 (SRD 5.1) and 2024 (SRD 5.2.1) rules engine.
+It replaced Pubdoor-clj, the Clojure engine (`@pubdoor/dmv`). Its specs are
 [`docs/design/2014-engine.md`](../../docs/design/2014-engine.md) and
 [`docs/design/2024-engine.md`](../../docs/design/2024-engine.md). The package
 is a workspace dependency of `packages/app`. It is not published to npm.
@@ -137,8 +138,8 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   (golden, legacy and corpus). `rules2014/accepted-sheets.test.ts` builds the
   characters and compares them. `rules2014/sheet-projection.ts` gives the
   form of the sheets.
-- `golden/2014-oracle/` holds the answers of the old engine, `@pubdoor/dmv`
-  0.6.0, that the tests of the 2014 port compare with (ORC-243). They were
+- `golden/2014-oracle/` holds the answers of Pubdoor-clj (`@pubdoor/dmv`
+  0.6.0) that the tests of the 2014 port compare with (ORC-243). They were
   recorded one time and do not change. The exception is a field that a
   recorded sheet names in `accepted`, which has the value of this engine.
   `orcbrew/recorded-oracle.ts` reads the files, and `golden/README.md` gives
@@ -167,12 +168,12 @@ bun run extract-srd51-cost-text <SRD-OGL_V5.1.txt>            # writes src/rules
 The 2024 content format spec, section _The source data_, gives the steps for
 `srd52.json`. After that import, `content/srd52.json` is the source: rules
 tickets add effects to it by hand. `content/srd51.json` and
-`content/srd51-monsters.json` are regenerated deterministically from
-the content of the old engine in
+`content/srd51-monsters.json` are regenerated deterministically from the
+content of Pubdoor-clj in
 [`scripts/srd51-source/`](scripts/srd51-source/README.md) and the curated SRD
 5.1 tables in `scripts/srd51-*.ts` with `bun run import-srd51`.
 
-The 2014 differential corpus in `fixtures/corpus/` came from the old engine
+The 2014 differential corpus in `fixtures/corpus/` came from Pubdoor-clj
 (ORC-98), and no script here makes it again. See
 [`fixtures/README.md`](../../fixtures/README.md) for its layout.
 

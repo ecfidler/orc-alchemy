@@ -27,7 +27,7 @@ applies.
 | Repository | Bundle root | Contents |
 |---|---|---|
 | `ecfidler/orc-alchemy` | `docs/` | All project knowledge: the plan, reports, the knowledge base, conventions, and agent guides. |
-| `ecfidler/orcpub` | `docs/pubdoor/` | Fork-owned knowledge about the engine package and the fork. |
+| `ecfidler/orcpub` | `docs/pubdoor/` | Fork-owned knowledge about Pubdoor-clj, the old engine, and the fork. |
 
 orc-alchemy is the home of project knowledge. If a new document describes
 only the fork, put it in the fork bundle. Otherwise, put it in orc-alchemy.
@@ -40,7 +40,7 @@ These files do not get OKF frontmatter. They keep their own format.
   GitHub and agent tools read them as plain markdown.
 - Package READMEs, for example `packages/app/README.md` and
   `engine-js/README.md`. npm shows frontmatter as text.
-- `fixtures/README.md`. It describes the record of the old engine's answers.
+- `fixtures/README.md`. It describes the record of the answers of Pubdoor-clj.
 - Skills under `.claude/skills/`. Skills have their own frontmatter.
 - The upstream OrcPub and Dungeon Master's Vault documents in the fork. Do
   not edit them. The fork bundle lists them in
