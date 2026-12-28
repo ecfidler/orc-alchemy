@@ -1,13 +1,15 @@
-// Local-first character storage (doc 03 §Storage): one IndexedDB record per
-// character holding its dmv-character envelope, a summaries index for the
-// list page, and drafts of unsaved changes. A record or a draft of version 1
-// or 2 is read as it is, and the old one is kept in a store of its own: the
-// record at the first save of its new form, and the draft when the character opens (state/character.ts). The same database holds the
-// homebrew packs and custom magic items (packs.ts). When IndexedDB is unavailable or
-// fails, as in some private windows, storage moves to memory for the rest of
-// the session and useStorage says so. A request that fails after that is
-// thrown to the caller. useStorage reports a failed write; a failed read is
-// for its caller to report, since nothing unsaved is at risk.
+// Local-first character storage (docs/design/2014-engine.md, "The stored
+// form of a character"): one IndexedDB record per character holding its
+// dmv-character envelope, a summaries index for the list page, and drafts
+// of unsaved changes. A record or a draft of version 1 or 2 is read as it
+// is, and the old one is kept in a store of its own: the record at the
+// first save of its new form, and the draft when the character opens
+// (state/character.ts). The same database holds the homebrew packs and
+// custom magic items (packs.ts). When IndexedDB is unavailable or fails,
+// as in some private windows, storage moves to memory for the rest of the
+// session and useStorage says so. A request that fails after that is
+// thrown to the caller. useStorage reports a failed write; a failed read
+// is for its caller to report, since nothing unsaved is at risk.
 import { create } from "zustand";
 import type { SavedCharacter } from "../engine/character-2014.ts";
 import { hasCustomItems } from "../engine/custom.ts";
@@ -15,7 +17,7 @@ import type { StoredPlugin } from "../engine/engine-2014.ts";
 import type { FILE_VERSION } from "../engine/import.ts";
 import type { Sheet } from "../engine/sheet.ts";
 
-/** The dmv-character envelope (doc 03), without the version and the character. */
+/** The dmv-character envelope, without the version and the character. */
 interface Envelope {
   format: "dmv-character";
   rules: "2014";

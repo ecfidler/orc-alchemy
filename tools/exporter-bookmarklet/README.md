@@ -26,7 +26,8 @@ the header `Authorization: Token <jwt>`.
 The bookmarklet does not read the EDN. Each string entry is the text of
 one server response, and a list response holds many values. The app reads
 it with the engine's `readServerEdn`. A `characters` entry can also be one
-character as an object (doc 03).
+character as an object. `docs/design/dmv-compatibility.md` has the whole
+format.
 
 ## Test
 

@@ -11,7 +11,7 @@ retired (ORC-243).
 bun install
 ```
 
-- `docs/plan/`: the plan
+- `docs/`: the design specs, the reports and the guides
 - `fixtures/`: the record of the answers of Pubdoor-clj, from `ecfidler/orcpub`
 - `packages/`, `tools/`: workspace packages
 

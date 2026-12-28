@@ -1,7 +1,8 @@
 // The importer and the exporter of a 2014 character (ORC-242). The sections
 // are the scenarios and the quirks R1 to R10 of the specs:
 // docs/design/2014-engine.md ("Legacy DMV character and magic-item
-// import/export") and docs/plan/01-compatibility-contract.md ("C2").
+// import/export") and docs/design/dmv-compatibility.md ("Old
+// characters").
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";

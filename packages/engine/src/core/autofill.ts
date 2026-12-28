@@ -1,6 +1,5 @@
 // Fills the open selections of an entity at random, as the builder's random
-// character button does (the 2014 `autofill` of `@pubdoor/dmv`,
-// docs/plan/02-engine-library.md).
+// character button does (the 2014 `autofill` of `@pubdoor/dmv`).
 
 import { type ActiveSelection, actualPath, availableSelections, build, canChoose, countRemaining } from "./build.ts";
 import { chosenPaths, flattenOptions, optionsAt, pathKey, type StrictEntity } from "./entity.ts";

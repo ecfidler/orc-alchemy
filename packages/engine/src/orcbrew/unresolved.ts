@@ -1,7 +1,7 @@
 // The keys of an imported character that no content has. Port of
 // reconcileMissingContent in facade.cljs of the fork, without its
 // suggestions.
-// Spec: docs/plan/01-compatibility-contract.md ("C2", R8).
+// Spec: docs/design/dmv-compatibility.md ("Old characters", R8).
 
 import { flattenOptions, pathKey } from "../core/entity.ts";
 import { type Entity2014, ITEM_LISTS_2014 } from "../rules2014/built.ts";

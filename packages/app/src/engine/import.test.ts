@@ -150,7 +150,7 @@ test("each unresolved key has its content type's label, or Option", () => {
   ]);
 });
 
-/** A dmv-character envelope of version 1 (doc 03), with a strict entity. */
+/** A dmv-character envelope of version 1, with a strict entity. */
 const envelope = (file: string, fields: StoredMap = {}) => ({
   format: "dmv-character",
   version: 1,
@@ -284,7 +284,7 @@ test("every stored character exports to one dmv-export bundle of dmv-character f
   expect(characters.map((c) => c.legacyId)).toEqual(records.map((r) => r.legacyId));
 });
 
-// Selection order drives modifier order (doc 02, wrinkle 3), so the files must keep it.
+// Selection order drives modifier order (docs/design/dmv-compatibility.md), so the files must keep it.
 type Selections = Entity2014["selections"];
 
 test.each([

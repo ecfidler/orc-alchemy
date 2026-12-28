@@ -1,6 +1,6 @@
 // The converter of a strict entity of the old engine to the plain entity of
 // the 2014 engine. The numbers R1 to R10 are the quirks of old records.
-// Specs: docs/plan/01-compatibility-contract.md ("C2") and
+// Specs: docs/design/dmv-compatibility.md ("Old characters") and
 // docs/design/2014-engine.md ("Legacy DMV character and magic-item
 // import/export").
 
