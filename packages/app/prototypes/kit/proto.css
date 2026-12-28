@@ -6,6 +6,7 @@
 
 /* Tailwind also makes the classes that the prototypes use. */
 @source "../";
+@source "../../src";
 
 :root {
   --proto-bg: #1c2b4a;
