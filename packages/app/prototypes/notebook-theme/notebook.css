@@ -625,7 +625,9 @@
   gap: 0 4px;
 }
 .nb[data-tabs="tape"] .ui-tab-row-tab {
-  padding: 6px 9px 10px;
+  min-width: 56px;
+  padding: 6px 9px 12px;
+  text-align: center;
 }
 .nb[data-tabs="tape"] .ui-tab-row-tab[aria-selected="true"] {
   position: relative;
@@ -635,7 +637,7 @@
   content: "";
   position: absolute;
   inset: auto 0 -2px;
-  height: 8px;
+  height: 10px;
   background: var(--tape-thin);
 }
 

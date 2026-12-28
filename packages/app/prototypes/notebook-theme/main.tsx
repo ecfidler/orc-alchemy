@@ -47,13 +47,13 @@ const definition: PrototypeDefinition = {
         {
           id: "pick",
           label: "D: Your mix",
-          note: "The mix that you sent on December 25. The photo has no paperclip now, the tape patterns are pixel art, and the doodles come from the character: change the character to see others.",
+          note: "The mix that you sent on December 25. The open tab has the strip of tape that you chose, the photo has no paperclip, the tape patterns are pixel art, and the doodles come from the character: change the character to see others.",
           render: () => <SheetPage preset="pick" />,
         },
         {
           id: "second",
-          label: "E: With labels and tabs",
-          note: "D with the second round of the tape labels and the tabs. A label no longer changes the divider or the size of its box. The Tabs list has three new looks, and this page starts with Paper tabs.",
+          label: "E: With tape labels",
+          note: "D with the second round of the tape labels. A label no longer changes the divider or the size of its box.",
           render: () => <SheetPage preset="second" />,
         },
       ],

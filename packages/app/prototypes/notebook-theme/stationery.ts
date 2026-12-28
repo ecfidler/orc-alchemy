@@ -108,6 +108,9 @@ export const CLASSES: Record<string, ClassInk> = {
 
 const tape = (ink: ClassInk, edge: boolean) => `${repeatOf(PATTERNS[ink.pattern], ink.fg, edge)} 0 0 repeat-x, ${ink.bg}`;
 
+/** Half the height of a tape, for the open tab: the first of the two equal lines of a line pattern, or the middle of a motif. */
+const tapeLine = (ink: ClassInk) => ("width" in PATTERNS[ink.pattern] ? tape(ink, false) : tape(ink, false).replace(" 0 0 ", " 0 50% "));
+
 /** Stripes in a see-through black, for a tape that has the color of a section. */
 export const STRIPES = `${repeatOf(PATTERNS.diagonal, "#00000026", false)} 0 0 repeat-x`;
 
@@ -117,7 +120,7 @@ export const inkVars = (key: string) => {
   return {
     "--tape": tape(ink, true),
     "--tape-long": tape(ink, false),
-    "--tape-thin": tape(ink, false).replace(" 0 0 ", " 0 50% "),
+    "--tape-thin": tapeLine(ink),
     "--tape-flat": ink.bg,
     "--pencil-dark": ink.deep,
     "--pencil-light": ink.bg,
@@ -236,13 +239,13 @@ export const PRESETS: Record<string, Omit<Mix, "who">> = {
     tape: "section",
     tabs: "flags",
   },
-  // The mix that Ethan sent in a comment on 2026-12-25.
-  pick: { on: ["damage", "marker", "scribble", "cut", "strips", "photo", "stickers", "doodles"], ruling: "dot", tape: "class", tabs: "today" },
-  // His mix with the second round of the two elements that he left out: the tape labels and the tabs.
+  // The mix that Ethan sent in a comment on 2026-12-25, with the tabs that he chose on 2026-12-28.
+  pick: { on: ["damage", "marker", "scribble", "cut", "strips", "photo", "stickers", "doodles"], ruling: "dot", tape: "class", tabs: "tape" },
+  // His mix with the second round of the tape labels, which he has not decided on.
   second: {
     on: ["damage", "marker", "scribble", "cut", "strips", "labels", "photo", "stickers", "doodles"],
     ruling: "dot",
     tape: "class",
-    tabs: "paper",
+    tabs: "tape",
   },
 };
