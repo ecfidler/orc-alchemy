@@ -12,7 +12,7 @@ import { useRounds } from "./useRounds.ts";
 /** The width below which the window is already a phone: the Phone view is not needed (the app's own breakpoint). */
 const NARROW = "(max-width: 719.98px)";
 /** The width from which the Questions panel leaves enough of the page in view (below it, a variant link collapses it). */
-const ROOMY = "(min-width: 1100px)";
+const ROOMY = "(min-width: 1700px)";
 
 function useNarrow() {
   const subscribe = useCallback((listener: () => void) => {

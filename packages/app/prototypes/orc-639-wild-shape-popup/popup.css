@@ -1,0 +1,38 @@
+/* PROTOTYPE (ORC-639): the popups and the toast start below the bar of the prototype (--bar, main.tsx). */
+/* The folded Questions panel is at the bottom right, so the popups leave a strip for it. */
+:root {
+  --folded: 48px;
+}
+@media (min-width: 601px) {
+  .ui-modal {
+    top: calc(50% + var(--bar, 0px) / 2 - var(--folded) / 2);
+    max-height: calc(100dvh - var(--bar, 0px) - 24px - var(--folded));
+  }
+  .ui-modal[data-fill] {
+    height: calc(100dvh - var(--bar, 0px) - 24px - var(--folded));
+  }
+}
+.ui-toast {
+  margin-top: var(--bar, 0px);
+}
+@media (max-width: 600px) {
+  .ui-modal {
+    top: var(--bar, 0px);
+    height: calc(100% - var(--bar, 0px) - var(--folded));
+  }
+}
+/* The second way in: the name of the entry is a link, as a spell name on the sheet. */
+.ws-name-link {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+/* The sheet is long, so the bar of the prototype stays in view while it scrolls. */
+@media (min-width: 601px) {
+  #proto-chrome {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+}

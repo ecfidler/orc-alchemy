@@ -77,6 +77,8 @@ try {
         if ((await desktop.evaluate(() => location.hash)) === before) problems.push("Questions: a link to a variant does not show it.");
         if (!(await filled(desktop))) problems.push("Questions: the variant of a link shows nothing, or its error.");
       }
+      // Under the width ROOMY (ProtoApp.tsx) the link has collapsed the panel: expand it, then test the two clicks.
+      if ((await panel.locator(".proto-question").count()) === 0) await panel.locator(".proto-round-toggle").click();
       await panel.locator(".proto-round-toggle").click();
       if ((await panel.locator(".proto-question").count()) > 0) problems.push("Questions: the panel does not collapse.");
       await panel.locator(".proto-round-toggle").click();
