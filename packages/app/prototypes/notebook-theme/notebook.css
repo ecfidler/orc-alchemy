@@ -595,6 +595,103 @@
   --skin: #a9ccff;
 }
 
+/* ---------- The other look of a condition: a page marker, as the tabs of the menu, with the X in its darker end ---------- */
+.nb[data-conditions="tabs"] .ui-tokens {
+  gap: 8px;
+}
+.nb[data-conditions="tabs"] .ui-token {
+  --ink: var(--flag-ink);
+  --ink-muted: var(--flag-ink);
+  --panel: rgb(0 0 0 / 0.1);
+  --focus-ring: var(--flag-ink);
+  --end: 30px;
+  gap: 0;
+  min-height: 30px;
+  padding: 0 0 0 11px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--flag-ink);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--flag, #aeb6c2) 55%, #ffffff) calc(100% - var(--end)),
+    var(--flag, #aeb6c2) calc(100% - var(--end))
+  );
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 3px 6px -4px var(--note-shadow);
+  rotate: none;
+}
+.nb[data-conditions="tabs"] .ui-token:nth-child(even) {
+  rotate: none;
+}
+/* A condition that the app adds has no X, so its end is narrow, as a mark only. */
+.nb[data-conditions="tabs"] .ui-token:not(:has(> .ui-x-button)) {
+  --end: 12px;
+  padding-right: 14px;
+}
+.nb[data-conditions="tabs"] .ui-token-open {
+  min-height: 30px;
+  margin: 0 0 0 -11px;
+  padding: 3px 11px 0;
+  /* A button does not take these from the token. */
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.nb[data-conditions="tabs"] .ui-token > .ui-token-label:not(.ui-token-open) {
+  padding: 3px 11px 0 0;
+}
+.nb[data-conditions="tabs"] .ui-token > .ui-slot-circles {
+  margin-right: 9px;
+}
+.nb[data-conditions="tabs"] .ui-token > .ui-x-button {
+  align-self: stretch;
+  width: var(--end);
+  height: auto;
+  color: var(--flag-ink);
+  border: 0;
+  border-radius: 0;
+}
+.nb[data-conditions="tabs"] .ui-token > .ui-x-button:hover {
+  background: rgb(0 0 0 / 0.14);
+}
+[data-token="poisoned"] {
+  --flag: #7ee08f;
+}
+[data-token="frightened"] {
+  --flag: #c9a6ff;
+}
+[data-token="prone"] {
+  --flag: #dcae72;
+}
+[data-token="charmed"] {
+  --flag: #ff9ccb;
+}
+[data-token="grappled"],
+[data-token="restrained"] {
+  --flag: #ffae5c;
+}
+[data-token="invisible"] {
+  --flag: #8fe0e6;
+}
+[data-token="paralyzed"],
+[data-token="stunned"] {
+  --flag: #ffe45c;
+}
+[data-token="petrified"] {
+  --flag: #c2b99f;
+}
+[data-token="deafened"] {
+  --flag: #86c8ea;
+}
+[data-token="exhaustion"] {
+  --flag: #eba98c;
+}
+[data-token^="concentrati"] {
+  --flag: #7fb6ff;
+}
+
 /* Inspiration is the gold star that a teacher gives. */
 .nb[data-on~="stickers"] [data-inspiration-mark] .ui-icon {
   display: none;

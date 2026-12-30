@@ -25,7 +25,16 @@ export function NotebookPage({ mix, current, doodles = [], image, children }: Pa
   useDamageWords(root, on("damage"));
   const color = mix.color ?? mix.who;
   return (
-    <div ref={root} className="nb" data-on={mix.on.join(" ")} data-ruling={mix.ruling} data-tape={mix.tape} data-tabs={mix.tabs} style={inkVars(color)}>
+    <div
+      ref={root}
+      className="nb"
+      data-on={mix.on.join(" ")}
+      data-ruling={mix.ruling}
+      data-tape={mix.tape}
+      data-tabs={mix.tabs}
+      data-conditions={mix.conditions}
+      style={inkVars(color)}
+    >
       <style>{COLOR_CSS}</style>
       <Shell
         width="standard"

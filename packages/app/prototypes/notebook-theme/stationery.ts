@@ -176,8 +176,14 @@ export const TABS: [Tabs, string][] = [
   ["paper", "Paper tabs"],
   ["flags", "Page flags"],
 ];
+/** The look of the conditions. The stickers follow the "Stickers" switch, and the menu tabs do not. */
+export type Conditions = "stickers" | "tabs";
+export const CONDITIONS: [Conditions, string][] = [
+  ["stickers", "Stickers"],
+  ["tabs", "Menu tabs"],
+];
 /** `color` is the tape that the player picked, as a key of CLASSES. Without it, the sheet has the tape of the class. */
-export type Mix = { on: Part[]; ruling: Ruling; tape: "class" | "section"; tabs: Tabs; who: string; color?: string };
+export type Mix = { on: Part[]; ruling: Ruling; tape: "class" | "section"; tabs: Tabs; who: string; color?: string; conditions?: Conditions };
 
 /** The tapes that a player can pick (Ethan, 2026-12-25: the player picks the color, and the class color is the start). */
 export const TAPES: [string, string][] = [
@@ -241,4 +247,6 @@ export const PRESETS: Record<string, Omit<Mix, "who">> = {
   },
   // The mix that Ethan sent in a comment on 2026-12-25, with the tabs that he chose on 2026-12-28, and without the doodles since 2026-12-30.
   pick: { on: ["damage", "marker", "scribble", "cut", "strips", "photo", "stickers"], ruling: "dot", tape: "class", tabs: "tape" },
+  // The conditions as the page markers of the menu, next to the stickers of D (Ethan, 2026-12-30).
+  markers: { on: ["damage", "marker", "scribble", "cut", "strips", "photo", "stickers"], ruling: "dot", tape: "class", tabs: "tape", conditions: "tabs" },
 };

@@ -1,7 +1,7 @@
 // PROTOTYPE, throwaway: the strip of switches over a page, in the look of the prototype bar and not of the design.
 import { useProtoState } from "../kit/index.ts";
 import { PEOPLE_BY_KEY } from "./people.ts";
-import { type Mix, PARTS, type Part, PRESETS, type Ruling, TABS, TAPES, type Tabs } from "./stationery.ts";
+import { CONDITIONS, type Conditions, type Mix, PARTS, type Part, PRESETS, type Ruling, TABS, TAPES, type Tabs } from "./stationery.ts";
 
 export function useMix(preset: string) {
   const [mix, setMix] = useProtoState<Mix>("mix-4", { ...PRESETS[preset], who: "wizard" });
@@ -64,6 +64,22 @@ export function Mixer({ mix, setMix, reset, parts, people = true }: ReturnType<t
           <span>Tabs</span>
           <select id="mix-tabs" value={mix.tabs} onChange={(e) => setMix((now) => ({ ...now, tabs: e.target.value as Tabs }))}>
             {TABS.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {people && (
+        <label className="mixer-group">
+          <span>Conditions</span>
+          <select
+            id="mix-conditions"
+            value={mix.conditions ?? "stickers"}
+            onChange={(e) => setMix((now) => ({ ...now, conditions: e.target.value as Conditions }))}
+          >
+            {CONDITIONS.map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
               </option>

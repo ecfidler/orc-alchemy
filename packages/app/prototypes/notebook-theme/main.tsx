@@ -50,6 +50,12 @@ const definition: PrototypeDefinition = {
           note: "Your mix after the third round. Gold stars mark the saves and skills that a character is proficient in, and two stars mark expertise: see the rogue. Hover or click an ability to run the highlighter over its save and its skills. The photo shows only for a character with an image link, which here are the wizard and the druid.",
           render: () => <SheetPage preset="pick" />,
         },
+        {
+          id: "markers",
+          label: "E: Conditions as tabs",
+          note: "D with the conditions as the page markers of the menu. The X is in the darker end. Add conditions with the button to see the other colors, and switch to D to compare the stickers.",
+          render: () => <SheetPage preset="markers" />,
+        },
       ],
     },
     {
