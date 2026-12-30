@@ -218,30 +218,28 @@
   color: var(--a);
   font-weight: 600;
 }
-/* On the highlighter, the ink is darker so that it stays readable. */
-:root:not([data-theme="dark"])
-  .nb[data-on~="ability"][data-on~="marker"]
-  [data-box="skills"]
-  li:has(> [role="img"]:first-child):not(.skill-highlight)
-  > :nth-child(2)
-  > span {
-  color: color-mix(in srgb, var(--a) 72%, black);
+/*
+ * The highlighter marks the save and the skills of the ability that is hovered or selected (Ethan, 2026-12-30), in place of
+ * the yellow box of the app. The stroke is only behind the text, so the star or the box and the disadvantage mark stay on paper.
+ */
+.nb[data-on~="marker"] .skill-highlight {
+  --ink: inherit;
+  --ink-muted: color-mix(in srgb, var(--ink) 80%, var(--tape-flat));
+  background: none;
+  box-shadow: none;
 }
-
-/* A highlighter stroke behind the text of each proficient line. */
-.nb[data-on~="marker"] :is([data-box="skills"], [data-box="saving-throws"]) li:not(.skill-highlight):has(> [role="img"]:first-child) > :nth-child(2) {
+.nb[data-on~="marker"] .skill-highlight > :nth-child(2) {
   --stroke: color-mix(in srgb, var(--tape-flat) 72%, transparent);
   margin-inline: -4px;
   padding-inline: 4px 7px;
   background:
     linear-gradient(98deg, transparent 2px, var(--stroke) 4px, var(--stroke) calc(100% - 5px), transparent calc(100% - 2px)) 0 60% / 100% 78% no-repeat;
 }
-:root[data-theme="dark"]
-  .nb[data-on~="marker"]
-  :is([data-box="skills"], [data-box="saving-throws"])
-  li:not(.skill-highlight):has(> [role="img"]:first-child)
-  > :nth-child(2) {
+:root[data-theme="dark"] .nb[data-on~="marker"] .skill-highlight > :nth-child(2) {
   --stroke: color-mix(in srgb, var(--tape-flat) 38%, transparent);
+}
+.nb[data-on~="marker"] .skill-highlight [data-disadvantage] {
+  color: var(--danger);
 }
 
 /* A spent slot or use is crossed out in pencil. The circle stays, so the count is still easy to read. */
