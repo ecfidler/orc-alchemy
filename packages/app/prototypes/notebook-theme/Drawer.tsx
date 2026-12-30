@@ -124,7 +124,7 @@ function DoodleList() {
     <Part
       wide
       title="Margin doodles"
-      job="Drawn from the sheet: one each from the best weapon, the race, the subclass, a prepared spell, a tool or gear, and the background. They change when the character does, and a character with few choices has few doodles."
+      job="Left out of your mix for now. Drawn from the sheet: one each from the best weapon, the race, the subclass, a prepared spell, a tool or gear, and the background. They change when the character does, and a character with few choices has few doodles."
     >
       <ul className="doodle-list">
         {Object.entries(PEOPLE_BY_KEY).map(([key, person]) => (
@@ -189,7 +189,7 @@ function Stickers() {
     <Part
       wide
       title="Stickers"
-      job="A state that you put on and peel off: a condition, inspiration as a gold star, the class of a character. A player cannot put other stickers on a sheet."
+      job="A state that you put on and peel off: a condition, inspiration and each proficiency as a gold star, the class of a character. A player cannot put other stickers on a sheet."
     >
       <div className="sticker-samples">
         {STATES.map((name, i) => (

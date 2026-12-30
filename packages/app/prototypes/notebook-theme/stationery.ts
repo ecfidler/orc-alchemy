@@ -239,13 +239,6 @@ export const PRESETS: Record<string, Omit<Mix, "who">> = {
     tape: "section",
     tabs: "flags",
   },
-  // The mix that Ethan sent in a comment on 2026-12-25, with the tabs that he chose on 2026-12-28.
-  pick: { on: ["damage", "marker", "scribble", "cut", "strips", "photo", "stickers", "doodles"], ruling: "dot", tape: "class", tabs: "tape" },
-  // His mix with the second round of the tape labels, which he has not decided on.
-  second: {
-    on: ["damage", "marker", "scribble", "cut", "strips", "labels", "photo", "stickers", "doodles"],
-    ruling: "dot",
-    tape: "class",
-    tabs: "tape",
-  },
+  // The mix that Ethan sent in a comment on 2026-12-25, with the tabs that he chose on 2026-12-28, and without the doodles since 2026-12-30.
+  pick: { on: ["damage", "marker", "scribble", "cut", "strips", "photo", "stickers"], ruling: "dot", tape: "class", tabs: "tape" },
 };

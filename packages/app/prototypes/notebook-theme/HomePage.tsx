@@ -1,17 +1,27 @@
 // PROTOTYPE, throwaway: Home and Characters with the elements of the notebook look. The texts are the texts of the app today.
-import { Button, type PixelIconName } from "@orc-alchemy/ui";
+import { Button } from "@orc-alchemy/ui";
 import { Potion } from "../../src/components/Potion.tsx";
 import { useProtoState } from "../kit/index.ts";
 import { Mixer, useMix } from "./Mixer.tsx";
 import mugStain from "./mug-stain.svg?raw";
 import { IconSticker, NotebookPage, Photo } from "./Page.tsx";
-import { CLASSES, inkVars } from "./stationery.ts";
+import { GNOME, HALF_ELF } from "./portraits.ts";
+import { CLASSES, inkVars, type Mix } from "./stationery.ts";
 
-const PEOPLE = [
-  { name: "Fimble Nackle", line: "Gnome · Wizard 5", ink: "wizard" },
+type Listed = { name: string; line: string; ink: string; image?: string };
+
+const PEOPLE: Listed[] = [
+  { name: "Fimble Nackle", line: "Gnome · Wizard 5", ink: "wizard", image: GNOME },
   { name: "Ilsa Brightwater", line: "Cleric 9", ink: "cleric" },
   { name: "Korga Stormhide", line: "Human · Barbarian 5", ink: "barbarian" },
 ];
+
+/** The photo of a character with an image link, or else the sticker of the class. */
+function Face({ person: { name, ink, image }, mix }: { person: Listed; mix: Mix }) {
+  if (image && mix.on.includes("photo")) return <Photo name="" image={image} ink={ink} className="small-photo" />;
+  if (!mix.on.includes("stickers")) return null;
+  return <IconSticker icon={CLASSES[ink].icon} ink={ink} size={48} tilt={name.length % 2 ? 5 : -6} />;
+}
 
 export function HomePage() {
   const mixer = useMix("notebook");
@@ -71,9 +81,9 @@ export function HomePage() {
               {PEOPLE.map((person, i) => (
                 <li key={person.name} style={{ ...inkVars(person.ink), rotate: `${[-0.8, 0.6, -0.4][i]}deg` }}>
                   {mix.on.includes("strips") && <span className="washi" aria-hidden="true" />}
-                  {mix.on.includes("photo") && <Photo name="" ink={person.ink} className="small-photo" />}
+                  <Face person={person} mix={mix} />
                   <span className="min-w-0">
-                    <a href="#notebook" className="written text-[21px] leading-tight font-medium">
+                    <a href="#pick" className="written text-[21px] leading-tight font-medium">
                       {person.name}
                     </a>
                     <span className="block text-[14.5px] text-ink-muted">{person.line}</span>
@@ -88,11 +98,12 @@ export function HomePage() {
   );
 }
 
-const ALL = [
+const ALL: Listed[] = [
   ...PEOPLE,
   { name: "Maris Fenn", line: "Half-Elf · Bard 3", ink: "bard" },
   { name: "Oswin Tallow", line: "Human · Fighter 11", ink: "fighter" },
   { name: "Sable Quill", line: "Drow · Warlock 10", ink: "warlock" },
+  { name: "Maren Ashgrove", line: "Half-Elf · Druid 5", ink: "druid", image: HALF_ELF },
   { name: "Thistle Underbough", line: "Halfling · Druid 7", ink: "druid" },
   { name: "Tamsin Vey", line: "Tiefling · Artificer 3", ink: "pack" },
 ].sort((a, b) => a.name.localeCompare(b.name));
@@ -123,12 +134,9 @@ export function CharactersPage() {
           {ALL.map((person) => (
             <li key={person.name} style={inkVars(person.ink)}>
               {mix.on.includes("strips") && <span className="washi" aria-hidden="true" />}
-              {form === "cards" && mix.on.includes("photo") && <Photo name="" ink={person.ink} className="small-photo" />}
-              {(form === "rows" || !mix.on.includes("photo")) && mix.on.includes("stickers") && (
-                <IconSticker icon={CLASSES[person.ink].icon as PixelIconName} ink={person.ink} size={48} tilt={person.name.length % 2 ? 5 : -6} />
-              )}
+              <Face person={person} mix={mix} />
               <span className="min-w-0 flex-1">
-                <a href="#notebook" className="written text-[19px] leading-[1.3] font-medium">
+                <a href="#pick" className="written text-[19px] leading-[1.3] font-medium">
                   {person.name}
                 </a>
                 <span className="block text-[14.5px] text-ink-muted">{person.line}</span>

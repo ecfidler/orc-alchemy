@@ -1,11 +1,11 @@
 // PROTOTYPE, throwaway: the shell of the app around a page, with the switches of the mixer as data attributes.
 import { type FlagColor, FlagTab, FlagTabs, Shell } from "@orc-alchemy/ui";
-import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Potion } from "../../src/components/Potion.tsx";
 import type { Doodle } from "./doodles.ts";
 import { PEOPLE_BY_KEY } from "./people.ts";
 import { DieCut, StickerIcon } from "./StickerIcon.tsx";
-import { ABILITY_INK, CLASSES, DAMAGE, inkVars, type Mix, STRIPES, teeth } from "./stationery.ts";
+import { ABILITY_INK, DAMAGE, inkVars, type Mix, STRIPES, teeth } from "./stationery.ts";
 
 const TABS: { label: string; short?: string; color: FlagColor; to?: string }[] = [
   { label: "Characters", color: "yellow", to: "#characters" },
@@ -15,12 +15,14 @@ const TABS: { label: string; short?: string; color: FlagColor; to?: string }[] =
   { label: "Preferences", short: "Prefs", color: "orange" },
 ];
 
-export function NotebookPage({ mix, current, doodles = [], children }: { mix: Mix; current?: string; doodles?: Doodle[]; children: ReactNode }) {
+type PageProps = { mix: Mix; current?: string; doodles?: Doodle[]; image?: string | null; children: ReactNode };
+
+/** `image` is the image link of the character. Without one, there is no photo. */
+export function NotebookPage({ mix, current, doodles = [], image, children }: PageProps) {
   const root = useRef<HTMLDivElement>(null);
   const on = (part: Mix["on"][number]) => mix.on.includes(part);
   useStampedBoxes(root);
   useDamageWords(root, on("damage"));
-  const ink = CLASSES[mix.who];
   const color = mix.color ?? mix.who;
   return (
     <div ref={root} className="nb" data-on={mix.on.join(" ")} data-ruling={mix.ruling} data-tape={mix.tape} data-tabs={mix.tabs} style={inkVars(color)}>
@@ -51,7 +53,9 @@ export function NotebookPage({ mix, current, doodles = [], children }: { mix: Mi
                 </FlagTab>
               ))}
             </FlagTabs>
-            {on("photo") && <Photo name={PEOPLE_BY_KEY[mix.who].name.split(" ")[0]} ink={color} icon={ink.icon} className="rail-photo" taped={on("strips")} />}
+            {on("photo") && image && (
+              <Photo key={image} name={PEOPLE_BY_KEY[mix.who].name.split(" ")[0]} image={image} ink={color} className="rail-photo" taped={on("strips")} />
+            )}
             {on("doodles") && doodles.length > 0 && (
               <div className="doodles" aria-hidden="true">
                 {doodles.map(({ icon, from }) => (
@@ -70,14 +74,16 @@ export function NotebookPage({ mix, current, doodles = [], children }: { mix: Mi
   );
 }
 
-/** An instant photo: the pixel icon of the class stands in for a portrait. */
-export function Photo({ name, ink, icon, taped = false, className = "" }: { name: string; ink: string; icon?: string; taped?: boolean; className?: string }) {
+type PhotoProps = { name: string; image: string; ink: string; taped?: boolean; className?: string };
+
+/** An instant photo of the character. An image that does not load leaves no empty photo, as in the list of characters. */
+export function Photo({ name, image, ink, taped = false, className = "" }: PhotoProps) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
   return (
     <figure className={`photo ${className}`} style={inkVars(ink)}>
       {taped && <span className="washi" />}
-      <div>
-        <StickerIcon name={icon ?? CLASSES[ink].icon} />
-      </div>
+      <img src={image} alt="" onError={() => setFailed(true)} />
       <figcaption>{name}</figcaption>
     </figure>
   );

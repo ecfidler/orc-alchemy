@@ -154,12 +154,9 @@
   padding: 5px 5px 12px;
   rotate: -3deg;
 }
-.small-photo > div {
+.small-photo > img {
+  width: 56px;
   height: 56px;
-}
-.small-photo > div .ui-icon {
-  width: 48px;
-  height: 48px;
 }
 .small-photo figcaption {
   display: none;

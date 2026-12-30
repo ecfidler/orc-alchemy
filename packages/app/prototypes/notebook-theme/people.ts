@@ -1,4 +1,4 @@
-// PROTOTYPE, throwaway: six sample characters from the test fixtures, each in the middle of a fight, so the marks and the stickers show.
+// PROTOTYPE, throwaway: seven sample characters from the test fixtures, each in the middle of a fight, so the marks and the stickers show.
 
 import barbarian from "../../../../fixtures/characters/barbarian-5.strict.json";
 import wizard from "../../../../fixtures/characters/wizard-5.strict.json";
@@ -8,10 +8,13 @@ import ranger from "../../../../fixtures/corpus/srd-ranger-11-dragonborn.strict.
 import rogue from "../../../../fixtures/corpus/srd-rogue-11-dwarf.strict.json";
 import cleric from "../../e2e/life-cleric-9.strict.json";
 import type { PlayedEntity } from "../../src/engine/character-2014.ts";
+import { setDescription } from "../../src/engine/description.ts";
 import { engine2014, type StoredPlay } from "../../src/engine/engine-2014.ts";
 import { convertOldCharacter } from "../../src/engine/import.ts";
+import { GNOME, HALF_ELF } from "./portraits.ts";
 
-type Person = { label: string; name: string; old: Record<string, unknown>; play: Partial<StoredPlay> };
+/** `image` stands in for the image link that a player gives in the description. Most samples have none. */
+type Person = { label: string; name: string; image?: string; old: Record<string, unknown>; play: Partial<StoredPlay> };
 const slots = (regular: Record<number, number>) => ({ slotsSpent: { regular, pact: 0 } });
 
 /** The key is the class, which gives the tape and the icon. */
@@ -19,6 +22,7 @@ export const PEOPLE_BY_KEY: Record<string, Person> = {
   wizard: {
     label: "Wizard 5",
     name: "Fimble Nackle",
+    image: GNOME,
     old: wizard,
     play: { inspiration: true, conditions: ["charmed"], concentration: "haste", currentHp: 21, tempHp: 5, ...slots({ 1: 2, 2: 1, 3: 1 }) },
   },
@@ -33,6 +37,7 @@ export const PEOPLE_BY_KEY: Record<string, Person> = {
   druid: {
     label: "Druid 5",
     name: "Maren Ashgrove",
+    image: HALF_ELF,
     old: druid,
     play: { inspiration: true, conditions: ["restrained"], currentHp: 25, ...slots({ 1: 1, 2: 2 }) },
   },
@@ -48,7 +53,8 @@ export function playedOf(who: string, play?: StoredPlay): PlayedEntity {
   if (!start) {
     const person = PEOPLE_BY_KEY[who];
     const { entity, play: fresh } = convertOldCharacter({ entity: person.old }, { homebrew: undefined });
-    start = { entity: engine2014().setValue(entity, "name", person.name), play: { ...fresh, ...person.play } };
+    const named = engine2014().setValue(entity, "name", person.name);
+    start = { entity: setDescription(named, "imageUrl", person.image ?? ""), play: { ...fresh, ...person.play } };
     converted.set(who, start);
   }
   return play ? { entity: start.entity, play } : start;

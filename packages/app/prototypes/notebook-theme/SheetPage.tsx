@@ -71,7 +71,7 @@ function LoadedSheet({ preset }: { preset: string }) {
   return (
     <QueryClientProvider client={client}>
       <Mixer {...mixer} />
-      <NotebookPage mix={mix} current="Characters" doodles={doodles}>
+      <NotebookPage mix={mix} current="Characters" doodles={doodles} image={sheet.portrait}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <Button icon="left">Back to List</Button>
           <span className="flex flex-wrap items-center gap-3">

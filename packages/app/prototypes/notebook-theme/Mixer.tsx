@@ -4,7 +4,7 @@ import { PEOPLE_BY_KEY } from "./people.ts";
 import { type Mix, PARTS, type Part, PRESETS, type Ruling, TABS, TAPES, type Tabs } from "./stationery.ts";
 
 export function useMix(preset: string) {
-  const [mix, setMix] = useProtoState<Mix>("mix-3", { ...PRESETS[preset], who: "wizard" });
+  const [mix, setMix] = useProtoState<Mix>("mix-4", { ...PRESETS[preset], who: "wizard" });
   return { mix, setMix, reset: () => setMix((now) => ({ ...PRESETS[preset], who: now.who })), preset };
 }
 

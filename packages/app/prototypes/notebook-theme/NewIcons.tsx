@@ -6,7 +6,7 @@ import { useProtoState } from "../kit/index.ts";
 import { DieLoader } from "./DieLoader.tsx";
 import { Part, StickerPage } from "./Drawer.tsx";
 import { DOODLES, NEW_ICONS, type NewIcon, ROUNDS, THINGS } from "./new-icons.ts";
-import { IconSticker, NotebookPage, Photo } from "./Page.tsx";
+import { IconSticker, NotebookPage } from "./Page.tsx";
 import { PencilLoader } from "./PencilLoader.tsx";
 import { StickerIcon } from "./StickerIcon.tsx";
 import { CLASSES, inkVars, type Mix, PRESETS } from "./stationery.ts";
@@ -91,7 +91,6 @@ export function NewIconsPage() {
           job="Click an icon above, then choose its color. This is how it looks for a class from a pack, which has no icon today."
         >
           <div className="icon-try">
-            <Photo name="Tamsin" ink={ink} icon={picked} taped className="-rotate-2" />
             <div className="icon-try-side">
               <fieldset className="swatches">
                 <legend>{NEW_ICONS[picked].name}</legend>

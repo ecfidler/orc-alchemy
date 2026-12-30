@@ -47,14 +47,8 @@ const definition: PrototypeDefinition = {
         {
           id: "pick",
           label: "D: Your mix",
-          note: "The mix that you sent on December 25. The open tab has the strip of tape that you chose, the photo has no paperclip, the tape patterns are pixel art, and the doodles come from the character: change the character to see others.",
+          note: "Your mix after the third round. Gold stars mark the saves and skills that a character is proficient in, and two stars mark expertise: see the rogue. The photo shows only for a character with an image link, which here are the wizard and the druid.",
           render: () => <SheetPage preset="pick" />,
-        },
-        {
-          id: "second",
-          label: "E: With tape labels",
-          note: "D with the second round of the tape labels. A label no longer changes the divider or the size of its box.",
-          render: () => <SheetPage preset="second" />,
         },
       ],
     },
@@ -70,7 +64,7 @@ const definition: PrototypeDefinition = {
         {
           id: "characters",
           label: "Characters",
-          note: "Each character has the sticker and the tape of its class. The class from a pack has kraft tape. Compare rows and cards.",
+          note: "Each character has the tape of its class, and its photo when it has an image link, or else the sticker of its class. The class from a pack has kraft tape. Compare rows and cards.",
           render: () => <CharactersPage />,
         },
       ],
