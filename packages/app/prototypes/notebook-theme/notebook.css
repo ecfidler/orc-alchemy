@@ -407,12 +407,15 @@
   outline: 1px solid transparent;
 }
 .photo figcaption {
-  padding: 3px 0 5px;
+  padding: 4px 0 6px;
+  font: 500 17px / 1.2 var(--font-serif);
+  text-align: center;
+}
+.nb[data-on~="hand"] .photo figcaption {
   font:
     19px / 1.2 "Patrick Hand",
     "Segoe Print",
     cursive;
-  text-align: center;
 }
 /* The photo has a strip of tape over its top edge, half on the paper of the photo and half on the page. */
 .photo > .washi {

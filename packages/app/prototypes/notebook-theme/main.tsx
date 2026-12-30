@@ -53,7 +53,7 @@ const definition: PrototypeDefinition = {
         {
           id: "markers",
           label: "E: Conditions as tabs",
-          note: "D with the conditions as the page markers of the menu. The X is in the darker end. Add conditions with the button to see the other colors, and switch to D to compare the stickers.",
+          note: "The look that you settled on: D, with the conditions as the page markers of the menu. The X is in the darker end. Add conditions with the button to see the other colors, and switch to D to compare the stickers.",
           render: () => <SheetPage preset="markers" />,
         },
       ],
