@@ -112,6 +112,13 @@
   border-color: color-mix(in srgb, var(--rule-strong) 42%, var(--paper));
   box-shadow: var(--lift);
 }
+/* A cut-out box that is a control keeps the ink ring of the app, with its shadow on the page. */
+.nb[data-on~="cut"]
+  :is(.ui-stat-box.ui-box-toggle[data-pressed], .ui-box-toggle:hover, .ui-box-toggle:focus-visible, .touch-mark:is(:hover, :focus-visible, [data-popup-open])) {
+  box-shadow:
+    inset 0 0 0 2px var(--ink),
+    var(--lift);
+}
 .nb[data-on~="cut"] :is(.ui-framed-box, .ui-small-box, .nb-sheet header > div:last-child) {
   border-radius: 2px;
 }
