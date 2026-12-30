@@ -5,6 +5,7 @@ import "./pages.css";
 import { mountPrototype, type PrototypeDefinition } from "../kit/index.ts";
 import { Drawer } from "./Drawer.tsx";
 import { CharactersPage, HomePage } from "./HomePage.tsx";
+import { DescriptionPage, PreferencesPage } from "./LookPage.tsx";
 import { LoadingPage, NewIconsPage } from "./NewIcons.tsx";
 import { rounds } from "./round.ts";
 import { SheetPage } from "./SheetPage.tsx";
@@ -55,6 +56,41 @@ const definition: PrototypeDefinition = {
           label: "E: Conditions as tabs",
           note: "The look that you settled on: D, with the conditions as the page markers of the menu. The X is in the darker end. Add conditions with the button to see the other colors, and switch to D to compare the stickers.",
           render: () => <SheetPage preset="markers" />,
+        },
+        {
+          id: "no-tape-ink",
+          label: "E, tape off: ink line",
+          note: "E with the tape turned off in Preferences. The open tab of Features & traits has the ink line of today.",
+          render: () => <SheetPage preset="noTapeInk" />,
+        },
+        {
+          id: "no-tape-color",
+          label: "E, tape off: color line",
+          note: "E with the tape turned off in Preferences. The open tab of Features & traits has a plain line in the accent color.",
+          render: () => <SheetPage preset="noTapeColor" />,
+        },
+      ],
+    },
+    {
+      label: "Controls",
+      variants: [
+        {
+          id: "style-popups",
+          label: "Description: buttons",
+          note: "The new group Sheet style in the Description step. Each of the three choices is a button that opens its options. The sample below them changes at once. Change the class to see that a choice you did not make follows it.",
+          render: () => <DescriptionPage form="popup" />,
+        },
+        {
+          id: "style-open",
+          label: "Description: all open",
+          note: "The same group with every option on the page.",
+          render: () => <DescriptionPage form="open" />,
+        },
+        {
+          id: "preferences",
+          label: "Preferences",
+          note: "Two checkboxes under the Theme select. The dots change on this page. The tape changes on the sample at the bottom.",
+          render: () => <PreferencesPage />,
         },
       ],
     },

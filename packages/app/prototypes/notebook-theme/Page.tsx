@@ -83,14 +83,14 @@ export function NotebookPage({ mix, current, doodles = [], image, children }: Pa
   );
 }
 
-type PhotoProps = { name: string; image: string; ink: string; taped?: boolean; className?: string };
+type PhotoProps = { name: string; image: string; ink: string; taped?: boolean; className?: string; vars?: CSSProperties };
 
 /** An instant photo of the character. An image that does not load leaves no empty photo, as in the list of characters. */
-export function Photo({ name, image, ink, taped = false, className = "" }: PhotoProps) {
+export function Photo({ name, image, ink, taped = false, className = "", vars = inkVars(ink) }: PhotoProps) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
   return (
-    <figure className={`photo ${className}`} style={inkVars(ink)}>
+    <figure className={`photo ${className}`} style={vars}>
       {taped && <span className="washi" />}
       <img src={image} alt="" onError={() => setFailed(true)} />
       <figcaption>{name}</figcaption>

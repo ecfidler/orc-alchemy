@@ -153,6 +153,7 @@ const TAB_NAMES = ["All", "Wizard", "Race", "Background"];
 const TAB_JOBS: Record<Tabs, string> = {
   today: "The ink line of the app.",
   tape: "The names stay as today, and a thin strip of the character's tape marks the open one.",
+  color: "The tape turned off: a plain line in the color of the character.",
   paper: "Only paper. The open tab is part of the page, and the others are behind it.",
   flags: "Page markers, as the tabs in the margin of the app, with a color for each tab.",
 };

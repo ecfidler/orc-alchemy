@@ -851,3 +851,147 @@
 :root[data-theme="dark"] .torn {
   background-color: #161616;
 }
+
+/* ---------- The look of a character in the Description step, and Preferences ---------- */
+.look-page .ui-label,
+.look-popup .ui-label {
+  display: block;
+}
+.look-dot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid;
+  border-radius: 50%;
+}
+.look-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  margin-top: 4px;
+  padding: 0 10px;
+  font: 16px var(--font-serif);
+  color: var(--ink);
+  text-align: left;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.look-trigger > span:nth-of-type(2),
+.look-trigger > .icon-sticker + span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.look-trigger .washi {
+  flex: none;
+  width: 64px;
+}
+.look-popup {
+  width: 296px;
+}
+.look-popup[data-wide] {
+  max-height: 420px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.nb .look-sample .look-name::before {
+  display: none;
+}
+.look-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.look-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 8px;
+  font: 15px var(--font-serif);
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.look-option:has(.icon-sticker) {
+  padding: 2px;
+}
+.look-option[data-class] {
+  padding-right: 10px;
+}
+.look-option:is(:hover, [aria-checked="true"]) {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.look-option .washi {
+  width: 72px;
+}
+.look-sample {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: flex-start;
+  margin-top: 20px;
+}
+.look-sample .nb-sheet {
+  width: min(400px, 100%);
+}
+.look-name {
+  padding: 14px 14px;
+  font: 500 24px / 1.4 var(--font-serif);
+}
+.look-box {
+  position: relative;
+  margin-top: 26px;
+  padding: 18px 16px 12px;
+  background: var(--paper-raised);
+  border: 1px solid color-mix(in srgb, var(--rule-strong) 42%, var(--paper));
+  border-radius: 2px;
+  box-shadow: var(--lift);
+}
+.look-box > .washi {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  translate: -50% 0;
+  rotate: -1deg;
+}
+.look-box mark {
+  margin-left: -4px;
+  padding: 0 7px 0 4px;
+  color: inherit;
+  background: color-mix(in srgb, var(--tape-flat) 72%, transparent);
+}
+.look-tab {
+  position: relative;
+  display: inline-block;
+  margin-top: 10px;
+  padding: 0 6px 12px;
+  font-weight: 600;
+}
+.look-tab::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--ink);
+}
+.look-tab[data-tape]::after {
+  height: 10px;
+  background: var(--tape-thin);
+}
+.look-aside {
+  margin: 48px 0 0;
+  font: 13px system-ui;
+  color: var(--ink-muted);
+}
+.look-popup[data-wide] .look-row {
+  gap: 2px;
+}

@@ -115,9 +115,9 @@ const tapeLine = (ink: ClassInk) => ("width" in PATTERNS[ink.pattern] ? tape(ink
 /** Stripes in a see-through black, for a tape that has the color of a section. */
 export const STRIPES = `${repeatOf(PATTERNS.diagonal, "#00000026", false)} 0 0 repeat-x`;
 
-/** The CSS variables of a class: its tape, its flat tape color, and its pencil color. */
-export const inkVars = (key: string) => {
-  const ink = CLASSES[key] ?? CLASSES.pack;
+/** The CSS variables of a class: its tape, its flat tape color, and its pencil color. `pattern` is the class whose pattern the tape has. */
+export const inkVars = (key: string, pattern = key) => {
+  const ink = { ...(CLASSES[key] ?? CLASSES.pack), pattern: (CLASSES[pattern] ?? CLASSES.pack).pattern };
   return {
     "--tape": tape(ink, true),
     "--tape-long": tape(ink, false),
@@ -171,10 +171,11 @@ export type Part =
   | "doodles";
 export type Ruling = "plain" | "dot" | "graph" | "lined";
 /** The look of the tabs of Features & traits. "today" is the ink line of the app. */
-export type Tabs = "today" | "tape" | "paper" | "flags";
+export type Tabs = "today" | "tape" | "color" | "paper" | "flags";
 export const TABS: [Tabs, string][] = [
   ["today", "As today"],
   ["tape", "Tape line"],
+  ["color", "Color line"],
   ["paper", "Paper tabs"],
   ["flags", "Page flags"],
 ];
@@ -203,6 +204,38 @@ export const TAPES: [string, string][] = [
   ["rogue", "Mauve diamonds"],
   ["fighter", "Gray stripes"],
 ];
+
+/** The names of the colors and of the patterns, each by the class that has it by default. */
+export const COLOR_NAMES: Record<string, string> = {
+  barbarian: "Orange",
+  cleric: "Yellow",
+  pack: "Brown",
+  ranger: "Olive",
+  druid: "Green",
+  monk: "Teal",
+  paladin: "Light blue",
+  wizard: "Blue",
+  warlock: "Violet",
+  sorcerer: "Purple",
+  bard: "Pink",
+  rogue: "Mauve",
+  fighter: "Gray",
+};
+export const PATTERN_NAMES: Record<string, string> = {
+  barbarian: "Zigzag",
+  bard: "Waves",
+  cleric: "Suns",
+  druid: "Leaves",
+  fighter: "Stripes",
+  monk: "Rings",
+  paladin: "Checks",
+  ranger: "Chevrons",
+  rogue: "Diamonds",
+  sorcerer: "Spirals",
+  warlock: "Scallops",
+  wizard: "Stars",
+  pack: "Kraft paper",
+};
 
 export const PARTS: { group: string; parts: [Part, string][] }[] = [
   {
@@ -251,4 +284,7 @@ export const PRESETS: Record<string, Omit<Mix, "who">> = {
   pick: { on: ["damage", "marker", "scribble", "cut", "strips", "photo", "stickers"], ruling: "dot", tape: "class", tabs: "tape" },
   // The conditions as the page markers of the menu, next to the stickers of D (Ethan, 2026-12-30).
   markers: { on: ["damage", "marker", "scribble", "cut", "strips", "photo", "stickers"], ruling: "dot", tape: "class", tabs: "tape", conditions: "tabs" },
+  // E with the tape turned off in Preferences: the open tab with the ink line of today, or with a plain line in the accent color.
+  noTapeInk: { on: ["damage", "marker", "scribble", "cut", "photo", "stickers"], ruling: "dot", tape: "class", tabs: "today", conditions: "tabs" },
+  noTapeColor: { on: ["damage", "marker", "scribble", "cut", "photo", "stickers"], ruling: "dot", tape: "class", tabs: "color", conditions: "tabs" },
 };

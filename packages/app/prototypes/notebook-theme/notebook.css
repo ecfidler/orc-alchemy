@@ -846,3 +846,8 @@
     animation: none !important;
   }
 }
+
+/* The open tab with the tape turned off: a plain line in the accent color. */
+.nb[data-tabs="color"] .ui-tab-row-tab[aria-selected="true"] {
+  border-bottom: 4px solid var(--sticker-body);
+}
