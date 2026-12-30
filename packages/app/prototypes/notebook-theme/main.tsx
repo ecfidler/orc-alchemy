@@ -47,7 +47,7 @@ const definition: PrototypeDefinition = {
         {
           id: "pick",
           label: "D: Your mix",
-          note: "Your mix after the third round. Gold stars mark the saves and skills that a character is proficient in, and two stars mark expertise: see the rogue. Hover or click an ability to run the highlighter over its save and its skills. The photo shows only for a character with an image link, which here are the wizard and the druid.",
+          note: "Your mix after the third round. Inspiration is the sticker of The Star: click its box to put it on and take it off. Hover or click an ability to run the highlighter over its save and its skills. The photo shows only for a character with an image link, which here are the wizard and the druid.",
           render: () => <SheetPage preset="pick" />,
         },
         {

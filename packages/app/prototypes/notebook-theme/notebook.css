@@ -692,50 +692,25 @@
   --flag: #7fb6ff;
 }
 
-/* Inspiration is the gold star that a teacher gives. */
-.nb[data-on~="stickers"] [data-inspiration-mark] .ui-icon {
+/* Inspiration is the sticker of The Star, from the major arcana. It is larger than its place, so it goes over the edges of the box. */
+.nb[data-on~="stickers"] [data-inspiration-mark] {
+  display: block;
+  position: relative;
+  height: 24px;
+}
+.nb[data-on~="stickers"] .ui-small-box:has([data-inspiration-mark]),
+.nb[data-on~="stickers"] .ui-small-box :has(> [data-inspiration-mark]) {
+  overflow: visible;
+}
+.nb[data-on~="stickers"] [data-inspiration-mark] > .ui-icon {
   display: none;
 }
-.nb[data-on~="stickers"] [data-inspiration-mark]::before,
-.star {
-  content: "";
-  display: block;
-  width: 32px;
-  height: 32px;
-  margin: -4px auto -3px;
-  background: var(--star) center / contain no-repeat;
-  filter: drop-shadow(0 1px 1px rgb(40 30 0 / 0.4));
-  rotate: -8deg;
-  animation: slap 0.22s cubic-bezier(0.2, 1.6, 0.5, 1);
-}
-.nb {
-  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 4l4.900 10.500 11.400 1.400-8.400 7.900 2.200 11.300L20 29.500 9.900 35.100l2.200-11.300-8.400-7.900 11.400-1.400z' fill='%23fff' stroke='%23fff' stroke-width='7' stroke-linejoin='round'/%3E%3Cpath d='M20 4l4.900 10.500 11.400 1.400-8.400 7.900 2.200 11.300L20 29.500 9.900 35.100l2.200-11.300-8.400-7.900 11.400-1.400z' fill='%23f2b71c' stroke='%23b27c00' stroke-width='1.200' stroke-linejoin='round'/%3E%3Cpath d='M20 4l4.900 10.500L20 20zM36.300 15.900l-8.400 7.900L20 20zM30.100 35.100L20 29.500V20zM9.900 35.100l2.200-11.300L20 20zM3.700 15.900l11.400-1.400L20 20z' fill='%23ffd95e'/%3E%3C/svg%3E");
-}
-/* A proficiency is a gold star on the empty box of its line, and expertise is two stars. */
-.nb[data-on~="stickers"] li > :is([aria-label="Proficient"], [aria-label="Expertise"]) {
-  position: relative;
-  background: none;
-  border-color: transparent;
-  outline: none;
-}
-.nb[data-on~="stickers"] li > :is([aria-label="Proficient"], [aria-label="Expertise"])::after,
-.nb[data-on~="stickers"] li > [aria-label="Expertise"]::before {
-  content: "";
+[data-inspiration-mark] > .icon-sticker {
   position: absolute;
-  inset: -6px;
-  background: var(--star) center / contain no-repeat;
-  filter: drop-shadow(0 1px 0.5px rgb(40 30 0 / 0.35));
-  rotate: -8deg;
-}
-.nb[data-on~="stickers"] li:nth-child(3n + 2) > :is([aria-label="Proficient"], [aria-label="Expertise"])::after {
-  rotate: 7deg;
-}
-.nb[data-on~="stickers"] li > [aria-label="Expertise"]::before {
-  translate: -5px -2px;
-  rotate: 14deg;
-}
-.nb[data-on~="stickers"] li > [aria-label="Expertise"]::after {
-  translate: 3px 1px;
+  top: 50%;
+  left: 50%;
+  margin: calc(var(--size) / -2);
+  animation: slap 0.22s cubic-bezier(0.2, 1.6, 0.5, 1);
 }
 @keyframes slap {
   from {

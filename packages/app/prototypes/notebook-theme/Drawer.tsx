@@ -177,7 +177,7 @@ function TabLooks() {
 
 type Placed = { id: number; icon: string; ink: string; x: number; y: number; tilt: number };
 const FIRST: Placed[] = [
-  { id: 1, icon: "star", ink: "cleric", x: 16, y: 32, tilt: -10 },
+  { id: 1, icon: "star-card", ink: "cleric", x: 16, y: 32, tilt: -10 },
   { id: 2, icon: "dice", ink: "wizard", x: 46, y: 58, tilt: 8 },
   { id: 3, icon: "leaf", ink: "druid", x: 76, y: 30, tilt: 14 },
 ];
@@ -189,7 +189,7 @@ function Stickers() {
     <Part
       wide
       title="Stickers"
-      job="A state that you put on and peel off: a condition, inspiration and each proficiency as a gold star, the class of a character. A player cannot put other stickers on a sheet."
+      job="A state that you put on and peel off: a condition, inspiration as The Star, the class of a character. A player cannot put other stickers on a sheet."
     >
       <div className="sticker-samples">
         {STATES.map((name, i) => (
@@ -197,7 +197,7 @@ function Stickers() {
             {name}
           </span>
         ))}
-        <span className="star" style={{ width: 44, height: 44 }} />
+        <IconSticker icon="star-card" ink="cleric" size={48} tilt={-8} />
         <IconSticker icon="book" ink="wizard" size={48} />
       </div>
     </Part>
@@ -206,7 +206,7 @@ function Stickers() {
 
 /** A page to try a new icon on, for the "New icons" variant. A drag moves a sticker, and the arrow keys do the same. */
 export function StickerPage({ chosen }: { chosen: [string, string] }) {
-  const [placed, setPlaced] = useProtoState("placed", FIRST);
+  const [placed, setPlaced] = useProtoState("placed-2", FIRST);
   const [picked, setPicked] = useProtoState<number | null>("picked", null);
   const page = useRef<HTMLDivElement>(null);
   const move = (id: number, change: (sticker: Placed) => Partial<Placed>) =>
@@ -222,8 +222,7 @@ export function StickerPage({ chosen }: { chosen: [string, string] }) {
     setPlaced([...placed, { id, icon, ink, x: 20 + ((id * 23) % 62), y: 25 + ((id * 31) % 52), tilt: ((id * 17) % 30) - 15 }]);
     setPicked(id);
   };
-  const face = (icon: string, ink: string, size: number) =>
-    icon === "star" ? <span className="star" style={{ width: size, height: size }} /> : <IconSticker icon={icon} ink={ink} size={size} tilt={0} />;
+  const face = (icon: string, ink: string, size: number) => <IconSticker icon={icon} ink={ink} size={size} tilt={0} />;
   return (
     <Part wide title="On a page" job="Add the icon that you chose, in the color that you chose. Drag it, turn it, or peel it off.">
       <Button icon="plus" onClick={() => add(chosen)}>

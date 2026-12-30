@@ -287,10 +287,6 @@
   padding: 4px 11px;
   font: 600 14px / 1.4 var(--font-sans);
 }
-.placed .star {
-  margin: 0;
-  rotate: none;
-}
 .sticker-page {
   position: relative;
   width: 100%;

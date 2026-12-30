@@ -68,6 +68,9 @@ function LoadedSheet({ preset }: { preset: string }) {
   const [nameBox, setNameBox] = useState<Element | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another character draws a new header, so find it again
   useLayoutEffect(() => setNameBox(holder.current?.querySelector("header > div:first-child") ?? null), [mix.who]);
+  const [inspiration, setInspiration] = useState<Element | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a change of the sheet draws or removes the mark, so find it again
+  useLayoutEffect(() => setInspiration(holder.current?.querySelector("[data-inspiration-mark]") ?? null), [sheet]);
   return (
     <QueryClientProvider client={client}>
       <Mixer {...mixer} />
@@ -88,6 +91,7 @@ function LoadedSheet({ preset }: { preset: string }) {
         {nameBox &&
           mix.on.includes("stickers") &&
           createPortal(<IconSticker icon={CLASSES[mix.who].icon as PixelIconName} ink={mix.color ?? mix.who} size={48} tilt={7} />, nameBox)}
+        {inspiration && mix.on.includes("stickers") && createPortal(<IconSticker icon="star-card" ink="cleric" size={48} tilt={-8} />, inspiration)}
       </NotebookPage>
     </QueryClientProvider>
   );
