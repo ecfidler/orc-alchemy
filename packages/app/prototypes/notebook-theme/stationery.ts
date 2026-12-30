@@ -1,6 +1,7 @@
 // PROTOTYPE, throwaway: the stationery of the notebook look. Tape patterns, class colors, and the switches of the mixer.
 
-export type ClassInk = { name: string; bg: string; fg: string; deep: string; pattern: keyof typeof PATTERNS; icon: string };
+/** `bg` and `fg` are the tape, `body` is the main color of a sticker, and `deep` is its outline and the color of pencil. */
+export type ClassInk = { name: string; body: string; bg: string; fg: string; deep: string; pattern: keyof typeof PATTERNS; icon: string };
 
 /**
  * Each pattern is pixel art, 10 pixels high. A pixel is 2 CSS pixels, as in the app icons at their real size, so a tape is
@@ -91,19 +92,19 @@ export function teeth(height: number): string {
 
 /** One tape for each SRD class, and kraft tape for a class from a pack. No tape is red: red means "failed" in the app. */
 export const CLASSES: Record<string, ClassInk> = {
-  barbarian: { name: "Barbarian", bg: "#f2a97e", fg: "#c2602b", deep: "#a1430f", pattern: "zigzag", icon: "anger" },
-  bard: { name: "Bard", bg: "#f7b3d2", fg: "#d0588f", deep: "#ad2f6b", pattern: "waves", icon: "note" },
-  cleric: { name: "Cleric", bg: "#f1dca2", fg: "#c4962a", deep: "#7d5c00", pattern: "suns", icon: "sun" },
-  druid: { name: "Druid", bg: "#afdba6", fg: "#4f9a50", deep: "#2a7032", pattern: "leaves", icon: "leaf" },
-  fighter: { name: "Fighter", bg: "#c6ced6", fg: "#7c8894", deep: "#4d5965", pattern: "diagonal", icon: "helmet" },
-  monk: { name: "Monk", bg: "#93dcd5", fg: "#2e9a92", deep: "#0d6f69", pattern: "rings", icon: "figure" },
-  paladin: { name: "Paladin", bg: "#a9d6f3", fg: "#3f93c9", deep: "#176594", pattern: "checks", icon: "shield" },
-  ranger: { name: "Ranger", bg: "#cdd392", fg: "#838c2f", deep: "#5b630f", pattern: "chevrons", icon: "arrow" },
-  rogue: { name: "Rogue", bg: "#bdb6c8", fg: "#6c617d", deep: "#544a66", pattern: "diamonds", icon: "dagger" },
-  sorcerer: { name: "Sorcerer", bg: "#e6b1f0", fg: "#a852bc", deep: "#87309c", pattern: "spirals", icon: "spiral" },
-  warlock: { name: "Warlock", bg: "#c3abec", fg: "#7046b8", deep: "#5b32a2", pattern: "scallops", icon: "chain" },
-  wizard: { name: "Wizard", bg: "#b0bef7", fg: "#5566c9", deep: "#3a4bad", pattern: "stars", icon: "book" },
-  pack: { name: "From a pack", bg: "#d9bd94", fg: "#a07c48", deep: "#75541f", pattern: "kraft", icon: "import" },
+  barbarian: { name: "Barbarian", body: "#f58f4f", bg: "#f2a97e", fg: "#c2602b", deep: "#a1430f", pattern: "zigzag", icon: "anger" },
+  bard: { name: "Bard", body: "#f786b9", bg: "#f7b3d2", fg: "#d0588f", deep: "#ad2f6b", pattern: "waves", icon: "note" },
+  cleric: { name: "Cleric", body: "#f2c94e", bg: "#f1dca2", fg: "#c4962a", deep: "#7d5c00", pattern: "suns", icon: "sun" },
+  druid: { name: "Druid", body: "#7ccf77", bg: "#afdba6", fg: "#4f9a50", deep: "#2a7032", pattern: "leaves", icon: "leaf" },
+  fighter: { name: "Fighter", body: "#b4c0cc", bg: "#c6ced6", fg: "#7c8894", deep: "#4d5965", pattern: "diagonal", icon: "helmet" },
+  monk: { name: "Monk", body: "#3fcfc3", bg: "#93dcd5", fg: "#2e9a92", deep: "#0d6f69", pattern: "rings", icon: "figure" },
+  paladin: { name: "Paladin", body: "#74c0f0", bg: "#a9d6f3", fg: "#3f93c9", deep: "#176594", pattern: "checks", icon: "shield" },
+  ranger: { name: "Ranger", body: "#b9c24e", bg: "#cdd392", fg: "#838c2f", deep: "#5b630f", pattern: "chevrons", icon: "arrow" },
+  rogue: { name: "Rogue", body: "#a99bc0", bg: "#bdb6c8", fg: "#6c617d", deep: "#544a66", pattern: "diamonds", icon: "dagger" },
+  sorcerer: { name: "Sorcerer", body: "#d985ea", bg: "#e6b1f0", fg: "#a852bc", deep: "#87309c", pattern: "spirals", icon: "spiral" },
+  warlock: { name: "Warlock", body: "#a77cf0", bg: "#c3abec", fg: "#7046b8", deep: "#5b32a2", pattern: "scallops", icon: "chain" },
+  wizard: { name: "Wizard", body: "#8ea2fa", bg: "#b0bef7", fg: "#5566c9", deep: "#3a4bad", pattern: "stars", icon: "book" },
+  pack: { name: "From a pack", body: "#d3a766", bg: "#d9bd94", fg: "#a07c48", deep: "#75541f", pattern: "kraft", icon: "import" },
 };
 
 const tape = (ink: ClassInk, edge: boolean) => `${repeatOf(PATTERNS[ink.pattern], ink.fg, edge)} 0 0 repeat-x, ${ink.bg}`;
@@ -122,6 +123,7 @@ export const inkVars = (key: string) => {
     "--tape-long": tape(ink, false),
     "--tape-thin": tapeLine(ink),
     "--tape-flat": ink.bg,
+    "--sticker-body": ink.body,
     "--pencil-dark": ink.deep,
     "--pencil-light": ink.bg,
   } as React.CSSProperties;

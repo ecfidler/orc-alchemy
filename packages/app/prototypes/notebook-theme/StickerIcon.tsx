@@ -67,7 +67,7 @@ function shapeOf(name: string): string {
   return rows.map((row, y) => [...row.matchAll(/#+/g)].map((run) => `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`).join("")).join("");
 }
 
-/** The paper of a die-cut sticker: a colored field and a white edge, each with round corners, that follow the shape of the icon. */
+/** The paper of a die-cut sticker: a dark outline and a white edge, each with round corners, that follow the shape of the icon. */
 export function DieCut({ name }: { name: string }) {
   const shape = shapeOf(name);
   return (
