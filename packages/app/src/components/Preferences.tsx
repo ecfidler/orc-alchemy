@@ -2,7 +2,7 @@ import { Checkbox, FieldLabel, SectionRule, Select, type SelectOption, type Them
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
-import { useDots } from "../state/notebook-preferences.ts";
+import { useDots, useSheetTape } from "../state/notebook-preferences.ts";
 import { usePreview2024 } from "../state/preview-2024.ts";
 
 const THEMES: SelectOption<ThemePreference>[] = [
@@ -31,6 +31,7 @@ function Section({ title, className, children }: { title: string; className: str
 export function Preferences() {
   const [theme, setTheme] = useThemePreference();
   const [dots, setDots] = useDots();
+  const [tape, setTape] = useSheetTape();
   const [preview, setPreview] = usePreview2024();
   return (
     <>
@@ -41,6 +42,7 @@ export function Preferences() {
         </FieldLabel>
         <div className="mt-4 flex flex-col items-start gap-3">
           <Checkbox checked={dots} onCheckedChange={setDots} label="Show dotted background" />
+          <Checkbox checked={tape} onCheckedChange={setTape} label="Show tape accents on the character sheet" />
         </div>
       </Section>
       <Section title="Experimental" className="mt-8">

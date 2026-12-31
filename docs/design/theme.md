@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:25:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -101,6 +101,11 @@ borders and marks. Every text pair passes in both modes.
 
 The accent meanings are provisional. Ethan can change them later. Red is
 never a tab color, so red always means "failed".
+
+The 13 **accent colors** (ORC-646) are not tokens. A character has one of
+them, and its tape has that color. Each one has four values, the same in
+light and in dark mode, in `ACCENT_COLORS` of the package. The table is in
+[Notebook look § The colors](notebook.md#the-colors).
 
 ## Derived tokens
 
@@ -695,10 +700,16 @@ These patterns are in the package. They have no game meaning.
 * **Cut-out box** (ORC-644): the look of each box on the character sheet
   and on the read-only sheet of the builder. The border is 42%
   `--rule-strong` on `--paper`, and the box has the `--lift` shadow. A
-  framed box, a small box and the details box have 2px corners, and the
-  shaded panel has 3px corners. The other boxes keep their shape. A box that is a button keeps its ink
-  ring. The rules are in the
+  framed box, a small box, the details box and the Gold box have 2px
+  corners, and the shaded panel has 3px corners. The other boxes keep their
+  shape. A box that is a button keeps its ink ring. The rules are in the
   [Notebook look spec](notebook.md#cut-out-boxes).
+* **Washi tape** (ORC-646): a strip of pixel art, 96px wide and 20px high,
+  turned by up to 2 degrees over the top edge of a box, with torn ends. It
+  has one of 13 patterns and one of the accent colors. A framed box with a
+  strip has 15px of space above its content, so the strip covers no word.
+  It takes no clicks, and a screen reader does not see it. The boxes that have
+  one are in [Notebook look § The tape](notebook.md#the-tape).
 * **Square marks:** filled squares for "has it" (proficiency), drawn by the
   Checkbox. A box that stands for a group that is partly checked has
   the mixed mark, a bar of the same width, 2px high.[^orc-427]
@@ -1150,6 +1161,10 @@ tab. The page has the Text width.
 * Under the Select is the checkbox "Show dotted background" (ORC-644). It
   is on by default, and it turns the [dots](#app-shell) of every page on or
   off.
+* Below it is the checkbox "Show tape accents on the character sheet"
+  (ORC-646). It is on by default. While it is off, the sheet has no strip
+  of [tape](#paper-patterns), and the open tab of Features & traits has the
+  ink line.
 * Later options get their own sections below "Appearance".
 * "Experimental" is the last section (ORC-308). It holds features that
   are not finished, under the note "Features that are not finished. They
@@ -1159,9 +1174,9 @@ tab. The page has the Text width.
   stays until the 2024 rules are a normal part of the app. The link "UI
   gallery" goes to `/dev/ui` (ORC-417) and always shows. The checkbox and
   the links are one column, 12px apart.
-* The page uses `useThemePreference()`, `useDots()` and `usePreview2024()`. It does
-  not touch `localStorage` itself. Another open tab changes at once, with
-  no alert note.
+* The page uses `useThemePreference()`, `useDots()`, `useSheetTape()`
+  and `usePreview2024()`. It does not touch `localStorage` itself. Another
+  open tab changes at once, with no alert note.
 * `/account` stays free for Demiplane.
 * In M8 the choice is stored in this browser only. When Demiplane comes, it
   also syncs with the user's account. The `localStorage` copy stays,
@@ -1609,11 +1624,12 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
   of the tabs and of the closed entries.
   * **The tab row** (ORC-472) is at the top of the box: the tab names in
     11px Inter small caps, `--ink-muted`, on a 1px `--rule-strong` rule.
-    The open tab is in ink, with a 2px ink line under its name that covers
-    the rule. The row is one line and does not wrap. The tabs that do not
-    fit go in a **More** menu at the end of the row. When the open tab is
-    in the menu, the More button shows its name. A name is cut at 132px
-    with three dots, and its title is the full name.
+    The open tab is in ink, with a 10px strip of the tape of the character
+    under its name, or a 2px ink line that covers the rule while the tape
+    is off (ORC-646). The row is one line and does not wrap. The tabs that
+    do not fit go in a **More** menu at the end of the row. When the open
+    tab is in the menu, the More button shows its name. The text of a name
+    is cut at 128px with three dots, and its title is the full name.
   * **The All tab** has six sections, each with a small caps heading on a
     rule: Resources (one bubble for each count), Items, Actions, Bonus
     Actions, Reactions, and Features, Traits, and Feats.

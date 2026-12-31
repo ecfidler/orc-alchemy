@@ -1,15 +1,18 @@
+import { ACCENT_COLORS } from "@orc-alchemy/ui";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
 import { statusFields } from "../engine/test-play.ts";
+import { TAPE_KEY } from "../state/notebook-preferences.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { balance, movedParts } from "./sheet-columns.ts";
 import { expectedOf, playMocks, renderAtWidth, sheet, sheetTestHooks } from "./test-sheet.ts";
 
 sheetTestHooks();
+afterEach(() => localStorage.clear());
 
 test("renders the key values of a sheet", () => {
   render(<CharacterSheet sheet={sheet} />);
@@ -354,4 +357,26 @@ test("the last parts of the left column move under a shorter right column, and a
     />,
   );
   expect(movable.map(column)).toEqual(["left", "left", "left"]);
+});
+
+const strips = (root: ParentNode) => root.querySelectorAll(".ui-tape").length;
+const tabLine = (root: ParentNode) => root.querySelector(".ui-tab-row")?.getAttribute("data-line");
+
+test("tape is on Attacks, Spellcasting, Features & traits, Equipment and the details box, and under the open tab (ORC-646)", () => {
+  const wizard = strictCharacter("wizard-5");
+  const { container } = render(<CharacterSheet sheet={sheetOf(wizard)} />);
+  for (const name of ["Attacks", "Spellcasting", "Features & traits", "Equipment"]) {
+    expect(strips(screen.getByRole("group", { name })), name).toBe(1);
+  }
+  // The fifth strip is on the box with the class, the background and the race.
+  expect(strips(container)).toBe(5);
+  expect(tabLine(container)).toBe("tape");
+  expect(container.querySelector("article")?.style.getPropertyValue("--tape")).toContain(ACCENT_COLORS.blue.tape);
+});
+
+test("with the tape turned off in Preferences, the sheet has no strip, and the open tab has the ink line (ORC-646)", () => {
+  localStorage.setItem(TAPE_KEY, "off");
+  const { container } = render(<CharacterSheet sheet={sheetOf(strictCharacter("wizard-5"))} />);
+  expect(strips(container)).toBe(0);
+  expect(tabLine(container)).toBe("ink");
 });

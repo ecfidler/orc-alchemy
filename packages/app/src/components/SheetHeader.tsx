@@ -2,6 +2,7 @@
 import { Label } from "@orc-alchemy/ui";
 import { type RefObject, useId, useLayoutEffect, useRef } from "react";
 import type { Sheet } from "../engine/sheet.ts";
+import { SheetTape } from "./SheetTape.tsx";
 
 /** The header of the sheet: the name box, and the box of the class, background and race. `heading` gets the h1, the character name. */
 export function SheetHeader({ sheet, heading }: { sheet: Sheet; heading: RefObject<HTMLHeadingElement> }) {
@@ -14,6 +15,7 @@ export function SheetHeader({ sheet, heading }: { sheet: Sheet; heading: RefObje
         <Label>Character name</Label>
       </div>
       <div className="ui-cut-box grid grid-cols-[repeat(2,minmax(0,auto))] items-end gap-x-[18px] gap-y-1.5 px-3.5 py-2 @min-[720px]:grid-cols-[minmax(0,1fr)_minmax(0,max-content)_minmax(0,max-content)]">
+        <SheetTape box="details" />
         <Detail label="Class" className="col-span-2 @min-[720px]:col-span-1" value={classes} />
         {/* Background and race take at most a fifth of the sheet each, so the class gets the space first. */}
         <Detail label="Background" className="@min-[720px]:max-w-[20cqw]" value={sheet.background} />

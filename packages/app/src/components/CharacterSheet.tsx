@@ -2,7 +2,7 @@
 // "Character sheet"), two columns that become one in a narrow container. Under 720px
 // the sections go in tabs ("Small screens and motion").
 // Each value is a group named by its label, so a screen reader and a test find it by its label.
-import { FramedBox, Label, PixelIcon, type Tab, Tabs } from "@orc-alchemy/ui";
+import { FramedBox, Label, PixelIcon, type Tab, Tabs, tapeStyle } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { acRowName } from "../engine/ac-pick.ts";
 import type { Edition } from "../engine/edition.ts";
@@ -256,7 +256,7 @@ export function CharacterSheet({
   ];
 
   return (
-    <article ref={article} className="ui-cut-out @container grid max-w-[960px] gap-4">
+    <article ref={article} style={tapeStyle(sheet.style.pattern, sheet.style.color)} className="ui-cut-out @container grid max-w-[960px] gap-4">
       <SheetHeader sheet={sheet} heading={heading} />
 
       {tabbed ? (

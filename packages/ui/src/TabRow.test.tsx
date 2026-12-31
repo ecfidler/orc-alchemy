@@ -144,3 +144,12 @@ test("an end control shows after the tabs, outside the tab list, and is a Tab st
   expect(end.tabIndex).toBe(0);
   expect(screen.getAllByRole("tab")).toHaveLength(3);
 });
+
+test("the line under the open tab is an ink line, or a strip of tape when the owner asks for it (ORC-646)", () => {
+  const row = (line?: "tape") => <TabRow label="Shelves" tabs={FEW} value="one" onChange={() => {}} panelId="panel" line={line} />;
+  const { container, rerender } = render(row());
+  const line = () => container.querySelector(".ui-tab-row")?.getAttribute("data-line");
+  expect(line()).toBe("ink");
+  rerender(row("tape"));
+  expect(line()).toBe("tape");
+});

@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render as renderPage, screen, within } from "@
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, test } from "vitest";
-import { DOTS_KEY } from "../state/notebook-preferences.ts";
+import { DOTS_KEY, TAPE_KEY } from "../state/notebook-preferences.ts";
 import { PREVIEW_2024_KEY } from "../state/preview-2024.ts";
 import { Preferences } from "./Preferences.tsx";
 
@@ -53,15 +53,18 @@ test("the page shows a change made in another tab at once", () => {
   expect(document.documentElement.dataset.theme).toBe("light");
 });
 
-test("the dotted background is on by default, and clearing it stores the choice", () => {
+test.each([
+  ["Show dotted background", DOTS_KEY],
+  ["Show tape accents on the character sheet", TAPE_KEY],
+])("%s is on by default, and clearing it stores the choice", (name, key) => {
   render(<Preferences />);
-  const dots = within(screen.getByRole("region", { name: "Appearance" })).getByRole("checkbox", { name: "Show dotted background" });
-  expect(dots.getAttribute("aria-checked")).toBe("true");
-  fireEvent.click(dots);
-  expect(dots.getAttribute("aria-checked")).toBe("false");
-  expect(localStorage.getItem(DOTS_KEY)).toBe("off");
-  fireEvent.click(dots);
-  expect(localStorage.getItem(DOTS_KEY)).toBeNull();
+  const box = within(screen.getByRole("region", { name: "Appearance" })).getByRole("checkbox", { name });
+  expect(box.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(box);
+  expect(box.getAttribute("aria-checked")).toBe("false");
+  expect(localStorage.getItem(key)).toBe("off");
+  fireEvent.click(box);
+  expect(localStorage.getItem(key)).toBeNull();
 });
 
 const preview = () => within(screen.getByRole("region", { name: "Experimental" })).getByRole("checkbox", { name: "Show the 2024 rules preview page" });

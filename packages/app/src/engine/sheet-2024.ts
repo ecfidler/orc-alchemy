@@ -10,6 +10,7 @@ import { BUILT_IN } from "@orc-alchemy/engine/2024/built-in";
 import { NO_DISADVANTAGE } from "./conditions.ts";
 import type { FeatureSource } from "./feature-identity.ts";
 import type { KnownSpell, Named, Sheet, SheetFeature, SheetItem, Spellcaster, Spellcasting } from "./sheet.ts";
+import { classStyle } from "./sheet-style.ts";
 import { ABILITIES, byKey, byName, keyToName } from "./sheet-text.ts";
 
 type Feature2024 = Built2024["features"][number];
@@ -247,6 +248,7 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     alignment: null,
     classes,
     totalLevel: built.totalLevel,
+    style: classStyle(classes[0] && keyPart(classes[0].key)),
     xp: null,
 
     abilities: ABILITIES.map((ability) => ({

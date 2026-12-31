@@ -50,12 +50,12 @@ test("a row with more tabs than its width has a More menu; a tab of the menu ope
   const more = tabRow(page).getByRole("tab", { name: "More tabs" });
   await expect(more).toBeVisible();
   await expect(more).toHaveText("More tabs");
-  // A tab name is cut at 132px with three dots; its title is the full name.
+  // The text of a tab name is cut at 128px with three dots; its title is the full name.
   const style = await boxTab(page, "All").evaluate((tab) => {
-    const { maxWidth, textOverflow } = getComputedStyle(tab);
-    return { maxWidth, textOverflow };
+    const { maxWidth, paddingLeft, paddingRight, textOverflow } = getComputedStyle(tab);
+    return { name: Number.parseFloat(maxWidth) - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight), textOverflow };
   });
-  expect(style).toEqual({ maxWidth: "132px", textOverflow: "ellipsis" });
+  expect(style).toEqual({ name: 128, textOverflow: "ellipsis" });
   await expect(boxTab(page, "Cleric")).toHaveAttribute("title", "Cleric");
 
   await more.click();

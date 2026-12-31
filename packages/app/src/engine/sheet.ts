@@ -18,6 +18,7 @@ import { equipmentOf } from "./sheet-equipment.ts";
 import { toFeatureSections, toSpecialAttacks } from "./sheet-features-2014.ts";
 import { classNameOf, classRecordsOf, itemNameOf, languageNameOf, namedItem, originNameOf } from "./sheet-records.ts";
 import { toSpellcasting } from "./sheet-spellcasting.ts";
+import { characterStyle, type SheetStyle } from "./sheet-style.ts";
 import { ABILITIES, blankToNull, byName, keyToName } from "./sheet-text.ts";
 import type { SlotGroup, SpentSlotGroups } from "./spells.ts";
 
@@ -246,6 +247,8 @@ export interface Sheet {
   alignment: string | null;
   classes: SheetClass[];
   totalLevel: number;
+  /** The tape, the accent color and the sticker: what the player chose, else the default of the first class (ORC-646). */
+  style: SheetStyle;
   xp: number | null;
 
   /** In the order str, dex, con, int, wis, cha. */
@@ -458,6 +461,7 @@ export function toSheet(character: Character2014): Sheet {
     alignment: blankToNull(built.alignment === null ? null : keyToName(built.alignment)),
     classes,
     totalLevel: built.totalLevel,
+    style: characterStyle(character.entity),
 
     abilities: ABILITIES.map((ability) => ({
       ability,

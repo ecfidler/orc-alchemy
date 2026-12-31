@@ -3,6 +3,8 @@
 import { useId, useState } from "react";
 import { Button } from "../../Button.tsx";
 import { type CircleColor, CurrentMax, FramedBox, Label, SectionRule, ShadedPanel, SlotCircles, SmallBox, StatBox } from "../../Paper.tsx";
+import { Tape } from "../../Tape.tsx";
+import { ACCENT_COLORS, type AccentColor, TAPE_PATTERNS, type TapePattern, tapeStyle } from "../../tape-style.ts";
 import { Example, Examples, type GallerySection } from "../parts.tsx";
 
 const CIRCLE_COLORS: readonly CircleColor[] = ["ink", "success", "caution", "info"];
@@ -171,10 +173,30 @@ function SlotCircleExamples() {
   );
 }
 
+/** Each pattern on a box, each one in another accent color. */
+function TapeExamples() {
+  const colors = Object.keys(ACCENT_COLORS) as AccentColor[];
+  return (
+    <Examples>
+      {(Object.keys(TAPE_PATTERNS) as TapePattern[]).map((pattern, i) => (
+        <Example key={pattern} label={`${TAPE_PATTERNS[pattern]}, ${ACCENT_COLORS[colors[i]].name}`} className="ui-cut-out">
+          <div style={tapeStyle(pattern, colors[i])}>
+            <FramedBox label="Boxes" className="mt-3 w-36 text-center">
+              <Tape turn={i % 2 ? 1.5 : -1.5} />
+              <p className="text-2xl">12</p>
+            </FramedBox>
+          </div>
+        </Example>
+      ))}
+    </Examples>
+  );
+}
+
 export const PAPER_SECTIONS: readonly GallerySection[] = [
   { id: "label-and-rule", title: "Label and section rule", shows: ["Label", "SectionRule"], Body: LabelAndRule },
   { id: "framed-box", title: "Framed box", shows: ["FramedBox"], Body: FramedBoxes },
   { id: "current-max", title: "Current and max", shows: ["CurrentMax"], Body: CurrentMaxExamples },
   { id: "boxes", title: "Small box, stat box and shaded panel", shows: ["SmallBox", "StatBox", "ShadedPanel"], Body: Boxes },
+  { id: "tape", title: "Washi tape", shows: ["Tape"], Body: TapeExamples },
   { id: "slot-circles", title: "Slot circles", shows: ["SlotCircles"], Body: SlotCircleExamples },
 ];

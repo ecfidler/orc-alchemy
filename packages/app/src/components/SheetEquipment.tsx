@@ -14,6 +14,7 @@ import { CoinPopup } from "./CoinPopup.tsx";
 import type { ItemControls } from "./InventoryItemControls.tsx";
 import { UseButton } from "./InventoryItemUses.tsx";
 import { NameWithQuantity } from "./NameWithQuantity.tsx";
+import { SheetTape } from "./SheetTape.tsx";
 import { CUT_BOX_RING } from "./sheet-parts.tsx";
 import { WEIGHT, WeightMarkText, WeightPopup, weightName } from "./WeightPopup.tsx";
 
@@ -118,6 +119,7 @@ export function SheetEquipment({
       : undefined;
   return (
     <FramedBox label="Equipment" action={doors && <InventoryLink onClick={() => doors.open()} />}>
+      <SheetTape box="equipment" />
       {/*
         The list scrolls in the box with the Gold box; the footer stays in view. The height is 20 lines of 28px and the
         label Equipped, in one column and in two. On a phone the page scrolls, and the box shows all lines.
