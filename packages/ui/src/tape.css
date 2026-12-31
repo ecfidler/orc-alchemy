@@ -56,6 +56,12 @@
     rotate: var(--tape-turn);
     pointer-events: none;
   }
+  .ui-tape:where([data-flat]) {
+    position: static;
+    display: block;
+    translate: none;
+    rotate: none;
+  }
 
   /* The box holds the strip. A framed box gets more room above its content, so the strip covers no word. */
   .ui-framed-box:has(> .ui-tape),

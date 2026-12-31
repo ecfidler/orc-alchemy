@@ -1,3 +1,4 @@
+export { AccentSwatch } from "./AccentSwatch.tsx";
 export { AlertDialog, type AlertDialogProps, type Confirm, type ConfirmOptions, useConfirm } from "./AlertDialog.tsx";
 export { AlertNote, AlertNotes } from "./AlertNote.tsx";
 export { AMOUNT_NOTE, type Amount, AmountField, type AmountFieldProps, NoteSpace, selectOnFocus, useAmount } from "./AmountField.tsx";
@@ -25,6 +26,7 @@ export { NumberToggle, type NumberToggleProps } from "./NumberToggle.tsx";
 export { type BoxToggleProps, type CircleColor, CurrentMax, FramedBox, Label, SectionRule, ShadedPanel, SlotCircles, SmallBox, StatBox } from "./Paper.tsx";
 export { Photo, type PhotoProps } from "./Photo.tsx";
 export { AddButton, type AddButtonProps, Picker, type PickerProps } from "./Picker.tsx";
+export { type PictureGroup, type PictureOption, PictureSelect, type PictureSelectProps } from "./PictureSelect.tsx";
 export { Radio, RadioGroup, type RadioGroupProps } from "./Radio.tsx";
 export { ReasonButton, type ReasonButtonProps } from "./ReasonButton.tsx";
 export {

@@ -313,6 +313,15 @@ bun run test       # vitest
     gives null. `placeholder` shows while nothing is picked, and also for
     a value that is not an option. Put it in a label, or give it an
     `aria-label`. Styles: `src/select.css`.
+  - `PictureSelect`: a pick of one value whose options are pictures, for
+    example a color (ORC-651). It is a button under its `label` with the
+    `picture` and the name of the pick, and a `SmallPopup` with one radio
+    group. `value` is undefined for the default, and `onValueChange` gives
+    undefined for it. The `defaultOption` has a row of its own, and the
+    `groups` are under it in rows of `columns`; a group with a `name` has a
+    heading. The arrow keys move the focus and pick nothing. The name of
+    an option is its accessible name and shows in a tooltip. Styles:
+    `src/picture-select.css`.
   - `Combobox`: Base UI Combobox, for an action such as "add this" from a
     long list. The user types to filter the `options`, and a pick calls
     `onPick` and clears the field. It keeps no value.
@@ -516,7 +525,8 @@ bun run test       # vitest
       (ORC-646). It is the first child of a `FramedBox` or of a
       `ui-cut-box`, and the framed box then makes room for it. `at` is its
       middle in percent of the box, `turn` its angle in degrees, `up` the
-      space above the edge in px, and `width` its width in px. It takes no clicks, and a screen
+      space above the edge in px, and `width` its width in px. With `flat`
+      it lies in the flow with no turn, for a picture of the tape. It takes no clicks, and a screen
       reader does not see it. `tapeStyle(pattern, color)` gives the CSS
       variables of a tape, for the `style` of the box or of an element
       around it. The names of the patterns are in `TAPE_PATTERNS`, and
@@ -534,6 +544,10 @@ bun run test       # vitest
       beside it when it has a meaning. `className` is for layout, and for
       the class `ui-slap`: a sticker with it lands with a short slap when it
       mounts. Styles: `src/sticker.css`.
+    - `AccentSwatch`: a 24px dot in the sticker color of an accent `color`,
+      with its outline, for a pick of the color (ORC-651). It has
+      `aria-hidden`: the option has the name of the color. Styles:
+      `src/sticker.css`.
     - `Photo`: an instant photo, 128px wide, with a `caption` of one line
       (ORC-650). It shows after its `image` loads, so an image that does
       not load gives no empty frame. `taped` puts a strip of tape over its
@@ -758,7 +772,9 @@ bun run test       # vitest
     same rule, for example a button that adds a tab (ORC-475). It is not
     in the tab list, so it is a Tab stop of its own, and the tabs fit in
     the room before it. A `variant="bare"` Button in `end` has the look of
-    a tab name: muted, ink on hover. Styles: `src/tab-row.css`.
+    a tab name: muted, ink on hover. For a drawing of a row with no
+    controls, use its classes with `data-open` on the open tab (ORC-651).
+    Styles: `src/tab-row.css`.
   - `GroupPart`: a `heading` in bold with its `children` below it on a
     grey line at the left (ORC-472). It is a group named by its heading,
     and shows no count. With `open` and `onOpenChange` (ORC-473) a chevron

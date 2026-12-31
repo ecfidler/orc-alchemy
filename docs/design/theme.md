@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:17:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:45:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -477,6 +477,16 @@ homebrew forms. They have no game words: the app gives the lists.
   the menu the width of another part, for example the vitals panel on a
   phone; the menu is then at least that wide and as tall as the screen
   lets it be. Narrower than 720px, each item is 40px tall.
+* **PictureSelect** (ORC-651): a select whose options are pictures. It is
+  a button 40px high with the look of a Select, and it shows the picture
+  and the name of the pick. It opens a small popup. The option for the
+  default is on a row of its own there, with its name beside its picture.
+  The other options are in an even grid under it, in groups that can have
+  a heading. An option is 40px high or more, has the panel fill under a
+  mouse, and a 2px ink ring inside it while it is picked. The name of an
+  option shows in the tooltip of the ReasonButton, above the option, under
+  a mouse and on keyboard focus. The arrow keys move the focus and pick
+  nothing. A list higher than 420px scrolls in the popup.
 * **SplitButton** (ORC-320): a Button and an arrow part that touch, in a
   group. The main part does the usual action and can show a pixel icon.
   The arrow part has a down mark, a 1px line of the paper color on its

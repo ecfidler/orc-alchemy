@@ -9,6 +9,8 @@ export interface TapeProps {
   up?: number;
   /** The width of the strip in px. */
   width?: number;
+  /** A strip that lies in the flow of its line with no turn, for a picture of the tape and not on a box. */
+  flat?: boolean;
 }
 
 /**
@@ -16,7 +18,7 @@ export interface TapeProps {
  * box makes room, so the strip never covers a word. It takes no clicks, and a screen reader does not see it. The tape comes
  * from the CSS variables of `tapeStyle`, on the box or on an element around it.
  */
-export function Tape({ at = 50, turn = -1.5, up = 9, width = 96 }: TapeProps) {
+export function Tape({ at = 50, turn = -1.5, up = 9, width = 96, flat = false }: TapeProps) {
   const place = { "--tape-at": `${at}%`, "--tape-turn": `${turn}deg`, "--tape-up": `${up}px`, "--tape-width": `${width}px` };
-  return <span aria-hidden className="ui-tape" style={place as CSSProperties} />;
+  return <span aria-hidden className="ui-tape" data-flat={flat ? "" : undefined} style={place as CSSProperties} />;
 }
