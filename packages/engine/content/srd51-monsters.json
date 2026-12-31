@@ -682,7 +682,7 @@
         },
         {
           "name": "Swallow",
-          "description": "The behir makes one bite attack against a Medium or smaller target it is grappling. If the attack hits, the target is also swallowed, and the grapple ends. While swallowed, the target is blinded and restrained, While swallowed, the target is blinded and restrained, it has total cover against attacks and other effects outside the behir, and it takes 21 (6d6) acid damage at the start of each of the behir's turns. A behir can have only one creature swallowed at a time. \nIf the behir takes 30 damage or more on a single turn from the swallowed creature, the behir must succeed on a DC 14 Constitution saving throw at the end of that turn or regurgitate the creature, which falls prone in a space within 10 feet of the behir. If the behir dies, a swallowed creature is no longer restrained by it and can escape from the corpse by using 15 feet of movement, exiting prone."
+          "description": "The behir makes one bite attack against a Medium or smaller target it is grappling. If the attack hits, the target is also swallowed, and the grapple ends. While swallowed, the target is blinded and restrained, it has total cover against attacks and other effects outside the behir, and it takes 21 (6d6) acid damage at the start of each of the behir's turns. A behir can have only one creature swallowed at a time. \nIf the behir takes 30 damage or more on a single turn from the swallowed creature, the behir must succeed on a DC 14 Constitution saving throw at the end of that turn or regurgitate the creature, which falls prone in a space within 10 feet of the behir. If the behir dies, a swallowed creature is no longer restrained by it and can escape from the corpse by using 15 feet of movement, exiting prone."
         }
       ]
     },
@@ -1153,7 +1153,7 @@
         },
         {
           "name": "Darkness Aura",
-          "description": "A 15-foot radius of magical darkness extends out from the darkmantle, moves with it, and spreads around corners. The darkness lasts as long as the darkmantle maintains concentration, up to 10 minutes (as if concentrating on a spell\nDarkvision can't penetrate this darkness, and no natural light can illuminate it. If any of the darkness overlaps with an area of light created by a spell of 2nd level or lower, the spell creating the light is dispelled.",
+          "description": "A 15-foot radius of magical darkness extends out from the darkmantle, moves with it, and spreads around corners. The darkness lasts as long as the darkmantle maintains concentration, up to 10 minutes (as if concentrating on a spell). Darkvision can't penetrate this darkness, and no natural light can illuminate it. If any of the darkness overlaps with an area of light created by a spell of 2nd level or lower, the spell creating the light is dispelled.",
           "notes": "1/Day"
         }
       ]
@@ -1730,7 +1730,11 @@
       "traits": [
         {
           "name": "Barbed Hide",
-          "description": "At the start of each of its turns, the barbed devil deals 5 (1d10) piercing damage to any creature grappling it.\nDevil's Sight. Magical darkness doesn't impede the devil's darkvision."
+          "description": "At the start of each of its turns, the barbed devil deals 5 (1d10) piercing damage to any creature grappling it."
+        },
+        {
+          "name": "Devil's Sight",
+          "description": "Magical darkness doesn't impede the devil's darkvision."
         },
         {
           "name": "Magic Resistance",
@@ -2038,10 +2042,10 @@
       "armorClass": 18,
       "armorNotes": "natural armor",
       "hitPoints": {
-        "mean": 148,
+        "mean": 178,
         "dieCount": 17,
         "die": 10,
-        "modifier": 55
+        "modifier": 85
       },
       "speed": "20 ft., fly 60 ft.",
       "abilities": {
@@ -2206,7 +2210,11 @@
       "traits": [
         {
           "name": "Shapechanger",
-          "description": "The imp can use its action to polymorph into a beast form that resembles a rat (speed 20 ft.), a raven (20 ft., fly 60 ft.), or a spider (20 ft., climb 20 ft.), or back into its true form. Its statistics are the same in each form, except for the speed changes noted. Any equipment it is wearing or carrying isn't transformed. It reverts to its true form if it dies.\nDevil's Sight. Magical darkness doesn't impede the imp's darkvision."
+          "description": "The imp can use its action to polymorph into a beast form that resembles a rat (speed 20 ft.), a raven (20 ft., fly 60 ft.), or a spider (20 ft., climb 20 ft.), or back into its true form. Its statistics are the same in each form, except for the speed changes noted. Any equipment it is wearing or carrying isn't transformed. It reverts to its true form if it dies."
+        },
+        {
+          "name": "Devil's Sight",
+          "description": "Magical darkness doesn't impede the imp's darkvision."
         },
         {
           "name": "Magic Resistance",
@@ -2517,7 +2525,7 @@
         },
         {
           "name": "Ambusher",
-          "description": "The doppelganger has advantage on attack rolls against any creature it has surprised."
+          "description": "In the first round of a combat, the doppelganger has advantage on attack rolls against any creature it has surprised."
         },
         {
           "name": "Surprise Attack",
@@ -2782,6 +2790,11 @@
         {
           "name": "Claw",
           "description": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 11 (2d6 + 4) slashing damage."
+        },
+        {
+          "name": "Acid Breath",
+          "description": "The dragon exhales acid in a 30-foot line that is 5 feet wide. Each creature in that line must make a DC 14 Dexterity saving throw, taking 49 (11d8) acid damage on a failed save, or half as much damage on a successful one.",
+          "notes": "Recharge 5–6"
         }
       ]
     },
@@ -3911,7 +3924,7 @@
           },
           {
             "name": "Wing Attack",
-            "description": "The dragon beats its wings. Each creature within 10 feet of the dragon",
+            "description": "The dragon beats its wings. Each creature within 10 feet of the dragon must succeed on a DC 19 Dexterity saving throw or take 13 (2d6 + 6) bludgeoning damage and be knocked prone. The dragon can then fly up to half its flying speed.",
             "notes": "Costs 2 Actions"
           }
         ]
@@ -4778,7 +4791,15 @@
         },
         {
           "name": "Acid Breath",
-          "description": "The dragon exhales acid in an 90-foot line that is 10 feet wide. Each creature in that line must\nIn a new form, the dragon retains its alignment, hit points, Hit Dice, ability to speak, proficiencies, Legendary Resistance, lair actions, and Intelligence, Wisdom, and Charisma scores, as well as this action. Its statistics and capabilities are otherwise replaced by those of the new form, except any class features or legendary actions of that form."
+          "description": "The dragon exhales acid in an 90-foot line that is 10 feet wide. Each creature in that line must make a DC 22 Dexterity saving throw, taking 63 (14d8) acid damage on a failed save, or half as much damage on a successful one."
+        },
+        {
+          "name": "Slowing Breath",
+          "description": "The dragon exhales gas in a 90-foot cone. Each creature in that area must succeed on a DC 22 Constitution saving throw. On a failed save, the creature can't use reactions, its speed is halved, and it can't make more than one attack on its turn. In addition, the creature can use either an action or a bonus action on its turn, but not both. These effects last for 1 minute. The creature can repeat the saving throw at the end of each of its turns, ending the effect on itself with a successful save."
+        },
+        {
+          "name": "Change Shape",
+          "description": "The dragon magically polymorphs into a humanoid or beast that has a challenge rating no higher than its own, or back into its true form. It reverts to its true form if it dies. Any equipment it is wearing or carrying is absorbed or borne by the new form (the dragon's choice).\nIn a new form, the dragon retains its alignment, hit points, Hit Dice, ability to speak, proficiencies, Legendary Resistance, lair actions, and Intelligence, Wisdom, and Charisma scores, as well as this action. Its statistics and capabilities are otherwise replaced by those of the new form, except any class features or legendary actions of that form."
         }
       ],
       "legendaryActions": {
@@ -4864,7 +4885,7 @@
         },
         {
           "name": "Frightful Presence",
-          "description": "Each creature of the dragon's choice that is within 120 feet of the dragon and aware"
+          "description": "Each creature of the dragon's choice that is within 120 feet of the dragon and aware of it must succeed on a DC 16 Wisdom saving throw or become frightened for 1 minute. A creature can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success. If a creature's saving throw is successful or the effect ends for it, the creature is immune to the dragon's Frightful Presence for the next 24 hours."
         },
         {
           "name": "Breath Weapons",
@@ -5875,7 +5896,11 @@
         },
         {
           "name": "Magic Resistance",
-          "description": "The dryad has advantage on saving throws against spells and other magical effects.\nSpeak with Beasts and Plants. The dryad can communicate with beasts and plants as if they shared a language."
+          "description": "The dryad has advantage on saving throws against spells and other magical effects."
+        },
+        {
+          "name": "Speak with Beasts and Plants",
+          "description": "The dryad can communicate with beasts and plants as if they shared a language."
         },
         {
           "name": "Tree Stride",
@@ -5999,7 +6024,7 @@
         },
         {
           "name": "Whirlwind",
-          "description": "Each creature in the elemental's space must make a DC 13 Strength saving throw. On a failure, a target takes 15 (3d8 + 2) bludgeoning damage and is flung up 20 feet away from the elemental in a random direction and knocked prone. If a thrown target strikes an object, such as a",
+          "description": "Each creature in the elemental's space must make a DC 13 Strength saving throw. On a failure, a target takes 15 (3d8 + 2) bludgeoning damage and is flung up 20 feet away from the elemental in a random direction and knocked prone. If a thrown target strikes an object, such as a wall or floor, the target takes 3 (1d6) bludgeoning damage for every 10 feet it was thrown. If the target is thrown at another creature, that creature must succeed on a DC 13 Dexterity saving throw or take the same damage and be knocked prone.\nIf the saving throw is successful, the target takes half the bludgeoning damage and isn't flung away or knocked prone.",
           "notes": "Recharge 4–6"
         }
       ]
@@ -6271,7 +6296,7 @@
         },
         {
           "name": "Bite",
-          "description": "Melee Weapon Attack: +4 to hit, reach 5 ft., one creature. Hit: 6 (1d8 + 2) piercing damage plus 4 (1d8) poison damage. The target must succeed on a DC 11 Constitution saving throw or be poisoned for 1 minute. The creature can repeat the saving throw at the end of also ends if the webbing is destroyed. The webbing has AC 10, 5 hit points, vulnerability to fire damage, and immunity to bludgeoning, poison, and psychic damage."
+          "description": "Melee Weapon Attack: +4 to hit, reach 5 ft., one creature. Hit: 6 (1d8 + 2) piercing damage plus 4 (1d8) poison damage. The target must succeed on a DC 11 Constitution saving throw or be poisoned for 1 minute. The creature can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success."
         },
         {
           "name": "Claws",
@@ -6279,7 +6304,7 @@
         },
         {
           "name": "Web",
-          "description": "Ranged Weapon Attack: +4 to hit, range 30/60 ft., one Large or smaller creature. Hit: The creature is restrained by webbing. As an action, the restrained creature can make a DC 11 Strength check, escaping from the webbing on a success. The effect",
+          "description": "Ranged Weapon Attack: +4 to hit, range 30/60 ft., one Large or smaller creature. Hit: The creature is restrained by webbing. As an action, the restrained creature can make a DC 11 Strength check, escaping from the webbing on a success. The effect also ends if the webbing is destroyed. The webbing has AC 10, 5 hit points, vulnerability to fire damage, and immunity to bludgeoning, poison, and psychic damage.",
           "notes": "Recharge 5–6"
         }
       ]
@@ -6759,6 +6784,10 @@
       "challenge": 9,
       "traits": [
         {
+          "name": "Keen Smell",
+          "description": "The giant has advantage on Wisdom (Perception) checks that rely on smell."
+        },
+        {
           "name": "Innate Spellcasting",
           "description": "The giant's innate spellcasting ability is Charisma. \nIt can innately cast the following spells, requiring no material components:\nAt will: detect magic, fog cloud, light\n3/day each: feather fall, fly, misty step, telekinesis\n1/day each: control weather, gaseous form"
         }
@@ -6865,12 +6894,6 @@
       "senses": "passive Perception 13",
       "languages": "Giant",
       "challenge": 8,
-      "traits": [
-        {
-          "name": "Keen Smell",
-          "description": "The giant has advantage on Wisdom (Perception) checks that rely on smell."
-        }
-      ],
       "actions": [
         {
           "name": "Multiattack",
@@ -7094,11 +7117,7 @@
         },
         {
           "name": "Gibbering",
-          "description": "The mouther babbles incoherently while it can see any creature and isn't incapacitated. Each creature that starts its turn within 20 feet of the mouther and can hear the gibbering must succeed on a DC 10 Wisdom saving throw. On a failure, the creature can't take reactions until the start of its next turn and rolls a d8 to determine what it does during its turn. On a 1 to 4, the creature does nothing. On a 5 or 6, the creature takes no action or bonus action and uses all its movement to move in a randomly determined"
-        },
-        {
-          "name": "direction",
-          "description": "On a 7 or 8, the creature makes a melee attack against a randomly determined creature within its reach or does nothing if it can't make such an attack."
+          "description": "The mouther babbles incoherently while it can see any creature and isn't incapacitated. Each creature that starts its turn within 20 feet of the mouther and can hear the gibbering must succeed on a DC 10 Wisdom saving throw. On a failure, the creature can't take reactions until the start of its next turn and rolls a d8 to determine what it does during its turn. On a 1 to 4, the creature does nothing. On a 5 or 6, the creature takes no action or bonus action and uses all its movement to move in a randomly determined direction. On a 7 or 8, the creature makes a melee attack against a randomly determined creature within its reach or does nothing if it can't make such an attack."
         }
       ],
       "actions": [
@@ -7248,7 +7267,7 @@
         "wis": 8,
         "cha": 1
       },
-      "damageImmunities": "acid, poison, psychic; bludgeoning,",
+      "damageImmunities": "acid, poison, psychic; bludgeoning, piercing, and slashing from nonmagical attacks that aren't adamantine",
       "conditionImmunities": "charmed, exhaustion, frightened, paralyzed, petrified, poisoned",
       "senses": "darkvision 60 ft., passive Perception 9",
       "languages": "understands the languages of its creator but can't speak",
@@ -7369,7 +7388,7 @@
       "traits": [
         {
           "name": "Berserk",
-          "description": "On each of its turns while berserk, the golem attacks the nearest creature it can see. If no creature is near enough to move to and attack, the golem attacks an object, with preference for an object smaller than itself. Once the golem goes berserk, it continues to do so until it is destroyed or regains all its hit points.\nThe golem's creator, if within 60 feet of the berserk golem, can try to calm it by speaking firmly and persuasively. The golem must be able to hear its creator, who must take an action to make a DC 15 Charisma (Persuasion) check. If the check succeeds, the golem ceases being berserk. If it takes damage while still at 40 hit points or fewer, the golem might go berserk again."
+          "description": "Whenever the golem starts its turn with 40 hit points or fewer, roll a d6. On a 6, the golem goes berserk. On each of its turns while berserk, the golem attacks the nearest creature it can see. If no creature is near enough to move to and attack, the golem attacks an object, with preference for an object smaller than itself. Once the golem goes berserk, it continues to do so until it is destroyed or regains all its hit points.\nThe golem's creator, if within 60 feet of the berserk golem, can try to calm it by speaking firmly and persuasively. The golem must be able to hear its creator, who must take an action to make a DC 15 Charisma (Persuasion) check. If the check succeeds, the golem ceases being berserk. If it takes damage while still at 40 hit points or fewer, the golem might go berserk again."
         },
         {
           "name": "Aversion of Fire",
@@ -7709,7 +7728,11 @@
       "traits": [
         {
           "name": "Blind Senses",
-          "description": "The grimlock can't use its blindsight while deafened and unable to smell.\nKeen Hearing and Smell. The grimlock has advantage on Wisdom (Perception) checks that rely on hearing or smell."
+          "description": "The grimlock can't use its blindsight while deafened and unable to smell."
+        },
+        {
+          "name": "Keen Hearing and Smell",
+          "description": "The grimlock has advantage on Wisdom (Perception) checks that rely on hearing or smell."
         },
         {
           "name": "Stone Camouflage",
@@ -7836,11 +7859,7 @@
         },
         {
           "name": "Change Shape",
-          "description": "The hag magically polymorphs into a Small or Medium female humanoid, or back into her"
-        },
-        {
-          "name": "true form",
-          "description": "Her statistics are the same in each form. Any equipment she is wearing or carrying isn't transformed. She reverts to her true form if she dies."
+          "description": "The hag magically polymorphs into a Small or Medium female humanoid, or back into her true form. Her statistics are the same in each form. Any equipment she is wearing or carrying isn't transformed. She reverts to her true form if she dies."
         },
         {
           "name": "Etherealness",
@@ -8043,7 +8062,7 @@
         },
         {
           "name": "Pack Tactics",
-          "description": "The hound has advantage on an attack roll against a creature if at least one of the hound's"
+          "description": "The hound has advantage on an attack roll against a creature if at least one of the hound's allies is within 5 feet of the creature and the ally isn't incapacitated."
         }
       ],
       "actions": [
@@ -8585,7 +8604,7 @@
           },
           {
             "name": "Disrupt Life",
-            "description": "Each living creature within 20 feet of the lich must make a DC 18",
+            "description": "Each non-undead creature within 20 feet of the lich must make a DC 18 Constitution saving throw against this magic, taking 21 (6d6) necrotic damage on a failed save, or half as much damage on a successful one.",
             "notes": "Costs 3 Actions"
           }
         ]
@@ -8892,7 +8911,11 @@
       "traits": [
         {
           "name": "Shapechanger",
-          "description": "The weretiger can use its action to polymorph into a tiger-humanoid hybrid or into a tiger, or back into its true form, which is humanoid. Its statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn't transformed. It reverts to its true form if it dies.\nKeen Hearing and Smell. The weretiger has advantage on Wisdom (Perception) checks that rely on hearing or smell."
+          "description": "The weretiger can use its action to polymorph into a tiger-humanoid hybrid or into a tiger, or back into its true form, which is humanoid. Its statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn't transformed. It reverts to its true form if it dies."
+        },
+        {
+          "name": "Keen Hearing and Smell",
+          "description": "The weretiger has advantage on Wisdom (Perception) checks that rely on hearing or smell."
         },
         {
           "name": "Pounce",
@@ -8908,12 +8931,8 @@
         },
         {
           "name": "Bite",
-          "description": "Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 8 (1d10 +",
+          "description": "Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 8 (1d10 + 3) piercing damage. If the target is a humanoid, it must succeed on a DC 13 Constitution saving throw or be cursed with weretiger lycanthropy.",
           "notes": "Tiger or Hybrid Form Only"
-        },
-        {
-          "name": "piercing damage",
-          "description": "If the target is a humanoid, it must succeed on a DC 13 Constitution saving throw or be cursed with weretiger lycanthropy."
         },
         {
           "name": "Claw",
@@ -8970,7 +8989,11 @@
       "traits": [
         {
           "name": "Shapechanger",
-          "description": "The werewolf can use its action to polymorph into a wolf-humanoid hybrid or into a wolf, or back into its true form, which is humanoid. Its statistics, other than its AC, are the same in each form. Any equipment it is wearing or carrying isn't transformed. It reverts to its true form if it dies.\nKeen Hearing and Smell. The werewolf has advantage on Wisdom (Perception) checks that rely on hearing or smell."
+          "description": "The werewolf can use its action to polymorph into a wolf-humanoid hybrid or into a wolf, or back into its true form, which is humanoid. Its statistics, other than its AC, are the same in each form. Any equipment it is wearing or carrying isn't transformed. It reverts to its true form if it dies."
+        },
+        {
+          "name": "Keen Hearing and Smell",
+          "description": "The werewolf has advantage on Wisdom (Perception) checks that rely on hearing or smell."
         }
       ],
       "actions": [
@@ -9459,11 +9482,7 @@
         },
         {
           "name": "Harpoon",
-          "description": "Melee or Ranged Weapon Attack: +6 to hit, reach 5 ft. or range 20/60 ft., one target. Hit: 11 (2d6 +"
-        },
-        {
-          "name": "piercing damage",
-          "description": "If the target is a Huge or smaller creature, it must succeed on a Strength contest against the merrow or be pulled up to 20 feet toward the merrow."
+          "description": "Melee or Ranged Weapon Attack: +6 to hit, reach 5 ft. or range 20/60 ft., one target. Hit: 11 (2d6 + 4) piercing damage. If the target is a Huge or smaller creature, it must succeed on a Strength contest against the merrow or be pulled up to 20 feet toward the merrow."
         }
       ]
     },
@@ -9503,11 +9522,7 @@
       "traits": [
         {
           "name": "Shapechanger",
-          "description": "The mimic can use its action to polymorph into an object or back into its true, amorphous form. Its statistics are the same in each"
-        },
-        {
-          "name": "form",
-          "description": "Any equipment it is wearing or carrying isn't transformed. It reverts to its true form if it dies."
+          "description": "The mimic can use its action to polymorph into an object or back into its true, amorphous form. Its statistics are the same in each form. Any equipment it is wearing or carrying isn't transformed. It reverts to its true form if it dies."
         },
         {
           "name": "Adhesive",
@@ -11126,7 +11141,7 @@
     },
     {
       "key": "warhorse-skeleton",
-      "name": "Warhorse  Skeleton",
+      "name": "Warhorse Skeleton",
       "size": "large",
       "type": "undead",
       "alignment": "lawful evil",
@@ -11176,9 +11191,9 @@
       "speed": "40 ft.",
       "abilities": {
         "str": 18,
-        "dex": 12,
+        "dex": 11,
         "con": 15,
-        "int": 2,
+        "int": 6,
         "wis": 8,
         "cha": 5
       },
@@ -11390,6 +11405,10 @@
           "description": "The sphinx is immune to any effect that would sense its emotions or read its thoughts, as well as any divination spell that it refuses. Wisdom (Insight) checks made to ascertain the sphinx's intentions or sincerity have disadvantage."
         },
         {
+          "name": "Magic Weapons",
+          "description": "The sphinx's weapon attacks are magical."
+        },
+        {
           "name": "Spellcasting",
           "description": "The sphinx is a 9th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 16, +8 to hit with spell attacks). It requires no material components to cast its spells. \nThe sphinx has the following wizard spells prepared:\nCantrips (at will): mage hand, minor illusion, prestidigitation\n1st level (4 slots): detect magic, identify, shield\n2nd level (3 slots): darkness, locate object, suggestion\n3rd level (3 slots): dispel magic, remove curse, tongues \n4th level (3 slots): banishment, greater invisibility\n5th level (1 slot): legend lore"
         }
@@ -11402,10 +11421,6 @@
         {
           "name": "Claw",
           "description": "Melee Weapon Attack: +8 to hit, reach 5 ft., one target. Hit: 13 (2d8 + 4) slashing damage."
-        },
-        {
-          "name": "Magic Weapons",
-          "description": "The sphinx's weapon attacks are magical."
         }
       ],
       "legendaryActions": {
@@ -11730,7 +11745,7 @@
         },
         {
           "name": "Animate Trees",
-          "description": "The treant magically animates one or two trees it can see within 60 feet of it. These trees have the same statistics as a treant, except they have Intelligence and Charisma scores of 1, they can't speak, and they have only the Slam action option. An",
+          "description": "The treant magically animates one or two trees it can see within 60 feet of it. These trees have the same statistics as a treant, except they have Intelligence and Charisma scores of 1, they can't speak, and they have only the Slam action option. An animated tree acts as an ally of the treant. The tree remains animate for 1 day or until it dies; until the treant dies or is more than 120 feet from the tree; or until the treant takes a bonus action to turn it back into an inanimate tree. The tree then takes root if possible.",
           "notes": "1/Day"
         }
       ]
@@ -11967,7 +11982,7 @@
         {
           "name": "Children of the Night",
           "description": "The vampire magically calls 2d4 swarms of bats or rats, provided that the sun isn't up. While outdoors, the vampire can call 3d6 wolves instead. The called creatures arrive in 1d4 rounds, acting as allies of the vampire and obeying its spoken commands. The beasts remain for 1 hour, until the vampire dies, or until the vampire dismisses them as a bonus action.",
-          "notes": "(1/Day)"
+          "notes": "1/Day"
         }
       ],
       "legendaryActions": {
@@ -12612,7 +12627,7 @@
       "hitPoints": {
         "mean": 1,
         "dieCount": 1,
-        "die": 6,
+        "die": 4,
         "modifier": -1
       },
       "speed": "5 ft., fly 30 ft.",
@@ -12718,6 +12733,14 @@
         {
           "name": "Multiattack",
           "description": "The bear makes two attacks: one with its bite and one with its claws."
+        },
+        {
+          "name": "Bite",
+          "description": "Melee Weapon Attack: +3 to hit, reach 5 ft., one target. Hit: 5 (1d6 + 2) piercing damage."
+        },
+        {
+          "name": "Claws",
+          "description": "Melee Weapon Attack: +3 to hit, reach 5 ft., one target. Hit: 7 (2d4 + 2) slashing damage."
         }
       ]
     },
@@ -12925,10 +12948,7 @@
         "wis": 8,
         "cha": 5
       },
-      "skills": {
-        "perception": 3
-      },
-      "senses": "passive Perception 13",
+      "senses": "passive Perception 9",
       "challenge": 0.125,
       "actions": [
         {
@@ -13200,7 +13220,7 @@
       "challenge": 1,
       "traits": [
         {
-          "name": "Keen Hearing and Smell.",
+          "name": "Keen Hearing and Smell",
           "description": "The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell."
         },
         {
@@ -13354,7 +13374,7 @@
       "traits": [
         {
           "name": "Charge",
-          "description": "If the elk moves at least 20 feet straight toward a target and then hits it with a ram attack on"
+          "description": "If the elk moves at least 20 feet straight toward a target and then hits it with a ram attack on the same turn, the target takes an extra 7 (2d6) damage. If the target is a creature, it must succeed on a DC 13 Strength saving throw or be knocked prone."
         }
       ],
       "actions": [
@@ -13954,7 +13974,7 @@
         },
         {
           "name": "Swallow",
-          "description": "The frog makes one bite attack against a or smaller target it is grappling. If the attack hits, the target is swallowed, and the grapple ends. The swallowed target is blinded and restrained, it has total cover against attacks and other effects outside the frog and it takes 5 (2d4) acid damage at the start of each of the frog's turns. The frog can have only one target swallowed at a time.\nIf the frog dies, a swallowed creature is no longer restrained by it and can escape from the corpse using 5 feet of movement, exiting prone."
+          "description": "The frog makes one bite attack against a Small or smaller target it is grappling. If the attack hits, the target is swallowed, and the grapple ends. The swallowed target is blinded and restrained, it has total cover against attacks and other effects outside the frog and it takes 5 (2d4) acid damage at the start of each of the frog's turns. The frog can have only one target swallowed at a time.\nIf the frog dies, a swallowed creature is no longer restrained by it and can escape from the corpse using 5 feet of movement, exiting prone."
         }
       ]
     },
@@ -13986,7 +14006,11 @@
       "traits": [
         {
           "name": "Charge",
-          "description": "If the goat moves at least 20 feet straight toward a target and then hits it with a ram attack on the same turn, the target takes an extra 5 (2d4) bludgeoning damage. If the target is a creature, it must succeed on a DC 13 Strength saving throw or be knocked prone.\nSure-Footed. The goat has advantage on Strength and Dexterity saving throws made against effects that would knock it prone."
+          "description": "If the goat moves at least 20 feet straight toward a target and then hits it with a ram attack on the same turn, the target takes an extra 5 (2d4) bludgeoning damage. If the target is a creature, it must succeed on a DC 13 Strength saving throw or be knocked prone."
+        },
+        {
+          "name": "Sure-Footed",
+          "description": "The goat has advantage on Strength and Dexterity saving throws made against effects that would knock it prone."
         }
       ],
       "actions": [
@@ -14156,7 +14180,11 @@
       "traits": [
         {
           "name": "Flyby",
-          "description": "The owl doesn't provoke opportunity attacks when it flies out of an enemy's reach. Keen Hearing and Sight. The owl has advantage on Wisdom (Perception) checks that rely on hearing or sight."
+          "description": "The owl doesn't provoke opportunity attacks when it flies out of an enemy's reach."
+        },
+        {
+          "name": "Keen Hearing and Sight",
+          "description": "The owl has advantage on Wisdom (Perception) checks that rely on hearing or sight."
         }
       ],
       "actions": [
@@ -14577,10 +14605,10 @@
         "stealth": 5
       },
       "senses": "darkvision 60 ft., passive Perception 13",
-      "challenge": 1,
+      "challenge": 0.125,
       "traits": [
         {
-          "name": "Keen Hearing and Smell.",
+          "name": "Keen Hearing and Smell",
           "description": "The weasel has advantage on Wisdom (Perception) checks that rely on hearing or smell."
         }
       ],
@@ -14835,7 +14863,7 @@
       "challenge": 0,
       "traits": [
         {
-          "name": "Keen Hearing and Smell.",
+          "name": "Keen Hearing and Smell",
           "description": "The jackal has advantage on Wisdom (Perception) checks that rely on hearing or smell."
         },
         {
@@ -15059,7 +15087,7 @@
       "description": "Mastiffs are impressive hounds prized by humanoids for their loyalty and keen senses. Mastiffs can be trained as guard dogs, hunting dogs, and war dogs. Halflings and other Small humanoids ride them as mounts.",
       "traits": [
         {
-          "name": "Keen Hearing and Smell.",
+          "name": "Keen Hearing and Smell",
           "description": "The mastiff has advantage on Wisdom (Perception) checks that rely on hearing or smell."
         }
       ],
@@ -15097,7 +15125,11 @@
       "traits": [
         {
           "name": "Beast of Burden",
-          "description": "The mule is considered to be a Large animal for the purpose of determining its carrying capacity. Sure-Footed. The mule has advantage on Strength and Dexterity saving throws made against effects that would knock it prone."
+          "description": "The mule is considered to be a Large animal for the purpose of determining its carrying capacity."
+        },
+        {
+          "name": "Sure-Footed",
+          "description": "The mule has advantage on Strength and Dexterity saving throws made against effects that would knock it prone."
         }
       ],
       "actions": [
@@ -15559,7 +15591,7 @@
         "perception": 2
       },
       "senses": "blindsight 30 ft., passive Perception 12",
-      "challenge": 1,
+      "challenge": 0.5,
       "description": "Smaller than giant sharks and hunter sharks, reef sharks inhabit shallow waters and coral reefs, gathering in small packs to hunt. A full-grown specimen measures 6 to 10 feet long.",
       "traits": [
         {
@@ -16222,7 +16254,7 @@
       "challenge": 0,
       "traits": [
         {
-          "name": "Keen Hearing and Smell.",
+          "name": "Keen Hearing and Smell",
           "description": "The weasel has advantage on Wisdom (Perception) checks that rely on hearing or smell."
         }
       ],
@@ -16267,7 +16299,7 @@
       "description": "The arctic-dwelling winter wolf is as large as a dire wolf but has snow-white fur and pale blue eyes. Frost giants use these evil creatures as guards and hunting companions, putting the wolves' deadly breath weapon to use against their foes. Winter wolves communicate with one another using growls and barks, but they speak Common and Giant well enough to follow simple conversations.",
       "traits": [
         {
-          "name": "Keen Hearing and Smell.",
+          "name": "Keen Hearing and Smell",
           "description": "The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell."
         },
         {
@@ -16322,7 +16354,7 @@
       "challenge": 0.25,
       "traits": [
         {
-          "name": "Keen Hearing and Smell.",
+          "name": "Keen Hearing and Smell",
           "description": "The wolf has advantage on Wisdom (Perception) checks that rely on hearing or smell."
         },
         {
@@ -16369,7 +16401,7 @@
       "description": "A worg is an evil predator that delights in hunting and devouring creatures weaker than itself. Cunning and malevolent, worgs roam across the remote wilderness or are raised by goblins and hobgoblins. Those creatures use worgs as mounts, but a worg  will turn on its rider if it feels mistreated or malnourished. Worgs speak in their own language and Goblin, and a few learn to speak Common as well.",
       "traits": [
         {
-          "name": "Keen Hearing and Smell.",
+          "name": "Keen Hearing and Smell",
           "description": "The worg has advantage on Wisdom (Perception) checks that rely on hearing or smell."
         }
       ],
@@ -16642,7 +16674,7 @@
         },
         {
           "name": "Dagger",
-          "description": "Melee or Ranged Weapon Attack: +5 to hit, reach 5 ft. or range 20/60 ft., one target. Hit: 5 (1d4 + 4)"
+          "description": "Melee or Ranged Weapon Attack: +5 to hit, reach 5 ft. or range 20/60 ft., one target. Hit: 5 (1d4 + 3) piercing damage."
         }
       ],
       "reactions": [
@@ -16986,7 +17018,7 @@
       "actions": [
         {
           "name": "Spear",
-          "description": "Melee or Ranged Weapon Attack: +3 to hit, reach 5 ft. or range 20/60 ft., one target. Hit: 4 (1d6 + piercing damage, or 5 (1d8 + 1) piercing damage if used with two hands to make a melee attack."
+          "description": "Melee or Ranged Weapon Attack: +3 to hit, reach 5 ft. or range 20/60 ft., one target. Hit: 4 (1d6 + 1) piercing damage, or 5 (1d8 + 1) piercing damage if used with two hands to make a melee attack."
         }
       ]
     },

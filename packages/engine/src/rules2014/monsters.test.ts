@@ -1,10 +1,12 @@
 // Lazy on-demand loading, `needsMonsters`, Contract C3 bare keys, DMV typo
-// normalization, and edition isolation for `srd51-monsters.json` (ORC-541).
+// normalization, and edition isolation for `srd51-monsters.json` (ORC-541),
+// and the corrections of its content from the SRD 5.1 text (ORC-642).
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { correctMonsters, type MonsterCorrection } from "../../scripts/srd51-monster-corrections.ts";
 import {
   addClass,
   emptyCharacter,
@@ -20,6 +22,7 @@ import {
   setPreparedSpells,
 } from "../facade.ts";
 import { loadPack2014 } from "../format/srd51-load.ts";
+import type { MonsterEntry2014, MonsterRecord2014 } from "../format/srd51-monster-schema.ts";
 import { SRD51_MONSTERS_PACK } from "../format/srd51-schema.ts";
 import { resetMonstersForTest } from "../rules2024/monsters.ts";
 import { resetSrd52ForTest } from "../rules2024/srd52-loader.ts";
@@ -147,5 +150,126 @@ describe("SRD 5.1 monsters catalog (317 monsters, bare DMV keys, and typo normal
     // Normalized DMV singular `trait` key on `flying-snake` into `traits`
     const flyingSnake = getRecord("monsters", "flying-snake", OPTS);
     expect(flyingSnake?.traits?.map((t) => t.name)).toContain("Flyby");
+  });
+});
+
+describe("The corrections of the monsters from the SRD 5.1 text (ORC-642)", () => {
+  let monsters: MonsterRecord2014[];
+
+  beforeEach(async () => {
+    monsters = (await loadMonsters("2014")).monsters;
+  });
+
+  function monster(key: string): MonsterRecord2014 {
+    const record = monsters.find((m) => m.key === key);
+    if (!record) throw new Error(`No monster ${key}`);
+    return record;
+  }
+
+  function entriesOf(record: MonsterRecord2014): MonsterEntry2014[] {
+    return [...(record.traits ?? []), ...(record.actions ?? []), ...(record.reactions ?? []), ...(record.legendaryActions?.actions ?? [])];
+  }
+
+  const names = (entries: MonsterEntry2014[] | undefined) => entries?.map((entry) => entry.name);
+
+  it("gives the black bear, the giant weasel and the reef shark their challenge ratings and attacks", () => {
+    expect(monster("black-bear").challenge).toBe(0.5);
+    expect(monster("black-bear").actions).toEqual([
+      { name: "Multiattack", description: "The bear makes two attacks: one with its bite and one with its claws." },
+      { name: "Bite", description: "Melee Weapon Attack: +3 to hit, reach 5 ft., one target. Hit: 5 (1d6 + 2) piercing damage." },
+      { name: "Claws", description: "Melee Weapon Attack: +3 to hit, reach 5 ft., one target. Hit: 7 (2d4 + 2) slashing damage." },
+    ]);
+    expect(monster("giant-weasel").challenge).toBe(0.125);
+    expect(monster("giant-weasel").actions).toEqual([
+      { name: "Bite", description: "Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 5 (1d4 + 3) piercing damage." },
+    ]);
+    expect(monster("reef-shark").challenge).toBe(0.5);
+    expect(monster("reef-shark").actions).toEqual([
+      { name: "Bite", description: "Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 6 (1d8 + 2) piercing damage." },
+    ]);
+  });
+
+  it.each([
+    ["adult-copper-dragon", "Frightful Presence", "the creature is immune to the dragon's Frightful Presence for the next 24 hours."],
+    ["adult-white-dragon", "Wing Attack", "The dragon can then fly up to half its flying speed."],
+    ["air-elemental", "Whirlwind", "the target takes half the bludgeoning damage and isn't flung away or knocked prone."],
+    ["elk", "Charge", "it must succeed on a DC 13 Strength saving throw or be knocked prone."],
+    ["ettercap", "Bite", "at the end of each of its turns, ending the effect on itself on a success."],
+    ["ettercap", "Web", "and immunity to bludgeoning, poison, and psychic damage."],
+    ["gibbering-mouther", "Gibbering", "within its reach or does nothing if it can't make such an attack."],
+    ["hell-hound", "Pack Tactics", "the hound's allies is within 5 feet of the creature and the ally isn't incapacitated."],
+    ["lich", "Disrupt Life", "taking 21 (6d6) necrotic damage on a failed save, or half as much damage on a successful one."],
+    ["merrow", "Harpoon", "or be pulled up to 20 feet toward the merrow."],
+    ["mimic", "Shapechanger", "the same in each form. Any equipment it is wearing or carrying isn't transformed. It reverts to its true form if it dies."],
+    ["night-hag", "Change Shape", "She reverts to her true form if she dies."],
+    ["treant", "Animate Trees", "The tree then takes root if possible."],
+    [
+      "weretiger",
+      "Bite",
+      "Hit: 8 (1d10 + 3) piercing damage. If the target is a humanoid, it must succeed on a DC 13 Constitution saving throw or be cursed with weretiger lycanthropy.",
+    ],
+  ])("ends the text of %s, %s, as the SRD does", (key, name, ending) => {
+    const text = entriesOf(monster(key)).find((entry) => entry.name === name)?.description ?? "";
+    expect(text.slice(-ending.length)).toBe(ending);
+  });
+
+  it("gives each trait its own entry in the SRD order", () => {
+    expect(names(monster("mule").traits)).toEqual(["Beast of Burden", "Sure-Footed"]);
+    expect(names(monster("giant-goat").traits)).toEqual(["Charge", "Sure-Footed"]);
+    expect(names(monster("giant-owl").traits)).toEqual(["Flyby", "Keen Hearing and Sight"]);
+    expect(names(monster("imp").traits)).toEqual(["Shapechanger", "Devil's Sight", "Magic Resistance"]);
+    expect(names(monster("cloud-giant").traits)).toEqual(["Keen Smell", "Innate Spellcasting"]);
+    expect(monster("frost-giant").traits).toBeUndefined();
+    expect(names(monster("gynosphinx").traits)).toEqual(["Inscrutable", "Magic Weapons", "Spellcasting"]);
+    expect(names(monster("ancient-copper-dragon").actions)?.slice(-4)).toEqual(["Breath Weapons", "Acid Breath", "Slowing Breath", "Change Shape"]);
+  });
+
+  it("has no entry name that is a part of a sentence", () => {
+    const wrong = monsters.flatMap((m) =>
+      entriesOf(m)
+        .filter((entry) => !/^[A-Z].*[^.:,\s]$/.test(entry.name))
+        .map((entry) => `${m.key}: ${entry.name}`),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it("has no text that stops in the middle of a sentence or has an open bracket", () => {
+    const open = monsters.flatMap((m) =>
+      entriesOf(m)
+        .filter(({ description }) => description.split("(").length !== description.split(")").length)
+        .map((entry) => `${m.key}: ${entry.name}`),
+    );
+    expect(open).toEqual([]);
+
+    // A spell list has no period at its end, and an introduction has a colon. The others here are whole sentences without their period.
+    const noPeriod = monsters.flatMap((m) =>
+      entriesOf(m)
+        .filter((entry) => !/[.:)]$/.test(entry.description) && !entry.name.includes("Spellcasting"))
+        .map((entry) => `${m.key}: ${entry.name}`),
+    );
+    expect(noPeriod.sort()).toEqual([
+      "archmage: Dagger",
+      "cloaker: Moan",
+      "couatl: Magic Weapons",
+      "octopus: Water Breathing",
+      "steam-mephit: Death Burst",
+      "violet-fungus: Rotting Touch",
+    ]);
+  });
+
+  it.each<[string, MonsterCorrection]>([
+    ["value", { monster: "wolf", kind: "value", field: "challenge", from: 1, to: 0.25 }],
+    ["text", { monster: "wolf", kind: "text", list: "actions", entry: "Bite", from: "no such text", to: "text" }],
+    ["text that is already correct", { monster: "guard", kind: "text", list: "actions", entry: "Spear", from: "(1d6 + 1)", to: "4 (1d6 + 1)" }],
+    ["end", { monster: "wolf", kind: "finish", list: "actions", entry: "Bite", end: "knocked", rest: " prone." }],
+    ["false entry", { monster: "wolf", kind: "finish", list: "traits", entry: "Keen Hearing and Smell", end: "smell.", rest: "", absorbs: "form" }],
+    ["run-in entry", { monster: "wolf", kind: "split", list: "traits", entry: "Pack Tactics", name: "Keen Sight" }],
+    ["name", { monster: "wolf", kind: "rename", list: "traits", entry: "Keen Hearing and Smell.", to: "Keen Hearing and Smell" }],
+    ["notes", { monster: "vampire", kind: "notes", list: "actions", entry: "Children of the Night", from: "(1/Day)", to: "1/Day" }],
+    ["new entry", { monster: "wolf", kind: "add", list: "actions", after: null, entry: { name: "Bite", description: "A bite." } }],
+    ["removed entry", { monster: "wolf", kind: "remove", list: "actions", entry: "Bite", description: "A bite." }],
+    ["monster", { monster: "no-such-monster", kind: "value", field: "challenge", from: 1, to: 2 }],
+  ])("refuses a correction when its %s does not match the source", (_what, correction) => {
+    expect(() => correctMonsters(monsters, [correction])).toThrow(`srd51-monster-corrections: ${correction.monster} (${correction.kind})`);
   });
 });

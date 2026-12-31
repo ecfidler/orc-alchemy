@@ -12,6 +12,8 @@ records are not changed. To correct one, change a table and not the file.
 - `armor.json`, `weapons.json`, `equipment.json`, `treasure.json`,
   `languages.json`, `spells.json`, and `monsters.json` have all the records of
   the package, one on each line.
+- `scripts/srd51-monster-corrections.ts` corrects `monsters.json` where it
+  differs from the SRD 5.1 text.
 - `magic-items.json` does not have six items that are not SRD 5.1 content.
   `EXCLUDED_NON_SRD_MAGIC_ITEMS` in `scripts/srd51-magic-item-uses.ts` names
   them.
