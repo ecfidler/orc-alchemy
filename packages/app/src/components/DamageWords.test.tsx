@@ -34,6 +34,13 @@ test.each([
       ["Thunder", "var(--damage-thunder)"],
     ],
   ],
+  [
+    "It deals an extra 1d8 Necrotic or Radiant damage.",
+    [
+      ["Necrotic", "var(--damage-necrotic)"],
+      ["Radiant", "var(--damage-radiant)"],
+    ],
+  ],
   ["You resist acid and slashing damage.", [["acid", "var(--damage-acid)"]]],
   ["You resist the cold, and you deal slashing damage.", []],
   ["You can cast Fire Bolt, and you have Cold Weather Gear.", []],

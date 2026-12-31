@@ -164,6 +164,11 @@ for (const theme of ["light", "dark"] as const) {
     expect(proficient.text).toBe(proficient.ink);
     // The muted ink of the page is too light on the stroke.
     expect(other.text).not.toBe(other.muted);
+    // The pointer on Dexterity: its saving throw and its three skills have the stroke.
+    await ability(page, "Dexterity").hover();
+    const lit = page.locator("li[data-highlight]");
+    await expect(lit).toHaveText([/Dexterity$/, /Acrobatics/, /Sleight of Hand/, /Stealth/]);
+    for (const line of await lit.all()) expect((await lineColors(line)).stroke).toContain("linear-gradient");
   });
 }
 

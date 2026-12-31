@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pickOption } from "@orc-alchemy/ui/testing/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { dots, tab } from "./shell-helpers.ts";
 
 const charactersDir = join(import.meta.dirname, "../../../fixtures/characters");
 const stored = (page: Page) => page.evaluate(() => localStorage.getItem("theme"));
@@ -9,7 +10,7 @@ const stored = (page: Page) => page.evaluate(() => localStorage.getItem("theme")
 test("the Preferences tab opens Preferences, and Dark applies at once, here and in another tab", async ({ page, context }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Preferences" }).click();
+  await tab(page, "Preferences").click();
   await expect(page.getByRole("heading", { level: 1, name: "Preferences" })).toBeVisible();
   const theme = page.getByRole("combobox", { name: "Theme" });
   await expect(theme).toHaveText("Match System");
@@ -32,7 +33,6 @@ test("the Preferences tab opens Preferences, and Dark applies at once, here and 
 });
 
 test("clearing Show dotted background removes the dots of every page, in another open tab and after a reload too", async ({ page, context }) => {
-  const dots = (tab: Page) => tab.getByRole("main").evaluate((main) => getComputedStyle(main).backgroundImage !== "none");
   await page.goto("/preferences");
   const other = await context.newPage();
   await other.goto("/characters");

@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:55:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T08:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1234,11 +1234,11 @@ tab. The page has the Text width.
 * "Experimental" is the last section (ORC-308). It holds features that
   are not finished, under the note "Features that are not finished. They
   can change or break." The note is 15px in `--ink-muted`. Its one
-  option is the checkbox "2024 rules preview". While it is checked, the
-  link "Open the 2024 rules preview" goes to `/dev/2024`. The section
-  stays until the 2024 rules are a normal part of the app. The link "UI
-  gallery" goes to `/dev/ui` (ORC-417) and always shows. The checkbox and
-  the links are one column, 12px apart.
+  option is the checkbox "Show the 2024 rules preview page". While it is
+  checked, the link "Open the 2024 rules preview" goes to `/dev/2024`.
+  The section stays until the 2024 rules are a normal part of the app.
+  The link "UI gallery" goes to `/dev/ui` (ORC-417) and always shows. The
+  checkbox and the links are one column, 12px apart.
 * The page uses `useThemePreference()`, `useDots()`, `useSheetTape()`
   and `usePreview2024()`. It does not touch `localStorage` itself. Another
   open tab changes at once, with no alert note.

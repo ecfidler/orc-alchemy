@@ -1,5 +1,6 @@
 // Sheet style in the Description step (ORC-651, docs/design/notebook.md "Sheet style in the builder").
 import "fake-indexeddb/auto";
+import { type AccentColor, type TapePattern, tapeStyle } from "@orc-alchemy/ui";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
@@ -54,15 +55,17 @@ test("the three buttons say Default with no choice made, and the sample has the 
 });
 
 test("a pick closes the popup, and shows on the button, in the sample and on the sheet; Default follows the class again", async () => {
+  const drawing = (pattern: TapePattern, color: AccentColor) => (tapeStyle(pattern, color) as Record<string, string>)["--tape"];
   openStep("Description", druid());
   const leaves = tape();
+  expect(leaves).toBe(drawing("leaves", "green"));
   await pick("Tape pattern", "Stars");
   const stars = tape();
-  expect(stars).not.toBe(leaves);
+  expect(stars).toBe(drawing("stars", "green"));
   await pick("Accent color", "Pink");
   await pick("Sticker icon", "Paw");
   expect(texts()).toEqual(["Stars", "Pink", "Paw"]);
-  expect(tape()).not.toBe(stars);
+  expect(tape()).toBe(drawing("stars", "pink"));
   expect(sample().querySelector("[data-sticker]")!.getAttribute("data-sticker")).toBe("paw");
   expect(characterStyle(entity())).toEqual({ pattern: "stars", color: "pink", icon: "paw" });
 
