@@ -2,6 +2,8 @@
 
 ## 2026-12-31
 
+* **Creation**: Added the [Wild Shape spec](design/wild-shape.md), the settled design of a character in the form of a creature: the popup that picks a form, the sheet in a form, the limits of a druid circle, and the monsters of the Compendium (ORC-641).
+* **Update**: The [Compendium spec](design/compendium.md) got the type Monsters, and the [Homebrew forms spec](design/homebrew-forms.md) got the Wild Shape limits of a subclass and the changes to the Monster form (ORC-641).
 * **Creation**: Added the [Notebook look spec](design/notebook.md), the settled design of the notebook look: the dotted background, cut-out boxes, washi tape, stickers, the marks on the sheet, the photo, the Sheet style choices of a character, and the two preferences (ORC-643).
 
 ## 2026-12-27

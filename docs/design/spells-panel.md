@@ -4,7 +4,7 @@ title: Spells panel spec
 description: The settled design of the Spells panel on the character sheet - the popup with the spell list and the spell text, prepared spells, spent spell slots in the panel and on the sheet, Pact Magic slots, how a sheet change saves, the spell records, and the run order of the build tickets.
 tags: [design, sheet, spells]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:53:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T16:44:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-262/map-the-spells-panel
 sources:
   - id: orc-262
@@ -85,8 +85,9 @@ rule.[^orc-265]
   builder change keeps the same status: its draft is written at once,
   and the record saves after the delay.
 * The app has no undo for a sheet change, with some exceptions: a cast, a
-  change of an item ([Inventory spec](inventory.md)) and a new level
-  ([Level up spec](level-up.md#the-note-with-undo)). A cast has an Undo button in its status toast while the toast shows. The
+  change of an item ([Inventory spec](inventory.md)), a new level
+  ([Level up spec](level-up.md#the-note-with-undo)), and the start and the
+  end of a form ([Wild Shape spec](wild-shape.md#undo-of-a-form)). A cast has an Undo button in its status toast while the toast shows. The
   undo is one sheet change and saves as one. See
   [Casting a spell](sheet-interactivity.md#casting-a-spell).[^orc-502]
   A second click reverses a
@@ -355,7 +356,8 @@ From top to bottom:
 The owner can also give the view a control beside the spell name. The
 panel gives the Cast control there, which the
 [Sheet interactivity spec](sheet-interactivity.md#casting-a-spell)
-describes.
+describes. For the spells that give a form, a second button is beside it
+([Wild Shape spec](wild-shape.md#cast-on-yourself)).
 
 The view is `packages/app/src/components/SpellView.tsx`, and its text
 rules are in `packages/app/src/engine/spell-text.ts` (ORC-284).

@@ -4,7 +4,7 @@ title: Page rules
 description: The design rules that apply to each page of Alchemy 5e - no layout shift, text that comes and goes, repeated text, a control that cannot act, one form for one job, a removal, where a value is kept, hover, and the rules that the sheet applies - each with the decisions of the owner that it comes from.
 tags: [design, rules]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-23T21:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-515/write-the-rules-that-the-repeated-decisions-give
 ---
 
@@ -77,6 +77,9 @@ It is a question for the owner.
   tooltip and not a line on the page
   ([Level up spec](level-up.md#when-the-character-cannot-level-up),
   ORC-590).
+* A control of a cast that is disabled because of the form of the
+  character is a third exception, with a tooltip as well
+  ([Wild Shape spec](wild-shape.md#casting), ORC-640).
 
 ## One form for one job
 
@@ -102,7 +105,9 @@ It is a question for the owner.
 * A change to the play state has no undo. A second click reverses it
   (ORC-265). A cast is the exception, because it has more than one
   effect: its toast has an Undo button (ORC-487). A new level has an
-  Undo for the same reason, on a note with no timer (ORC-587).
+  Undo for the same reason, on a note with no timer (ORC-587). The
+  start and the end of a form have an Undo too. Only the note of a form
+  that ends by itself has no timer (ORC-635).
 * The app does not remove data of the user by itself (ORC-266).
 
 ## Where a value is kept

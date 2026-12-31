@@ -142,7 +142,8 @@ _Avoid_: Group, category, list
 **App tab**:
 A tab of the Features & traits box that the app makes: All, one tab for
 each class, Race, Background, Feats, Items and Other. The user can hide one, but
-cannot rename or delete it.
+cannot rename or delete it. While the character is in a form, the form has an
+app tab too, which the user cannot hide.
 _Avoid_: Default tab, system tab, built-in tab
 
 **User tab**:
@@ -291,6 +292,54 @@ _Avoid_: Heroic inspiration (2024 only), Bardic Inspiration (a feature)
 One of the 14 conditions of the SRD that the user sets on the character, for
 example Poisoned. Exhaustion is not a condition, but it is in the same box.
 _Avoid_: Status effect, debuff, state
+
+**Form**:
+The creature that a character has become through Wild Shape, Polymorph, True
+Polymorph, Shapechange or Animal Shapes, for example a Wolf. The play state
+holds it, and a character has one form at most.
+_Avoid_: Beast shape, transformation, wild shape (as a noun for the creature),
+homebrew form (a page of My Content)
+
+**Homebrew form**:
+The page where the user makes or edits homebrew content, for example the
+Monster form. The specs of the sheet never call it only "form".
+_Avoid_: Editor, builder (the character builder)
+
+**Seen form**:
+A creature that the player has checked as seen by the character. Wild Shape
+and Shapechange offer only the seen forms.
+_Avoid_: Known form (a 2024 rule), favorite, prepared form
+
+**Transform**:
+The action that puts a character in a form. It spends what the form costs.
+_Avoid_: Shapeshift, change (Change form is the button that replaces a form at
+no cost), morph
+
+**Turn back**:
+The action that ends a form. A form can also end by itself, for example at 0
+hit points.
+_Avoid_: Revert, dismiss, end form
+
+**Stat block**:
+The facts, the traits and the actions of a creature, in the order of the SRD.
+The popup, the tab of the form and the Compendium show the same part.
+_Avoid_: Monster sheet, monster card
+
+**Normal value**:
+A number of the character without the form, for example the normal hit points
+("Normal HP").
+_Avoid_: Own value, real value, original value
+
+**Form mark**:
+The green mark at the top right of a number that the form changes. A hover, the
+focus or a tap shows the normal value.
+_Avoid_: Asterisk, star, disadvantage mark (a condition gives that one)
+
+**Merged item**:
+An equipped item that is a part of the form and has no effect until the
+character turns back. The player can choose unmerged items, which work as
+usual, in a form of Wild Shape or Shapechange.
+_Avoid_: Absorbed item, worn item (for an unmerged item)
 
 **Exhaustion**:
 A level from 0 to 6 on the character. The app applies its effects on the

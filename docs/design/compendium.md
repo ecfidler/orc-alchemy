@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Compendium spec
-description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of thirteen types of content (with weapons, armor, gear and magic items), the spells table and its filters, the class entry and its level table, the SRD text in the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
+description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of fourteen types of content (with weapons, armor, gear, magic items and monsters), the spells table and its filters, the class entry and its level table, the SRD text in the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-26T21:25:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -60,7 +60,7 @@ those rules in words.
 **Compendium** and **Entry**.
 
 In this document, the **source** of an item is the SRD or one stored pack.
-A **type** is one of the thirteen types of content that the
+A **type** is one of the fourteen types of content that the
 Compendium shows. A **list** is the page that shows all items of one type.
 A **pack that is on** is a stored pack that is enabled. An **item that is
 on** is an item of such a pack that is not turned off in My Content.
@@ -68,9 +68,10 @@ on** is an item of such a pack that is not turned off in My Content.
 # Scope
 
 The first Compendium shows the 2014 content: SRD 5.1 and the packs.[^orc-380]
-It has thirteen types. The word of a type is its word in an address and
+It has fourteen types. The word of a type is its word in an address and
 in a marked link. The four item types come from the
-[Inventory spec](inventory.md#the-compendium-pages) (ORC-526).
+[Inventory spec](inventory.md#the-compendium-pages) (ORC-526), and the
+monsters from the [Wild Shape spec](wild-shape.md) (ORC-638).
 
 | Type | Word | SRD items | Pages |
 |---|---|---|---|
@@ -87,6 +88,7 @@ in a marked link. The four item types come from the
 | Armor | `armor` | 13 | A list and entries |
 | Gear | `gear` | 156 | A list and entries |
 | Magic items | `magic-items` | 327 names | A list and entries |
+| Monsters | `monsters` | 317 | A list and entries |
 
 The subclasses have no card on the first page and no list.[^orc-404] A
 subclass has its entry, and the entry of its class links to it. That
@@ -217,11 +219,12 @@ sufficient. `spellLookup` lets the last pack win. `useBuilderChoices`
 drops the SRD item when a pack has the key.[^orc-381] The index keeps each
 source.
 
-The items come from three places:
+The items come from four places:
 
 | Items | Source |
 |---|---|
-| Each SRD type | The records of the 2014 engine, from `packages/engine/content/srd51.json`. See [The SRD text in the app](#the-srd-text-in-the-app). |
+| Each SRD type but monsters | The records of the 2014 engine, from `packages/engine/content/srd51.json`. See [The SRD text in the app](#the-srd-text-in-the-app). |
+| The SRD monsters | `packages/engine/content/srd51-monsters.json`, which the index loads with the rest |
 | The pack items | The stored records in the `homebrew` view of the store |
 | The homebrew magic items | The `magicItems` store, the items that are on |
 
@@ -257,7 +260,7 @@ hold the same key.[^orc-381] The Compendium does not hide one of them.
 
   | Type | A character gets |
   |---|---|
-  | Class, subclass, spell, race, subrace, background, feat, eldritch invocation, pact boon | The item of the last pack that is on which has the key, or else the SRD item |
+  | Class, subclass, spell, race, subrace, background, feat, eldritch invocation, pact boon, monster | The item of the last pack that is on which has the key, or else the SRD item |
   | Magic item | The SRD item for each engine option that the SRD also has, or else the homebrew item |
 
   The last pack is the last in the order in which the engine reads the
@@ -363,9 +366,13 @@ reload opens the same list.
 | `rarity` | Magic items | Rarity words, with commas | `rarity=rare,very-rare` |
 | `type` | Magic items | Magic item type words, with commas | `type=wand,ring` |
 | `attunement` | Magic items | `yes` or `no` | `attunement=yes` |
+| `cr-from`, `cr-to` | Monsters | A challenge rating as a number | `cr-to=0.25` |
+| `type` | Monsters | Creature types, with commas | `type=beast` |
+| `size` | Monsters | Sizes, with commas | `size=tiny,small` |
+| `movement` | Monsters | `climb`, `fly` and `swim`, with commas | `movement=climb,fly` |
 
-* The column words for `sort` are `name`, `source`, `level`, `school`
-  and `time` (the casting time).
+* The column words for `sort` are `name`, `source`, `level`, `school`,
+  `time` (the casting time) and `cr` (the challenge rating).
 * A part that has its default value is not in the address.
 * A change to a filter replaces the current history item. It does not add
   one, so that Back leaves the list.
@@ -512,13 +519,16 @@ From the top:
    the row. In a narrow page the controls go below the heading. Below
    640px wide (the `sm` breakpoint) they are on one row, and each takes
    half of the width.[^orc-409]
-3. **The filter row.** The spells, gear and magic items lists have
-   one. The row of the gear list is the menu Category. The row of the
+3. **The filter row.** The spells, gear, magic items and monsters lists
+   have one. The row of the gear list is the menu Category. The row of the
    magic items list is the chips Rarity, the menu Type, and Attunement
    with the values Any, Yes and No. At 390 the chips are one line that
    scrolls sideways, as the level chips of the spells. Type and
    Attunement are then on two lines, so that the count of Type, such as
-   "Type (2 set)", moves nothing.
+   "Type (2 set)", moves nothing. The row of the monsters list is the menus
+   From and To under "Challenge rating", the menus Type and Size, and the
+   buttons of Movement. At 390, Challenge rating, then Type and Size, then
+   Movement are on a line each.
 4. **The count line.** The count of the items that show, for example
    "23 spells". The races list counts the races and the subraces, for
    example "9 races, 4 subraces". When a filter is set, the button "Clear filters" is
@@ -541,7 +551,7 @@ line shows 0.
 
 The words of the types in a sentence are: class, subclass, spell, race,
 subrace, background, feat, eldritch invocation, weapon, armor item, gear
-item and magic item, and their plurals. The heading, the card and the
+item, magic item and monster, and their plurals. The heading, the card and the
 link back of the item types read "Weapons", "Armor", "Gear" and "Magic
 items". The button of the not-found page of an entry uses the words of the
 type in a sentence, for example "Back to gear items".
@@ -562,6 +572,7 @@ The class list is a grid of cards. Each other list is a table.
 | Armor | Name, Type, Armor Class, Strength, Stealth, Weight, Cost, Source | Name, Armor Class |
 | Gear | Name, Category, Weight, Cost, Source | Name, Cost |
 | Magic items | Name, Type, Rarity, Attunement, Source | Name, Rarity |
+| Monsters | Name, Challenge rating, Type, Size, Source | Name, Challenge rating |
 
 * The name is a link to the entry. No other cell is a link.
 * A name can break after a slash. Thus at 320 the three columns of the
@@ -714,6 +725,7 @@ real character as facts
 | Feat | The prerequisite. The text. For a pack feat, the ability score increases and the traits |
 | Eldritch invocation | The prerequisite. The text. The link to the Warlock, as the fact "Class"[^orc-398] |
 | Pact boon | No entry. The Pact Boon feature of the Warlock entry shows the text |
+| Monster | [The stat block](wild-shape.md#the-stat-block). See [The monsters](#the-monsters) |
 | Weapon, armor, gear, magic item | The item view of the [Inventory spec](inventory.md#the-item-view). See [The item types](#the-item-types) |
 
 * A fact is a small heading with its value below it.
@@ -797,6 +809,70 @@ Scenarios:
   shows Damage "2d6 fire" and Properties "Reach".
 * **When** the user opens `/compendium/gear/srd/purse`, **then** the
   not-found page shows.
+
+## The monsters
+
+The rules of the type Monsters (ORC-638).[^orc-638]
+
+**The list** has the 317 SRD monsters and those of the packs, A to Z. The
+owner left out the Armor Class and the hit points as columns.
+
+* The Challenge rating cell is "1/4" or "17". It is empty for a creature
+  with no challenge rating. The heading sorts the table by the number, and
+  the empty cells are last in each order.
+* The Type cell is the type of the creature. A swarm has "Swarm of Tiny
+  beasts", and it is a type of its own in the filter, so the type "Beast"
+  gives no swarm.
+
+**The filters** are the name, the source and these:
+
+| Label | Control |
+|---|---|
+| Challenge rating | Two menus, "From" and "To" |
+| Type, Size | A menu of checkboxes each. A creature shows when it matches any picked value |
+| Movement | The buttons "Climbs", "Flies" and "Swims". A creature shows when it has each pressed one |
+
+A creature with no challenge rating does not show while "From" or "To" is
+set.
+
+**The entry** shows [the stat block](wild-shape.md#the-stat-block), with
+the legendary actions. A limit such as "Recharge 5–6" is text. The Edit
+button of a homebrew monster opens the Monster form.
+
+* Each spell in the text of the 36 SRD monsters that cast spells is a
+  marked link. The popup of Wild Shape and the sheet show the same text
+  with no links.
+* The names of creatures in other SRD texts are not marked, but the table of
+  Wild Shape is an exception, see below.
+
+**The part "Forms"** is under the text of Wild Shape on the Druid entry, and
+at the end of the entries of four spells. It is a small heading with one
+link to the list with its filters set. The link has no count (the owner).
+
+| On | Link | Filters |
+|---|---|---|
+| Wild Shape | "beasts" | Beast, to 1 |
+| Polymorph | "beasts" | Beast |
+| Animal Shapes | "beasts" | Beast, to 4, Tiny to Large |
+| True Polymorph | "monsters" | None |
+| Shapechange | "monsters" | Each type but Construct and Undead |
+
+The Wolf, the Crocodile and the Giant Eagle in the table of Wild Shape on
+the Druid entry are marked links.
+
+Scenarios:
+
+* **When** the user opens the list, **then** its count line says "317
+  monsters" with no pack on.
+* **When** the user presses "Climbs" and "Flies", **then** the address has
+  `movement=climb,fly`, and the list has the Adult Red Dragon and not the
+  Giant Spider, which only climbs.
+* **When** the user follows "beasts" on the entry of Animal Shapes, **then**
+  the list has the Ape and not the Elephant, which is Huge.
+* **Given** a pack monster with no challenge rating, **when** the list
+  shows, **then** its cell is empty, and it goes when "To" is 1.
+* **When** the entry of the Mage opens, **then** "fireball" in its text
+  links to the entry of Fireball.
 
 # The spells table
 
@@ -885,6 +961,8 @@ A page of its own, in the entry frame.[^orc-383]
    text for this spell."[^orc-399]
 4. Classes: the classes of the spell, as links to their entries. See
    [The spells of a class](#the-spells-of-a-class).
+5. Forms: only for Polymorph, True Polymorph, Shapechange and Animal
+   Shapes, the link to [the monsters](#the-monsters).
 
 The entry does not link to the subclasses or the races that give the
 spell.[^orc-385] The text of a spell has no marked links.
@@ -938,7 +1016,8 @@ One column, in the entry frame.[^orc-386] From the top:
 7. **The features,** in the order of their levels. Each has its name as a
    heading in the entry heading style of
    [theme.md](theme.md#type-and-texture) (ORC-439), its level, and its
-   text.
+   text. Wild Shape of the SRD Druid has the part "Forms" under its text
+   ([The monsters](#the-monsters)).
 8. **Spells,** only for a class with a spell list: one link to the spells
    table with the class filter set, for example
    `/compendium/spells?class=wizard`. The entry does not show the spell
@@ -1113,7 +1192,8 @@ The SRD texts mark each name that is a link.[^orc-385]
 * The form is `[[<type word>:<key>|<text>]]`, for example
   `[[spells:mage-armor|mage armor]]`. The text is what the page shows.
 * The type word is a word of the table in [Scope](#scope). The item
-  types add four words: `weapons`, `armor`, `gear` and `magic-items`.
+  types add four words: `weapons`, `armor`, `gear` and `magic-items`. The
+  monsters add `monsters`.
 * A mark has no source. The link opens the item that a character gets.
 * A mark of a pact boon opens a Warlock entry that shows the boon, at
   the Pact Boon feature.[^orc-398] Only the SRD Warlock shows an SRD
@@ -1122,9 +1202,10 @@ The SRD texts mark each name that is a link.[^orc-385]
   so the mark of a pack boon opens the Warlock that a character gets.
   The address ends with `#pact-boon`, so the Pact Boon feature of that
   entry has the id `pact-boon` (`PACT_BOON_ID` of `EntryText.tsx`).
-* A name is marked each time it is the name of an item of the thirteen types
+* A name is marked each time it is the name of an item of the fourteen types
   and the sentence is about that item. A word that is only the same as a
-  name is not marked.
+  name is not marked. The names of monsters are marked only in the table of
+  Wild Shape ([The monsters](#the-monsters)).
 * A name is not marked in the text of its own entry.
 * The text of a subclass does not mark the name of its class. The link
   back of the subclass entry is that link.[^orc-396]
@@ -1164,7 +1245,7 @@ word.[^orc-414]
   * Sneak Attack, the Martial Arts die and Unarmored Movement
 * The Bard column Spells Known is the sum of two engine selections. The
   Wizard has no such column.
-* Each marked link has a type word of the thirteen and a key that is in the
+* Each marked link has a type word of the fourteen and a key that is in the
   index.
 * Each engine item of the four item types is in the index or in the list
   of the names outside SRD 5.1.
@@ -1195,6 +1276,8 @@ app.[^orc-385]
 | The Warlock | The list of eldritch invocations |
 | An invocation | The Warlock |
 | A spell | Its classes |
+| Wild Shape and the four spells that give a form | The monsters list with filters set |
+| A monster | The spells that it casts |
 
 For a pack item, the relation is a key in the record (`class`, `race`,
 `spell-lists`, `spells`). For an SRD item, the relation is a key in the
@@ -1413,10 +1496,9 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 # Out of scope
 
 * **2024 content (SRD 5.2.1).**
-* **Entries for monsters, encounters, languages and selections.**
-  Monsters are the later ticket
-  [Compendium: entries for monsters](https://linear.app/orc-alchemy/issue/ORC-87).
-  The item types came with the Inventory spec.
+* **Entries for encounters, languages and selections.** The item types came
+  with the Inventory spec, and the monsters with the Wild Shape spec
+  ([Compendium: entries for monsters](https://linear.app/orc-alchemy/issue/ORC-87)).
 * **Links to entries from the sheet, the Spells panel and the builder.**
   Each entry has its own address, so these links need no change to the
   Compendium.
@@ -1435,6 +1517,7 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-384]: The parts of the Compendium and their addresses, <https://linear.app/orc-alchemy/issue/ORC-384/the-parts-of-the-compendium-and-their-addresses>
 [^orc-385]: What a link between entries is, <https://linear.app/orc-alchemy/issue/ORC-385/what-a-link-between-entries-is>
 [^orc-526]: What the item panel and the Compendium pages show for each kind of item, <https://linear.app/orc-alchemy/issue/ORC-526>
+[^orc-638]: The stat block, and the monsters in the Compendium, <https://linear.app/orc-alchemy/issue/ORC-638>
 [^orc-386]: The class list and the class entry with its level table, <https://linear.app/orc-alchemy/issue/ORC-386/the-class-list-and-the-class-entry-with-its-level-table>
 [^orc-388]: The text of an SRD entry, <https://linear.app/orc-alchemy/issue/ORC-388/the-text-of-an-srd-entry>
 [^orc-392]: The format of the SRD text, the entry text reader, and the text of the races, the background and the feat, <https://linear.app/orc-alchemy/issue/ORC-392>

@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:22:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T16:44:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -174,6 +174,10 @@ of a resource option
 * The note of a new level is the exception: it is a note above the text
   and has no timer. It stays until the next change to the character. See
   the [Level up spec](level-up.md#the-note-with-undo).[^orc-587]
+* The note of a form that ends by itself is a second exception (ORC-635).
+  It has no timer either, and it stays until its X or the next change. See
+  [Wild Shape § A form that ends by
+  itself](wild-shape.md#a-form-that-ends-by-itself).
 * The next action replaces the text and starts the time again. The same
   text twice also shows again.
 * An action with nothing to say, for example a change of the death save
@@ -222,6 +226,7 @@ forms are in
 | Conditions | `conditions` | A list of keys: `["poisoned", "prone"]` | `[]` |
 | Exhaustion | `exhaustion` | An integer from 1 to 6 | `0` |
 | Inspiration | `inspiration` | `true` | `false` |
+| The form of the character | `form` | The source, the copy of the stat block, and the hit points of the form ([Wild Shape § The form in the play state](wild-shape.md#the-form-in-the-play-state)) | No key |
 
 The old AC pick is `acPick` in the values of the entity:
 `{ "armor": "chain-mail", "shield": null }`. The app only reads it, and
@@ -271,7 +276,10 @@ The decisions are in ORC-299, and the look is in ORC-305.[^orc-299] [^orc-305]
 ## The box
 
 The Hit points box has two parts, and each part is a button that fills
-its part of the box.
+its part of the box. While the character is in a form, the two parts are
+those of the form, and a third part, "Normal HP", shows the normal hit
+points as text ([Wild Shape § The Hit Points box in a
+form](wild-shape.md#the-hit-points-box-in-a-form)).
 
 * The left part is **Temporary**. It shows the temporary hit points, or
   nothing when there are none.
@@ -295,6 +303,11 @@ If the field has no number, the popup stays open and the status toast
 shows the refusal "Type a number of 0 or more." An amount is a whole
 number of 0 or more. The user types the damage after resistance or
 vulnerability. The app does not apply them.
+
+While the character is in a form, the three buttons work on the hit points
+of the form. At 0 the form ends, and the damage that is left goes to the
+normal hit points ([Wild Shape § At 0 hit
+points](wild-shape.md#at-0-hit-points)).
 
 * **Damage** is the solid button: it is the action of most turns.
 * Enter in the field does Damage. When the field starts with "+", for
@@ -451,6 +464,9 @@ The decisions are in ORC-300 and ORC-312.[^orc-300] [^orc-312]
 * Spend and Roll for me are disabled when no die of that size is left.
   The user can spend a die at full hit points.
 * The status toast says "Hit die d10: 7 + 2 = 9 healed."
+* While the character is in a form, the box and the popup show the Hit
+  Dice of the form ([Wild Shape § Hit points in a
+  form](wild-shape.md#hit-points-in-a-form)).
 
 # Feature uses
 
@@ -601,6 +617,9 @@ The dialog is one page with three sections.
 * One row for each slot level that a recovery can give back, and one row
   for the use of each recovery. These rows show only with the section of
   a recovery.
+* In a form, the hit points and the hit dice are those of the form, and
+  each action of the form that comes back has a row ([Wild Shape § A short
+  rest in a form](wild-shape.md#a-short-rest-in-a-form)).
 
 Scenarios:
 
@@ -634,7 +653,10 @@ The dialog lists these changes.
 * The death save counts clear.
 * The concentration mark clears.
 
-Two checkboxes can show, and each is on at the start.
+A character in a form turns back ([Wild Shape § A long rest in a
+form](wild-shape.md#a-long-rest-in-a-form)).
+
+Three checkboxes can show. The first two are on at the start.
 
 * **Ate and drank** shows when the exhaustion level is above 0. When it
   is on, the level goes down by 1. The hit points then go to the
@@ -647,9 +669,13 @@ Two checkboxes can show, and each is on at the start.
   then has the Dawn list (see [Dawn](#dawn)). When the
   checkbox is off, the list stays in its place and its fields are
   disabled, so the dialog keeps its size.
+* **Stay in the form of the Wolf** shows for a form that can last through
+  the rest. It is off at the start, but on for a True Polymorph that
+  lasts.
 
-The list has one row for each value that changes, in the order above.
-The rows are "Hit points" ("9 → 32 / 32"), "Temporary hit points"
+The list has one row for each value that changes, in the order above. In
+a form, the first row is that of the form: "Wild Shape - Wolf: turn back".
+The other rows are "Hit points" ("9 → 32 / 32"), "Temporary hit points"
 ("4 → 0"), one row for each slot level and for the Pact Magic slots, one
 row for each resource count and for each use by feature name, one row
 for each die size ("+2"),
@@ -700,10 +726,17 @@ gives the prepare line.
 * A hint line is under the control. It is always there, so the name
   block keeps its height. It is the one line of the control: what a
   cast did shows in [the status toast](#the-status-toast).[^orc-326]
-* A spell that the character cannot cast now has no control. An
-  unprepared spell of a class that prepares is such a spell.
+* A spell that the character cannot cast with its present build has no
+  control. An unprepared spell of a class that prepares is such a spell. A
+  form that stops the cast is a different case, see below.
 * A cantrip, a spell with the cast note "at will", and a ritual cast
   have no Cast button. There is no "Cast as a ritual" control.
+* Polymorph, True Polymorph and Animal Shapes have a second button beside
+  Cast, "Cast on yourself" or "Cast on yourself too". It opens the popup
+  that picks a form, and so does the Cast button of Shapechange ([Wild
+  Shape § Cast on yourself](wild-shape.md#cast-on-yourself)).
+* In a form that cannot cast, the controls are disabled, with the reason
+  in a tooltip ([Wild Shape § Casting](wild-shape.md#casting)).
 
 ## A cast with a spell slot
 
@@ -863,6 +896,10 @@ level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left)."
   go to 0 (see [The concentration note](#the-concentration-note)).
 * A condition that makes the character incapacitated also clears the
   mark, and so does exhaustion level 6 (SRD 5.1).
+* When the mark goes from a spell that gave this character a form, the
+  form ends in the same change, but not a [True Polymorph that
+  lasts](wild-shape.md#a-true-polymorph-that-lasts) ([Wild Shape § A form that ends by
+  itself](wild-shape.md#a-form-that-ends-by-itself)).
 * The mark stays when the spell is no longer a known spell. The token
   then shows the name that the app makes from the key.
 
@@ -892,6 +929,10 @@ the toast of the cast (ORC-487).[^orc-502]
   general undo stack. The Undo of a new level is a different one: it puts
   back the whole character
   ([Level up spec](level-up.md#the-note-with-undo)).[^orc-587]
+* The start and the end of a form have an Undo by the same rules, but the
+  note of a form that ends by itself does not hide. The Undo also puts
+  back the whole play state, with the form ([Wild Shape § Undo of a
+  form](wild-shape.md#undo-of-a-form)).
 
 # Conditions and statuses
 
@@ -904,11 +945,14 @@ One box, **Conditions and statuses**, is in the vitals panel, in a row
 under the hit points. On a phone it is on the Stats tab, in the same
 place. The box holds tokens in this order:
 
-1. The concentration mark, with an X.
-2. The condition tokens, in the order of the menu.
-3. The Unconscious token that the app adds at 0 hit points.
-4. The Exhaustion token.
-5. The button **+ Add condition**.
+1. The form of the character, with the button "Turn
+   back" ([Wild Shape § The form in Conditions and
+   statuses](wild-shape.md#the-form-in-conditions-and-statuses)).
+2. The concentration mark, with an X.
+3. The condition tokens, in the order of the menu.
+4. The Unconscious token that the app adds at 0 hit points.
+5. The Exhaustion token.
+6. The button **+ Add condition**.
 
 Each token is a page marker: a pale body, and a darker end that holds the
 X. A token with no X has a narrow end. The
@@ -933,7 +977,10 @@ Scenarios:
   Petrified, Poisoned, Prone, Restrained, Stunned and Unconscious. There
   are no custom conditions.
 * "+ Add condition" opens a menu of the conditions that are not set,
-  with Exhaustion as its last entry.
+  then Exhaustion, and then "Transformed by a spell" as its last entry.
+  That entry sets no condition: it opens the popup that picks a form
+  ([Wild Shape § Transformed by a
+  spell](wild-shape.md#transformed-by-a-spell)).
 * An entry has the note "immune" when the character is immune to the
   condition with no qualifier. An immunity with a qualifier, such as
   "by elementals or fey", gives no note. The user can add it anyway.
@@ -1044,6 +1091,9 @@ Scenarios:
 
 ## Marks on the sheet
 
+A number that a form changes has a mark of its own, which can stand with
+the marks below ([Wild Shape § The mark](wild-shape.md#the-mark)).
+
 * **Speed.** When a condition or exhaustion changes the speed, the
   number shows the result, and a caption in red caps under it gives the
   cause: "EXHAUSTION", "RESTRAINED". With two causes, the lowest result
@@ -1055,7 +1105,10 @@ Scenarios:
   "MAXIMUM HALVED · EXHAUSTION". It is one line at each width, centred
   on the hit points part, and it can run a few pixels past that part.
   The box keeps the space of one line for it. It is 10.5px, the size of
-  the other captions and tags of the vitals panel (ORC-486).
+  the other captions and tags of the vitals panel (ORC-486). In a form,
+  the box has a third part, and the caption is on two lines ([Wild Shape §
+  The Hit Points box in a
+  form](wild-shape.md#the-hit-points-box-in-a-form)).
 * **Disadvantage.** A condition or an exhaustion level can give
   disadvantage on a roll of the character. Then each row of that roll
   gets a disadvantage mark: a skill (an ability check), a saving throw,
@@ -1143,6 +1196,8 @@ of ORC-304.
   box is not a button. The table shows the same marks.
 * There is no control for a shield in the off hand. The parity test
   keeps `off-hand-weapon: shield` as a known gap.
+* In a form, the menu has the row of the stat block, and a pick equips
+  nothing ([Wild Shape § Armor Class](wild-shape.md#armor-class)).
 
 Scenarios:
 

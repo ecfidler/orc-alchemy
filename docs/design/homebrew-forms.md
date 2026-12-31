@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested interactivity for imported content, the engine and the stored content, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -663,7 +663,8 @@ The form has no "+ Add a modifier" button. All groups show.
 
 Always shown: name, class, the Spells table (paladin, cleric and warlock
 only), Casts wizard spells (fighter and rogue only), Level modifiers,
-Resources, Features. The Resources section is before Selections and Features. See
+Resources, [Wild Shape limits](#wild-shape-limits) (druid only), Features.
+The Resources section is before Selections and Features. See
 [Resources](#resources).
 
 Add list (3): Selections, Skill Proficiency Choice, Skill Expertise Choice.
@@ -695,6 +696,57 @@ Spells" for a cleric and "Expanded Spells" for a warlock.
   A line under the Class field says so: "This subclass also holds 3 spells
   for a Cleric. They show when the class is Cleric." (ORC-489).
 
+## Wild Shape limits
+
+A subclass of the Druid has the part "Wild Shape limits" after Resources
+(ORC-636). It says which forms a druid of the subclass can take. The
+[Wild Shape spec](wild-shape.md#the-limits-of-a-circle) says what the sheet
+does with it.[^orc-636]
+
+* The help line under the title: "The highest challenge rating that a druid
+  of this subclass can turn into. Leave it empty to keep the druid's own
+  limit: CR 1/4, then 1/2 from level 4 and 1 from level 8."
+* **The limit** is a list of rows with "From level" and a challenge
+  rating, in the form of a Fact by level of
+  [the resource card](#the-resource-card). It starts with no row.
+* **Other forms** is a list with the help line "Creatures that this subclass
+  can also turn into, for example an elemental. The druid does not need to
+  have seen them." The add button opens a picker with search. It lists each
+  creature of the SRD and of the packs, of each type. A row has the name of
+  the creature, "From level" and the number of uses. A new row starts at
+  the level of the Druid that gives the subclass, 2, and at 1 use.
+* A creature that no loaded pack has shows its stored name with the muted
+  note "not in your content". The save keeps it.
+* There is no field for a flying or a swimming speed.
+* The item keeps the part when the class changes. It shows again when the
+  class is Druid.
+
+The part is stored in the subclass under
+`:orc-alchemy.content/wild-shape`, beside the keys of
+[a resource in a pack](features-and-traits.md#a-resource-in-a-pack):
+
+| Key | Value |
+|---|---|
+| `:limits` | A vector of level steps, `{:from 6 :value 2}`. The value is a number: 0.125, 0.25, 0.5 or a whole number |
+| `:other-forms` | A vector of `{:key :air-elemental :name "Air Elemental" :from 10 :uses 2}` |
+| `:features` | The names of the features that give the limit, a vector of strings |
+
+A row of `:other-forms` can have `:feature`, the name of the feature that
+gives it. The form writes `:features` and `:feature` at each save, with
+[the text rules](#rules-for-the-wild-shape-limits). The sheet reads them to
+know [which cost buttons open the
+popup](wild-shape.md#the-cost-buttons-of-a-circle). A value that is not
+valid is left out, and the sheet shows no error.
+
+Scenarios:
+
+* **When** the user picks the class Druid in a new subclass, **then** the
+  part "Wild Shape limits" shows with no row.
+* **Given** a circle with the row "From level 6, 2", **when** the user saves
+  it, exports the pack and imports it again, **then** the form has the same
+  row.
+* **When** the user picks the class Monk, **then** the part does not show.
+
 ## Magic item
 
 Always shown: name, type, rarity, description, base weapon or armor (when it
@@ -718,21 +770,56 @@ immunities.
 
 Always shown: the base fields of today (but not the four in the add list),
 Saving throws, Skills, Damage
-resistances, Damage immunities, Condition immunities, Languages, Actions /
-features.
+resistances, Damage immunities, Condition immunities, Senses, Languages,
+Actions / features.
 
-Add list (5): Damage vulnerabilities, Armor notes, Senses, Special traits,
+Add list (4): Damage vulnerabilities, Armor notes, Special traits,
 Legendary actions.
+
+Senses always shows, because a creature with no senses is the most frequent
+gap of the packs (ORC-638).[^orc-638]
 
 The four damage and condition groups are pickers. Languages is a picker
 with search.
 
 Actions / features is the feature list, with the monster types (Other,
-Action, Legendary Action). Other is no stored type: it holds the traits,
-the reactions and the bonus actions of a monster, thus it is not
-"Passive". The form stores the uses of a monster feature,
+Action, Reaction, Legendary Action). Other is no stored type: it holds the
+traits and the bonus actions of a monster, thus it is not "Passive". The form stores the uses of a monster feature,
 but nothing reads a scaled amount on a monster: the engine resolves a
 scaled amount only for the features of a character.
+
+**The Challenge rating field** shows "Pick a challenge rating" when nothing
+is stored (ORC-638). A creature with no challenge rating is under a heading
+of its own in the lists.
+
+**What the sheet gets.** The speed and an attack are text fields. The sheet
+reads them for a character in the form of the creature, with
+[one strict reader](wild-shape.md#how-the-numbers-are-made) for each. A line
+under the field shows the result (ORC-638):
+
+| Field | The text matches | The text does not match |
+|---|---|---|
+| Speed | "On the sheet: 40 ft., climb 30 ft." | "Write the speed like this: 40 ft., climb 30 ft., swim 30 ft." |
+| The description of an action | "On the sheet: +4 to hit, reach 5 ft., 7 (2d4 + 2) piercing." | "The sheet shows this attack as text only. For a row in the Attacks box, write it like this: Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 7 (2d4 + 2) piercing damage." |
+
+* An empty field has no line.
+* An action has the second text only when its text looks like an attack
+  roll: it has "Weapon Attack", "Spell Attack", "to hit", "Hit:" or a bonus
+  such as "+5". Multiattack and an action such as Swallow have no line.
+* The line keeps its space while the user types, by the rule
+  [No layout shift](page-rules.md#no-layout-shift).
+
+Scenarios:
+
+* **When** the user writes "40 ft., climb 30 ft." in Speed, **then** the
+  line says "On the sheet: 40 ft., climb 30 ft."
+* **When** the user writes "Claws. +5, 2d6 damage on a hit" in an action,
+  **then** the line has the example of an attack.
+* **When** an action says "The frog makes one bite attack against a target
+  it is grappling", **then** it has no line.
+* **Given** a stored monster with no challenge rating, **when** its form
+  opens, **then** the field says "Pick a challenge rating", and a save
+  stores none.
 
 ## Spell
 
@@ -1288,6 +1375,42 @@ the features and the selection picks of one class or subclass together.
   text gives a resource. In each other case, a feature with stored uses gets
   no suggestion.
 
+### Rules for the Wild Shape limits
+
+The rules read the features of a subclass of the Druid (ORC-636). They give
+the rows of [Wild Shape limits](#wild-shape-limits).
+
+* **The limit.** The rules read "a challenge rating as high as n" and
+  phrases with the same meaning. The druid level is the one that the
+  sentence names, or else the level of the feature. A limit that is the
+  druid level divided by a number, rounded down, gives one row for each
+  level where the result changes, up to 20.
+* **Other forms.** The rules read "transform into" and phrases with the
+  same meaning, and then the names of creatures that are in the content.
+  The number of uses is the one that the sentence names, such as "expend
+  two uses", or else 1.
+* A sentence with no challenge rating and with no creature of the content
+  gives nothing. Thus a feature that spends a use for another effect gives
+  no limit.
+* A subclass with a stored `:orc-alchemy.content/wild-shape` gets no
+  suggestion.
+
+Scenarios:
+
+* **Given** a circle feature of level 2 with "a challenge rating as high as
+  1. At 6th level, it is your druid level divided by 3, rounded down",
+  **when** the rules read it, **then** the rows are 1 from level 2, 2 from
+  6, 3 from 9, 4 from 12, 5 from 15 and 6 from 18.
+* **Given** a circle feature of level 10 with "expend two uses of Wild Shape
+  to transform into an air elemental", **when** the rules read it, **then**
+  Other forms has the Air Elemental from level 10 for 2 uses.
+* **Given** a circle feature with "expend a use of Wild Shape to calm a
+  beast", **when** the rules read it, **then** they give nothing.
+* **Given** a circle with a suggested limit, **when** the user clicks "Use
+  this" in the form or saves the row on the Review interactivity page,
+  **then** the part Wild Shape limits has the rows, and the suggestion is
+  gone.
+
 ## In the form
 
 When a feature has no uses and its text gives a suggestion, a yellow line
@@ -1303,7 +1426,7 @@ when the type is Passive (on a monster: Other).
   `""`.
 * The lines show on the monster form too. A type line shows only when the
   type list of the form has that type, so a monster gets no line for a
-  bonus action or a reaction.
+  bonus action.
 * The line is the `NoteLine` part of `@orc-alchemy/ui`.
 * **A resource.** In the class and subclass forms, the Resources section
   shows one yellow line for each feature whose text gives a resource: The
@@ -1316,6 +1439,11 @@ when the type is Passive (on a monster: Other).
   * After the click, a toast says what the form did: "Focus is a
     resource now, with 3 options." It is the `Toast` part of
     `@orc-alchemy/ui`.
+* **The Wild Shape limits.** The part shows one yellow line for each feature
+  whose text gives a limit or other forms: The text of "Storm Forms" says
+  "…". Suggested: CR 2 from level 6. [Use this]. For other forms, the
+  suggestion is "Air Elemental from level 10, 2 uses". One click adds the
+  rows.
 * **A cost.** When the resource is there already, a feature whose text
   gives a cost shows its own yellow line below its Cost control, with
   "Use this".
@@ -1450,6 +1578,10 @@ The page also has rows for a resource and its options.[^orc-460]
   and not only its `:traits`. A selection whose options give different
   costs gets no row: Save of the row of its resource writes the cost of
   each option, as "Use this" in the form does.
+* **A row of Wild Shape limits** (ORC-636) shows the rows that the text of
+  the feature gives, in the words of the yellow line of the form. Save adds
+  them to the part of the subclass. The offer after an import counts its
+  feature, and "Add interactivity to the N features" writes it too.
 * The id of a skipped row holds the place of its feature. When a Save or
   an add takes features out of `:traits`, the app moves the skipped ids
   of the later features of that item to their new place.
@@ -1929,4 +2061,6 @@ layout (ORC-359).
 [^orc-462]: Check the suggested uses of today against the packs, and list the rule fixes, <https://linear.app/orc-alchemy/issue/ORC-462>
 [^orc-491]: My Content, the pack page and Review uses: an Impeccable polish, <https://linear.app/orc-alchemy/issue/ORC-491>
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
+[^orc-636]: The seen forms and the limits: what the list shows and how a druid circle changes it, <https://linear.app/orc-alchemy/issue/ORC-636>
+[^orc-638]: The stat block, and the monsters in the Compendium, <https://linear.app/orc-alchemy/issue/ORC-638>
 [^orc-547]: Review the word "uses" in the texts that the user reads, <https://linear.app/orc-alchemy/issue/ORC-547>
