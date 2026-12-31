@@ -45,7 +45,7 @@ const definition: PrototypeDefinition = {
         {
           id: "mark-star",
           label: "A: asterisk",
-          note: "Druid 5 as a Wolf. A green asterisk is after each number that is not the own number. Hold the mouse on one, or tap it, for the own number.",
+          note: "Druid 5 as a Wolf. The asterisk is now the small spark of the sparkles icon, in green. It is after each number that is not the own number. Hold the mouse on one, or tap it, for the own number.",
           render: () => <Stage who="druid5" looks={{ mark: "star" }} begin={wolf} />,
         },
         {

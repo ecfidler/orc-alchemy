@@ -4,16 +4,20 @@
 .own-mark {
   position: relative;
 }
+/* The small spark of the `sparkles` icon: four blocks round an empty center, 3 blocks wide. A block has whole pixels
+   (2px beside a small number, 3px beside a large one), so the spark stays sharp. */
 .own-mark[data-look="star"]::after {
-  content: "*";
+  --block: max(2px, round(0.1em, 1px));
+  content: "";
   position: absolute;
-  left: 100%;
-  top: 0;
-  color: var(--success);
-  font-family: var(--font-sans);
-  font-size: max(0.72em, 13px);
-  font-weight: 700;
-  line-height: 1;
+  left: calc(100% + 1px);
+  top: 0.14em;
+  width: calc(3 * var(--block));
+  height: calc(3 * var(--block));
+  background: var(--success);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h1v1H1zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z'/%3E%3C/svg%3E")
+    0 0 / 100% 100% no-repeat;
 }
 .own-mark[data-look="line"] {
   color: var(--success);
@@ -48,11 +52,8 @@
 /* In a save or a skill, the space between the number and the name has the width of the mark, also with no form. */
 .own-slot {
   display: inline-block;
-  width: 8.5px;
+  width: 10px;
   white-space: pre;
-}
-.own-button .own-mark[data-look="star"]::after {
-  left: 100%;
 }
 .own-button {
   appearance: none;
