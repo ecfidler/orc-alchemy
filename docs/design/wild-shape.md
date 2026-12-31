@@ -1126,8 +1126,9 @@ Scenarios:
 
 A number that the form changes has a green mark after it.[^orc-640]
 
-* The mark is at the top right of the number, level with the top of its
-  digits, and not at the middle of its height (the owner, 2026-12-31).
+* The mark is at the top right of the number, and not at the middle of its
+  height (the owner, 2026-12-31). Its top is one block above the top of
+  the digits.
 * It is an icon of the app: the smaller of the two sparks of the
   `sparkles` icon. It is four blocks around an empty center, with no edge
   and no shadow, in `--success`. Beside a large number it is 9px (3px for a
