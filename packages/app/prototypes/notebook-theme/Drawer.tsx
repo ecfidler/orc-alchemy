@@ -1,5 +1,5 @@
 // PROTOTYPE, throwaway: the drawer. Each element alone, large, with the one job that it would have in the app.
-import { Button, PixelIcon, type PixelIconName, TabRow } from "@orc-alchemy/ui";
+import { Button, TabRow } from "@orc-alchemy/ui";
 import { type CSSProperties, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { EngineGate } from "../../src/engine/EngineGate.tsx";
 import { sheetOf } from "../../src/engine/sheet.ts";
@@ -38,7 +38,7 @@ export function Drawer() {
               <li key={key} style={inkVars(key)}>
                 <span className="washi" />
                 <span>
-                  <PixelIcon name={ink.icon as PixelIconName} />
+                  <StickerIcon name={ink.icon} />
                   {ink.name}
                 </span>
               </li>

@@ -18,12 +18,12 @@ const CLASS_ICONS = Object.entries(CLASSES).filter(([key]) => key !== "pack");
 const ICON_GROUPS: { name: string; icons: { id: string; name: string }[] }[] = [
   { name: "Classes", icons: CLASS_ICONS.map(([, ink]) => ({ id: ink.icon, name: ink.name })) },
   { name: "Major arcana", icons: ARCANA },
-  { name: "Things and creatures", icons: [...THINGS, ...DOODLES] },
+  { name: "Miscellaneous", icons: [...THINGS, ...DOODLES] },
 ];
 const ICON_NAMES = new Map(ICON_GROUPS.flatMap((group) => group.icons).map((icon) => [icon.id, icon.name]));
-const FROM_CLASS = "From the class";
+const DEFAULT = "Default";
 const LABELS: Record<Field, string> = { pattern: "Tape pattern", color: "Accent color", icon: "Sticker icon" };
-const classIconOf = (who: string) => (who === "pack" ? "fool" : CLASSES[who].icon);
+const classIconOf = (who: string) => (who === "pack" ? "potion" : CLASSES[who].icon);
 
 const Dot = ({ color }: { color: string }) => <span className="look-dot" style={{ background: CLASSES[color].body, borderColor: CLASSES[color].deep }} />;
 
@@ -64,45 +64,47 @@ export function DescriptionPage({ form }: { form: "popup" | "open" }) {
         {children}
       </div>
     );
-    if (field === "pattern")
-      return row(LABELS.pattern, [
-        option(undefined, FROM_CLASS, <span className="washi" style={inkVars(color, who)} />),
-        ...Object.entries(PATTERN_NAMES).map(([key, text]) => option(key, text, <span className="washi" style={inkVars(color, key)} />)),
-      ]);
-    if (field === "color")
-      return row(LABELS.color, [
-        option(undefined, FROM_CLASS, <Dot color={who} />),
-        ...Object.entries(COLOR_NAMES).map(([key, text]) => option(key, text, <Dot color={key} />)),
-      ]);
-    return (
+    /** The default has a row of its own, so the grid under it stays even (Ethan, 2026-12-31). */
+    const withDefault = (picture: ReactNode, rest: ReactNode) => (
       <>
-        {row(
-          LABELS.icon,
-          option(
-            undefined,
-            FROM_CLASS,
-            <span style={vars}>
-              <IconSticker icon={classIconOf(who)} ink={color} size={48} tilt={0} />
-            </span>,
-          ),
-        )}
-        {ICON_GROUPS.map((group) => (
-          <div key={group.name} className="mt-3">
-            <span className="ui-label">{group.name}</span>
-            {row(
-              group.name,
-              group.icons.map(({ id, name: text }) => option(id, text, <IconSticker icon={id} ink={color} size={48} tilt={0} />)),
-            )}
-          </div>
-        ))}
+        {row(LABELS[field], option(undefined, DEFAULT, picture))}
+        {rest}
       </>
+    );
+    if (field === "pattern")
+      return withDefault(
+        <span className="washi" style={inkVars(color, who)} />,
+        row(
+          "Patterns",
+          Object.entries(PATTERN_NAMES).map(([key, text]) => option(key, text, <span className="washi" style={inkVars(color, key)} />)),
+        ),
+      );
+    if (field === "color")
+      return withDefault(
+        <Dot color={who} />,
+        row(
+          "Colors",
+          Object.entries(COLOR_NAMES).map(([key, text]) => option(key, text, <Dot color={key} />)),
+        ),
+      );
+    return withDefault(
+      <IconSticker icon={classIconOf(who)} ink={color} size={48} tilt={0} />,
+      ICON_GROUPS.map((group) => (
+        <div key={group.name} className="mt-3">
+          <span className="ui-label">{group.name}</span>
+          {row(
+            group.name,
+            group.icons.map(({ id, name: text }) => option(id, text, <IconSticker icon={id} ink={color} size={48} tilt={0} />)),
+          )}
+        </div>
+      )),
     );
   };
 
   const shown: Record<Field, [ReactNode, string]> = {
-    pattern: [<span key="p" className="washi" style={vars} />, look.pattern ? PATTERN_NAMES[look.pattern] : FROM_CLASS],
-    color: [<Dot key="c" color={color} />, look.color ? COLOR_NAMES[look.color] : FROM_CLASS],
-    icon: [<IconSticker key="i" icon={icon} ink={color} size={24} tilt={0} />, look.icon ? (ICON_NAMES.get(look.icon) ?? "") : FROM_CLASS],
+    pattern: [<span key="p" className="washi" style={vars} />, look.pattern ? PATTERN_NAMES[look.pattern] : DEFAULT],
+    color: [<Dot key="c" color={color} />, look.color ? COLOR_NAMES[look.color] : DEFAULT],
+    icon: [<IconSticker key="i" icon={icon} ink={color} size={24} tilt={0} />, look.icon ? (ICON_NAMES.get(look.icon) ?? "") : DEFAULT],
   };
 
   return (
@@ -119,7 +121,7 @@ export function DescriptionPage({ form }: { form: "popup" | "open" }) {
           </select>
         </label>
         <button type="button" className="mixer-reset" onClick={() => setLook({})}>
-          All from the class
+          Back to the defaults
         </button>
       </div>
       <NotebookPage mix={mix} current="Characters">
@@ -254,8 +256,8 @@ export function PreferencesPage() {
           />
         </FieldLabel>
         <div className="mt-4 flex flex-col items-start gap-3">
-          <Checkbox checked={dots} onCheckedChange={setDots} label="Show dots on the paper" />
-          <Checkbox checked={tape} onCheckedChange={setTape} label="Show tape on the character sheet" />
+          <Checkbox checked={dots} onCheckedChange={setDots} label="Show dotted background" />
+          <Checkbox checked={tape} onCheckedChange={setTape} label="Show tape accents on the character sheet" />
         </div>
       </section>
       <section aria-label="Experimental" className="mt-8 max-w-[720px]">

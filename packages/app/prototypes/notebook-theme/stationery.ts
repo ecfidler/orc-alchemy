@@ -104,7 +104,7 @@ export const CLASSES: Record<string, ClassInk> = {
   sorcerer: { name: "Sorcerer", body: "#d985ea", bg: "#e6b1f0", fg: "#a852bc", deep: "#87309c", pattern: "spirals", icon: "spiral" },
   warlock: { name: "Warlock", body: "#a77cf0", bg: "#c3abec", fg: "#7046b8", deep: "#5b32a2", pattern: "scallops", icon: "chain" },
   wizard: { name: "Wizard", body: "#8ea2fa", bg: "#b0bef7", fg: "#5566c9", deep: "#3a4bad", pattern: "stars", icon: "book" },
-  pack: { name: "From a pack", body: "#d3a766", bg: "#d9bd94", fg: "#a07c48", deep: "#75541f", pattern: "kraft", icon: "import" },
+  pack: { name: "From a pack", body: "#d3a766", bg: "#d9bd94", fg: "#a07c48", deep: "#75541f", pattern: "kraft", icon: "potion" },
 };
 
 const tape = (ink: ClassInk, edge: boolean) => `${repeatOf(PATTERNS[ink.pattern], ink.fg, edge)} 0 0 repeat-x, ${ink.bg}`;
@@ -234,7 +234,7 @@ export const PATTERN_NAMES: Record<string, string> = {
   sorcerer: "Spirals",
   warlock: "Scallops",
   wizard: "Stars",
-  pack: "Kraft paper",
+  pack: "Paper",
 };
 
 export const PARTS: { group: string; parts: [Part, string][] }[] = [

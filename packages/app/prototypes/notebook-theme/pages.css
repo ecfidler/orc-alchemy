@@ -995,3 +995,22 @@
 .look-popup[data-wide] .look-row {
   gap: 2px;
 }
+/* The tapes stand in three even columns in the popup, and the colors in seven. */
+.look-popup .look-row:has(> .look-option:nth-child(2) > .washi) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.look-popup .look-row:has(> .look-option:nth-child(2) > .look-dot) {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.look-popup .look-row > .look-option {
+  justify-content: center;
+}
+.look-popup .look-row:has(> .look-option:nth-child(2) > .look-dot) > .look-option {
+  padding: 6px;
+}
+.look-row + .look-row {
+  margin-top: 10px;
+}
