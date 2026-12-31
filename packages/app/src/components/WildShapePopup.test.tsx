@@ -305,6 +305,23 @@ test("a sheet in a form does not load the monsters; a load that fails has Try ag
   expect(heading).toHaveFocus();
 });
 
+test("creatures that come while the menu Which spell is open leave the focus in the menu", async () => {
+  await loadMonsters();
+  await openSheet(druid(5));
+  const { promise, resolve } = Promise.withResolvers<void>();
+  vi.mocked(loadMonsters).mockReturnValueOnce(promise);
+  fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Transformed by a spell" }));
+  const popup = within(await screen.findByRole("dialog", { name: "Transformed by a spell" }));
+  expect(popup.getByRole("status").textContent).toBe("Loading creatures…");
+  fireEvent.click(popup.getByRole("combobox", { name: "Which spell" }));
+  const menu = await screen.findByRole("listbox");
+  await waitFor(() => expect(menu).toContainElement(document.activeElement as HTMLElement));
+  resolve();
+  await popup.findByRole("textbox", { name: "Search forms", hidden: true });
+  expect(menu).toContainElement(document.activeElement as HTMLElement);
+});
+
 test("on a phone the list and the form are two views, and the focus goes with the view", async () => {
   asPhone();
   const { popup } = await openPopup(druid(5, WOLF, CAT));

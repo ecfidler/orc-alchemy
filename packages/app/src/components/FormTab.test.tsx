@@ -17,6 +17,7 @@ import { changeEquipped } from "../items/inventory-writes.ts";
 import { routes } from "../routes/routes.tsx";
 import { addCharacter, useCharacter } from "../state/character.ts";
 import { FEATURES_TAB_KEY } from "../state/features-tab.ts";
+import { useHomebrew } from "../state/homebrew.ts";
 import { closeCharacter } from "../state/test-open-character.ts";
 import { current, withItem } from "./test-inventory.tsx";
 
@@ -144,14 +145,29 @@ test("the tab has the creature and its stat block from the skills on, with no Ar
   expect(panel().getByRole("link", { name: "Open in the Compendium" })).toHaveAttribute("href", "/compendium/monsters/srd/wolf");
 });
 
+test("the form of a homebrew beast stays on the sheet after the user deletes the beast", async () => {
+  const MOTH = `{:orcpub.dnd.e5/monsters {:lantern-moth {:key :lantern-moth :name "Lantern Moth" :option-pack "Marsh Beasts" :size :small :type :beast}}}`;
+  await useHomebrew.getState().load("Marsh Beasts.orcbrew", MOTH);
+  const link = () => panel().getByRole("link", { name: "Open in the Compendium" }).getAttribute("href");
+  await openSheet(inForm(druid(), "wolf", { of: { key: "lantern-moth", name: "Lantern Moth" } }));
+  openTab("Wild Shape - Lantern Moth");
+  await waitFor(() => expect(link()).toBe("/compendium/monsters/pack/Marsh%20Beasts/lantern-moth"));
+  await act(() => useHomebrew.getState().remove("Marsh Beasts"));
+  await waitFor(() => expect(link()).toBe("/compendium/monsters/srd/lantern-moth"));
+  expect(panel().getByRole("heading", { name: "Lantern Moth" })).toBeInTheDocument();
+  expect(screen.getByRole("tabpanel").textContent).toContain("Skills Perception +3, Stealth +4");
+});
+
 test("a check in 'Unmerged items' changes the sheet at once, and the closed line names the item", async () => {
   await openSheet(withItem(wolf(), "other-magic-items", "ring-of-protection", true));
   expect(screen.getByRole("button", { name: /^Armor class, 13/ })).toBeInTheDocument();
+  const dexterity = () => within(screen.getByRole("group", { name: "Saving Throws" })).getAllByRole("listitem")[1]!.textContent;
+  expect(dexterity()).toMatch(/^\+2.*Dexterity/);
   openTab(FORM);
   fireEvent.click(panel().getByRole("button", { name: "Unmerged items, closed" }));
   fireEvent.click(panel().getByRole("checkbox", { name: "Ring of Protection" }));
   expect(screen.getByRole("button", { name: /^Armor class, 14/ })).toBeInTheDocument();
-  expect(screen.getByRole("group", { name: "Saving Throws" }).textContent).toContain("+3");
+  expect(dexterity()).toMatch(/^\+3.*Dexterity/);
   fireEvent.click(panel().getByRole("button", { name: "Unmerged items, open" }));
   expect(panel().getByRole("button", { name: "Unmerged items: Ring of Protection, closed" })).toBeInTheDocument();
 });
