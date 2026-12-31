@@ -43,3 +43,14 @@ test("the tables of a text count too, so many tables do not fill the box", () =>
   fireEvent.click(screen.getByRole("button", { name: "Show all of Circle Spells" }));
   expect(container.querySelectorAll("table")).toHaveLength(3);
 });
+
+test("the damage types before the word damage are in color on the sheet: in a plain text, in Markdown and in a cut text (ORC-649)", () => {
+  const colored = () => [...document.querySelectorAll<HTMLElement>("[style]")].map((word) => [word.textContent, word.style.getPropertyValue("--damage")]);
+  const cold = [["cold", "var(--damage-cold)"]];
+  const text = "You have resistance to cold damage.";
+  for (const shown of [text, `**Hide.** ${text}\n- One`, `${text} ${"word ".repeat(100)}end.`]) {
+    render(<SheetText name="Frost Hide" text={shown} />);
+    expect(colored(), shown).toEqual(cold);
+    cleanup();
+  }
+});

@@ -132,7 +132,8 @@ row to the test. The test also checks the two texts on the highlighter,
 `--ink` and the muted text, on each of the 13 accent colors in both modes
 (ORC-647). The colors of 5e words are in the CSS of the app, and a unit
 test there checks them with the same math: `--flag-ink` on the body and on
-the end of each page marker (ORC-648).
+the end of each page marker (ORC-648), and the ten damage types on
+`--paper-raised` and `--panel` in both modes (ORC-649).
 
 # Type and texture
 
@@ -1625,6 +1626,11 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     weapon that the character can use in the off hand shows its off-hand
     damage: "(off-hand 1d6)" (ORC-485). A weapon with no dice shows the
     off-hand modifier: "(off-hand +0)".
+
+    The name of a magical damage type is in its color (ORC-649):
+    [Damage types in color](notebook.md#damage-types-in-color) lists the
+    ten colors, `--damage-…` tokens in the CSS of the app
+    (`sheet-colors.css`).
 
     A magic weapon with a magical damage type, such as the radiant of the
     Sun Blade, shows that type in the place of the type of the weapon. A

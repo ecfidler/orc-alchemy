@@ -12,6 +12,7 @@ import { bonusStr } from "../engine/sheet-text.ts";
 import type { Inventory } from "../items/inventory.ts";
 import { AbilitiesBlock, useAbilityHighlight } from "./AbilitiesBlock.tsx";
 import { AttacksBox } from "./AttacksBox.tsx";
+import { damageType } from "./DamageWords.tsx";
 import { FeaturesBox, hasFeatures } from "./FeaturesBox.tsx";
 import { InventoryPopup } from "./InventoryPopup.tsx";
 import { SheetEquipment } from "./SheetEquipment.tsx";
@@ -128,7 +129,7 @@ export function CharacterSheet({
   );
   const defensesSection = defenses.some(([, values]) => values.length > 0) && (
     <FramedBox label="Defenses">
-      <FieldList fields={defenses} />
+      <FieldList fields={defenses} draw={damageType} />
     </FramedBox>
   );
   const armorOptionsSection = sheet.armorClassOptions.length > 0 && (

@@ -33,7 +33,7 @@ test("renders the key values of a sheet", () => {
 });
 
 test("a weapon attack shows its damage dice, or the damage modifier for a weapon with no dice (ORC-105)", () => {
-  const longsword = { ...sheet.weaponAttacks[0], damage: "1d8+3 Slashing", versatileDamage: "1d10+3" };
+  const longsword = { ...sheet.weaponAttacks[0], damage: { dice: "1d8+3", type: "Slashing" }, versatileDamage: "1d10+3" };
   const net = { ...sheet.weaponAttacks[0], key: "net", name: "Net" };
   render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [longsword, net] }} />);
   const table = screen.getByRole("table", { name: "Weapon attacks" });
@@ -47,6 +47,25 @@ test("a weapon attack shows its damage dice, or the damage modifier for a weapon
   expect(within(screen.getByRole("table", { name: "Weapon attacks" })).getByRole("columnheader", { name: "Damage modifier" })).toBeTruthy();
 });
 
+test("a magical damage type is in color in Attacks and in Defenses, and a name is ink (ORC-649)", () => {
+  const colors = (part: HTMLElement) =>
+    [...part.querySelectorAll<HTMLElement>("[style*='--damage-']")].map((word) => [word.textContent, word.style.getPropertyValue("--damage")]);
+  const longsword = { ...sheet.weaponAttacks[0], damage: { dice: "1d8+3", type: "Slashing" } };
+  const fireBolt = { key: "fire-bolt", name: "Fire Bolt", attackBonus: 5, save: null, damage: { dice: "2d10", type: "Fire" }, beams: null };
+  const defenses = { resistances: ["Fire", "Bludgeoning"], immunities: ["Poison"], conditionImmunities: ["Poisoned"], vulnerabilities: ["Cold"] };
+  render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [longsword], cantripAttacks: [fireBolt], ...defenses }} />);
+  const row = screen.getByRole("row", { name: /^Fire Bolt / });
+  expect(row.querySelectorAll("td")[2].textContent).toBe("2d10 Fire");
+  expect(colors(screen.getByRole("table", { name: "Weapon and spell attacks" }))).toEqual([["Fire", "var(--damage-fire)"]]);
+  expect(colors(row.querySelector("td")!)).toEqual([]);
+  expect(screen.getByLabelText("Resistances").textContent).toBe("Fire, Bludgeoning");
+  expect(colors(screen.getByRole("group", { name: "Defenses" }))).toEqual([
+    ["Fire", "var(--damage-fire)"],
+    ["Poison", "var(--damage-poison)"],
+    ["Cold", "var(--damage-cold)"],
+  ]);
+});
+
 test("the attacks table has no Proficient? column: a tag marks a weapon that is not proficient, at all widths (ORC-485)", () => {
   const club = { ...sheet.weaponAttacks[0], key: "club", name: "Club", proficient: false };
   render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [sheet.weaponAttacks[0], club] }} />);
@@ -58,7 +77,7 @@ test("the attacks table has no Proficient? column: a tag marks a weapon that is 
 
 test("the off-hand note gives the off-hand damage with dice, and the off-hand modifier without them (ORC-485)", async () => {
   const handaxe = { ...sheet.weaponAttacks[0], key: "handaxe", name: "Handaxe", offHandDamageModifier: 0 };
-  render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [{ ...handaxe, damage: "1d6+3 Slashing", offHandDamage: "1d6" }] }} />);
+  render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [{ ...handaxe, damage: { dice: "1d6+3", type: "Slashing" }, offHandDamage: "1d6" }] }} />);
   const damage = () => within(screen.getByRole("row", { name: /^Handaxe / })).getAllByRole("cell")[2].textContent;
   expect(damage()).toBe("1d6+3 Slashing (off-hand 1d6)");
   cleanup();

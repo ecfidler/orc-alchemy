@@ -67,13 +67,19 @@ export interface Speed {
   label: string | null;
 }
 
+/** The damage of an attack: the dice with the modifier, "2d6+3", and the name of the damage type, "Slashing" ("" for none). */
+export interface AttackDamage {
+  dice: string;
+  type: string;
+}
+
 export interface WeaponAttack extends Named {
   attackBonus: number;
   damageModifier: number;
   offHandDamageModifier: number | null;
   proficient: boolean;
-  /** The damage dice with the modifier and the damage type, such as "2d6+3 Slashing". 2014: only for a weapon with a damage die. */
-  damage?: string;
+  /** 2014: only for a weapon with a damage die. */
+  damage?: AttackDamage;
   /** 2014: the damage of a versatile weapon in two hands, such as "1d10+3". */
   versatileDamage?: string;
   /** 2014: the damage in the off hand of a weapon with an off-hand modifier, such as "1d6" (ORC-485). */
@@ -88,8 +94,8 @@ export interface CantripAttack extends Named {
   attackBonus: number | null;
   /** The save of the target and the spell save DC of the source, for a save cantrip; null for an attack roll. */
   save: { ability: Ability; dc: number } | null;
-  /** The damage for the character level, such as "2d8 Radiant" or "1d10+4 Force". */
-  damage: string | null;
+  /** The damage for the character level. */
+  damage: AttackDamage | null;
   /** The number of beams, for a cantrip that makes more beams in place of more dice, such as Eldritch Blast. */
   beams: number | null;
 }

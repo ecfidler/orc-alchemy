@@ -99,8 +99,8 @@ test("fighter-20", () => {
 
   const hit = { attackBonus: 11, damageModifier: 5, proficient: true };
   expect(sheet.weaponAttacks).toEqual([
-    { key: "handaxe", name: "Handaxe", ...hit, offHandDamageModifier: 0, damage: "1d6+5 Slashing", offHandDamage: "1d6" },
-    { key: "longsword", name: "Longsword", ...hit, offHandDamageModifier: null, damage: "1d8+5 Slashing", versatileDamage: "1d10+5" },
+    { key: "handaxe", name: "Handaxe", ...hit, offHandDamageModifier: 0, damage: { dice: "1d6+5", type: "Slashing" }, offHandDamage: "1d6" },
+    { key: "longsword", name: "Longsword", ...hit, offHandDamageModifier: null, damage: { dice: "1d8+5", type: "Slashing" }, versatileDamage: "1d10+5" },
     {
       key: "longsword-1",
       name: "Longsword +1",
@@ -108,7 +108,7 @@ test("fighter-20", () => {
       attackBonus: 12,
       damageModifier: 6,
       offHandDamageModifier: null,
-      damage: "1d8+6 Slashing",
+      damage: { dice: "1d8+6", type: "Slashing" },
       versatileDamage: "1d10+6",
     },
   ]);
@@ -333,7 +333,7 @@ test("a custom magic weapon has its own name, and the dice of its base weapon wi
   const armed = withItem(strictCharacter("fighter-1"), "magic-weapons", "frost-fang", true, content);
   expect(sheetOf(armed, content).weaponAttacks.find((w) => w.key === "frost-fang")).toMatchObject({
     name: "Frost Fang",
-    damage: expect.stringMatching(/^1d8.* Cold$/),
+    damage: { dice: expect.stringMatching(/^1d8/), type: "Cold" },
   });
 });
 

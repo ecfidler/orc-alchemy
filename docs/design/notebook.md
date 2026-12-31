@@ -291,11 +291,13 @@ The name of a magical damage type is in color on the sheet.
 
 * It is in color in the Damage column of Attacks, in the resistances,
   vulnerabilities and immunities of Defenses, and in the text of a feature
-  when the word "damage" comes after it.
+  when the word "damage" comes after it, or after a list of types that it
+  is in: "Cold, Fire or Thunder damage".
 * Bludgeoning, piercing and slashing stay ink.
 * A word that is part of a name stays ink, for example "Fire Bolt" and
   "Cold Weather Gear".
-* Only the character sheet has these colors. The Spells panel and the
+* Only the character sheet has these colors, and the previews of a sheet
+  part in the homebrew forms. The Spells panel and the
   Compendium keep ink, as an exception to
   [One form for one job](page-rules.md#one-form-for-one-job): their pages
   are long reference text, where the colors would compete with the links.
@@ -310,6 +312,8 @@ Scenarios:
   in the color of fire.
 * **When** a feature says "resistance to cold damage", **then** "cold" is
   in the color of cold.
+* **When** a feature says "Necrotic or Radiant damage", **then** both words
+  are in color.
 * **When** the sheet shows the attack "Fire Bolt", **then** its name is
   ink.
 

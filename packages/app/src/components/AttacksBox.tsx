@@ -1,14 +1,23 @@
 // The Attacks box of the character sheet (docs/design/theme.md, "Attacks"): the weapon rows, then the attack cantrips
 // (ORC-497), the number of attacks and the special attacks.
 import { FramedBox } from "@orc-alchemy/ui";
-import type { CantripAttack, Sheet } from "../engine/sheet.ts";
+import type { AttackDamage, CantripAttack, Sheet } from "../engine/sheet.ts";
 import { beamsNote, bonusStr, weaponNotes } from "../engine/sheet-text.ts";
+import { damageType } from "./DamageWords.tsx";
 import { Features } from "./EntrySection.tsx";
 import { SheetTape } from "./SheetTape.tsx";
 import { abbr, DisadvantageMark, FieldList, Table, Tag, Td } from "./sheet-parts.tsx";
 
 /** A note after the damage of an attack: on its own line and muted under 720px. */
 const ATTACK_NOTE = "@max-[719px]:block @max-[719px]:text-xs @max-[719px]:text-ink-muted";
+
+/** The dice and the type of the damage: "2d10 Fire". A magical damage type is in its color (ORC-649). */
+const Damage = ({ dice, type }: AttackDamage) => (
+  <>
+    {dice}
+    {type && <> {damageType(type)}</>}
+  </>
+);
 
 /** The Attacks box, or nothing when the character has no attack. The 2024 sheet has no cantrip rows yet. */
 export function AttacksBox({ sheet }: { sheet: Sheet }) {
@@ -60,7 +69,7 @@ export function AttacksBox({ sheet }: { sheet: Sheet }) {
                 </Td>
                 {/* Under 720px the cell and its header have 8px at the left, not 4px, beside the 14.5px text (ORC-485). */}
                 <Td className="whitespace-nowrap @max-[719px]:pl-2">
-                  {weapon.damage ?? bonusStr(weapon.damageModifier)}
+                  {weapon.damage ? <Damage {...weapon.damage} /> : bonusStr(weapon.damageModifier)}
                   {weaponNotes(weapon).map((note) => (
                     <span key={note} className={ATTACK_NOTE}>
                       {" "}
@@ -102,7 +111,7 @@ function CantripRow({ cantrip, disadvantage }: { cantrip: CantripAttack; disadva
         )}
       </Td>
       <Td className="whitespace-nowrap @max-[719px]:pl-2">
-        {cantrip.damage ?? "—"}
+        {cantrip.damage ? <Damage {...cantrip.damage} /> : "—"}
         {beams && <span className={ATTACK_NOTE}> {beams}</span>}
       </Td>
     </tr>

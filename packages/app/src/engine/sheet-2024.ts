@@ -318,7 +318,7 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
           offHandDamageModifier: null,
           // The Unarmed Strike has no weapon record, and every character has proficiency with it (SRD 5.2.1 p190).
           proficient: weapon ? isProficient(weapon, built.weaponProficiencies) : true,
-          damage: `${attack.damage} ${name("damageTypes")(attack.damageType)}`,
+          damage: { dice: attack.damage, type: name("damageTypes")(attack.damageType) },
           ...(attack.mastery ? { mastery: name("weaponMasteries")(referenceTo(SRD_PACK, attack.mastery)) } : {}),
         };
       }),
