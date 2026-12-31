@@ -76,6 +76,12 @@ test("add and remove a condition; the menu lists only the conditions that are no
   await expect.poll(async () => (await storedPlay(page)).conditions).toEqual(["blinded", "poisoned"]);
   await page.reload();
   await expect.poll(() => tokenNames(page)).toEqual(["Blinded", "Poisoned"]);
+  // The X fills the darker end of the marker, 30px wide, in the color of Poisoned: #7ee08f (ORC-648). A new token moves for a moment, and this one does not.
+  const poisoned = box(page).getByRole("group", { name: "Poisoned" });
+  await expect(poisoned).toHaveCSS("background-image", /rgb\(126, 224, 143\) calc\(100% - 30px\)/);
+  const [marker, x] = [(await poisoned.boundingBox())!, (await poisoned.getByRole("button", { name: "Remove Poisoned" }).boundingBox())!];
+  expect(x.width).toBe(30);
+  expect(x.x + x.width).toBeCloseTo(marker.x + marker.width, 0);
   // The status toast starts empty after the reload.
   await expect(statusLine(page)).toHaveText("");
   await box(page).getByRole("button", { name: "Remove Blinded" }).click();

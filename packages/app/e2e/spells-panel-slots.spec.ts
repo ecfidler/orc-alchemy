@@ -73,6 +73,17 @@ test("a spent slot is crossed out in the accent color, on the sheet and in the p
   expect(await looks(failures)).toEqual(["solid", "empty", "empty"]);
 });
 
+test("a spent Pact Magic slot is a diamond that is crossed out (ORC-653)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await importFile(page, "warlock-20.strict.json");
+  const pact = sheetSlider(page, "Pact slots, 5th level");
+  await expect(pact).toHaveAttribute("data-shape", "diamond");
+  expect(await looks(pact)).toEqual(["empty", "empty", "empty", "empty"]);
+  await pact.locator(".ui-slot-circle").first().click();
+  await page.mouse.move(0, 0);
+  expect(await looks(pact)).toEqual([expect.stringMatching(/^scribble /), "empty", "empty", "empty"]);
+});
+
 // A failed save in the panel (ORC-290, docs/design/spells-panel.md "A failed save").
 
 /** While `on`, each read of the characters store fails, as a broken IndexedDB does. Autosave reads the record first. */
