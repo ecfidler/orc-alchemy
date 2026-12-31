@@ -1,0 +1,24 @@
+/*
+ * The colors of 5e words on the character sheet (docs/design/notebook.md). They are here and not in @orc-alchemy/ui,
+ * which has no 5e words. sheet-colors.test.ts checks the contrast of each one.
+ */
+
+:root {
+  /* The darker end of the page marker of each condition ("Conditions as page markers"). They are the same in dark mode. */
+  --condition-concentration: #7fb6ff;
+  --condition-blinded: #aeb6c2;
+  --condition-charmed: #ff9ccb;
+  --condition-deafened: #86c8ea;
+  --condition-frightened: #c9a6ff;
+  --condition-grappled: #ffae5c;
+  --condition-incapacitated: #aeb6c2;
+  --condition-invisible: #8fe0e6;
+  --condition-paralyzed: #ffe45c;
+  --condition-petrified: #c2b99f;
+  --condition-poisoned: #7ee08f;
+  --condition-prone: #dcae72;
+  --condition-restrained: #ffae5c;
+  --condition-stunned: #ffe45c;
+  --condition-unconscious: #aeb6c2;
+  --condition-exhaustion: #eba98c;
+}

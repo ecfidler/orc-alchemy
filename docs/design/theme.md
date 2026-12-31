@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:53:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:12:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -120,6 +120,7 @@ highlighter and the scribble of a spent circle have the accent color too
 | `--grain-opacity` | .05; dark .07 |
 | `--lift` | The soft shadow of a cut-out box; dark a 1px line, #2E2E2E |
 | `--highlighter-mix` | 72%; dark 38% (the part of the tape color in the stroke of the highlighter) |
+| `--marker-rim` | 0px; dark 2px (the rim around the ink border of a page marker) |
 | `--scribble-mix` | 0%; dark 100% (the part of the tape color in the scribble of a spent circle; the rest is the outline color) |
 
 ## Contrast test
@@ -129,7 +130,9 @@ the table above, in both modes, and fails below 4.5 : 1 (3 : 1 for
 `--rule-strong` and `--caution` as a mark). When you add a text token, add a
 row to the test. The test also checks the two texts on the highlighter,
 `--ink` and the muted text, on each of the 13 accent colors in both modes
-(ORC-647).
+(ORC-647). The colors of 5e words are in the CSS of the app, and a unit
+test there checks them with the same math: `--flag-ink` on the body and on
+the end of each page marker (ORC-648).
 
 # Type and texture
 
@@ -408,15 +411,27 @@ homebrew forms. They have no game words: the app gives the lists.
 * **Token** and **Tokens:** a pick as a small box with its name and an X
   named "Remove {name}". Tokens sit on one line that wraps, and a long name
   wraps inside its token. A token can hold a small control. A token can
-  have a short muted note after its name, a dashed border (a token that
-  the app adds by itself), a 2px border (a condition that takes the
-  character out of the fight, ORC-486) or the `--bubble` fill with an
-  `--info` border.
-  Its name can be a button that opens a small popup under it. A small
-  token has 13px semibold Inter text (ORC-322). The popup can also open
+  have a short muted note after its name, and a dashed border (a token that
+  the app adds by itself).
+  Its name can be a button that opens a small popup under it. The popup can also open
   when a mouse is over the token, with no focus move, and it closes when
   the mouse leaves, unless a click opened it. Slot circles in a token are
   15px, with a 24px tap area (ORC-323).
+* **Page marker** (ORC-648): the look of a token in Conditions and statuses,
+  as a flag tab of the shell. It is 30px high, with a body of 55% of its
+  color on white and an end in the full color. The end is 30px wide and
+  holds the X, or it is 12px wide with no X. The label is Inter caps,
+  12px, weight 600, in `--flag-ink`. A condition that takes the character
+  out of the fight has a 2px ink border (ORC-486), and in dark mode a
+  rim of 2px in the color of the marker around it (`--marker-rim`),
+  because the ink of a marker is black there too. The colors are the same
+  in both modes. They are `--condition-…` tokens in the CSS of the app
+  (`sheet-colors.css`), and
+  [Conditions as page markers](notebook.md#conditions-as-page-markers)
+  lists them. The X stays in `--flag-ink`, and a hover darkens the end
+  behind it. Under 720px the name and the X have a tap area 40px high,
+  and a marker with a note is set tighter, so Unconscious at 0 hit points
+  and "+ Add condition" stay on one row at 390px.
 * **Source tag** (ORC-345): a small box that only shows where a value
   comes from, for example "+2 Race" in an ability box of the builder. It
   is not a Token and not a ui control: it has no X and no action. It has
@@ -1927,8 +1942,8 @@ The phone layout of the character sheet is ORC-173. These rules apply:
 * Under `prefers-reduced-motion: reduce`, the toast does not fade or
   move.
 * The star of Inspiration lands with a short slap of 0.22s when the player
-  turns it on (`ui-slap`, ORC-647). Under `prefers-reduced-motion: reduce` it does not
-  move.
+  turns it on (`ui-slap`, ORC-647), and so does a condition that the player
+  adds (ORC-648). Under `prefers-reduced-motion: reduce` they do not move.
 
 ## Phone layout
 

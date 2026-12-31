@@ -448,11 +448,13 @@ bun run test       # vitest
       open; a touch does not open it.
 
     `note` is a short muted text after the label, a part of the token's
-    text. `look` is "plain" (the default), "dashed" (a dashed border, for
-    a token that the app adds by itself) or "bubble" (the `--bubble` fill
-    and an `--info` border). With `groupName`, the token is a group with
-    that name. `size="small"` gives 13px semibold sans text and the
-    height of the Chips add button, for a row of status tokens in a box.
+    text. `look` is "plain" (the default) or "dashed" (a dashed border, for
+    a token that the app adds by itself). With `groupName`, the token is a
+    group with that name. `marker` draws it as a page marker in a CSS
+    color, for a row of status tokens in a box: 30px high, a pale body
+    with caps, and a darker end that holds the X. With no X the end is
+    narrow. The class `[--marker-border:2px]` gives a marker an ink border.
+    The class `ui-slap` makes a token land with a short slap when it mounts.
     SlotCircles that change, as a child, draw 15px circles with a 24px
     tap area, so the row fits in the token.
   - `Tokens`: tokens on one line that wraps. After an X removes its token,
@@ -983,6 +985,10 @@ bun run test       # vitest
   - `notBusy()`: waits until no element of the page is `aria-busy`, so
     the work that a click started has shown. `pickFromPicker` and
     `removeToken` wait for it at their end.
+  - `cssVariables(css, selector)`, `modeVariables(css)`,
+    `tokenColor(tokens, name)`, `hexColor(value)`, `mixedColor(a, p, b)` and `contrast(a, b)`: the color tokens of a CSS
+    file with its light and dark blocks, and the contrast math, for a test
+    of the colors of an app. `src/theme.test.ts` uses them too.
 - `./testing/playwright`: `pickOption(control, name)`,
   `pickFromPicker(button, names)`, `removeToken(scope, name)` and
   `notBusy(page)` for

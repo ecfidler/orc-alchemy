@@ -4,7 +4,7 @@
 // effects, the speed and the hit point maximum with their captions, Dead at
 // level 6, and no layout shift outside the box.
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { aboveBox, layout, openWithValues, statusLine, storedPlay } from "./play-helpers.ts";
 
 /** fighter-5: 54 hit points, 40 of them stored as current; a speed of 25 feet. */
@@ -274,3 +274,42 @@ for (const [width, height] of [
     }
   });
 }
+
+/** The box, and the place of the name, the circles and the end of the Exhaustion token in it. */
+const tokenPlace = (token: Locator) =>
+  token.evaluate((element) => {
+    const name = document.createRange();
+    name.selectNodeContents(element.querySelector(".ui-token-label")!);
+    const circle = element.querySelector(".ui-slot-circle")!.getBoundingClientRect();
+    const text = name.getBoundingClientRect();
+    const [own, tokens] = [element, element.parentElement!].map((part) => part.getBoundingClientRect());
+    return {
+      nameLines: new Set([...name.getClientRects()].map((r) => Math.round(r.top))).size,
+      circlesUnderName: circle.top + circle.height / 2 > text.bottom,
+      inPanel: own.right <= tokens.right,
+      circle: [Math.round(circle.width), Math.round(circle.height)],
+    };
+  });
+
+test("the token fits the panel of a phone: one line at 390px and 375px, and the circles under the name at 344px and 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSheet(page, { [EXHAUSTION]: 2 });
+  for (const [width, circle, circlesUnderName] of [
+    [390, [30, 40], false],
+    [375, [25, 40], false],
+    [344, [25, 40], true],
+    [320, [25, 40], true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(() => tokenPlace(token(page)), `${width}px`).toEqual({ nameLines: 1, circlesUnderName, inPanel: true, circle });
+  }
+  // The read-only sheet of the builder draws round circles with no tap area.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: "Sheet", exact: true }).click();
+  const preview = page.getByRole("dialog", { name: "Sheet" }).getByRole("group", { name: "Exhaustion" });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(() => tokenPlace(preview), `${width}px`).toEqual({ nameLines: 1, circlesUnderName: false, inPanel: true, circle: [15, 15] });
+  }
+});

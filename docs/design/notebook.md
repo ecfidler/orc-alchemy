@@ -4,7 +4,7 @@ title: Notebook look spec
 description: The settled design of the notebook look of Alchemy 5e - the dotted background, cut-out boxes, washi tape, the accent color, stickers, the highlighter, crossed-out slots, damage types in color, conditions as page markers and the photo of the character, with the Sheet style choices of the Description step, the two preferences, the record, and the run order of the build tickets.
 tags: [design, theme, sheet, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:53:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:12:00Z }
 resource: https://linear.app/orc-alchemy/project/notebook-theme-9d8f77111d5c
 sources:
   - id: orc-643
@@ -360,7 +360,9 @@ the X.
 | Exhaustion | #EBA98C |
 | Blinded, Incapacitated, Unconscious | #AEB6C2 |
 
-The body is 55% of that color on white, in light and in dark mode.
+The body is 55% of that color on white, in light and in dark mode. The page
+of dark mode is black, so an ink border has a rim of 2px around it there, in
+the color of the end.
 
 Scenarios:
 
@@ -606,7 +608,7 @@ Each change comes with the code, in the pull request of its build ticket.
 * § Palette and § Contrast test: `--dots`, the accent colors, and the text on
   the highlighter.
 * § Derived tokens: the ability highlight is no longer the example of
-  `--note-ink-muted`.
+  `--note-ink-muted`, and `--marker-rim` is new.
 * § Controls: the sticker, the new icons, the exception to the rule for
   class icons, the `check` icon that no longer marks Inspiration, and the
   look of a small Token on the sheet.
@@ -626,7 +628,7 @@ Each change comes with the code, in the pull request of its build ticket.
 * § Inspiration: the sticker of The Star in place of the `check` icon.
 * § Feature uses: the scribble in place of the ink slash.
 * § Conditions and statuses: the page markers, in § The box and in
-  § Conditions.
+  § Conditions, and the narrower circles in § Exhaustion.
 
 **[Features and traits spec](features-and-traits.md)**
 
@@ -703,6 +705,8 @@ smallest choice that agrees with the written rules.
    ([The icons](#the-icons)).
 9. The scribble of a preview in a homebrew form is in ink, and the star of
    Inspiration slaps only when the player turns it on.
+10. In dark mode, a marker with an ink border has a rim in its own color,
+    because the ink of a marker is black on a black page.
 
 # Out of scope
 

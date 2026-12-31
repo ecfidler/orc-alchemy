@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:53:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:22:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -904,15 +904,27 @@ One box, **Conditions and statuses**, is in the vitals panel, in a row
 under the hit points. On a phone it is on the Stats tab, in the same
 place. The box holds tokens in this order:
 
-1. The concentration mark, in the bubble color, with an X.
+1. The concentration mark, with an X.
 2. The condition tokens, in the order of the menu.
 3. The Unconscious token that the app adds at 0 hit points.
 4. The Exhaustion token.
 5. The button **+ Add condition**.
 
+Each token is a page marker: a pale body, and a darker end that holds the
+X. A token with no X has a narrow end. The
+[Notebook look spec](notebook.md#conditions-as-page-markers) has the look
+and the color of each token.
+
 The box always shows, also when it has only the button. A read-only
 sheet, such as the builder preview, shows the tokens with no X and no
 button, and shows the box only when it has a token.
+
+Scenarios:
+
+* **When** the player adds Poisoned, **then** its page marker has the X in
+  the darker end.
+* **When** a read-only sheet shows Poisoned, **then** its marker has a
+  narrow end and no X.
 
 ## Conditions
 
@@ -928,6 +940,9 @@ button, and shows the box only when it has a token.
 * An entry has the note "speed 0" when the condition sets the speed
   to 0.
 * A condition is a token with an X. The X removes it.
+* A condition or Exhaustion that the user picks in the menu lands with a
+  short slap. The tokens do not move when the sheet opens, and the
+  Unconscious token that the app adds does not either.
 * A click on the name of a token opens a small popup with the rule text
   of the condition from the SRD, as a short list of rule points. On a
   screen with no hover, the name has the touch mark (ORC-486). The rule
@@ -958,6 +973,15 @@ button, and shows the box only when it has a token.
   exhaustion level 6 ends the concentration, the text has both parts:
   "Stunned added. Concentration on Bless ended."
 
+Scenarios:
+
+* **When** the user picks Poisoned in the menu, **then** its token lands
+  with a slap.
+* **Given** a character with Prone, **when** the sheet opens, **then** its
+  token does not move.
+* **When** the hit points go to 0, **then** the Unconscious token shows with
+  no slap.
+
 ## Exhaustion
 
 * Exhaustion has no control of its own. The menu entry "Exhaustion" adds
@@ -969,7 +993,9 @@ button, and shows the box only when it has a token.
 * The token has no "Level n" label and no effect text.
 * The sixth circle is red (`--danger`), because level 6 is death
   (ORC-486). When the sheet is narrower than 720px, each circle has a
-  tap area 40px tall and 30px wide, so the token fits the panel.
+  tap area 40px tall and 30px wide, so the token fits the panel. In a
+  window narrower than 390px it is 25px wide, and in one narrower than
+  360px the circles are on a line under the name.
 * A hover on the token shows the effects of the six levels. The levels
   that apply are bold. A click on the name shows the same popup, for
   touch.
@@ -1005,6 +1031,10 @@ The app applies these effects. It rounds down to a whole number, with no
 
 Scenarios:
 
+* **When** the window is 375px wide, **then** the name, the circles and the X
+  are on one line in the panel.
+* **When** the window is 344px wide, **then** the circles are on a line under
+  the name.
 * **Given** 30 of 45 hit points at exhaustion level 3, **when** the user
   sets level 4, **then** the hit points are 22 and the toast says
   "Exhaustion 3 → 4, hit points 30 → 22."
