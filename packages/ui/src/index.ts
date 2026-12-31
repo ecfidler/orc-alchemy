@@ -23,6 +23,7 @@ export { NoteLine } from "./NoteLine.tsx";
 export { NumberField, type NumberFieldProps } from "./NumberField.tsx";
 export { NumberToggle, type NumberToggleProps } from "./NumberToggle.tsx";
 export { type BoxToggleProps, type CircleColor, CurrentMax, FramedBox, Label, SectionRule, ShadedPanel, SlotCircles, SmallBox, StatBox } from "./Paper.tsx";
+export { Photo, type PhotoProps } from "./Photo.tsx";
 export { AddButton, type AddButtonProps, Picker, type PickerProps } from "./Picker.tsx";
 export { Radio, RadioGroup, type RadioGroupProps } from "./Radio.tsx";
 export { ReasonButton, type ReasonButtonProps } from "./ReasonButton.tsx";
@@ -40,7 +41,7 @@ export {
 export { useRefocus } from "./refocus.ts";
 export { SegmentedToggle, type SegmentedToggleProps } from "./SegmentedToggle.tsx";
 export { Select, SelectBox, type SelectBoxProps, type SelectOption, type SelectProps } from "./Select.tsx";
-export { type FlagColor, FlagTab, FlagTabs, type PageWidth, Shell, SkipButton } from "./Shell.tsx";
+export { type FlagColor, FlagTab, FlagTabs, type PageWidth, Shell, ShellMargin, SkipButton } from "./Shell.tsx";
 export { SidePanel, type SidePanelProps } from "./SidePanel.tsx";
 export { SmallPopup, type SmallPopupProps } from "./SmallPopup.tsx";
 export { SplitButton, type SplitButtonItem, type SplitButtonProps } from "./SplitButton.tsx";

@@ -7,7 +7,6 @@ import { DESCRIPTION_FIELDS, NAME_KEY, storedValue } from "../engine/description
 import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
-import { withSheetPanel } from "./test-sheet-panel.ts";
 
 beforeAll(() => loadEngine2014());
 afterEach(cleanup);
@@ -136,8 +135,6 @@ test("the portrait shows in the builder under its URL when set", async () => {
   fireEvent.change(field("Image URL"), { target: { value: "https://example.com/p.png" } });
   fireEvent.keyDown(field("Image URL"), { key: "Enter" });
   expect(builder().getByAltText("Portrait").getAttribute("src")).toBe("https://example.com/p.png");
-  // The sheet does not show the portrait (theme spec, "Not on the sheet in M8").
-  await withSheetPanel((sheet) => expect(within(sheet).queryByAltText("Portrait")).toBeNull());
   fireEvent.change(field("Faction Image URL"), { target: { value: "https://example.com/f.png" } });
   fireEvent.keyDown(field("Faction Image URL"), { key: "Enter" });
   expect(builder().getByAltText("Faction image").getAttribute("src")).toBe("https://example.com/f.png");

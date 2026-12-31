@@ -114,3 +114,9 @@ test("a mark of a pact boon opens the entry of the Warlock at the Pact Boon feat
   expect(screen.getByRole("link", { name: "Pact of the Tome" }).getAttribute("href")).toBe("/compendium/classes/srd/warlock#pact-boon");
   expect(screen.getByRole("link", { name: "Pact of the Tide" }).getAttribute("href")).toBe("/compendium/classes/pack/Reef/warlock#pact-boon");
 });
+
+test("a damage type is ink in an entry: only the character sheet has the colors (ORC-649)", () => {
+  const container = show(["You have resistance to cold damage."]);
+  expect(container.textContent).toBe("You have resistance to cold damage.");
+  expect(container.querySelector("[style]")).toBeNull();
+});

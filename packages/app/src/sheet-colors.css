@@ -1,0 +1,65 @@
+/*
+ * The colors of 5e words on the character sheet (docs/design/notebook.md). They are here and not in @orc-alchemy/ui,
+ * which has no 5e words. sheet-colors.test.ts checks the contrast of each one.
+ */
+
+:root {
+  /* The darker end of the page marker of each condition ("Conditions as page markers"). They are the same in dark mode. */
+  --condition-concentration: #7fb6ff;
+  --condition-blinded: #aeb6c2;
+  --condition-charmed: #ff9ccb;
+  --condition-deafened: #86c8ea;
+  --condition-frightened: #c9a6ff;
+  --condition-grappled: #ffae5c;
+  --condition-incapacitated: #aeb6c2;
+  --condition-invisible: #8fe0e6;
+  --condition-paralyzed: #ffe45c;
+  --condition-petrified: #c2b99f;
+  --condition-poisoned: #7ee08f;
+  --condition-prone: #dcae72;
+  --condition-restrained: #ffae5c;
+  --condition-stunned: #ffe45c;
+  --condition-unconscious: #aeb6c2;
+  --condition-exhaustion: #eba98c;
+
+  /* The names of the magical damage types ("Damage types in color"). */
+  --damage-acid: #4a6a00;
+  --damage-cold: #17629c;
+  --damage-fire: #a84000;
+  --damage-force: #8a2f6e;
+  --damage-lightning: #3d4fc0;
+  --damage-necrotic: #564a68;
+  --damage-poison: #22702f;
+  --damage-psychic: #a52a78;
+  --damage-radiant: #7a5a00;
+  --damage-thunder: #6a3a9c;
+}
+
+/* The dark values are written twice, as in the theme: a media query and a selector cannot share one block. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --damage-acid: #b7e04a;
+    --damage-cold: #8fd0ff;
+    --damage-fire: #ff9f5c;
+    --damage-force: #ff9fdc;
+    --damage-lightning: #a9b6ff;
+    --damage-necrotic: #c3b5d8;
+    --damage-poison: #7fe08d;
+    --damage-psychic: #ff9ad0;
+    --damage-radiant: #ffd95c;
+    --damage-thunder: #d0a8ff;
+  }
+}
+
+:root[data-theme="dark"] {
+  --damage-acid: #b7e04a;
+  --damage-cold: #8fd0ff;
+  --damage-fire: #ff9f5c;
+  --damage-force: #ff9fdc;
+  --damage-lightning: #a9b6ff;
+  --damage-necrotic: #c3b5d8;
+  --damage-poison: #7fe08d;
+  --damage-psychic: #ff9ad0;
+  --damage-radiant: #ffd95c;
+  --damage-thunder: #d0a8ff;
+}

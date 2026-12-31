@@ -28,6 +28,7 @@
 @import "./src/paper.css";
 @import "./src/tape.css";
 @import "./src/sticker.css";
+@import "./src/photo.css";
 @import "./src/highlighter.css";
 @import "./src/resource.css";
 @import "./src/tabs.css";
@@ -94,6 +95,8 @@
   /* The part of the tape color in the stroke of the highlighter, and in the scribble of a spent circle. */
   --highlighter-mix: 72%;
   --scribble-mix: 0%;
+  /* The rim of a page marker with a border: the black page of dark mode hides an ink border. */
+  --marker-rim: 0px;
 }
 
 /* The dark values are written twice, because a media query and a selector cannot share one block. */
@@ -128,6 +131,7 @@
     --grain-opacity: 0.07;
     --highlighter-mix: 38%;
     --scribble-mix: 100%;
+    --marker-rim: 2px;
   }
 }
 
@@ -161,6 +165,7 @@
   --grain-opacity: 0.07;
   --highlighter-mix: 38%;
   --scribble-mix: 100%;
+  --marker-rim: 2px;
 }
 
 @theme inline {

@@ -162,6 +162,9 @@ test("at 0 hit points the app shows Unconscious: dashed, the note 0 hit points, 
   await expect(auto).toHaveAttribute("data-look", "dashed");
   await expect(auto).toHaveText("Unconscious0 hit points");
   await expect(auto).toHaveCSS("border-top-style", "dashed");
+  // A marker with no X has a narrow end.
+  await expect(auto).toHaveCSS("padding-right", "12px");
+  await expect(box(page).getByRole("group", { name: "Prone" })).toHaveCSS("padding-right", "0px");
   await expect(auto.getByRole("button")).toHaveText(["Unconscious"]);
   await expect.poll(() => tokenNames(page)).toEqual(["Prone", "Unconscious, 0 hit points"]);
   await expect(speed(page).locator("[data-speed-caption]")).toHaveText("Unconscious");
@@ -203,7 +206,7 @@ test("a cast that needs concentration shows the mark as the first token; its X e
   await castBless(page);
   await expect.poll(() => tokenNames(page)).toEqual(["Concentrating on Bless", "Poisoned"]);
   const mark = box(page).getByRole("group", { name: "Concentrating on Bless" });
-  await expect(mark).toHaveAttribute("data-look", "bubble");
+  await expect(mark).toHaveAttribute("data-marker");
   await expect.poll(async () => (await storedPlay(page)).concentration).toBe("bless");
   await page.reload();
   await expect.poll(() => tokenNames(page)).toEqual(["Concentrating on Bless", "Poisoned"]);

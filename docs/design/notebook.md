@@ -4,7 +4,7 @@ title: Notebook look spec
 description: The settled design of the notebook look of Alchemy 5e - the dotted background, cut-out boxes, washi tape, the accent color, stickers, the highlighter, crossed-out slots, damage types in color, conditions as page markers and the photo of the character, with the Sheet style choices of the Description step, the two preferences, the record, and the run order of the build tickets.
 tags: [design, theme, sheet, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:53:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:17:00Z }
 resource: https://linear.app/orc-alchemy/project/notebook-theme-9d8f77111d5c
 sources:
   - id: orc-643
@@ -291,11 +291,13 @@ The name of a magical damage type is in color on the sheet.
 
 * It is in color in the Damage column of Attacks, in the resistances,
   vulnerabilities and immunities of Defenses, and in the text of a feature
-  when the word "damage" comes after it.
+  when the word "damage" comes after it, or after a list of types that it
+  is in: "Cold, Fire or Thunder damage".
 * Bludgeoning, piercing and slashing stay ink.
 * A word that is part of a name stays ink, for example "Fire Bolt" and
   "Cold Weather Gear".
-* Only the character sheet has these colors. The Spells panel and the
+* Only the character sheet has these colors, and the previews of a sheet
+  part in the homebrew forms. The Spells panel and the
   Compendium keep ink, as an exception to
   [One form for one job](page-rules.md#one-form-for-one-job): their pages
   are long reference text, where the colors would compete with the links.
@@ -310,6 +312,8 @@ Scenarios:
   in the color of fire.
 * **When** a feature says "resistance to cold damage", **then** "cold" is
   in the color of cold.
+* **When** a feature says "Necrotic or Radiant damage", **then** both words
+  are in color.
 * **When** the sheet shows the attack "Fire Bolt", **then** its name is
   ink.
 
@@ -360,7 +364,9 @@ the X.
 | Exhaustion | #EBA98C |
 | Blinded, Incapacitated, Unconscious | #AEB6C2 |
 
-The body is 55% of that color on white, in light and in dark mode.
+The body is 55% of that color on white, in light and in dark mode. The page
+of dark mode is black, so an ink border has a rim of 2px around it there, in
+the color of the end.
 
 Scenarios:
 
@@ -606,7 +612,7 @@ Each change comes with the code, in the pull request of its build ticket.
 * § Palette and § Contrast test: `--dots`, the accent colors, and the text on
   the highlighter.
 * § Derived tokens: the ability highlight is no longer the example of
-  `--note-ink-muted`.
+  `--note-ink-muted`, and `--marker-rim` is new.
 * § Controls: the sticker, the new icons, the exception to the rule for
   class icons, the `check` icon that no longer marks Inspiration, and the
   look of a small Token on the sheet.
@@ -626,7 +632,7 @@ Each change comes with the code, in the pull request of its build ticket.
 * § Inspiration: the sticker of The Star in place of the `check` icon.
 * § Feature uses: the scribble in place of the ink slash.
 * § Conditions and statuses: the page markers, in § The box and in
-  § Conditions.
+  § Conditions, and the narrower circles in § Exhaustion.
 
 **[Features and traits spec](features-and-traits.md)**
 
@@ -703,6 +709,8 @@ smallest choice that agrees with the written rules.
    ([The icons](#the-icons)).
 9. The scribble of a preview in a homebrew form is in ink, and the star of
    Inspiration slaps only when the player turns it on.
+10. In dark mode, a marker with an ink border has a rim in its own color,
+    because the ink of a marker is black on a black page.
 
 # Out of scope
 

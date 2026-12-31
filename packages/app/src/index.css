@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./sheet-colors.css";
 /* The app uses only the role tokens, so Tailwind's default colors go. */
 @theme {
   --color-*: initial;

@@ -24,6 +24,7 @@ import type { PageHandle } from "../components/page-width.ts";
 import { RestButton } from "../components/RestButton.tsx";
 import { ReviewAbilities } from "../components/ReviewAbilities.tsx";
 import { ReviewUses } from "../components/ReviewUses.tsx";
+import { SheetPhoto } from "../components/SheetPhoto.tsx";
 import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
 import { SPELLS_STEP, type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
@@ -253,6 +254,7 @@ function SheetPage() {
     >
       {(id, sheet) => (
         <>
+          <SheetPhoto sheet={sheet} />
           <ExportMessageLine message={exportMessage} className="mb-4" />
           <OpenCharacterGaps characterName={sheet.name ?? UNNAMED} />
           <CharacterSheet

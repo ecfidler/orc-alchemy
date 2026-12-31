@@ -233,14 +233,20 @@ function TokensExamples() {
           </Button>
         )}
       </Example>
-      <Example label="Looks and sizes">
+      <Example label="Looks">
         <Tokens>
           <Token label="Plain, no X" />
           <Token label="Dashed" look="dashed" note="added by the app" />
-          <Token label="Bubble" look="bubble" />
-          <Token label="Small" size="small" />
           <Token label="Marked" marked note="changed" />
           <Token label="A long text that wraps inside the token on a narrow page" />
+        </Tokens>
+      </Example>
+      <Example label="Page markers: with an X, with no X, with a border, and one that the app added">
+        <Tokens>
+          <Token label="Ripe" marker="var(--flag-green)" onRemove={() => {}} />
+          <Token label="Read only" marker="var(--flag-purple)" />
+          <Token label="Important" marker="var(--flag-yellow)" className="[--marker-border:2px]" onRemove={() => {}} />
+          <Token label="Added" marker="var(--flag-orange)" look="dashed" note="by the app" />
         </Tokens>
       </Example>
       <Example label="Busy X: click it">

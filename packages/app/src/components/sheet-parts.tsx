@@ -1,7 +1,7 @@
 // Small parts that more than one section of the character sheet uses: the ability abbreviation, the tag, the
 // disadvantage mark, the row box, the field list and the table.
 import { Label, Menu, type MenuProps } from "@orc-alchemy/ui";
-import { type ReactNode, useId } from "react";
+import { Fragment, type ReactNode, useId } from "react";
 import { disadvantageName } from "../engine/conditions.ts";
 import type { Ability } from "../engine/sheet.ts";
 
@@ -140,14 +140,20 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function FieldList({ fields }: { fields: [string, string[]][] }) {
+/** Each label with its values, one after the other: "Resistances: Cold, Fire". A field with no value does not show. `draw` draws a value. */
+export function FieldList({ fields, draw = (value) => value }: { fields: [string, string[]][]; draw?: (value: string) => ReactNode }) {
   return (
     <dl className="text-[14.5px]">
       {fields.map(
         ([label, values]) =>
           values.length > 0 && (
             <Field key={label} label={label}>
-              {values.join(", ")}
+              {values.map((value, i) => (
+                <Fragment key={i}>
+                  {i > 0 && ", "}
+                  {draw(value)}
+                </Fragment>
+              ))}
             </Field>
           ),
       )}

@@ -3,7 +3,7 @@
 // character gets for its key. A mark with no such item shows its text as plain text.
 
 import { Table } from "@orc-alchemy/ui";
-import { Fragment, type ReactNode, useId } from "react";
+import { createContext, Fragment, type ReactNode, useContext, useId } from "react";
 import { Link } from "react-router";
 import { useItemPartLevel } from "../components/item-headings.ts";
 import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS, TYPES, type TypeWord } from "./index.ts";
@@ -49,13 +49,17 @@ function linkTo(index: CompendiumIndex | undefined, word: string, key: string): 
 /** The address of the entry of a gear item, for the contents of a pack in the item view; undefined for an item with no entry. */
 export const gearLink = (index: CompendiumIndex | undefined, key: string) => linkTo(index, "gear", key);
 
+/** Draws the plain text of an entry text, between its marks: as it is, or on the character sheet with the damage types in color (ORC-649). */
+export const DrawText = createContext<(text: string) => ReactNode>((text) => text);
+
 /** A string with its marks: italic text, and each marked link as a link or as plain text. */
 function Marked({ text, index }: { text: string; index?: CompendiumIndex }) {
+  const draw = useContext(DrawText);
   const parts: ReactNode[] = [];
   let at = 0;
   for (const match of text.matchAll(MARK)) {
     const [whole, word, key, linkText, italic] = match;
-    parts.push(text.slice(at, match.index));
+    parts.push(draw(text.slice(at, match.index)));
     if (italic !== undefined) {
       parts.push(
         <i key={match.index}>
@@ -77,7 +81,7 @@ function Marked({ text, index }: { text: string; index?: CompendiumIndex }) {
     }
     at = match.index + whole.length;
   }
-  parts.push(text.slice(at));
+  parts.push(draw(text.slice(at)));
   return <>{parts}</>;
 }
 

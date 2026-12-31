@@ -66,7 +66,7 @@ export const weaponRows = ({ weaponAttacks }: Built2014): WeaponAttack[] =>
       damageModifier,
       offHandDamageModifier: offHandDamageModifier ?? null,
       proficient,
-      ...(damageDice && { damage: `${diceText(damageDice, damageModifier)} ${capitalized(damageType)}`.trim() }),
+      ...(damageDice && { damage: { dice: diceText(damageDice, damageModifier), type: capitalized(damageType) } }),
       ...(versatileDice && { versatileDamage: diceText(versatileDice, damageModifier) }),
       ...(damageDice && offHandDamageModifier !== undefined && { offHandDamage: diceText(damageDice, offHandDamageModifier) }),
     })),
@@ -81,7 +81,7 @@ export function cantripRows({ cantripAttacks }: Built2014): CantripAttack[] {
       name,
       attackBonus: attackBonus ?? null,
       save: save === undefined || saveDc === undefined ? null : { ability: save, dc: saveDc },
-      damage: damageDice ? `${diceText(damageDice, damageModifier)} ${capitalized(damageType)}`.trim() : null,
+      damage: damageDice ? { dice: diceText(damageDice, damageModifier), type: capitalized(damageType) } : null,
       beams: beams ?? null,
     })),
   );

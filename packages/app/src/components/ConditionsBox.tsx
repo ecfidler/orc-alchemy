@@ -22,6 +22,9 @@ import { EXHAUSTION_LIMIT } from "../engine/play.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { useMarkName } from "../state/character.ts";
 
+/** The key of a token whose name opens a popup. */
+type StatusKey = ConditionKey | typeof EXHAUSTION;
+
 export interface ConditionsBoxProps {
   sheet: Pick<Sheet, "concentration" | "conditions" | "conditionMenu" | "exhaustion">;
   /** Applies an action of the box. Without it, as on a read-only sheet, the tokens have no X and there is no Add condition menu. */
@@ -36,12 +39,16 @@ export interface ConditionsBoxProps {
  * the app adds at 0 hit points, the Exhaustion token, then "+ Add
  * condition". A click on the name of a condition opens its rule text; on a
  * screen with no hover the name has a dotted line. The tokens of the
- * conditions that make a character incapacitated have a 2px border. On a
+ * conditions that make a character incapacitated have a 2px border. Each
+ * token is a page marker in the color of its condition, and one that the
+ * user adds from the menu lands with a slap (ORC-648). On a
  * narrow sheet the Add condition menu has the width of the panel (ORC-486).
  * On a read-only sheet the box shows only when it has a token.
  */
 export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxProps) {
-  const [rule, setRule] = useState<ConditionKey | typeof EXHAUSTION | null>(null);
+  const [rule, setRule] = useState<StatusKey | null>(null);
+  // What the user added last while this box is open. Its token lands with a slap, and the tokens of a sheet that opens do not.
+  const [added, setAdded] = useState<StatusKey | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const tokens = statusTokens(sheet);
   const menu = sheet.conditionMenu;
@@ -60,55 +67,38 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
     // The wrapper marks the box, so that a layout test can measure the panel without the tokens.
     <div ref={box} data-conditions-box className="grid">
       <FramedBox label="Conditions and statuses">
-        <Tokens className="min-h-7">
-          {tokens.map(
-            // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ORC-364, over the limit before the rule came. Split it when you change it.
-            (token) =>
-              token.kind === "concentration" ? (
-                <ConcentrationToken key="concentration" spell={token.spell} onAction={onAction} />
-              ) : token.kind === "exhaustion" ? (
-                <ExhaustionToken
-                  key="exhaustion"
-                  level={token.level}
-                  open={rule === EXHAUSTION}
-                  onOpenChange={(open) => setRule(open ? EXHAUSTION : null)}
-                  popupWidthOf={popupWidthOf}
-                  narrow={Boolean(popupWidthOf)}
-                  onAction={onAction}
-                />
-              ) : (
-                <Token
-                  key={`${token.condition}${token.automatic ? "-auto" : ""}`}
-                  label={conditionName(token.condition)}
-                  size="small"
-                  groupName={token.automatic ? `${conditionName(token.condition)}, 0 hit points` : conditionName(token.condition)}
-                  look={token.automatic ? "dashed" : "plain"}
-                  note={token.automatic ? "0 hit points" : undefined}
-                  className={isIncapacitating(token.condition) ? "ui-touch-underline-open [border-width:2px]" : "ui-touch-underline-open"}
-                  popup={{
-                    open: rule === token.condition,
-                    onOpenChange: (open) => setRule(open ? token.condition : null),
-                    title: conditionName(token.condition),
-                    widthOf: popupWidthOf,
-                    children: (
-                      <ul className="grid list-disc gap-1 pl-5 font-sans text-[13.5px] leading-snug text-pretty">
-                        {conditionRules(token.condition).map((point) => (
-                          <li key={point}>{point}</li>
-                        ))}
-                      </ul>
-                    ),
-                  }}
-                  onRemove={!token.automatic && onAction ? () => onAction({ kind: "remove", condition: token.condition }) : undefined}
-                />
-              ),
-          )}
+        <Tokens className="min-h-[30px] max-[719px]:gap-y-2.5">
+          {tokens.map((token) => {
+            if (token.kind === "concentration") return <ConcentrationToken key="concentration" spell={token.spell} onAction={onAction} />;
+            const status = token.kind === "exhaustion" ? EXHAUSTION : token.condition;
+            const shared = {
+              open: rule === status,
+              onOpenChange: (open: boolean) => setRule(open ? status : null),
+              popupWidthOf,
+              onAction,
+            };
+            return token.kind === "exhaustion" ? (
+              <ExhaustionToken key="exhaustion" level={token.level} slap={added === status} narrow={Boolean(popupWidthOf)} {...shared} />
+            ) : (
+              <ConditionToken
+                key={`${token.condition}${token.automatic ? "-auto" : ""}`}
+                condition={token.condition}
+                automatic={token.automatic}
+                slap={added === status && !token.automatic}
+                {...shared}
+              />
+            );
+          })}
           {onAction && menu.length > 0 && (
             <Menu
               label="Add condition"
               className="ui-chip-add"
               widthOf={popupWidthOf}
               items={menu.map((entry) => [entry.condition, entry.name, entry.note || undefined] as const)}
-              onPick={(condition) => onAction(condition === EXHAUSTION ? { kind: "exhaustion", level: 1 } : { kind: "add", condition })}
+              onPick={(condition) => {
+                setAdded(condition);
+                onAction(condition === EXHAUSTION ? { kind: "exhaustion", level: 1 } : { kind: "add", condition });
+              }}
             />
           )}
         </Tokens>
@@ -117,14 +107,64 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
   );
 }
 
-interface ExhaustionTokenProps {
-  level: number;
-  /** A sheet under 720px: each circle has a 40px tall tap area, 30px wide, so the row fits the panel (ORC-486). */
-  narrow: boolean;
+/** The color of the page marker of a token (sheet-colors.css). */
+const markerColor = (status: StatusKey | "concentration") => `var(--condition-${status})`;
+
+/** The props of a token whose name opens a popup. */
+interface StatusTokenProps {
+  /** The user added it now: it lands with a slap. */
+  slap: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   popupWidthOf?: RefObject<HTMLElement | null> | null;
   onAction?: (action: ConditionAction) => void;
+}
+
+/** The token of a condition, whose name opens its rules. The automatic Unconscious of 0 hit points has a note, a dashed border and no X. */
+function ConditionToken({
+  condition,
+  automatic,
+  slap,
+  open,
+  onOpenChange,
+  popupWidthOf,
+  onAction,
+}: { condition: ConditionKey; automatic: boolean } & StatusTokenProps) {
+  const name = conditionName(condition);
+  return (
+    <Token
+      label={name}
+      marker={markerColor(condition)}
+      groupName={automatic ? `${name}, 0 hit points` : name}
+      look={automatic ? "dashed" : "plain"}
+      note={automatic ? "0 hit points" : undefined}
+      className={`ui-touch-underline-open ${isIncapacitating(condition) ? "[--marker-border:2px]" : ""} ${slap ? "ui-slap" : ""}`}
+      popup={{
+        open,
+        onOpenChange,
+        title: name,
+        widthOf: popupWidthOf,
+        children: (
+          <ul className="grid list-disc gap-1 pl-5 font-sans text-[13.5px] leading-snug text-pretty">
+            {conditionRules(condition).map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        ),
+      }}
+      onRemove={!automatic && onAction ? () => onAction({ kind: "remove", condition }) : undefined}
+    />
+  );
+}
+
+/** The tap areas of the Exhaustion circles under 720px: 30px wide, or 25px in a window under 390px, with no more room beside them. */
+const NARROW_CIRCLES =
+  "[&>.ui-slot-circles]:mr-0 [&>.ui-slot-circles]:[--circle-tap:40px] [&_.ui-slot-circle]:w-[30px] max-[390px]:[&_.ui-slot-circle]:w-[25px] [&>.ui-token-open]:pr-1";
+
+interface ExhaustionTokenProps extends StatusTokenProps {
+  level: number;
+  /** A sheet under 720px: each circle has a 40px tall tap area, 30px wide or less, so the row fits the panel (ORC-486). */
+  narrow: boolean;
 }
 
 /**
@@ -135,13 +175,13 @@ interface ExhaustionTokenProps {
  * the levels that apply in bold. It has no "Level n" label. The sixth
  * circle, death, is drawn in the danger red (ORC-486).
  */
-function ExhaustionToken({ level, narrow, open, onOpenChange, popupWidthOf, onAction }: ExhaustionTokenProps) {
+function ExhaustionToken({ level, slap, narrow, open, onOpenChange, popupWidthOf, onAction }: ExhaustionTokenProps) {
   return (
     <Token
       label={EXHAUSTION_NAME}
       groupName={EXHAUSTION_NAME}
-      size="small"
-      className={`ui-touch-underline-open [&_.ui-slot-circle:last-child]:[--circle:var(--danger)] ${narrow ? "[&>.ui-slot-circles]:[--circle-tap:40px] [&_.ui-slot-circle]:w-[30px]" : ""}`}
+      marker={markerColor(EXHAUSTION)}
+      className={`ui-touch-underline-open [&_.ui-slot-circle:last-child]:[--circle:var(--danger)] ${narrow && onAction ? NARROW_CIRCLES : ""} ${slap ? "ui-slap" : ""}`}
       popupOnHover
       popup={{
         open,
@@ -179,7 +219,7 @@ function ExhaustionToken({ level, narrow, open, onOpenChange, popupWidthOf, onAc
   );
 }
 
-/** The token of the concentration mark, in the bubble color: "Concentrating on Bless", with the X "Stop concentrating on Bless". */
+/** The token of the concentration mark, with its own color: "Concentrating on Bless", with the X "Stop concentrating on Bless". */
 function ConcentrationToken({ spell, onAction }: { spell: string; onAction?: (action: ConditionAction) => void }) {
   const name = useMarkName(spell);
   const label = concentrationLabel(name);
@@ -187,8 +227,7 @@ function ConcentrationToken({ spell, onAction }: { spell: string; onAction?: (ac
     <Token
       label={label}
       groupName={label}
-      size="small"
-      look="bubble"
+      marker={markerColor("concentration")}
       removeName={`Stop concentrating on ${name}`}
       onRemove={onAction ? () => onAction({ kind: "end-concentration", name }) : undefined}
     />

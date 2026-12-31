@@ -11,6 +11,7 @@ afterEach(cleanup);
 // A component of the package with no section, and the reason.
 const NO_SECTION: Record<string, string> = {
   Shell: "The app puts the gallery page in its Shell, so the page shows it.",
+  ShellMargin: "It has no look: it puts a part of a page in the rail of the Shell.",
 };
 
 // A component is an export with a name in PascalCase. The constants are in capitals, and the hooks and helpers start in lower case.

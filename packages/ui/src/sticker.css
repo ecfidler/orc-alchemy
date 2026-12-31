@@ -35,7 +35,7 @@
     overflow: visible;
   }
 
-  /* A sticker with this class lands with a short slap when it mounts. */
+  /* A sticker or a token with this class lands with a short slap when it mounts. */
   .ui-slap {
     animation: ui-slap 0.22s cubic-bezier(0.2, 1.6, 0.5, 1);
   }

@@ -448,11 +448,13 @@ bun run test       # vitest
       open; a touch does not open it.
 
     `note` is a short muted text after the label, a part of the token's
-    text. `look` is "plain" (the default), "dashed" (a dashed border, for
-    a token that the app adds by itself) or "bubble" (the `--bubble` fill
-    and an `--info` border). With `groupName`, the token is a group with
-    that name. `size="small"` gives 13px semibold sans text and the
-    height of the Chips add button, for a row of status tokens in a box.
+    text. `look` is "plain" (the default) or "dashed" (a dashed border, for
+    a token that the app adds by itself). With `groupName`, the token is a
+    group with that name. `marker` draws it as a page marker in a CSS
+    color, for a row of status tokens in a box: 30px high, a pale body
+    with caps, and a darker end that holds the X. With no X the end is
+    narrow. The class `[--marker-border:2px]` gives a marker an ink border.
+    The class `ui-slap` makes a token land with a short slap when it mounts.
     SlotCircles that change, as a child, draw 15px circles with a 24px
     tap area, so the row fits in the token.
   - `Tokens`: tokens on one line that wraps. After an X removes its token,
@@ -513,8 +515,8 @@ bun run test       # vitest
     - `Tape`: a strip of washi tape, 96px wide, over the top edge of a box
       (ORC-646). It is the first child of a `FramedBox` or of a
       `ui-cut-box`, and the framed box then makes room for it. `at` is its
-      middle in percent of the box, `turn` its angle in degrees, and `up`
-      the space above the edge in px. It takes no clicks, and a screen
+      middle in percent of the box, `turn` its angle in degrees, `up` the
+      space above the edge in px, and `width` its width in px. It takes no clicks, and a screen
       reader does not see it. `tapeStyle(pattern, color)` gives the CSS
       variables of a tape, for the `style` of the box or of an element
       around it. The names of the patterns are in `TAPE_PATTERNS`, and
@@ -532,6 +534,11 @@ bun run test       # vitest
       beside it when it has a meaning. `className` is for layout, and for
       the class `ui-slap`: a sticker with it lands with a short slap when it
       mounts. Styles: `src/sticker.css`.
+    - `Photo`: an instant photo, 128px wide, with a `caption` of one line
+      (ORC-650). It shows after its `image` loads, so an image that does
+      not load gives no empty frame. `taped` puts a strip of tape over its
+      top edge, and `style` takes the variables of `tapeStyle`. It has
+      `aria-hidden`. Styles: `src/photo.css`.
     - `Label`: a label in the label style (Inter caps, 10.5px, muted).
     - `FramedBox`: content in a box, with the label under it on a
       hairline. With `labelId`, the box is not a group, and the caller
@@ -710,6 +717,9 @@ bun run test       # vitest
     of a notebook page on the page column (ORC-644). The first Tab stop
     of the shell is the button "Skip to the page". It shows only with the
     focus, and it puts the focus on the page (ORC-489).
+  - `ShellMargin`: puts its children in the rail of the `Shell`, under the
+    tabs, from a part of the page (ORC-650). At 680px and below they do not
+    show.
   - `SkipButton`: a button that shows only while it has the focus, and that
     puts the focus past a part of the page with `onSkip`. The shell uses it
     for "Skip to the page". With `local`, it is under the start of its
@@ -983,6 +993,10 @@ bun run test       # vitest
   - `notBusy()`: waits until no element of the page is `aria-busy`, so
     the work that a click started has shown. `pickFromPicker` and
     `removeToken` wait for it at their end.
+  - `cssVariables(css, selector)`, `modeVariables(css)`,
+    `tokenColor(tokens, name)`, `hexColor(value)`, `mixedColor(a, p, b)` and `contrast(a, b)`: the color tokens of a CSS
+    file with its light and dark blocks, and the contrast math, for a test
+    of the colors of an app. `src/theme.test.ts` uses them too.
 - `./testing/playwright`: `pickOption(control, name)`,
   `pickFromPicker(button, names)`, `removeToken(scope, name)` and
   `notBusy(page)` for

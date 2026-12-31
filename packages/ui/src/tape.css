@@ -6,7 +6,7 @@
     position: absolute;
     top: calc(-1 * var(--tape-up));
     left: var(--tape-at);
-    width: 96px;
+    width: var(--tape-width);
     height: 20px;
     background: var(--tape);
     clip-path: polygon(

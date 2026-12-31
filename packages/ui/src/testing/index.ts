@@ -2,6 +2,8 @@
 import { fireEvent, isInaccessible, screen, waitFor, within } from "@testing-library/react";
 import { type Names, nameList } from "./names.ts";
 
+export { contrast, cssVariables, hexColor, mixedColor, modeVariables, tokenColor } from "./contrast.ts";
+
 /**
  * Waits for the confirm dialog of `useConfirm()`, clicks its button named
  * `answer` (the action, or the button that says no, "Cancel" by default),
