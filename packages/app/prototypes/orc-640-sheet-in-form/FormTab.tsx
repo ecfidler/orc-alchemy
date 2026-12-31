@@ -1,18 +1,7 @@
-// PROTOTYPE (ORC-640), throwaway: the tab of the form, with its buttons, the items that it wears and the whole stat block.
-import { Button, Checkbox, SlotCircles } from "@orc-alchemy/ui";
-import type { ReactNode } from "react";
-import {
-  ABILITIES,
-  ABILITY_WORD,
-  diceText,
-  type Entry,
-  entryName,
-  factLines,
-  kindLine,
-  type Monster,
-  modifier,
-  signed,
-} from "../orc-639-wild-shape-popup/monsters.ts";
+// PROTOTYPE (ORC-640), throwaway: the tab of the form, with its buttons, the items that it wears and the stat block without the main numbers.
+import { Button, Checkbox, ChevronButton, SlotCircles } from "@orc-alchemy/ui";
+import { type ReactNode, useState } from "react";
+import { type Entry, entryName, factLines, kindLine, type Monster } from "../orc-639-wild-shape-popup/monsters.ts";
 import { limitOf } from "./form-sheet.ts";
 import { type FormView, useForm } from "./view.tsx";
 
@@ -66,31 +55,11 @@ const Line = ({ label, value }: { label: string; value: ReactNode }) => (
   </p>
 );
 
+/** The stat block without the Armor Class, the hit points, the speed and the abilities, which the sheet shows (Ethan, 2026-12-31). */
 function StatBlock({ m }: { m: Monster }) {
-  const dice = m.hitPoints && diceText(m.hitPoints);
   return (
     <div data-stat-block className="text-[15px] leading-[1.45]">
-      <div className="flex flex-col gap-1 border-t-[1.5px] border-ink pt-2.5">
-        {m.armorClass !== undefined && <Line label="Armor Class" value={`${m.armorClass}${m.armorNotes ? ` (${m.armorNotes})` : ""}`} />}
-        {m.hitPoints?.mean !== undefined && <Line label="Hit points" value={`${m.hitPoints.mean}${dice ? ` (${dice})` : ""}`} />}
-        {m.speed && <Line label="Speed" value={m.speed} />}
-      </div>
-      {m.abilities && (
-        <dl className="mt-2.5 grid grid-cols-6 border-y-[1.5px] border-ink py-2 text-center">
-          {ABILITIES.map((a) => {
-            const score = m.abilities?.[a];
-            return score === undefined ? null : (
-              <div key={a}>
-                <dt className="font-semibold uppercase">{ABILITY_WORD[a]}</dt>
-                <dd className="tabular-nums max-[600px]:text-[14px]">
-                  {score} ({signed(modifier(score))})
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      )}
-      <div className="mt-2.5 flex flex-col gap-1 border-b-[1.5px] border-ink pb-2.5">
+      <div className="flex flex-col gap-1 border-y-[1.5px] border-ink py-2.5">
         {factLines(m).map(([label, value]) => (
           <Line key={label} label={label} value={value} />
         ))}
@@ -126,27 +95,35 @@ function StatBlock({ m }: { m: Monster }) {
   );
 }
 
+/** One closed line, as in the popup. It is the only place to change the items while the form is on. */
 function Items({ view }: { view: FormView }) {
+  const [open, setOpen] = useState(false);
   if (!view.keeps) return <p className="font-sans text-[13px] text-ink-muted">Your items merge into this form and have no effect until you turn back.</p>;
   if (view.equipped.length === 0) return null;
   const { worn } = view.form;
   return (
     <div className="grid gap-1.5 font-sans">
-      <b className="text-[13.5px] font-semibold">Items the form wears</b>
-      <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13.5px]">
-        {view.equipped.map((name) => (
-          <Checkbox
-            key={name}
-            label={name}
-            checked={worn.includes(name)}
-            className="gap-2 max-[719px]:min-h-10"
-            onCheckedChange={(on) => view.setWorn(on ? [...worn, name] : worn.filter((n) => n !== name))}
-          />
-        ))}
-      </div>
-      <p className="text-[12.5px] leading-[1.45] text-ink-muted [text-wrap:pretty]">
-        Checked items work as usual. The rest merge into the form and have no effect until you turn back. Ask your DM for approval.
-      </p>
+      <ChevronButton name="Items the form wears" open={open} onOpenChange={setOpen}>
+        <span className="font-sans text-[13.5px] font-semibold">Items the form wears{worn.length > 0 ? `: ${worn.join(", ")}` : ""}</span>
+      </ChevronButton>
+      {open && (
+        <>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13.5px]">
+            {view.equipped.map((name) => (
+              <Checkbox
+                key={name}
+                label={name}
+                checked={worn.includes(name)}
+                className="gap-2 max-[719px]:min-h-10"
+                onCheckedChange={(on) => view.setWorn(on ? [...worn, name] : worn.filter((n) => n !== name))}
+              />
+            ))}
+          </div>
+          <p className="text-[12.5px] leading-[1.45] text-ink-muted [text-wrap:pretty]">
+            Checked items work as usual. The rest merge into the form and have no effect until you turn back. Ask your DM for approval.
+          </p>
+        </>
+      )}
     </div>
   );
 }
