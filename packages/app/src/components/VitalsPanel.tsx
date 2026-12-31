@@ -66,13 +66,13 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
         {/* The three boxes share a row only when the panel is wide enough for the death save circles. The Death saves box
         is never narrower than its content, so a row of circles does not wrap (ORC-315), also with the 40px tap areas of a
         narrow sheet (ORC-485). On a narrow sheet, under the Hit points box, it has the width of its content, and Hit dice
-        the rest: an intrinsic flexible column would grow to the width of the Hit points box above it. A wider sheet keeps
-        the 4:5 columns. */}
+        the rest: an intrinsic flexible column would grow to the width of the Hit points box above it. On a phone under 352px
+        the rest is too narrow for "20 / 20", so each box has its own row (ORC-669). A wider sheet keeps the 4:5 columns. */}
         <div
           className={
             preview
               ? "grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2"
-              : `grid gap-2 ${narrow ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,4fr)_minmax(0,5fr)]"} @min-[600px]/vitals:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(max-content,1.1fr)]`
+              : `grid gap-2 ${narrow ? "grid-cols-[minmax(0,1fr)_auto] @max-[300px]/vitals:grid-cols-1" : "grid-cols-[minmax(0,4fr)_minmax(0,5fr)]"} @min-[600px]/vitals:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(max-content,1.1fr)]`
           }
         >
           <HitPointsBox
@@ -85,7 +85,7 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
             onAction={play && ((action) => play.onHitPoints(action.kind === "remove-temp" || !sheet.concentration ? action : { ...action, markName }))}
             onRefusal={play?.onRefusal}
             popupWidthOf={narrow ? vitals : null}
-            className={preview ? undefined : "col-span-2 @min-[600px]/vitals:col-span-1"}
+            className={preview ? undefined : "col-span-full @min-[600px]/vitals:col-span-1"}
           />
           <HitDiceBox
             dice={sheet.hitDice}
