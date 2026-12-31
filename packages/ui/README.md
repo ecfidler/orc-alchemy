@@ -515,8 +515,8 @@ bun run test       # vitest
     - `Tape`: a strip of washi tape, 96px wide, over the top edge of a box
       (ORC-646). It is the first child of a `FramedBox` or of a
       `ui-cut-box`, and the framed box then makes room for it. `at` is its
-      middle in percent of the box, `turn` its angle in degrees, and `up`
-      the space above the edge in px. It takes no clicks, and a screen
+      middle in percent of the box, `turn` its angle in degrees, `up` the
+      space above the edge in px, and `width` its width in px. It takes no clicks, and a screen
       reader does not see it. `tapeStyle(pattern, color)` gives the CSS
       variables of a tape, for the `style` of the box or of an element
       around it. The names of the patterns are in `TAPE_PATTERNS`, and
@@ -534,6 +534,11 @@ bun run test       # vitest
       beside it when it has a meaning. `className` is for layout, and for
       the class `ui-slap`: a sticker with it lands with a short slap when it
       mounts. Styles: `src/sticker.css`.
+    - `Photo`: an instant photo, 128px wide, with a `caption` of one line
+      (ORC-650). It shows after its `image` loads, so an image that does
+      not load gives no empty frame. `taped` puts a strip of tape over its
+      top edge, and `style` takes the variables of `tapeStyle`. It has
+      `aria-hidden`. Styles: `src/photo.css`.
     - `Label`: a label in the label style (Inter caps, 10.5px, muted).
     - `FramedBox`: content in a box, with the label under it on a
       hairline. With `labelId`, the box is not a group, and the caller
@@ -712,6 +717,9 @@ bun run test       # vitest
     of a notebook page on the page column (ORC-644). The first Tab stop
     of the shell is the button "Skip to the page". It shows only with the
     focus, and it puts the focus on the page (ORC-489).
+  - `ShellMargin`: puts its children in the rail of the `Shell`, under the
+    tabs, from a part of the page (ORC-650). At 680px and below they do not
+    show.
   - `SkipButton`: a button that shows only while it has the focus, and that
     puts the focus past a part of the page with `onSkip`. The shell uses it
     for "Skip to the page". With `local`, it is under the start of its

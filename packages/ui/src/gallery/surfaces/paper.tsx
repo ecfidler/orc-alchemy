@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Button } from "../../Button.tsx";
 import { type CircleColor, CurrentMax, FramedBox, Label, SectionRule, ShadedPanel, SlotCircles, SmallBox, StatBox } from "../../Paper.tsx";
+import { Photo } from "../../Photo.tsx";
 import { Tape } from "../../Tape.tsx";
 import { ACCENT_COLORS, type AccentColor, accentStyle, TAPE_PATTERNS, type TapePattern, tapeStyle } from "../../tape-style.ts";
 import { Example, Examples, type GallerySection } from "../parts.tsx";
@@ -200,6 +201,24 @@ function TapeExamples() {
   );
 }
 
+const LANDSCAPE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><path fill="#a9d6f3" d="M0 0h16v9H0z"/><path fill="#f1dca2" d="M11 1h2v2h-2z"/><path fill="#4f9a50" d="M0 6l5-3 4 3 3-1 4 2v2H0z"/></svg>',
+)}`;
+
+/** An instant photo with its tape, and one with no tape and no caption. */
+function PhotoExamples() {
+  return (
+    <Examples>
+      <Example label="With tape and a caption">
+        <Photo image={LANDSCAPE} caption="The hills" taped style={tapeStyle("waves", "teal")} />
+      </Example>
+      <Example label="No tape, no caption">
+        <Photo image={LANDSCAPE} />
+      </Example>
+    </Examples>
+  );
+}
+
 /** The highlighter behind a text and a muted text, in each accent color. */
 function HighlighterExamples() {
   return (
@@ -221,6 +240,7 @@ export const PAPER_SECTIONS: readonly GallerySection[] = [
   { id: "current-max", title: "Current and max", shows: ["CurrentMax"], Body: CurrentMaxExamples },
   { id: "boxes", title: "Small box, stat box and shaded panel", shows: ["SmallBox", "StatBox", "ShadedPanel"], Body: Boxes },
   { id: "tape", title: "Washi tape", shows: ["Tape"], Body: TapeExamples },
+  { id: "photo", title: "Photo", shows: ["Photo"], Body: PhotoExamples },
   { id: "highlighter", title: "Highlighter", shows: [], Body: HighlighterExamples },
   { id: "slot-circles", title: "Slot circles", shows: ["SlotCircles"], Body: SlotCircleExamples },
 ];

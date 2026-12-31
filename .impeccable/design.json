@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-31T06:54:01Z",
+  "generatedAt": "2026-12-31T07:23:46Z",
   "title": "Design System: Alchemy 5e",
   "extensions": {
     "colorMeta": {
@@ -770,7 +770,7 @@
       {
         "name": "slap",
         "value": "0.22s cubic-bezier(0.2, 1.6, 0.5, 1)",
-        "purpose": "The star of Inspiration lands from 1.5 times its size when the player turns it on. Off under prefers-reduced-motion."
+        "purpose": "The star of Inspiration and the page marker of a condition land from 1.5 times their size when the player adds them. Off under prefers-reduced-motion."
       }
     ],
     "breakpoints": [
@@ -883,12 +883,12 @@
       "css": ".ds-token { display: inline-flex; align-items: center; gap: 2px; min-height: 28px; font-size: 15.5px; line-height: 1.4; color: var(--ink); background: var(--paper-raised); border: 1px solid var(--ink); padding: 1px 2px 1px 9px; } .ds-token-x { font: inherit; color: var(--ink-muted); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; } .ds-token-x:hover { color: var(--danger); border-color: currentColor; background: var(--panel); } .ds-token-x:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }"
     },
     {
-      "name": "Small token",
+      "name": "Page marker",
       "kind": "chip",
       "refersTo": "",
-      "description": "A status token in a box: 13px semibold Inter text, with a short muted note. The bubble look has the bubble fill and an info border. The dashed look is for a token that the app adds by itself.",
-      "html": "<span class=\"ds-tokens\"><span class=\"ds-token-sm ds-token-bubble\">Concentration <span class=\"ds-token-note\">Bless</span></span><span class=\"ds-token-sm\">Prone</span><span class=\"ds-token-sm ds-token-dashed\">Incapacitated <span class=\"ds-token-note\">Stunned</span></span></span>",
-      "css": ".ds-tokens { display: inline-flex; flex-wrap: wrap; gap: 6px; } .ds-token-sm { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; box-sizing: border-box; padding: 0 8px; font-family: var(--font-sans, 'Inter Variable', system-ui, sans-serif); font-size: 13px; font-weight: 600; color: var(--ink); background: var(--paper-raised); border: 1px solid var(--ink); } .ds-token-bubble { background: var(--bubble); border-color: var(--info); } .ds-token-dashed { border-style: dashed; } .ds-token-note { font-size: 11.5px; font-weight: 400; color: var(--ink-muted); white-space: nowrap; }"
+      "description": "A token of Conditions and statuses, as a flag tab: a pale body and a darker end in the color of the condition, which holds the X. The dashed border is for the Unconscious that the app adds at 0 hit points. A marker with an ink border has a rim in its own color in the dark theme, because its ink is black there.",
+      "html": "<span class=\"ds-markers\"><span class=\"ds-marker\" style=\"--marker: #7ee08f\">Poisoned<button class=\"ds-marker-x\" aria-label=\"Remove Poisoned\">×</button></span><span class=\"ds-marker ds-marker-out\" style=\"--marker: #ffe45c\">Stunned<button class=\"ds-marker-x\" aria-label=\"Remove Stunned\">×</button></span><span class=\"ds-marker ds-marker-auto\" style=\"--marker: #aeb6c2\">Unconscious<span class=\"ds-marker-note\">0 hit points</span></span></span>",
+      "css": ".ds-markers { display: inline-flex; flex-wrap: wrap; gap: 6px; } .ds-marker { --end: 30px; --edge: 0px; display: inline-flex; align-items: center; min-height: 30px; box-sizing: border-box; padding-left: 11px; font-family: var(--font-sans, 'Inter Variable', system-ui, sans-serif); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--flag-ink); background: linear-gradient(90deg, color-mix(in srgb, var(--marker) 55%, #ffffff) calc(100% - var(--end) - var(--edge)), var(--marker) calc(100% - var(--end) - var(--edge))) border-box; border: var(--edge) solid var(--flag-ink); box-shadow: 0 3px 6px -4px var(--note-shadow); } .ds-marker-out { --edge: 2px; } .ds-marker-auto { --end: 12px; --edge: 2px; border-style: dashed; padding-right: 21px; } .ds-marker-x { align-self: stretch; width: 30px; margin-left: 11px; padding: 0; font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; } [data-theme='dark'] :is(.ds-marker-out, .ds-marker-auto) { box-shadow: 0 0 0 2px var(--marker), 0 3px 6px -4px var(--note-shadow); } .ds-marker-x:hover { background: rgb(0 0 0 / 0.14); } .ds-marker-x:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; } .ds-marker-note { margin-left: 11px; font-size: 11.5px; font-weight: 400; letter-spacing: normal; text-transform: none; }"
     },
     {
       "name": "Framed box",
@@ -913,6 +913,14 @@
       "description": "A pixel icon that is cut out around its shape, in the accent color of the character: a dark outline, a white edge and a soft shadow. It is 24px, 48px or 72px, and a screen reader does not see it.",
       "html": "<svg aria-hidden=\"true\" viewBox=\"-4 -4 24 24\" width=\"48\" height=\"48\" class=\"ds-sticker\"><path class=\"ds-sticker-paper\" d=\"M1 0h4v1h-4zM11 0h4v1h-4zM1 1h4v1h-4zM11 1h4v1h-4zM1 2h6v1h-6zM9 2h6v1h-6zM1 3h6v1h-6zM9 3h6v1h-6zM1 4h14v1h-14zM1 5h14v1h-14zM1 6h14v1h-14zM1 7h14v1h-14zM1 8h14v1h-14zM1 9h14v1h-14zM1 10h14v1h-14zM1 11h14v1h-14zM1 12h14v1h-14zM1 13h14v1h-14zM7 14h2v1h-2zM7 15h2v1h-2z\"></path><path class=\"ds-sticker-outline\" d=\"M1 0h4v1h-4zM11 0h4v1h-4zM1 1h4v1h-4zM11 1h4v1h-4zM1 2h6v1h-6zM9 2h6v1h-6zM1 3h6v1h-6zM9 3h6v1h-6zM1 4h14v1h-14zM1 5h14v1h-14zM1 6h14v1h-14zM1 7h14v1h-14zM1 8h14v1h-14zM1 9h14v1h-14zM1 10h14v1h-14zM1 11h14v1h-14zM1 12h14v1h-14zM1 13h14v1h-14zM7 14h2v1h-2zM7 15h2v1h-2z\"></path><g shape-rendering=\"crispEdges\"><path class=\"ds-sticker-shape\" d=\"M1 1h4v1h-4zM11 1h4v1h-4zM1 2h4v1h-4zM11 2h4v1h-4zM1 3h2v1h-2zM5 3h2v1h-2zM9 3h2v1h-2zM13 3h2v1h-2zM1 4h2v1h-2zM5 4h2v1h-2zM9 4h2v1h-2zM13 4h2v1h-2zM1 5h2v1h-2zM7 5h2v1h-2zM13 5h2v1h-2zM1 6h2v1h-2zM7 6h2v1h-2zM13 6h2v1h-2zM1 7h2v1h-2zM7 7h2v1h-2zM13 7h2v1h-2zM1 8h2v1h-2zM7 8h2v1h-2zM13 8h2v1h-2zM1 9h2v1h-2zM7 9h2v1h-2zM13 9h2v1h-2zM1 10h2v1h-2zM7 10h2v1h-2zM13 10h2v1h-2zM1 11h6v1h-6zM9 11h6v1h-6zM1 12h6v1h-6zM9 12h6v1h-6zM7 13h2v1h-2zM7 14h2v1h-2z\"></path><path class=\"ds-sticker-edge\" d=\"M1 0h4v1h-4zM11 0h4v1h-4zM5 2h2v1h-2zM9 2h2v1h-2zM7 4h2v1h-2zM3 10h4v1h-4zM9 10h4v1h-4zM7 12h2v1h-2z\"></path><path class=\"ds-sticker-shadow\" d=\"M3 3h2v1h-2zM11 3h2v1h-2zM5 5h2v1h-2zM9 5h2v1h-2zM7 11h2v1h-2zM1 13h6v1h-6zM9 13h6v1h-6zM7 15h2v1h-2z\"></path></g></svg>",
       "css": ".ds-sticker { display: block; overflow: visible; rotate: 7deg; filter: drop-shadow(0 1px 1px rgba(40, 30, 0, 0.4)); } .ds-sticker-paper { fill: #ffffff; stroke: #ffffff; stroke-width: 5.6; stroke-linejoin: round; } .ds-sticker-outline { fill: #3a4bad; stroke: #3a4bad; stroke-width: 2.4; stroke-linejoin: round; } .ds-sticker-shape { fill: #8ea2fa; } .ds-sticker-edge { fill: color-mix(in srgb, #8ea2fa 45%, #ffffff); } .ds-sticker-shadow { fill: color-mix(in srgb, #8ea2fa 58%, #3a4bad); }"
+    },
+    {
+      "name": "Photo",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "An instant photo of the character in the rail of the sheet page, white with dark ink in the two themes, turned by 3 degrees and held by a strip of washi tape. A screen reader does not see it.",
+      "html": "<figure class=\"ds-photo\" aria-hidden=\"true\"><span class=\"ds-photo-tape\"></span><span class=\"ds-photo-image\"></span><figcaption>Mira</figcaption></figure>",
+      "css": ".ds-photo { position: relative; width: 128px; box-sizing: border-box; margin: 12px 0 0; padding: 8px 8px 0; color: #222222; background: #ffffff; box-shadow: 0 1px 2px rgba(40, 30, 0, 0.35), 0 5px 10px -5px rgba(40, 30, 0, 0.4); rotate: -3deg; } .ds-photo-tape { position: absolute; top: -11px; left: 50%; width: 60px; height: 20px; transform: translateX(-50%) rotate(2deg); background: repeating-linear-gradient(135deg, #7c8894 0 3px, #c6ced6 3px 7px); } .ds-photo-image { display: block; width: 112px; height: 104px; background: linear-gradient(#a9b6c6, #6d7c8e); } .ds-photo figcaption { min-height: 30px; box-sizing: border-box; padding: 4px 0 6px; font: 500 17px/1.2 var(--font-serif, 'Newsreader Variable', Georgia, serif); text-align: center; }"
     },
     {
       "name": "Highlighter",

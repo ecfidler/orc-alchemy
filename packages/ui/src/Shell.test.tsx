@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { AlertNote, AlertNotes } from "./AlertNote.tsx";
-import { FlagTab, FlagTabs, Shell } from "./Shell.tsx";
+import { FlagTab, FlagTabs, Shell, ShellMargin } from "./Shell.tsx";
 
 afterEach(cleanup);
 
@@ -91,4 +91,22 @@ test("act and failed notes are alerts; an info note is a status with a dismiss b
   const info = screen.getByRole("status");
   fireEvent.click(within(info).getByRole("button", { name: "Dismiss" }));
   expect(dismiss).toHaveBeenCalledOnce();
+});
+
+test("ShellMargin puts a part of the page in the rail, and outside a shell it shows nothing", () => {
+  const part = (
+    <ShellMargin>
+      <p>In the margin</p>
+    </ShellMargin>
+  );
+  const { container, unmount } = render(
+    <Shell width="full" logo={null} nav={null}>
+      {part}
+    </Shell>,
+  );
+  expect(within(screen.getByRole("complementary")).getByText("In the margin")).toBeTruthy();
+  expect(container.querySelector("main")!.textContent).toBe("");
+  unmount();
+  render(part);
+  expect(screen.queryByText("In the margin")).toBeNull();
 });

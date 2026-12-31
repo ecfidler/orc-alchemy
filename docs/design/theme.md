@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:12:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:17:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -945,6 +945,12 @@ for the logo, the navigation and the content. The app fills the slots.
   Preferences `--flag-orange` (ORC-391). The Compendium tab is current on
   `/compendium` and on each address below it.
 * **Home** has no tab. The rail logo links to `/`. On Home no tab is current.
+* **A place under the tabs** (ORC-650): a page can put a part in the rail,
+  under the page tabs, with `ShellMargin`. At 680px and below, where the
+  rail is the top strip, that part does not show. The character sheet puts
+  [the photo](notebook.md#the-photo) there. `Photo` of `@orc-alchemy/ui`
+  is an instant photo, white with dark ink in both modes. It shows only
+  after its image loads.
 * **Storage alerts** become alert notes at the top of the page block. Each
   one has a link button as its action (ORC-172):
   * "Not saving" has "Export them now", which starts Export all characters and homebrew. A
@@ -1868,9 +1874,11 @@ mouse, the sheet does not change.
 
 ## Not on the sheet in M8
 
-Player name, XP, alignment, portrait, faction, physical details, and
-personality traits, ideals, bonds and flaws. The data stays in the record
-and in exports. Only the sheet stops showing it.
+Player name, XP, alignment, faction, physical details, and personality
+traits, ideals, bonds and flaws. The data stays in the record and in
+exports. Only the sheet stops showing it. The portrait shows as
+[the photo](notebook.md#the-photo) beside the sheet, in the margin
+(ORC-650).
 
 # Small screens and motion
 

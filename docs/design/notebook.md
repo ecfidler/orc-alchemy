@@ -4,7 +4,7 @@ title: Notebook look spec
 description: The settled design of the notebook look of Alchemy 5e - the dotted background, cut-out boxes, washi tape, the accent color, stickers, the highlighter, crossed-out slots, damage types in color, conditions as page markers and the photo of the character, with the Sheet style choices of the Description step, the two preferences, the record, and the run order of the build tickets.
 tags: [design, theme, sheet, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:12:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:17:00Z }
 resource: https://linear.app/orc-alchemy/project/notebook-theme-9d8f77111d5c
 sources:
   - id: orc-643

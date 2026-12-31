@@ -1,4 +1,5 @@
-import { cloneElement, type ReactElement, type ReactNode, useRef } from "react";
+import { cloneElement, createContext, type ReactElement, type ReactNode, useContext, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /** The width of a page in the page column (ORC-428): text 720px, standard 960px, or the full column. */
 export type PageWidth = "text" | "standard" | "full";
@@ -15,6 +16,18 @@ export function SkipButton({ local = false, onSkip, children }: { local?: boolea
       {children}
     </button>
   );
+}
+
+/** The place of the shell for `ShellMargin`: the element under the navigation in the rail. */
+const MarginPlace = createContext<HTMLElement | null>(null);
+
+/**
+ * Puts its children in the margin rail of the shell, under the navigation, from a part of the page. At 680px and below
+ * the rail is a strip, and they do not show. Outside a Shell nothing shows.
+ */
+export function ShellMargin({ children }: { children: ReactNode }) {
+  const place = useContext(MarginPlace);
+  return place && createPortal(children, place);
 }
 
 /**
@@ -37,6 +50,7 @@ export function Shell({
   children: ReactNode;
 }) {
   const main = useRef<HTMLElement>(null);
+  const [margin, setMargin] = useState<HTMLElement | null>(null);
   return (
     <div className="ui-shell">
       {/* The first Tab stop of each page: it puts the focus on the page (ORC-489). */}
@@ -44,10 +58,11 @@ export function Shell({
       <aside className="ui-shell-rail">
         {logo}
         {nav}
+        <div ref={setMargin} className="ui-shell-margin" />
       </aside>
       <main ref={main} tabIndex={-1} className="ui-shell-main" data-dots={dots ? "" : undefined}>
         <div className="ui-shell-page" data-width={width}>
-          {children}
+          <MarginPlace.Provider value={margin}>{children}</MarginPlace.Provider>
         </div>
       </main>
     </div>
