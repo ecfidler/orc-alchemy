@@ -70,7 +70,7 @@ export function RowBox({
   menu?: RowBoxMenu;
   children: ReactNode;
 }) {
-  const box = `grid min-w-24 flex-[0_0_auto] grid-rows-[1fr_auto] border-[1.5px] border-rule-strong bg-paper-raised px-3.5 py-2 text-center @max-[719px]:max-w-28 @max-[719px]:min-w-0 @max-[719px]:flex-[1_1_0] @max-[719px]:px-1.5 ${
+  const box = `ui-cut-box grid min-w-24 flex-[0_0_auto] grid-rows-[1fr_auto] px-3.5 py-2 text-center @max-[719px]:max-w-28 @max-[719px]:min-w-0 @max-[719px]:flex-[1_1_0] @max-[719px]:px-1.5 ${
     shield ? "rounded-[8px_8px_50%_50%/8px_8px_34%_34%] pb-3.5" : besideShield ? "rounded-md pb-3.5" : "rounded-md"
   }`;
   const value = "self-start text-[26px] leading-[1.1] font-medium tabular-nums";
@@ -90,7 +90,7 @@ export function RowBox({
         checked={menu.checked}
         disabledValues={menu.disabledValues}
         onPick={menu.onPick}
-        className={`${box} ${BOX_RING}`}
+        className={`${box} ${CUT_BOX_RING}`}
       >
         <span className={value}>{children}</span>
         {boxLabel}
@@ -110,6 +110,10 @@ export function RowBox({
 /** The hover ring and the touch mark of a box that is a button and opens a popup, in place of the focus outline. */
 export const BOX_RING =
   "touch-mark cursor-pointer outline-none hover:shadow-[inset_0_0_0_2px_var(--ink)] focus-visible:shadow-[inset_0_0_0_2px_var(--ink)] data-[popup-open]:shadow-[inset_0_0_0_2px_var(--ink)]";
+
+/** BOX_RING for a cut-out box: the shadow of the box stays under the ring. */
+export const CUT_BOX_RING =
+  "touch-mark cursor-pointer outline-none hover:shadow-(--box-ring) focus-visible:shadow-(--box-ring) data-[popup-open]:shadow-(--box-ring)";
 
 /** Text that shows `short` in its place when the sheet is narrower than 720px. */
 export function ShortWhenNarrow({ text, short }: { text: string; short: string }) {

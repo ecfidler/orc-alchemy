@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T00:13:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -51,7 +51,9 @@ decision wins. For example, `--note-shadow` comes from the shell prototype
 The motif is **Paper**.[^theme-notes] The app must feel like a physical
 character sheet, but it does not copy paper literally. Graphite-dark text on
 a slightly yellow off-white page, bold marker accents, a yellow note for
-things the user must act on, and a subtle grain.
+things the user must act on, and a subtle grain. The paper is a page from a
+notebook: it has dots, and the boxes of the character sheet are cut out and
+laid on it. The [Notebook look spec](notebook.md) has the rules of that look.
 
 # Tokens
 
@@ -95,6 +97,7 @@ borders and marks. Every text pair passes in both modes.
 | `--stain-wash` | Mug stain fill | #A87442 | #C8915A | — |
 | `--stain-op` | Mug stain opacity | .55 | .62 | — |
 | `--desk` | The window outside the shell on a wide screen (ORC-428) | #ECE5D8 | #141414 | — |
+| `--dots` | The dots of the page (decoration only, ORC-644) | #B9CFE2 | #24303B | — |
 
 The accent meanings are provisional. Ethan can change them later. Red is
 never a tab color, so red always means "failed".
@@ -108,6 +111,7 @@ never a tab color, so red always means "failed".
 | `--note-edge` | `color-mix(in srgb, var(--note) 70%, #000)`; dark 75% (the folded corner) |
 | `--note-ink-muted` | `color-mix(in srgb, var(--note-ink) 72%, var(--note))` (muted text on a note, for example a skill with no proficiency in the ability highlight); 5.60 / 8.19 on `--note` |
 | `--grain-opacity` | .05; dark .07 |
+| `--lift` | The soft shadow of a cut-out box; dark a 1px line, #2E2E2E |
 
 ## Contrast test
 
@@ -688,6 +692,13 @@ These patterns are in the package. They have no game meaning.
 * **Stat box:** a box with a large value and a hanging oval for a second
   value. The app's ability block uses it.
 * **Shaded panel:** a `--panel` area that groups related boxes.
+* **Cut-out box** (ORC-644): the look of each box on the character sheet
+  and on the read-only sheet of the builder. The border is 42%
+  `--rule-strong` on `--paper`, and the box has the `--lift` shadow. A
+  framed box, a small box and the details box have 2px corners, and the
+  shaded panel has 3px corners. The other boxes keep their shape. A box that is a button keeps its ink
+  ring. The rules are in the
+  [Notebook look spec](notebook.md#cut-out-boxes).
 * **Square marks:** filled squares for "has it" (proficiency), drawn by the
   Checkbox. A box that stands for a group that is partly checked has
   the mixed mark, a bar of the same width, 2px high.[^orc-427]
@@ -859,6 +870,10 @@ for the logo, the navigation and the content. The app fills the slots.
 * **Rail:** a 200px left margin rail holds the logo and the nav. A double
   `--margin-rule` line (1.5px, then a 1px line at 45%) separates it from the
   page. No punch holes.
+* **Dots** (ORC-644): the page column has dots of `--dots`, 1.1px in
+  radius on a grid of 20px. The rail has none. On the page, a ghost button
+  has the fill `--paper`, so no dot shows behind its text. The user can
+  turn the dots off in [Preferences](#preferences-page).
 * **Flag tabs:** each tab is stuck to the margin rule. It has a pale body
   (55% of its color on white) and a solid end at the rule. The current page
   tab sticks out further, is solid all over and has a small shadow. Hover
@@ -1132,6 +1147,9 @@ tab. The page has the Text width.
 * The section "Appearance" has one Select, with the label "Theme":
   Light, Dark, Match System. Match System is the default. A change
   applies at once. There is no Save button.
+* Under the Select is the checkbox "Show dotted background" (ORC-644). It
+  is on by default, and it turns the [dots](#app-shell) of every page on or
+  off.
 * Later options get their own sections below "Appearance".
 * "Experimental" is the last section (ORC-308). It holds features that
   are not finished, under the note "Features that are not finished. They
@@ -1141,7 +1159,7 @@ tab. The page has the Text width.
   stays until the 2024 rules are a normal part of the app. The link "UI
   gallery" goes to `/dev/ui` (ORC-417) and always shows. The checkbox and
   the links are one column, 12px apart.
-* The page uses `useThemePreference()` and `usePreview2024()`. It does
+* The page uses `useThemePreference()`, `useDots()` and `usePreview2024()`. It does
   not touch `localStorage` itself. Another open tab changes at once, with
   no alert note.
 * `/account` stays free for Demiplane.

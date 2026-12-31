@@ -2,6 +2,7 @@ import { Checkbox, FieldLabel, SectionRule, Select, type SelectOption, type Them
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
+import { useDots } from "../state/notebook-preferences.ts";
 import { usePreview2024 } from "../state/preview-2024.ts";
 
 const THEMES: SelectOption<ThemePreference>[] = [
@@ -29,6 +30,7 @@ function Section({ title, className, children }: { title: string; className: str
  */
 export function Preferences() {
   const [theme, setTheme] = useThemePreference();
+  const [dots, setDots] = useDots();
   const [preview, setPreview] = usePreview2024();
   return (
     <>
@@ -37,6 +39,9 @@ export function Preferences() {
         <FieldLabel label="Theme" className="mt-3">
           <Select value={theme} options={THEMES} onValueChange={setTheme} />
         </FieldLabel>
+        <div className="mt-4 flex flex-col items-start gap-3">
+          <Checkbox checked={dots} onCheckedChange={setDots} label="Show dotted background" />
+        </div>
       </Section>
       <Section title="Experimental" className="mt-8">
         <p className="mt-2 text-[15px] text-ink-muted">Features that are not finished. They can change or break.</p>

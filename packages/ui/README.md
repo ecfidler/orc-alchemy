@@ -505,7 +505,9 @@ bun run test       # vitest
     that holds content is a group named by its label. In a box that shows
     a value, the value is the group named by the label, so a screen reader
     reads the label with the value, and a test finds the value by its
-    label. `className`, where a pattern takes it, is for layout.
+    label. `className`, where a pattern takes it, is for layout. In a part
+    with the class `ui-cut-out`, the boxes look cut out of paper (ORC-644).
+    `ui-cut-box` gives that look to a box that the app draws itself.
     - `Label`: a label in the label style (Inter caps, 10.5px, muted).
     - `FramedBox`: content in a box, with the label under it on a
       hairline. With `labelId`, the box is not a group, and the caller
@@ -679,7 +681,8 @@ bun run test       # vitest
     page, and the children are then the full label as a string. `Shell`
     takes the `width` of the page (`PageWidth`): `"text"` (720px),
     `"standard"` (960px) or `"full"` (the page column, 1200px at most).
-    The page sits at the left of the column (ORC-428). The first Tab stop
+    The page sits at the left of the column (ORC-428). `dots` puts the dots
+    of a notebook page on the page column (ORC-644). The first Tab stop
     of the shell is the button "Skip to the page". It shows only with the
     focus, and it puts the focus on the page (ORC-489).
   - `SkipButton`: a button that shows only while it has the focus, and that

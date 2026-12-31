@@ -201,7 +201,7 @@ function AddClass({ options, disabled, onAdd }: { options: BuilderOption[]; disa
         aria-haspopup="dialog"
         disabled={disabled}
         onClick={() => setOpen(true)}
-        className="flex min-h-[44px] w-full items-center justify-center gap-2 border border-dashed border-ink font-sans text-[14px] font-medium hover:bg-panel disabled:border-rule-strong disabled:text-ink-muted disabled:hover:bg-transparent"
+        className="flex min-h-[44px] w-full items-center justify-center gap-2 border border-dashed border-ink bg-paper font-sans text-[14px] font-medium hover:bg-panel disabled:border-rule-strong disabled:text-ink-muted disabled:hover:bg-paper"
       >
         Add a class
       </Button>

@@ -31,6 +31,23 @@ test("the Preferences tab opens Preferences, and Dark applies at once, here and 
   await expect(other.getByRole("alert")).toHaveCount(0);
 });
 
+test("clearing Show dotted background removes the dots of every page, in another open tab and after a reload too", async ({ page, context }) => {
+  const dots = (tab: Page) => tab.getByRole("main").evaluate((main) => getComputedStyle(main).backgroundImage !== "none");
+  await page.goto("/preferences");
+  const other = await context.newPage();
+  await other.goto("/characters");
+  expect(await dots(page)).toBe(true);
+  expect(await dots(other)).toBe(true);
+
+  await page.getByRole("checkbox", { name: "Show dotted background" }).click();
+  await expect.poll(() => dots(page)).toBe(false);
+  await expect.poll(() => dots(other)).toBe(false);
+
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Show dotted background" })).not.toBeChecked();
+  expect(await dots(page)).toBe(false);
+});
+
 test("export everything has no preferences in it", async ({ page }) => {
   await page.goto("/preferences");
   await pickOption(page.getByRole("combobox", { name: "Theme" }), "Dark");

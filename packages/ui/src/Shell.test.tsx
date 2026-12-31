@@ -47,6 +47,13 @@ test("the first control of the shell goes to the page, past the rail (ORC-489)",
   expect(document.activeElement).toBe(screen.getByRole("main"));
 });
 
+test("the page column has dots only when the shell gets them (ORC-644)", () => {
+  const { rerender } = render(<Shell width="standard" logo={null} nav={null} children={null} />);
+  expect(screen.getByRole("main").dataset.dots).toBeUndefined();
+  rerender(<Shell width="standard" logo={null} nav={null} dots children={null} />);
+  expect(screen.getByRole("main").dataset.dots).toBe("");
+});
+
 test("a flag tab with a short label holds the two labels, for the wide and the narrow page (ORC-413)", () => {
   render(
     <FlagTab color="green" current={false} short="Content" render={<a href="/content" />}>

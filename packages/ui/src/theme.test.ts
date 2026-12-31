@@ -102,5 +102,5 @@ test("the media-query dark block and the attribute dark block are the same", () 
 test("every token has a utility, except the non-colors", () => {
   const mapped = variables(block("@theme inline"));
   const missing = [...light.keys()].filter((name) => !mapped.has(`--color-${name.slice(2)}`));
-  expect(missing).toEqual(["--stain-op", "--grain-opacity"]);
+  expect(missing).toEqual(["--stain-op", "--lift", "--grain-opacity"]);
 });

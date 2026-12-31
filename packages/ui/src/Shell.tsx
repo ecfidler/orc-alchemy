@@ -20,9 +20,22 @@ export function SkipButton({ local = false, onSkip, children }: { local?: boolea
 /**
  * The binder shell: a margin rail with the logo and the navigation, then the
  * page column. At 680px and below the rail is a strip along the top. `width`
- * is the width of the page, which sits at the left of the column.
+ * is the width of the page, which sits at the left of the column. `dots`
+ * puts the dots of a notebook page on the page column.
  */
-export function Shell({ logo, nav, width, children }: { logo: ReactNode; nav: ReactNode; width: PageWidth; children: ReactNode }) {
+export function Shell({
+  logo,
+  nav,
+  width,
+  dots = false,
+  children,
+}: {
+  logo: ReactNode;
+  nav: ReactNode;
+  width: PageWidth;
+  dots?: boolean;
+  children: ReactNode;
+}) {
   const main = useRef<HTMLElement>(null);
   return (
     <div className="ui-shell">
@@ -32,7 +45,7 @@ export function Shell({ logo, nav, width, children }: { logo: ReactNode; nav: Re
         {logo}
         {nav}
       </aside>
-      <main ref={main} tabIndex={-1} className="ui-shell-main">
+      <main ref={main} tabIndex={-1} className="ui-shell-main" data-dots={dots ? "" : undefined}>
         <div className="ui-shell-page" data-width={width}>
           {children}
         </div>

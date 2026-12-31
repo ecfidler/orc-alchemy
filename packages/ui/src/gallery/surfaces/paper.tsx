@@ -98,6 +98,15 @@ function Boxes() {
           <StatBox label="SPD" name="Speed of the belt" value="-1" oval="8" />
         </ShadedPanel>
       </Example>
+      <Example label="Cut out: in a ui-cut-out part">
+        <div className="ui-cut-out flex flex-wrap items-start gap-3">
+          <FramedBox label="Boxes" className="w-36 text-center">
+            <p className="text-2xl">12</p>
+          </FramedBox>
+          <SmallBox label="Shelf" value="4" />
+          <StatBox label="Speed" value="+3" oval="16" />
+        </div>
+      </Example>
       <Example label="Toggles: not pressed and pressed">
         {/* A box that is a toggle fills its cell, so each one gets a cell with a width. */}
         <div className="flex flex-wrap items-start gap-3">
