@@ -45,12 +45,16 @@ export {
   usesLeft,
 } from "./counts.ts";
 export {
+  changeForm,
   creatureLimits,
+  creatureOfForm,
   type FormLimit,
   type FormStart,
   formHitPoints,
+  formMayLast,
   formMayStay,
   type HitPoints,
+  keepForm,
   setFormSpent,
   startForm,
   turnBack,

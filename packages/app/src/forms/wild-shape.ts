@@ -5,9 +5,8 @@ import { concentrationEnded } from "../engine/conditions.ts";
 import { engine2014, type MonsterRecord2014 } from "../engine/engine-2014.ts";
 import { sentences, transformedText } from "../engine/form-end.ts";
 import type { PlayAction } from "../engine/play-change.ts";
-import { isGiven } from "../engine/stat-block.ts";
 import { UNLIMITED } from "../resources/amount.ts";
-import { challengeLine, type FormCost, type FormSource, flies, isPastChallenge, swims, type Transform } from "./source.ts";
+import { challengeLine, type FormCost, type FormSource, flies, isBeast, isPastChallenge, swims, type Transform } from "./source.ts";
 
 /** The id of the resource Wild Shape, and of its count. */
 export const WILD_SHAPE_ID = "resource/druid/wild-shape";
@@ -69,11 +68,14 @@ export const wildShapeSource = ({ level, uses, facts }: WildShape): FormSource =
     ["Uses", uses === UNLIMITED ? "Unlimited" : `${uses.left}/${uses.max}`],
     ...["Max CR", "Duration"].flatMap((label) => (facts[label] ? [[label, facts[label]] as const] : [])),
   ],
-  // The type of a creature whose pack gives none is a value that the converter filled in.
-  gives: (creature) => isGiven(creature, "type") && creature.type === "beast",
+  gives: isBeast,
   unmet: (creature) => unmetAt(level, creature),
   allowedLater: (creature) => unmetAt(MAX_LEVEL, creature).length === 0,
   cost: costOf(uses),
+  usesSeen: true,
+  manyTypes: false,
+  keepsItems: true,
+  formOf: (creature) => creature,
 });
 
 /**

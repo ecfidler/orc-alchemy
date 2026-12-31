@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
 import { exportCharacter, importCharacter } from "../orcbrew/index.ts";
 import { getSrd51Monsters } from "../rules2014/built-in.ts";
 import type { PlayedCharacter } from "./character.ts";
-import { endConcentration } from "./concentration.ts";
+import { endConcentration, setConcentration } from "./concentration.ts";
 import { activeConditions, addCondition, playValues, setExhaustion } from "./conditions.ts";
-import { creatureLimits, type FormStart, formHitPoints, formMayStay, setFormSpent, startForm, turnBack } from "./form.ts";
+import { changeForm, creatureLimits, type FormStart, formHitPoints, formMayLast, formMayStay, keepForm, setFormSpent, startForm, turnBack } from "./form.ts";
 import { hitDice, regainHitDie, spendHitDie } from "./hit-dice.ts";
 import { damage, heal, setDeathSaves, setHitPoints } from "./hit-points.ts";
 import { longRest, shortRest } from "./rest.ts";
@@ -53,6 +53,52 @@ describe("the start of a form", () => {
     expect(names("shapechange")).toEqual(names("true-polymorph")?.filter((name) => name !== "Spellcasting"));
     const onlySpells = { ...wolf, traits: [{ name: "Spellcasting", description: "" }] };
     expect(inForm({ source: "shapechange", creature: onlySpells }).form?.creature).not.toHaveProperty("traits");
+  });
+});
+
+describe("another creature for the form that is on", () => {
+  const dragon = { ...wolf, name: "Adult Red Dragon", hitPoints: { ...wolf.hitPoints, mean: 256 } };
+  const smaller = { ...wolf, name: "Adult White Dragon", hitPoints: { ...wolf.hitPoints, mean: 200 } };
+  const shapechange = (hp?: number) =>
+    inForm({ source: "shapechange", creature: dragon, ownCast: true, unmerged: ["cloak"], ...(hp !== undefined && { hp }) }, { concentration: "shapechange" });
+
+  it("Shapechange keeps the hit points, at most the average of the new creature, and the concentration", () => {
+    const changed = changeForm(shapechange(100), { creature: smaller });
+    expect(hitPointsOf(changed)).toEqual({ current: 100, max: 200 });
+    expect(changed).toMatchObject({
+      concentration: "shapechange",
+      form: { creature: { name: "Adult White Dragon" }, ownCast: true, unmerged: [], hitDiceSpent: 0 },
+    });
+    expect(hitPointsOf(changeForm(shapechange(), { creature: smaller }))).toEqual({ current: 200, max: 200 });
+    // A bigger creature after a smaller one does not raise them.
+    expect(hitPointsOf(changeForm(changeForm(shapechange(), { creature: wolf }), { creature: dragon }))).toEqual({ current: 11, max: 256 });
+  });
+
+  it("Animal Shapes gives full hit points, also from somebody else, and with no form nothing changes", () => {
+    const hurt = inForm({ source: "animal-shapes", creature: ape, hp: 3 }, { concentration: "bless" });
+    const changed = changeForm(hurt, { creature: wolf });
+    expect(hitPointsOf(changed)).toEqual({ current: 11, max: 11 });
+    expect(changed.concentration).toBe("bless");
+    expect(changeForm(playOf(druid), { creature: wolf })).toEqual(playOf(druid));
+  });
+});
+
+describe("a True Polymorph that lasts", () => {
+  it("the concentration ends, the form stays, and a new concentration on Bless does not end it", () => {
+    const kept = keepForm(ownCast("true-polymorph"));
+    expect(kept.concentration).toBeNull();
+    expect(kept.form).toMatchObject({ creature: { key: "giant-ape" }, lasting: true });
+    expect(kept.form).not.toHaveProperty("ownCast");
+    expect(setConcentration(kept, "bless").form).toEqual(kept.form);
+    expect(damage(kept, 157, druid).play.form).toBeUndefined();
+  });
+
+  it("no other form has it", () => {
+    const received = inForm({ source: "true-polymorph", creature: ape }, { concentration: "bless" });
+    for (const play of [received, ownCast("polymorph"), keepForm(ownCast("true-polymorph")), playOf(druid)]) {
+      expect(keepForm(play)).toBe(play);
+      expect(play.form ? formMayLast(play.form) : false).toBe(false);
+    }
   });
 });
 

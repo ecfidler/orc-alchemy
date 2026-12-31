@@ -106,3 +106,6 @@ export function weaponNotes({ versatileDamage, offHandDamage, offHandDamageModif
 
 /** The note after the damage of a cantrip with more than one beam, "(2 beams)", or null. */
 export const beamsNote = (beams: number | null): string | null => (beams !== null && beams > 1 ? `(${beams} beams)` : null);
+
+/** The classes with their levels: "Cleric 5 / Warlock 3". */
+export const classLevels = (classes: readonly { name: string; level: number }[]) => classes.map(({ name, level }) => `${name} ${level}`).join(" / ");

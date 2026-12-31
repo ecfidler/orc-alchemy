@@ -230,7 +230,7 @@ export function FeaturesBox({
         className={scrolls ? "-mr-1 -ml-2 min-h-0 min-w-0 overflow-y-auto pr-1 pb-0.5 pl-2 outline-offset-0" : "min-w-0"}
       >
         {openForm ? (
-          <FormTab form={openForm} items={formTab?.items ?? []} play={play} onTurnBack={play?.onTurnBack} />
+          <FormTab form={openForm} items={formTab?.items ?? []} play={play} />
         ) : organizing && onOrganization ? (
           // In the mode the All tab has no rows: the status line says that it keeps the order of the app.
           open.id !== "all" && <OrganizeList tab={open} organization={organization} onChange={onOrganization} onSaid={setSaid} />

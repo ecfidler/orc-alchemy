@@ -252,7 +252,7 @@ test("a druid 20 sees Unlimited, and spends nothing", async () => {
 
 test("without equipped items the bar has no line for them", () => {
   const nothing = () => {};
-  render(<FormBar name="Wolf" items={[]} unmerged={[]} onUnmergedChange={nothing} unmet={[]} cost="Free." refusal={null} onTransform={nothing} />);
+  render(<FormBar name="Wolf" items={[]} unmerged={[]} onUnmergedChange={nothing} unmet={[]} cost={{ line: "Free." }} refusal={null} onTransform={nothing} />);
   expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Transform"]);
 });
 

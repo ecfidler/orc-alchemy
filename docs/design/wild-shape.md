@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T20:51:58Z }
+generated: { by: claude-code/agent, at: 2026-12-31T21:23:24Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -355,8 +355,8 @@ source gives.
   uncheck it. It works again when the pack is back.
 * These rows are at the very end of the list, under the heading "--", after
   the creatures with no challenge rating. The search finds them by their
-  name. A pressed movement button hides them, because the app does not know
-  how they move.
+  name. A pressed movement button and a creature type hide them, because the
+  app does not know how they move or what they are.
 
 Scenarios:
 
@@ -432,9 +432,12 @@ One popup serves each source. It is the frame of the
 selected form at the right, and two views on a phone.[^orc-639]
 
 * The title is the name of the source, or "Transformed by a spell". The
-  line under it says what sets the limit: "Druid 5 · No flying speed",
-  "4th-level spell, on yourself", or the class and level of the
-  character.
+  line under it says what sets the limit:
+  * Wild Shape: "Druid 5 · No flying speed".
+  * An own cast, also at "Change form": "4th-level spell, on yourself",
+    with the level of the spell, not of the slot.
+  * A spell of somebody else: the classes of the character with their
+    levels, "Fighter 9".
 * The header has boxes. The body does not repeat them, except in the line of
   the cost and in a requirement that is not met.
 
@@ -475,10 +478,11 @@ Scenarios:
 * **Movement:** the three buttons "Climbs", "Flies" and "Swims". Two
   pressed buttons show only the forms that do both.
 * **Creature type:** Shapechange and True Polymorph have a menu that
-  starts at "All types". It is between the search and the three buttons.
+  starts at "All types" and has the types of the creatures that the source
+  gives. It is between the search and the three buttons.
 * A source that gives more than beasts opens with its headings closed.
-  Each closed heading shows its count. Only the heading of the current
-  form is open.
+  Each heading shows its count, "CR 5 (12)". Only the heading of the
+  current form is open.
 
 Scenarios:
 
@@ -653,6 +657,7 @@ Scenarios:
 | Druid level 20 | "Transformed: Wolf." |
 | Own cast | "Transformed: Giant Ape. 4th-level slots −1 (0 left)." |
 | Transformed by a spell | "Transformed: Giant Ape." |
+| Change form | "Transformed: Adult White Dragon." |
 | The Cloak of the Bat | "Transformed: Bat. Cloak of the Bat −1 (0 left)." |
 
 Scenarios:
@@ -1548,7 +1553,8 @@ Scenarios:
 * A closed heading says its count. The tags of a row are part of its
   name: "Giant Eagle, Flies".
 * Transform has the name "Transform into Wolf" and has the cost, the
-  requirement or the reason as its description.
+  requirement or the reason as its description. When it is the split
+  button of a cast, the group of its two buttons has that name.
 * The notes are in the live region of the status toast. A note that stays
   is read once.
 * The mark has no name of its own. The button around the number says what

@@ -25,12 +25,17 @@ import { useMarkName } from "../state/character.ts";
 /** The key of a token whose name opens a popup. */
 type StatusKey = ConditionKey | typeof EXHAUSTION;
 
+/** The value of the last entry of the menu. */
+const SPELL_FORM = "spell-form";
+
 export interface ConditionsBoxProps {
   sheet: Pick<Sheet, "form" | "concentration" | "conditions" | "conditionMenu" | "exhaustion">;
   /** Applies an action of the box. Without it, as on a read-only sheet, the tokens have no X and there is no Add condition menu. */
   onAction?: (action: ConditionAction) => void;
   /** Ends the form after a click on "Turn back" of its token (ORC-659). */
   onTurnBack?: () => void;
+  /** Opens the popup of the forms from a spell, after a pick of "Transformed by a spell" (ORC-665). */
+  onSpellForm?: () => void;
   /** Opens the tab of the form after a click on the name of its token (ORC-662). Without it the name is a text. */
   onOpenForm?: () => void;
   /** On a narrow sheet, the panel that gives a rule popup its width. */
@@ -42,7 +47,7 @@ export interface ConditionsBoxProps {
  * "Turn back" (ORC-659), whose name opens the tab of the form, the token of the concentration mark,
  * the condition tokens in the order of the menu, the Unconscious token that
  * the app adds at 0 hit points, the Exhaustion token, then "+ Add
- * condition". A click on the name of a condition opens its rule text; on a
+ * condition", whose last entry is "Transformed by a spell" (ORC-665). A click on the name of a condition opens its rule text; on a
  * screen with no hover the name has a dotted line. The tokens of the
  * conditions that make a character incapacitated have a 2px border. Each
  * token is a page marker in the color of its condition, and one that the
@@ -50,7 +55,7 @@ export interface ConditionsBoxProps {
  * narrow sheet the Add condition menu has the width of the panel (ORC-486).
  * On a read-only sheet the box shows only when it has a token.
  */
-export function ConditionsBox({ sheet, onAction, onTurnBack, onOpenForm, popupWidthOf }: ConditionsBoxProps) {
+export function ConditionsBox({ sheet, onAction, onTurnBack, onSpellForm, onOpenForm, popupWidthOf }: ConditionsBoxProps) {
   const [rule, setRule] = useState<StatusKey | null>(null);
   // What the user added last while this box is open. Its token lands with a slap, and the tokens of a sheet that opens do not.
   const [added, setAdded] = useState<StatusKey | null>(null);
@@ -120,13 +125,17 @@ export function ConditionsBox({ sheet, onAction, onTurnBack, onOpenForm, popupWi
               />
             );
           })}
-          {onAction && menu.length > 0 && (
+          {onAction && (menu.length > 0 || onSpellForm) && (
             <Menu
               label="Add condition"
               className="ui-chip-add"
               widthOf={popupWidthOf}
-              items={menu.map((entry) => [entry.condition, entry.name, entry.note || undefined] as const)}
+              items={[
+                ...menu.map((entry) => [entry.condition, entry.name, entry.note || undefined] as const),
+                ...(onSpellForm ? [[SPELL_FORM, "Transformed by a spell"] as const] : []),
+              ]}
               onPick={(condition) => {
+                if (condition === SPELL_FORM) return onSpellForm?.();
                 setAdded(condition);
                 onAction(condition === EXHAUSTION ? { kind: "exhaustion", level: 1 } : { kind: "add", condition });
               }}

@@ -155,11 +155,12 @@ export const concentrationNoteText = (name: string, dc: number) => `Concentratio
 /** The name of the token of the mark: "Concentrating on Bless". */
 export const concentrationLabel = (name: string) => `Concentrating on ${name}`;
 
-const endedText = (name: string) => `Concentration on ${name} ended.`;
+/** The text of a mark that ended: "Concentration on Bless ended." */
+export const concentrationEndedText = (name: string) => `Concentration on ${name} ended.`;
 
 /** " Concentration on Bless ended." when an action ended the mark by a rule, for the end of its status text; else "". */
 export const concentrationEnded = (before: PlayState, after: PlayState, character: Character2014, name?: string): string =>
-  before.concentration !== null && after.concentration === null ? ` ${endedText(name ?? spellNameOf(character, before.concentration))}` : "";
+  before.concentration !== null && after.concentration === null ? ` ${concentrationEndedText(name ?? spellNameOf(character, before.concentration))}` : "";
 
 /** The name of a disadvantage mark for a screen reader: "Disadvantage: Poisoned, Exhaustion". */
 export const disadvantageName = (causes: readonly string[]) => `Disadvantage: ${causes.join(", ")}`;
@@ -203,7 +204,7 @@ export const conditionsChange =
       next === play ? { play, status: "" } : withFormEnd(play, { play: next, status }, undone);
     switch (action.kind) {
       case "end-concentration":
-        return changed(engine.endConcentration(play), endedText(action.name));
+        return changed(engine.endConcentration(play), concentrationEndedText(action.name));
       case "exhaustion": {
         const next = engine.setExhaustion(play, action.level, character);
         return changed(next, exhaustionStatus(play, next, character) + concentrationEnded(play, next, character), exhaustionStatus(next, play, character));

@@ -24,11 +24,11 @@ import type { PageHandle } from "../components/page-width.ts";
 import { RestButton } from "../components/RestButton.tsx";
 import { ReviewAbilities } from "../components/ReviewAbilities.tsx";
 import { ReviewUses } from "../components/ReviewUses.tsx";
+import { SheetFormPopup, useSheetForm } from "../components/SheetFormPopup.tsx";
 import { SheetPhoto } from "../components/SheetPhoto.tsx";
 import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
 import { useSheetStatus } from "../components/use-sheet-status.ts";
-import { WildShapePopup } from "../components/WildShapePopup.tsx";
 import { SPELLS_STEP, type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
 import { castChange, slotCostChange } from "../engine/cast.ts";
 import { currentId, evaluationOf } from "../engine/character-2014.ts";
@@ -44,6 +44,7 @@ import { restChange } from "../engine/rest.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { formAcChange, sheetInForm, turnBackChange } from "../engine/sheet-form.ts";
 import type { SlotGroup } from "../engine/spells.ts";
+import { keepFormChange } from "../forms/spell-forms.ts";
 import type { Inventory } from "../items/inventory.ts";
 import { itemHandlers } from "../items/item-handlers.ts";
 import { sheetWithItems } from "../items/sheet-items.ts";
@@ -194,8 +195,7 @@ function SheetPage() {
   // The spell stays while the panel closes, so the panel does not change during its close.
   const [spells, setSpells] = useState<{ open: boolean; at?: SpellRef }>({ open: false });
   // The popup that picks a form (ORC-657).
-  const [transforming, setTransforming] = useState(false);
-  const [formStarts, setFormStarts] = useState(0);
+  const { openForm, starts: formStarts, ...forms } = useSheetForm();
   const { say, tell, refuse, dropNote, hideText, play: toast } = useSheetStatus(openId);
   // The sheet and the Spells panel change the spent slots with this handler, so they show the same state (ORC-286).
   const spendSlots = (group: SlotGroup, spent: number) => {
@@ -252,7 +252,10 @@ function SheetPage() {
               // A change of the circles is the next action, so it takes the text of the last one away.
               onDeathSaves: (saves) => tell(changePlay(deathSavesChange(saves))),
               onUses: changeUses,
-              onTransform: () => setTransforming(true),
+              onTransform: () => openForm({ kind: "wild-shape" }),
+              onSpellForm: () => openForm({ kind: "received" }),
+              onChangeForm: () => openForm({ kind: "change" }),
+              onKeepForm: () => tell(changePlay(keepFormChange)),
               // A cost button spends from the count of its resource; from an Unlimited resource it only says so (ORC-469).
               // A slot cost spends one slot with the slot write of a cast (ORC-470).
               onCost: (cost) => {
@@ -285,18 +288,14 @@ function SheetPage() {
               onOrganization: changeOrganization,
             }}
           />
-          <WildShapePopup
-            open={transforming}
-            onOpenChange={setTransforming}
-            accent={sheet.style.color}
-            inventory={inventory}
-            say={say}
-            onStart={() => setFormStarts((n) => n + 1)}
-          />
+          {forms.way.kind !== "cast" && <SheetFormPopup {...forms} accent={sheet.style.color} classes={sheet.classes} inventory={inventory} say={say} />}
           {sheet.spellcasting && (
             <SpellsPanel
               open={spells.open}
-              onOpenChange={(open) => setSpells((current) => ({ ...current, open }))}
+              onOpenChange={(open) => {
+                forms.onClose();
+                setSpells((current) => ({ ...current, open }));
+              }}
               spellcasting={sheet.spellcasting}
               classes={sheet.classes}
               accent={sheet.style.color}
@@ -308,6 +307,24 @@ function SheetPage() {
               concentration={sheet.concentration}
               noCasting={sheet.form?.noCasting}
               onCast={(action) => tell(changePlay(castChange(action)))}
+              onSelfCast={(cast) => openForm({ kind: "cast", cast })}
+              finalFocus={forms.finalFocus}
+              formPopup={
+                forms.way.kind === "cast" && (
+                  <SheetFormPopup
+                    {...forms}
+                    // The panel closes too, so that the player sees the sheet.
+                    onStart={() => {
+                      forms.onStart();
+                      setSpells((current) => ({ ...current, open: false }));
+                    }}
+                    accent={sheet.style.color}
+                    classes={sheet.classes}
+                    inventory={inventory}
+                    say={say}
+                  />
+                )
+              }
             />
           )}
         </>

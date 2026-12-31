@@ -68,6 +68,12 @@ export type CastChoices =
       menuText: string | null;
     };
 
+/** The choices of a cast with a spell slot. */
+export type SlotChoices = Extract<CastChoices, { kind: "slots" }>;
+
+/** The choices of a spell that the character can cast from the sheet. */
+export type CastControlChoices = Exclude<CastChoices, { kind: "none" | "unlinked" }>;
+
 /** The spell of a cast as the control knows it. */
 export type CastSpell = Pick<KnownSpell, "key" | "castNote" | "uses" | "ways"> & { level: number };
 
@@ -215,21 +221,30 @@ export function concentrationQuestion(action: CastAction, current: string): Conc
 }
 
 /**
- * The status text after a cast: "Cast Magic Missile at 2nd level. 2nd-level
- * slots −1 (1 left)." A cast at the spell level has no level. A cast with a
- * use: "Cast Bane at 5th level. Thief of Five Fates −1 (0 left), Pact slots
- * −1 (3 left)." After the Concentrate button: "Concentrating on Bless."
- * `slot` is the slot that the cast spent, and `useLeft` the uses left after it.
+ * What a cast spent, as a sentence: "2nd-level slots −1 (1 left).", or for a cast with a use "Thief of Five Fates −1 (0
+ * left), Pact slots −1 (3 left)." "" for the Concentrate button. `slot` is the slot that the cast spent, and `useLeft` the
+ * uses left after it.
  */
-export function castStatus(action: CastAction, slot?: { level: number; left: number }, useLeft = 0): string {
-  if (action.kind === "concentrate") return `Concentrating on ${action.name}.`;
-  const at = slot && slot.level > action.level ? ` at ${ordinal(slot.level)} level` : "";
+function spentText(action: CastAction, slot?: { left: number }, useLeft = 0): string {
+  if (action.kind === "concentrate") return "";
   const group = groupOf(action);
   const parts = [
     action.kind === "uses" && `${action.label} −1 (${useLeft} left)`,
     group !== null && `${group === "pact" ? "Pact slots" : `${ordinal(group)}-level slots`} −1 (${slot?.left ?? 0} left)`,
   ];
-  return `Cast ${action.name}${at}. ${parts.filter(Boolean).join(", ")}.`;
+  return `${parts.filter(Boolean).join(", ")}.`;
+}
+
+/**
+ * The status text after a cast: "Cast Magic Missile at 2nd level. 2nd-level
+ * slots −1 (1 left)." A cast at the spell level has no level. A cast with a
+ * use: "Cast Bane at 5th level. Thief of Five Fates −1 (0 left), Pact slots
+ * −1 (3 left)." After the Concentrate button: "Concentrating on Bless."
+ */
+export function castStatus(action: CastAction, slot?: { level: number; left: number }, useLeft = 0): string {
+  if (action.kind === "concentrate") return `Concentrating on ${action.name}.`;
+  const at = slot && slot.level > action.level ? ` at ${ordinal(slot.level)} level` : "";
+  return `Cast ${action.name}${at}. ${spentText(action, slot, useLeft)}`;
 }
 
 /** The slot group that a cast spends from, or null for none. */
@@ -250,25 +265,54 @@ function pickOf(action: CastAction): CastPick {
   return action.kind === "uses" ? { kind: "uses", id: action.feature } : { kind: "slot", slot: slotPickOf(action.group) };
 }
 
+/** What a cast did: the play state after it and before it, its status text, and the part of the text that says what it spent. */
+export interface CastDone {
+  play: PlayState;
+  undo: PlayState;
+  status: string;
+  spent: string;
+}
+
+/** Makes a cast, or null when the engine refuses it, for example with no slot left. It ends another concentration. */
+export function makeCast(action: CastAction, play: PlayState, character: Character2014): CastDone | null {
+  const engine = engine2014();
+  const level = action.kind === "concentrate" ? (engine.findRecord2014(character.content, "spells", action.key)?.level ?? 0) : action.level;
+  const spell = { key: action.key, level, concentration: action.kind === "concentrate" || action.concentration };
+  const result = engine.castSpell(play, character, spell, pickOf(action), { endConcentration: true });
+  if (!result.ok) return null;
+  const slot = action.kind === "concentrate" ? undefined : slotIn(result.play, character, groupOf(action));
+  const count = action.kind === "uses" ? engine.playCounts(character).find(({ id }) => id === action.feature) : undefined;
+  const useLeft = count && engine.usesLeft(result.play, count);
+  return { play: result.play, undo: result.undo, status: castStatus(action, slot, useLeft), spent: spentText(action, slot, useLeft) };
+}
+
 /**
  * A cast, or the Concentrate button. The caller asks first when the mark is for another spell (asksFirst). A cast that
- * the engine refuses, for example with no slot left, changes nothing, and the status is "". A cast that ends the
- * concentration of a form ends the form.
+ * the engine refuses changes nothing, and the status is "". A cast that ends the concentration of a form ends the form.
  */
 export const castChange =
   (action: CastAction): PlayAction =>
   (play, character) => {
-    const engine = engine2014();
-    const level = action.kind === "concentrate" ? (engine.findRecord2014(character.content, "spells", action.key)?.level ?? 0) : action.level;
-    const spell = { key: action.key, level, concentration: action.kind === "concentrate" || action.concentration };
-    const result = engine.castSpell(play, character, spell, pickOf(action), { endConcentration: true });
-    if (!result.ok) return { play, status: "" };
-    const slot = action.kind === "concentrate" ? undefined : slotIn(result.play, character, groupOf(action));
-    const count = action.kind === "uses" ? engine.playCounts(character).find(({ id }) => id === action.feature) : undefined;
+    const done = makeCast(action, play, character);
+    if (!done) return { play, status: "" };
     const undone = `${action.kind === "concentrate" ? "Concentration on" : "Cast of"} ${action.name} undone.`;
-    const status = castStatus(action, slot, count && engine.usesLeft(result.play, count));
-    return withFormEnd(play, { play: result.play, status, undo: { text: undone, play: result.undo } }, undone);
+    return withFormEnd(play, { play: done.play, status: done.status, undo: { text: undone, play: done.undo } }, undone);
   };
+
+/**
+ * The cast of a spell by its control, or null when the control cannot cast it now. `group` is the slot of an entry of the
+ * menu "Cast at a higher level"; without it, the slot of Cast.
+ */
+export function castActionOf({ key, level }: CastSpell, name: string, concentration: boolean, choices: CastChoices, group?: SlotGroup): CastAction | null {
+  if (choices.kind === "concentrate") return { kind: "concentrate", key, name };
+  if (choices.kind === "uses") {
+    const { feature, label, pact } = choices;
+    return { kind: "uses", key, name, level, feature, label, pact, concentration };
+  }
+  if (choices.kind !== "slots") return null;
+  const slot = group ?? choices.main?.group;
+  return slot === undefined ? null : { kind: "slot", key, name, level, group: slot, concentration };
+}
 
 /** An entry of the menu of a slot cost: the slot group, its label as in the menu of a cast, and the count left. */
 export type SlotCostEntry = Omit<CastEntry, "amount">;

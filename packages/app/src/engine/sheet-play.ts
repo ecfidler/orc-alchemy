@@ -57,6 +57,12 @@ export interface SheetPlay extends FeaturesRecord {
   onUses: (id: string, spent: number) => void;
   /** Opens the popup that picks a form after a click on "Transform…" of Wild Shape (ORC-657). */
   onTransform?: () => void;
+  /** Opens the popup of the forms from a spell of somebody else, after a pick of "Transformed by a spell" in the Add condition menu (ORC-665). */
+  onSpellForm?: () => void;
+  /** Opens the popup that picks another form for Shapechange or Animal Shapes, after a click on "Change form" (ORC-665). */
+  onChangeForm?: () => void;
+  /** Ends the concentration on an own True Polymorph and keeps the form, as one sheet change (ORC-665). */
+  onKeepForm?: () => void;
   /** Counts the Transforms of the page: with a new one, the sheet opens the tab of the form (ORC-662). */
   formStarts?: number;
   /** Writes the spent circles of a limited action of the form, by the name of its entry (ORC-662). */

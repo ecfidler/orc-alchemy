@@ -1,8 +1,8 @@
 // The list of the popup of the forms (docs/design/wild-shape.md "The list of forms", "Choose forms" and "Seen forms"):
-// its groups by challenge rating, after the search and the movement buttons.
+// its groups by challenge rating, after the search, the menu of the creature types and the movement buttons.
 import type { MonsterRecord2014 } from "../engine/engine-2014.ts";
 import type { Creature } from "../engine/monsters.ts";
-import { byName } from "../engine/sheet-text.ts";
+import { byName, capitalized } from "../engine/sheet-text.ts";
 import { challengeLabel, isGiven } from "../engine/stat-block.ts";
 import type { SeenForm } from "./seen-forms.ts";
 import { climbs, type FormSource, flies, swims } from "./source.ts";
@@ -21,6 +21,7 @@ export interface FormRow extends SeenForm {
 }
 
 export interface FormHeading {
+  /** The words, with the count of the forms in a group that closes: "CR 5 (12)". */
   text: string;
   /** The name for a screen reader, when the text is not words. */
   name?: string;
@@ -44,12 +45,24 @@ export interface FormGroup {
 export interface FormQuery {
   text: string;
   movements: readonly Movement[];
+  /** The key of a creature type, or null for all types. */
+  type: string | null;
 }
 
-export const NO_QUERY: FormQuery = { text: "", movements: [] };
+export const NO_QUERY: FormQuery = { text: "", movements: [], type: null };
 
-/** True for a search or a pressed movement button. Then each group is open. */
-export const isSearching = ({ text, movements }: FormQuery) => text.trim() !== "" || movements.length > 0;
+/** True for a search, a pressed movement button or a creature type. Then each group is open. */
+export const isSearching = ({ text, movements, type }: FormQuery) => text.trim() !== "" || movements.length > 0 || type !== null;
+
+/** The type of a creature, or null for one whose pack gives none. */
+const typeOf = ({ record }: Creature) => (isGiven(record, "type") ? record.type : null);
+
+/** The options of the menu "Creature type": "All types", then the types of the creatures that the source gives, A to Z. */
+export function typeOptions(source: FormSource, creatures: readonly Creature[]): [type: string | null, label: string][] {
+  const types = new Set(creatures.filter(({ record }) => source.gives(record)).map(typeOf));
+  const labels = [...types].flatMap((type): [string, string][] => (type === null ? [] : [[type, capitalized(type.replaceAll("-", " "))]]));
+  return [[null, "All types"], ...labels.sort(([, a], [, b]) => a.localeCompare(b))];
+}
 
 /** The id of the forms with no challenge rating. The challenge rating of a creature that is not in the content is not known. */
 const UNRATED = "none";
@@ -75,36 +88,50 @@ export interface FormListContent {
   /** Each creature of the content. */
   creatures: readonly Creature[];
   seen: readonly SeenForm[];
-  /** The check mode: each creature that the source gives, and not only the seen ones. */
+  /** The check mode: each creature that the source gives, and not only the seen ones. A source with no seen list always gives each one. */
   checking: boolean;
 }
+
+/** The heading of a group that closes, with the count of its forms. */
+const withCount = ({ text, name }: FormHeading, count: number): FormHeading => ({
+  text: `${text} (${count})`,
+  ...(name !== undefined && { name: `${name} (${count})` }),
+});
 
 /**
  * The groups of the list: a heading for each challenge rating, the forms of a higher level in one group that closes, and
  * the creatures with no challenge rating with, after them, the seen creatures that the content does not have. A form that
- * no level allows is in no group. How a creature that is not in the content moves is not known, so a movement button takes
- * it out.
+ * no level allows is in no group. How a creature that is not in the content moves is not known, and its type is not, so a
+ * movement button and a type take it out. For a source of many types, each group closes.
  */
-export function formGroups({ source, creatures, seen, checking }: FormListContent, { text, movements }: FormQuery): FormGroup[] {
+export function formGroups({ source, creatures, seen, checking }: FormListContent, { text, movements, type }: FormQuery): FormGroup[] {
   const find = text.trim().toLocaleLowerCase();
   const isFound = (name: string) => name.toLocaleLowerCase().includes(find);
   const seenKeys = new Set(seen.map(({ key }) => key));
-  const shown = creatures.filter(
-    ({ record }) => source.gives(record) && (checking || seenKeys.has(record.key)) && isFound(record.name) && movements.every((word) => MOVEMENT[word](record)),
-  );
+  const isListed = ({ record }: Creature) => source.gives(record) && (checking || !source.usesSeen || seenKeys.has(record.key));
+  const isMatch = (creature: Creature) =>
+    isFound(creature.record.name) && movements.every((word) => MOVEMENT[word](creature.record)) && (type === null || typeOf(creature) === type);
+  const shown = creatures.filter((creature) => isListed(creature) && isMatch(creature));
   const allowed = shown.filter(({ record }) => source.unmet(record).length === 0);
   const later = shown.filter(({ record }) => source.unmet(record).length > 0 && source.allowedLater(record));
   const inContent = new Set(creatures.map(({ record }) => record.key));
-  const missing = movements.length > 0 ? [] : seen.filter(({ key, name }) => !inContent.has(key) && isFound(name));
+  const missing = !source.usesSeen || movements.length > 0 || type !== null ? [] : seen.filter(({ key, name }) => !inContent.has(key) && isFound(name));
 
   const parts = byChallenge(allowed);
   const unrated = [...(parts.find(({ id }) => id === UNRATED)?.rows ?? []), ...byName(missing.map(({ key, name }) => ({ key, name })))];
+  const closes = source.manyTypes;
+  const group = ({ id, heading, rows }: Required<FormPart>): FormGroup => ({
+    id,
+    heading: closes ? withCount(heading, rows.length) : heading,
+    closes,
+    parts: [{ id, rows }],
+  });
   return [
-    ...parts.filter(({ id }) => id !== UNRATED).map(({ id, heading, rows }) => ({ id, heading, closes: false, parts: [{ id, rows }] })),
+    ...parts.filter(({ id }) => id !== UNRATED).map(group),
     ...(later.length > 0
-      ? [{ id: "later", heading: { text: `Forms available at higher levels (${later.length})` }, closes: true, parts: byChallenge(later) }]
+      ? [{ id: "later", heading: withCount({ text: "Forms available at higher levels" }, later.length), closes: true, parts: byChallenge(later) }]
       : []),
-    ...(unrated.length > 0 ? [{ id: UNRATED, heading: NO_CHALLENGE, closes: false, parts: [{ id: UNRATED, rows: unrated }] }] : []),
+    ...(unrated.length > 0 ? [group({ id: UNRATED, heading: NO_CHALLENGE, rows: unrated })] : []),
   ];
 }
 
@@ -124,13 +151,13 @@ export interface FormListStart {
 }
 
 /**
- * How the popup opens: in check mode when no row shows outside it, and at the current form of the character when the list
+ * How the popup opens: in check mode when it has a seen list and no row shows outside it, and at the current form of the character when the list
  * has it, or else at the first row that shows.
  */
 export function startOfList(content: Omit<FormListContent, "checking">, current: string | undefined): FormListStart {
-  const seenGroups = formGroups({ ...content, checking: false }, NO_QUERY);
-  const checking = seenGroups.length === 0;
-  const groups = checking ? formGroups({ ...content, checking }, NO_QUERY) : seenGroups;
+  const listed = formGroups({ ...content, checking: false }, NO_QUERY);
+  const checking = content.source.usesSeen && listed.length === 0;
+  const groups = checking ? formGroups({ ...content, checking }, NO_QUERY) : listed;
   const home = groups.find((group) => rowsIn(group).some(({ key }) => key === current));
   if (!home) return { checking, selected: firstOpenRow(groups), opened: [] };
   return { checking, selected: rowsIn(home).find(({ key }) => key === current), opened: home.closes ? [home.id] : [] };

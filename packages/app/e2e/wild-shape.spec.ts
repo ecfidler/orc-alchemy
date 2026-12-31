@@ -260,3 +260,27 @@ test.describe("on a phone", () => {
     expect(await listTop()).toBeGreaterThan(0);
   });
 });
+
+// ORC-665, "Cast on yourself": the popup opens over the Spells panel, which only a browser shows as two dialogs.
+test("the popup of a cast on yourself opens over the Spells panel: Escape closes only the popup, and Transform closes the two", async ({ page }) => {
+  await openWithValues(page, join(import.meta.dirname, "druid-17.strict.json"));
+  await page.getByRole("button", { name: "All spells" }).click();
+  const panel = page.getByRole("dialog", { name: "Spells" });
+  await panel.getByRole("button", { name: /^Polymorph/ }).click();
+  const cast = panel.getByRole("button", { name: "Cast on yourself" });
+  await cast.click();
+  const forms = page.getByRole("dialog", { name: "Polymorph" });
+  await expect(forms.getByRole("button", { name: "Tyrannosaurus Rex" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(forms).toHaveCount(0);
+  await expect(cast).toBeFocused();
+
+  await cast.click();
+  await forms.getByRole("button", { name: /^Giant Ape/ }).click();
+  await forms.getByRole("button", { name: "Cast at a higher level" }).click();
+  await page.getByRole("menuitem", { name: /^6th level/ }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(statusLine(page)).toHaveText("Transformed: Giant Ape. 6th-level slots −1 (0 left).");
+  await expect(page.getByRole("tab", { name: "Polymorph - Giant Ape" })).toBeFocused();
+  await expect.poll(() => storedPlay(page)).toMatchObject({ concentration: "polymorph", form: { source: "polymorph", ownCast: true } });
+});

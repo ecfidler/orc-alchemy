@@ -8,7 +8,7 @@
 // options of one spell selection in the same list: optionSpellGroups.
 import type { BuilderOption, BuilderSelection } from "./builder.ts";
 import type { Ability, KnownSpell, Sheet, Spellcasting } from "./sheet.ts";
-import { ordinal } from "./sheet-text.ts";
+import { classLevels, ordinal } from "./sheet-text.ts";
 import { slotEntries } from "./spell-slots.ts";
 import { type SpellLookup, spellName } from "./spells.ts";
 
@@ -161,8 +161,5 @@ export function sourceNumbers(classes: Sheet["classes"], spellcasting: Pick<Spel
  */
 export function spellClassLine(classes: Sheet["classes"], spellcasting: Pick<Spellcasting, "casters" | "byLevel">): string {
   const sources = new Set(spellSources(spellcasting));
-  return classes
-    .filter((c) => sources.has(c.name))
-    .map((c) => `${c.name} ${c.level}`)
-    .join(" / ");
+  return classLevels(classes.filter((c) => sources.has(c.name)));
 }

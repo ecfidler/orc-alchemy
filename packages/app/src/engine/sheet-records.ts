@@ -50,6 +50,9 @@ export const sourceNameOf = (character: CharacterBuild, key: string) => nameIn(c
 /** The name of a spell: "Mage Armor". */
 export const spellNameOf = (character: CharacterBuild, key: string) => nameIn(character, ["spells"], key);
 
+/** The level of a spell. */
+export const spellLevelOf = ({ content }: CharacterBuild, key: string): number => engine2014().findRecord2014(content, "spells", key)?.level ?? 0;
+
 /** The name of a chosen origin record, or null for none. */
 export const originNameOf = (character: CharacterBuild, type: "races" | "subraces" | "backgrounds", key: string | null) =>
   key === null ? null : nameIn(character, [type], key);

@@ -30,6 +30,10 @@ export interface SheetForm {
   senses: [label: string, values: string[]][];
   /** True for a form that keeps the class features, the race traits and the feats, such as Wild Shape. */
   keeps: boolean;
+  /** True for a form that the button "Change form" can change: Animal Shapes, and an own Shapechange. */
+  canChange: boolean;
+  /** True for a form that "Keep the form without concentration" can keep: an own True Polymorph. */
+  canKeep: boolean;
   /** The stat block of the creature. */
   monster: MonsterRecord2014;
   /** The attacks, the other actions and the limits of the creature. */
@@ -133,6 +137,8 @@ export function sheetInForm(normal: Sheet): Sheet {
       speedText: isMoving ? (built.form?.speedText ?? null) : null,
       senses: sensesInForm(formed),
       keeps,
+      canChange: form.source === "animal-shapes" || (form.source === "shapechange" && form.ownCast === true),
+      canKeep: engine2014().formMayLast(form),
       monster: form.creature,
       actions: formActions(form),
       unmerged: keeps ? form.unmerged : [],

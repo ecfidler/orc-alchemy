@@ -20,7 +20,7 @@ export interface FormStart extends Pick<PlayForm, "source" | "creature" | "keeps
 }
 
 /** The stat block that a form keeps. A form has no legendary actions, and Shapechange does not give the trait Spellcasting. */
-function creatureOfForm({ legendaryActions: _, traits, ...creature }: MonsterRecord2014, source: FormSource): MonsterRecord2014 {
+export function creatureOfForm({ legendaryActions: _, traits, ...creature }: MonsterRecord2014, source: FormSource): MonsterRecord2014 {
   const kept = source === "shapechange" ? traits?.filter(({ name }) => name !== "Spellcasting") : traits;
   return kept && kept.length > 0 ? { ...creature, traits: kept } : creature;
 }
@@ -78,6 +78,30 @@ export function withFormExhaustion(play: PlayState, previous: number): PlayState
   if (!form) return play;
   const { current, max } = formHitPoints(form, previous);
   return max === formHitPoints(form, play.exhaustion).max ? play : setFormHitPoints(play, form, current);
+}
+
+/**
+ * Gives another creature to a form that is on, as Shapechange and Animal Shapes let a character do with no new cast. The new
+ * form is as at a start. With Shapechange the hit points do not rise: they are the lower of the current ones and the new
+ * maximum.
+ */
+export function changeForm(play: PlayState, { creature, unmerged }: Pick<FormStart, "creature" | "unmerged">): PlayState {
+  const { form } = play;
+  if (!form) return play;
+  const { source, ownCast, keeps } = form;
+  const next = startForm(play, { source, creature, ownCast, keeps, unmerged });
+  return source === "shapechange" && next.form ? setFormHitPoints(next, next.form, formHitPoints(form, play.exhaustion).current) : next;
+}
+
+/** True for a form that needs the concentration of the character and can last without it: a True Polymorph of their own. */
+export const formMayLast = ({ source, ownCast }: PlayForm): boolean => source === "true-polymorph" && ownCast === true;
+
+/** Ends the concentration on an own True Polymorph and keeps the form, which then lasts until it is dispelled. */
+export function keepForm(play: PlayState): PlayState {
+  const { form } = play;
+  if (!form || !formMayLast(form)) return play;
+  const { ownCast: _, ...lasting } = form;
+  return { ...play, concentration: null, form: { ...lasting, lasting: true } };
 }
 
 /** An action, a trait or a reaction of a creature with a limit. */
