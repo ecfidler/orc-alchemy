@@ -1,8 +1,9 @@
 import { beforeAll, expect, test } from "vitest";
 import { paladin5, paladinWarlock } from "../resources/test-characters.ts";
-import { type CastAction, castChange, slotCostChange, undoChange } from "./cast.ts";
+import { type CastAction, castChange, slotCostChange } from "./cast.ts";
 import type { PlayedEntity } from "./character-2014.ts";
 import { loadEngine2014 } from "./engine-2014.ts";
+import { undoChange } from "./play-change.ts";
 import { sheetOf } from "./sheet.ts";
 import { allFeatures } from "./sheet-features.ts";
 import type { SlotGroup } from "./spells.ts";
@@ -70,7 +71,7 @@ test("the Concentrate button only sets the mark", () => {
   expect(cast(start, guidance)).toEqual({
     character: marked(start, "guidance"),
     status: "Concentrating on Guidance.",
-    undo: { name: "Guidance", concentrate: true, play: playOf(start) },
+    undo: { text: "Concentration on Guidance undone.", play: playOf(start) },
   });
 });
 

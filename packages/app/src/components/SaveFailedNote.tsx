@@ -3,9 +3,10 @@
 // its header. The two use this part, so the text and the "Try again" button
 // have one home.
 import { AlertNote, Button } from "@orc-alchemy/ui";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { flushAutosave } from "../state/character.ts";
 import { useStorage } from "../storage/characters.ts";
+import { useFocusReturn } from "./list-parts.tsx";
 
 /**
  * True while the note of a failed save shows: a save failed, and the storage
@@ -43,5 +44,26 @@ export function SaveFailedNote() {
         Try again
       </Button>
     </AlertNote>
+  );
+}
+
+/**
+ * The note of a failed save in a popup, above its panes, as in the Spells panel (inventory.md "A failed save"): "Try
+ * again" saves again, and a save that works removes the note. The change stays on the screen. When the note goes with the
+ * focus on its button, the focus goes to `focusTarget` of the dialog.
+ */
+export function PopupSaveNote({ focusTarget }: { focusTarget: (dialog: Element) => HTMLElement | null }) {
+  const saveFailed = useSaveFailed();
+  const note = useRef<HTMLDivElement>(null);
+  const dialog = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    if (saveFailed) dialog.current = note.current?.closest('[role="dialog"]') ?? null;
+  }, [saveFailed]);
+  useFocusReturn(saveFailed, () => dialog.current && focusTarget(dialog.current));
+  if (!saveFailed) return null;
+  return (
+    <div ref={note} className="flex-none px-[18px] pt-2.5 max-[600px]:px-4">
+      <SaveFailedNote />
+    </div>
   );
 }

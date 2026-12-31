@@ -791,7 +791,8 @@ bun run test       # vitest
     click on the name does the same and it is one Tab stop. It takes the
     row `name`, `open` and `onOpenChange(open)`. Its accessible name is
     "{name}, open" or "{name}, closed" (`chevronName`). The chevron points
-    right when closed and down when open. `ClosingName` puts its children
+    right when closed and down when open. With `opensUp`, for a row that
+    opens above its button, it points up when closed. `ClosingName` puts its children
     in a `ChevronButton` when it has `onOpenChange`, else shows them as
     they are. `ClosesProps` is `{ open?, onOpenChange?, onOpenPopup? }`.
     With `onOpenPopup` (ORC-562), on `UseBubble`, `ResourceGroup` and

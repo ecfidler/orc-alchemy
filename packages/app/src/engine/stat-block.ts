@@ -11,14 +11,15 @@ export type StatBlockFact = [label: string, value: string];
 export type StatBlockEntry = NonNullable<MonsterRecord2014["traits"]>[number];
 
 type Absent = NonNullable<MonsterRecord2014["absent"]>[number];
-const has = ({ absent }: MonsterRecord2014, value: Absent) => !absent?.includes(value);
+/** False for a value that the pack of the creature does not give. */
+export const isGiven = ({ absent }: MonsterRecord2014, value: Absent) => !absent?.includes(value);
 
 const factsOf = (facts: [label: string, value: string | undefined][]) => facts.filter((fact): fact is StatBlockFact => Boolean(fact[1]));
 
 /** The size, the type and the alignment: "Medium humanoid (elf), neutral evil". It is "" when the creature has none of them. */
 export function kindLine(monster: MonsterRecord2014): string {
   const { size, type, subtypes, alignment } = monster;
-  const kind = [has(monster, "size") && size, has(monster, "type") && type.replaceAll("-", " "), subtypes && `(${subtypes.join(", ")})`];
+  const kind = [isGiven(monster, "size") && size, isGiven(monster, "type") && type.replaceAll("-", " "), subtypes && `(${subtypes.join(", ")})`];
   return capitalized([kind.filter(Boolean).join(" "), alignment].filter(Boolean).join(", "));
 }
 
@@ -32,28 +33,33 @@ function diceText({ dieCount, die, modifier = 0 }: MonsterRecord2014["hitPoints"
 export function defenseFacts(monster: MonsterRecord2014): StatBlockFact[] {
   const { armorClass, armorNotes, hitPoints, speed } = monster;
   return factsOf([
-    ["Armor Class", has(monster, "armorClass") ? `${armorClass}${armorNotes ? ` (${armorNotes})` : ""}` : undefined],
-    ["Hit points", has(monster, "hitPoints") ? `${hitPoints.mean}${has(monster, "hitDice") ? ` (${diceText(hitPoints)})` : ""}` : undefined],
+    ["Armor Class", isGiven(monster, "armorClass") ? `${armorClass}${armorNotes ? ` (${armorNotes})` : ""}` : undefined],
+    ["Hit points", isGiven(monster, "hitPoints") ? `${hitPoints.mean}${isGiven(monster, "hitDice") ? ` (${diceText(hitPoints)})` : ""}` : undefined],
     ["Speed", speed],
   ]);
 }
 
 /** The ability scores that the creature has, with their modifiers: "12 (+1)". */
 export const abilityTexts = (monster: MonsterRecord2014): [ability: Ability, text: string][] =>
-  ABILITIES.filter((ability) => has(monster, ability)).map((ability) => {
+  ABILITIES.filter((ability) => isGiven(monster, ability)).map((ability) => {
     const score = monster.abilities[ability];
     return [ability, `${score} (${bonusStr(engine2014().abilityModifier(score))})`];
   });
 
 /** The passive Perception of a creature whose record has no senses, or undefined with no Perception bonus and no Wisdom. */
 function passivePerception(monster: MonsterRecord2014): string | undefined {
-  const bonus = monster.skills?.perception ?? (has(monster, "wis") ? engine2014().abilityModifier(monster.abilities.wis) : undefined);
+  const bonus = monster.skills?.perception ?? (isGiven(monster, "wis") ? engine2014().abilityModifier(monster.abilities.wis) : undefined);
   return bonus === undefined ? undefined : `passive Perception ${10 + bonus}`;
 }
 
+const ratingOf = (challenge: number) => srdCatalogs().challengeRatings.find(({ value }) => value === challenge);
+
+/** A challenge rating as the SRD writes it: "1/4". */
+export const challengeLabel = (challenge: number) => ratingOf(challenge)?.label ?? String(challenge);
+
 /** "1/4 (50 XP)". The XP is that of the SRD table, and a rating that is not in the table has none. */
 function challengeText(challenge: number): string {
-  const rating = srdCatalogs().challengeRatings.find(({ value }) => value === challenge);
+  const rating = ratingOf(challenge);
   return rating ? `${rating.label} (${rating.xp.toLocaleString("en-US")} XP)` : String(challenge);
 }
 
@@ -80,7 +86,7 @@ export function otherFacts(monster: MonsterRecord2014): StatBlockFact[] {
     ["Condition immunities", monster.conditionImmunities],
     ["Senses", monster.senses ?? passivePerception(monster)],
     ["Languages", monster.languages],
-    ["Challenge", has(monster, "challenge") ? challengeText(monster.challenge) : undefined],
+    ["Challenge", isGiven(monster, "challenge") ? challengeText(monster.challenge) : undefined],
   ]);
 }
 

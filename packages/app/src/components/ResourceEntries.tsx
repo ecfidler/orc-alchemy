@@ -1,11 +1,12 @@
 // The resources in the box of "Features & traits" (features-and-traits.md, "The resource control" and "The All tab";
 // ORC-469): the section Resources, with one bubble for each count, and the cost button of an option, also of a slot
 // cost (ORC-470).
-import { CostButton, CostMenu, MAX_CIRCLES, UseBubble } from "@orc-alchemy/ui";
+import { Button, type ClosesProps, CostButton, CostMenu, MAX_CIRCLES, UseBubble } from "@orc-alchemy/ui";
 import { slotCostEntries } from "../engine/cast.ts";
 import type { SheetFeature, Spellcasting } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { type Closer, openProps } from "../features/closing.ts";
+import { WILD_SHAPE_ID } from "../forms/wild-shape.ts";
 import { UNLIMITED } from "../resources/amount.ts";
 import { costStatus, hasUnitName, optionResource, type ResourceEntry, restTag, type SheetResources } from "../resources/sheet-resources.ts";
 import { SectionHeading } from "./EntrySection.tsx";
@@ -21,13 +22,18 @@ const countProps = ({ resource, count, spent }: ResourceEntry, onUses: SheetPlay
   return count.amount > MAX_CIRCLES ? { pool: count.amount, unit: resource.unit.many, ...change } : { uses: count.amount, ...change };
 };
 
+/** What the bubble of a resource changes. Without a handler, as in the builder preview, it has no such control. */
+export type ResourceControls = Partial<Pick<SheetPlay, "onUses" | "onTransform">>;
+
 /**
  * The UseBubble props of one resource count: its name, count, die, text, facts and rest rules. The count changes by
  * the id of the count, so the class tabs of a shared count change the same count. A resource group of a class tab
- * (ResourceGroup) takes them too.
+ * (ResourceGroup) takes them too. `closing` has the chevron of the bubble. Wild Shape has the button "Transform…"
+ * (wild-shape.md "The Transform button of Wild Shape"), which a closed bubble hides.
  */
-export const resourceBubbleProps = (entry: ResourceEntry, onUses: SheetPlay["onUses"] | undefined) => {
+export const resourceBubbleProps = (entry: ResourceEntry, { onUses, onTransform }: ResourceControls, closing: ClosesProps = {}) => {
   const { resource } = entry;
+  const transforms = onTransform && resource.id === WILD_SHAPE_ID && closing.open !== false;
   return {
     title: resource.name,
     tag: restTag(resource.rest),
@@ -36,23 +42,29 @@ export const resourceBubbleProps = (entry: ResourceEntry, onUses: SheetPlay["onU
     children: resource.text === "" ? undefined : <SheetText name={resource.name} text={resource.text} />,
     // A closed resource hides its rest tag; a closed entry keeps it (features-and-traits.md, "Closed entries").
     closedHidesTag: true,
+    action: transforms ? (
+      <Button className="ui-cost-button ui-tap-area" aria-haspopup="dialog" onClick={onTransform}>
+        Transform…
+      </Button>
+    ) : undefined,
     ...countProps(entry, onUses),
+    ...closing,
   };
 };
 
 /**
  * The section Resources: its heading, then one bubble for each count, in the order of resourceEntries. The caller
- * leaves it out for a character with no resource. With `onUses`, the count changes by hand. With `closer`, each bubble
+ * leaves it out for a character with no resource. With `controls.onUses`, the count changes by hand. With `closer`, each bubble
  * has its chevron, by the id of its count (ORC-473). `sticky`: the heading sticks at the top of the list that scrolls.
  */
 export function ResourceSection({
   entries,
-  onUses,
+  controls,
   closer,
   sticky,
 }: {
   entries: ResourceEntry[];
-  onUses?: SheetPlay["onUses"];
+  controls: ResourceControls;
   closer?: Closer;
   sticky?: boolean;
 }) {
@@ -61,7 +73,7 @@ export function ResourceSection({
       <SectionHeading sticky={sticky}>{RESOURCES_TITLE}</SectionHeading>
       <div className="grid gap-2.5 text-[14.5px]">
         {entries.map((entry) => (
-          <UseBubble key={entry.count.id} {...resourceBubbleProps(entry, onUses)} {...openProps(closer, entry.count.id)} />
+          <UseBubble key={entry.count.id} {...resourceBubbleProps(entry, controls, openProps(closer, entry.count.id))} />
         ))}
       </div>
     </div>

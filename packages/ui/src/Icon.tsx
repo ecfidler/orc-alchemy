@@ -5,7 +5,7 @@ import { ARCANA_ICONS } from "./icons-arcana.ts";
 import { CREATURE_ICONS } from "./icons-creatures.ts";
 import { THING_ICONS } from "./icons-things.ts";
 
-/** The icons that are only for stickers (ORC-645). */
+/** The sticker icons (ORC-645). Only `paw` is also in a control (ORC-657). */
 const STICKER_ICONS = { ...ARCANA_ICONS, ...CREATURE_ICONS, ...THING_ICONS } as const;
 
 // The pixel icons, from Ethan's 16px sprite sheet. Each icon is 16 rows of 16 characters, one for each pixel:
@@ -537,7 +537,7 @@ const PIXEL_ICONS = {
     ".......##.......",
     ".......oo.......",
   ],
-  // The icons that are only for stickers (ORC-645).
+  // The sticker icons (ORC-645). Only `paw` is also in a control (ORC-657).
   ...STICKER_ICONS,
 } as const;
 

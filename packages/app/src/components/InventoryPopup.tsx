@@ -8,7 +8,7 @@
 //
 // The boxes, the bar and the panes are in InventoryPart.tsx, which the Equipment step of the builder shows too (ORC-565).
 import { type AccentColor, accentStyle, Dialog } from "@orc-alchemy/ui";
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 import type { Inventory } from "../items/inventory.ts";
 import { ADD_SEARCH } from "./InventoryAddList.tsx";
 import type { ItemControls } from "./InventoryItemControls.tsx";
@@ -16,7 +16,7 @@ import { PANEL_HEADING } from "./InventoryItemPanel.tsx";
 import { SEARCH } from "./InventoryList.tsx";
 import { InventoryBody, InventoryBoxes } from "./InventoryPart.tsx";
 import { ItemHeadingLevelProvider } from "./item-headings.ts";
-import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
+import { PopupSaveNote } from "./SaveFailedNote.tsx";
 
 export interface InventoryPopupProps {
   open: boolean;
@@ -53,10 +53,10 @@ export function InventoryPopup({ open, onOpenChange, inventory, accent, at, open
       footer={false}
       title="Inventory"
       style={accent && accentStyle(accent)}
-      header={<PopupHeader inventory={inventory} onCoin={controls?.onCoin} />}
+      header={<InventoryHeader inventory={inventory} onCoin={controls?.onCoin} />}
       initialFocus={initialFocus}
     >
-      <SaveNote />
+      <PopupSaveNote focusTarget={saveNoteFocus} />
       <ItemHeadingLevelProvider value={3}>
         <InventoryBody inventory={inventory} at={at} openKey={openKey} startAdding={adding} panes={panes} controls={controls} />
       </ItemHeadingLevelProvider>
@@ -68,7 +68,7 @@ export function InventoryPopup({ open, onOpenChange, inventory, accent, at, open
  * The header: "Inventory" and the three boxes. On a phone the title has a row of its own with the X, and the boxes have
  * the full width below it (`data-title-row` of the Dialog), thus long marks do not change the height.
  */
-function PopupHeader({ inventory, onCoin }: { inventory: Inventory; onCoin?: ItemControls["onCoin"] }) {
+function InventoryHeader({ inventory, onCoin }: { inventory: Inventory; onCoin?: ItemControls["onCoin"] }) {
   return (
     <div data-title-row="" className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
       <h2 className="min-w-fit flex-1 text-[26px] leading-[1.1] font-semibold max-[600px]:basis-full max-[600px]:text-[22px] max-[600px]:leading-8">
@@ -79,29 +79,5 @@ function PopupHeader({ inventory, onCoin }: { inventory: Inventory; onCoin?: Ite
   );
 }
 
-/**
- * The note of a failed save, above the panes, as in the Spells panel (inventory.md "A failed save"): "Try again" saves
- * again, and a save that works removes the note. The change stays on the screen. When the note goes with the focus on
- * its button, the focus goes to the panel heading, or else to the search field.
- */
-function SaveNote() {
-  const saveFailed = useSaveFailed();
-  const note = useRef<HTMLDivElement>(null);
-  const wasSaveFailed = useRef(saveFailed);
-  const dialog = useRef<Element | null>(null);
-  useLayoutEffect(() => {
-    if (saveFailed) dialog.current = note.current?.closest('[role="dialog"]') ?? null;
-    const removed = wasSaveFailed.current && !saveFailed;
-    wasSaveFailed.current = saveFailed;
-    const active = document.activeElement;
-    if (!removed || (active !== null && active !== document.body)) return;
-    const target = dialog.current?.querySelector<HTMLElement>(`[${PANEL_HEADING}]`) ?? dialog.current?.querySelector<HTMLElement>(`[${SEARCH}] input`);
-    target?.focus({ preventScroll: true });
-  }, [saveFailed]);
-  if (!saveFailed) return null;
-  return (
-    <div ref={note} className="flex-none px-[18px] pt-2.5 max-[600px]:px-4">
-      <SaveFailedNote />
-    </div>
-  );
-}
+/** Where the focus goes with the note of a failed save: the panel heading, or else the search field. */
+const saveNoteFocus = (dialog: Element) => dialog.querySelector<HTMLElement>(`[${PANEL_HEADING}]`) ?? dialog.querySelector<HTMLElement>(`[${SEARCH}] input`);
