@@ -164,7 +164,8 @@ bun run test       # vitest
     With `autoFocus`, the input gets the focus when it first shows; a
     later render does not move the focus. `maxLength` is the most
     characters that it takes. Put it in a label, or give it an
-    `aria-label`. `TextArea` is the same for more than one line, as a
+    `aria-label`. `aria-describedby` names a text that describes it, such
+    as a hint under it. `TextArea` is the same for more than one line, as a
     native textarea with `rows`. It takes `onBlur` too, but no `onKeyDown`:
     Enter in it is a new line. Styles: `src/field.css`.
   - `FileField`: a box that takes one file (ORC-430). Its `label` is the

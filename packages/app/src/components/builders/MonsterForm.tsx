@@ -7,13 +7,15 @@
 // to bonus, the damage, condition and language pickers in :props, as
 // {:damage-resistance {:fire true}} (a removed token stores false, as the old
 // checkbox's second click), and :traits a vector of :name, :type, :frequency
-// and :description maps, :type absent, :action or :legendary-action. The
-// form shows its common groups always, and the user adds the others from a
-// list (modifiers.tsx).
+// and :description maps, :type absent, :action, :reaction or
+// :legendary-action. The form shows its common groups always, and the user
+// adds the others from a list (modifiers.tsx). A line under the speed and
+// under the text of an action says what the sheet gets from it
+// (monster-lines.ts).
 
-import { tag } from "@orc-alchemy/engine/2014/stored";
+import { tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { Field, FieldLabel, Fieldset, NumberField, Select, TextArea, TextInput } from "@orc-alchemy/ui";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useId } from "react";
 import { mapOf, packType } from "../../engine/content.ts";
 import type { StoredValue } from "../../engine/engine-2014.ts";
 import { type FeatureList, Traits } from "./feature-fields.tsx";
@@ -31,24 +33,32 @@ import {
   orFirst,
   range,
   Section,
+  SelectField,
   title,
   WithChoices,
 } from "./fields.tsx";
 import { challengeRatings, conditions, creatureTypes, damageTypes, monsterAlignments, resistances, sizes, skills } from "./form-lists.ts";
 import { mapPicker, propModifier } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers, type ModifierView } from "./modifiers.tsx";
+import { attackLine, speedLine } from "./monster-lines.ts";
 import { MapPicker, type PickerOptions, type PickItem } from "./picker-fields.tsx";
+import { SheetLineText } from "./SheetLine.tsx";
 
 const DICE = [4, 6, 8, 10, 12, 20, 100];
-/** The monster's feature list: its types (Other stores no type), its title and its add button. */
+/**
+ * The monster's feature list: its types (Other stores no type), its title and its add button. Only an action has the line
+ * of the sheet, because the Attacks box reads the actions only (formActions in form-play.ts).
+ */
 export const MONSTER_FEATURES: FeatureList = {
   types: [
     ["", "Other"],
     [tag("action"), "Action"],
+    [tag("reaction"), "Reaction"],
     [tag("legendary-action"), "Legendary Action"],
   ],
   legend: "Actions / features",
   add: "Add action / feature",
+  sheetLine: (feature) => (untag(feature[tag("type")]) === "action" ? attackLine(String(feature[tag("description")] ?? "")) : undefined),
 };
 
 /** A select's number, or undefined for "-". */
@@ -80,6 +90,21 @@ function MonsterForm({ record, onChange, problems }: FormProps) {
         <TextInput value={String(record[tag(name)] ?? "")} onValueChange={(text) => set(name, text)} />
       </FieldLabel>,
     );
+  const speedLineId = useId();
+  const speed = () => {
+    const stored = String(record[tag("speed")] ?? "");
+    const line = speedLine(stored);
+    return field(
+      "speed",
+      "Speed",
+      <>
+        <FieldLabel label="Speed">
+          <TextInput aria-describedby={line.text === undefined ? undefined : speedLineId} value={stored} onValueChange={(text) => set("speed", text)} />
+        </FieldLabel>
+        <SheetLineText id={speedLineId} line={line} className="mt-1" />
+      </>,
+    );
+  };
   // Each option's value is its text, as in the old dropdowns.
   const select = (label: string, value: unknown, options: (string | number)[][], onSelect: (value: string) => void) => {
     const all = options.map(([v, t]): [string, string] => [String(v), String(t)]);
@@ -132,7 +157,7 @@ function MonsterForm({ record, onChange, problems }: FormProps) {
         </FieldRow>
       </Fieldset>
     )),
-    common("speed", "Speed", () => text("speed", "Speed")),
+    common("speed", "Speed", speed),
     common("abilities", "Abilities", ({ name }) => (
       <Fieldset legend={name} look="section">
         <FieldRow>
@@ -166,7 +191,7 @@ function MonsterForm({ record, onChange, problems }: FormProps) {
     common("damage-resistance", "Damage resistances", propPicker("damage-resistance", resistances(), "Add a damage resistance")),
     common("damage-immunity", "Damage immunities", propPicker("damage-immunity", damageTypes(), "Add a damage immunity")),
     common("condition-immunity", "Condition immunities", propPicker("condition-immunity", conditions(), "Add a condition")),
-    textModifier("senses", "Senses", "Darkvision 60 ft., blindsight …"),
+    common("senses", "Senses", () => text("senses", "Senses")),
     common("language", "Languages", ({ name }) => (
       // The SRD languages and those of the enabled packs, as the old list (::langs/languages).
       <WithChoices>
@@ -181,7 +206,14 @@ function MonsterForm({ record, onChange, problems }: FormProps) {
       field(
         "challenge",
         "Challenge rating",
-        select("Challenge rating", record[tag("challenge")], challengeRatings(), (v) => set("challenge", parseFloat(v))),
+        <SelectField
+          label="Challenge rating"
+          // A stored number that is no option shows the first option, as the old dropdown did.
+          value={record[tag("challenge")] == null ? null : orFirst(record[tag("challenge")], challengeRatings())}
+          options={challengeRatings()}
+          onSelect={(v) => set("challenge", v)}
+          placeholder="Pick a challenge rating"
+        />,
       ),
     ),
     textModifier("description", "Special traits", "Amphibious, Magic Resistance …", true),

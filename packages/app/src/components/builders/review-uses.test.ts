@@ -76,6 +76,11 @@ test("a type shows only when the stored type is Other and the form's type list h
   expect(row(rows, "Sea Hag Tidal Surge").type?.value).toBe("~:action");
   // A monster has no bonus action.
   expect(row(rows, "Sea Hag Song of Courage").type).toBeNull();
+  // The monster form has Reaction (ORC-638).
+  const withReaction = reviewPlugin();
+  const hag = (withReaction["~:orcpub.dnd.e5/monsters"] as Record<string, Record<string, StoredMap[]>>)["~:sea-hag"];
+  hag["~:traits"][0] = { ...hag["~:traits"][0], "~:description": "You can use your reaction to hide. You can use this feature once per short rest." };
+  expect(row(usesRows(withReaction), "Sea Hag Tidal Surge").type?.value).toBe("~:reaction");
   // A stored type that is not Other gets no type. A new plugin object each time, as a stored pack is after a change.
   const typed = (type: string) => {
     const plugin = reviewPlugin();

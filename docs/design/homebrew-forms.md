@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested interactivity for imported content, the engine and the stored content, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T22:11:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T22:53:41Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -805,8 +805,10 @@ under the field shows the result (ORC-638):
 * An empty field has no line.
 * An action has the second text only when its text looks like an attack
   roll: it has "Weapon Attack", "Spell Attack", "to hit", "Hit:" or a bonus
-  such as "+5". Multiattack and an action such as Swallow have no line.
-* The line keeps its space while the user types, by the rule
+  such as "+5". A bonus to something else, such as "+2 bonus to AC", is not
+  an attack. Multiattack and an action such as Swallow have no line.
+* The line keeps its space while the user types, and an action has that space
+  as long as its type is Action, by the rule
   [No layout shift](page-rules.md#no-layout-shift).
 
 Scenarios:

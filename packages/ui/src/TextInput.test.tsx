@@ -110,3 +110,17 @@ test("maxLength is the most characters that a text input takes", () => {
   render(<TextInput aria-label="Name" value="" onValueChange={() => {}} maxLength={30} />);
   expect(screen.getByRole("textbox", { name: "Name" })).toHaveProperty("maxLength", 30);
 });
+
+test("aria-describedby describes a text input and a text area, and in a Field the errors are added to it", () => {
+  render(
+    <>
+      <Field label="Speed" errors={["Speed is required."]}>
+        <TextInput aria-label="Speed" aria-describedby="hint" value="" onValueChange={() => {}} />
+      </Field>
+      <TextArea aria-label="Notes" aria-describedby="hint" value="" onValueChange={() => {}} />
+    </>,
+  );
+  const list = screen.getByRole("list", { name: "Problems: Speed" });
+  expect(screen.getByRole("textbox", { name: "Speed" }).getAttribute("aria-describedby")).toBe(`hint ${list.id}`);
+  expect(screen.getByRole("textbox", { name: "Notes" }).getAttribute("aria-describedby")).toBe("hint");
+});
