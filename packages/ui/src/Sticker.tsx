@@ -9,7 +9,7 @@ export interface StickerProps {
   size?: 24 | 48 | 72;
   /** The turn in degrees. */
   turn?: number;
-  /** For layout. */
+  /** For layout, and for the class `ui-slap`, which makes the sticker land with a slap when it mounts. */
   className?: string;
 }
 

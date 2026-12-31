@@ -73,12 +73,13 @@ test("an equipped Dagger is in the group Equipped of the box, and one that is no
   expect(daggerEquipped()).toBe(false);
 });
 
-test("given a Pearl of Power, a click on its circle spends the use, and the circle has the slash", () => {
+test("given a Pearl of Power, a click on its circle spends the use, and the circle has the scribble", () => {
   showPage(withItem(fighter(), "other-magic-items", "pearl-of-power"));
   const circles = () => within(box()).getByRole("slider", { name: /^Pearl of Power$/i });
   fireEvent.click(circles().querySelector(".ui-slot-circle")!);
   expect(circles().getAttribute("aria-valuetext")).toBe("0 of 1 uses left");
   expect(circles().querySelector(".ui-slot-circle")?.hasAttribute("data-marked")).toBe(true);
+  expect(circles().getAttribute("data-mark")).toBe("scribble");
 });
 
 test("a sheet with no Inventory (the 2024 sheet) has its lines, and no footer and no control", () => {

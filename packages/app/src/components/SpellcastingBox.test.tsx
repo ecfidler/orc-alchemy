@@ -149,7 +149,7 @@ test("warlock-10-drow: two diamonds in the 5th-level row, with no circles and no
   expect(spellNames("5th").length).toBeGreaterThan(0);
   expect(within(fifth).getAllByRole("img")).toHaveLength(1);
   const diamonds = within(fifth).getByRole("img", { name: "Pact slots, 5th level: 1 of 2" });
-  expect(diamonds.getAttribute("data-shape")).toBe("diamond");
+  expect([diamonds.getAttribute("data-shape"), diamonds.getAttribute("data-mark")]).toEqual(["diamond", "scribble"]);
   expect(diamonds.querySelectorAll("[data-marked]")).toHaveLength(1);
   // The builder preview: the diamonds cannot change.
   expect(screen.queryByRole("slider")).toBeNull();

@@ -242,7 +242,7 @@ The palette is paper and ink, with marker accents. The frontmatter has the Light
 
 ### Secondary
 
-- **Note Yellow** (#ffe45c in the two themes): the fill of a stuck note, a yellow alert note, a note line, and the flash of a part that the user added. It means "you must act". The ability highlight of a skill line on the sheet has the same fill, with Note Ink text.
+- **Note Yellow** (#ffe45c in the two themes): the fill of a stuck note, a yellow alert note, a note line, and the flash of a part that the user added. It means "you must act".
 - **Info Blue** (#1e5fb4, Dark #5ea2ff): the outline of a use bubble and the focus ring. The bubble fill is 12% of this color on Raised Paper (18% in the Dark theme).
 
 ### Tertiary
@@ -265,11 +265,11 @@ The palette is paper and ink, with marker accents. The frontmatter has the Light
 - **Strong Rule** (#8a8578, Dark #6b6b6b): box borders, section rules and the border of a disabled field.
 - **Panel**: 6% Ink on Paper (`color-mix`). The shaded panel that groups related boxes, and the hover fill of a button.
 - **Note Ink** (#222222, Dark #000000) and **Flag Ink** (#222222, Dark #000000): text on a note and on a flag tab.
-- **Muted Note Ink**: 72% Note Ink on Note Yellow (`color-mix`, `--note-ink-muted`). Muted text on a note, for example a skill with no proficiency in the ability highlight. Its contrast on Note Yellow is 5.60 : 1, and 8.19 : 1 in the Dark theme.
+- **Muted Note Ink**: 72% Note Ink on Note Yellow (`color-mix`, `--note-ink-muted`). Muted text on a note. Its contrast on Note Yellow is 5.60 : 1, and 8.19 : 1 in the Dark theme.
 
 ### Accent Colors
 
-A character has one of 13 accent colors, from its first class or from a choice of the player: Orange, Yellow, Brown, Olive, Green, Teal, Light blue, Blue, Violet, Purple, Pink, Mauve and Gray. They are not tokens. Each one has four values, for a sticker, the tape, the pattern on the tape and the outline of a sticker, in `ACCENT_COLORS` of `@orc-alchemy/ui`. The values are the same in the two themes. No accent color is red.
+A character has one of 13 accent colors, from its first class or from a choice of the player: Orange, Yellow, Brown, Olive, Green, Teal, Light blue, Blue, Violet, Purple, Pink, Mauve and Gray. They are not tokens. Each one has four values, for a sticker, the tape, the pattern on the tape and the outline of a sticker, in `ACCENT_COLORS` of `@orc-alchemy/ui`. The values are the same in the two themes. No accent color is red. The tape, the sticker, the highlighter and the scribble of a spent circle have the accent color.
 
 ### Named Rules
 
@@ -411,8 +411,10 @@ A button is a ghost button unless one of these rules makes it solid. A critique 
 - **Framed box:** a value in a box with its label under it, in Label type. A small control can be at the end of the label row, on its rule, for example a button that opens more.
 - **Cut-out box:** the look of each box on the character sheet and on the read-only sheet of the builder: a border of 42% Strong Rule on Paper and the Lift shadow. A framed box, a small box, the details box and the Gold box have a 2px radius, and the shaded panel has 3px. The other boxes keep their shape. A box that is a button keeps its Ink ring. The class `ui-cut-out` on a part gives its boxes this look, and `ui-cut-box` gives it to a box that the app draws itself.
 - **Washi tape** (`Tape`): a strip of pixel art, 96px wide and 20px high, turned by up to 2 degrees over the top edge of a box, with torn ends. It has one of 13 patterns and one of the accent colors. A framed box with a strip has 15px of space above its content, so the strip covers no word. It takes no clicks, and a screen reader does not see it. On the sheet, Attacks, Spellcasting, Features & traits, Equipment and the details box have one. The user can turn the tape of the sheet off in Preferences.
+- **Sticker** (`Sticker`): a pixel icon that is cut out around its shape, with a dark outline, then a white edge, then a soft shadow. The shape has the sticker color of an accent color, with a lighter edge above it and a darker shadow below it. It is 24px, 48px or 72px, so its pixels stay sharp. A screen reader does not see it. The sticker of the character is at the right end of its name box, 48px and turned by 7 degrees. The Star in yellow, 48px, marks Inspiration, and goes over the edges of its part of the box. When the player turns Inspiration on, the star lands with a slap of 0.22s, but not under `prefers-reduced-motion: reduce`.
+- **Highlighter** (`ui-highlighter`): a stroke with soft ends behind a text on Raised Paper, 72% of the tape color (38% in the Dark theme). The text keeps Ink, and muted text on it is 80% Ink mixed with the tape color. It takes no space, so nothing moves. On the sheet it marks the saving throw and the skills of the ability that is hovered or selected, behind the text only.
 - **Stat box:** a large value with a hanging oval for a second value, on Raised Paper.
-- **Box button:** a small box or a stat box can be one toggle button. The box keeps its look and its size. Hover and the keyboard focus give it an inset 2px Ink ring. A pressed stat box has the ring and an Ink label. On the sheet, each ability box is a toggle that highlights the skills of its ability, and the Inspiration box is a toggle that shows a mark. A part of a box can also be a bare button: each part of the Hit points box and the Hit dice box open a small popup, and the Armor Class box opens the menu "Armor class shows".
+- **Box button:** a small box or a stat box can be one toggle button. The box keeps its look and its size. Hover and the keyboard focus give it an inset 2px Ink ring. A pressed stat box has the ring and an Ink label. On the sheet, each ability box is a toggle that puts the highlighter on the saving throw and the skills of its ability, and the Inspiration box is a toggle that shows the sticker of The Star. A part of a box can also be a bare button: each part of the Hit points box and the Hit dice box open a small popup, and the Armor Class box opens the menu "Armor class shows".
 - **Current / max:** the pair can keep the width of its largest value, so that it does not move when the value changes.
 - **Shaded panel:** a Panel area that groups related boxes.
 - **Shadow Strategy:** none. See Elevation & Depth.
@@ -572,7 +574,7 @@ The full rules are in `docs/design/homebrew-forms.md`, "The frame of a form".
 
 - **Signs:** each bonus and modifier on the sheet and in the builder has a sign. Zero is "+0". A negative number has the minus sign U+2212, not a hyphen: "−1", and "1d4−1" in damage dice.
 - **Empty value:** a field with no value, for example a character with no race, shows "—" in Muted Ink on a rule of at least 6rem. A speed with no race is "—" with the caption "No race".
-- **Disadvantage mark:** "DIS" in Inter 600, 10.5px caps, in Danger Red, after the text of a save or a skill line and after the "To hit" number of a row of Attacks. In the ability highlight it takes Note Ink. The "To hit" cell keeps the space of the mark.
+- **Disadvantage mark:** "DIS" in Inter 600, 10.5px caps, in Danger Red, after the text of a save or a skill line and after the "To hit" number of a row of Attacks. The highlighter does not go behind it. The "To hit" cell keeps the space of the mark.
 - **Touch marks:** only on a screen with no hover (`@media (hover: none)`). A box that opens something or that toggles has the corner mark of Shapes: the Armor Class box, the two parts of the Hit points box, the Hit dice box and the Inspiration box. A box that only shows a value has none. An empty Temporary shows a Muted Ink "+". A spell name, a condition name, the words "Death saves", and the name of an item in the Equipment box and in Features & traits have a dotted line under them.
 
 The full rules are in `docs/design/theme.md`, "Touch marks", and in `docs/design/sheet-interactivity.md`, "Marks on the sheet".
@@ -587,7 +589,7 @@ The full rules are in `docs/design/theme.md`, "Touch marks", and in `docs/design
 
 ### Use bubble
 
-The frame around a feature with limited uses: an Info Blue outline, a Bubble fill and an 18px radius. One circle for each use, and a spent circle gets an ink slash. The rest type is in small caps in the top right. When all uses are spent, the outline becomes dashed Muted Ink. The app records the spent uses, and a click on a circle is a sheet change. A pool shows its number large as current / max, with a minus button and a plus button beside it, and a click on the number opens a small popup.
+The frame around a feature with limited uses: an Info Blue outline, a Bubble fill and an 18px radius. One circle for each use, and a spent circle gets a scribble. The rest type is in small caps in the top right. When all uses are spent, the outline becomes dashed Muted Ink. The app records the spent uses, and a click on a circle is a sheet change. A pool shows its number large as current / max, with a minus button and a plus button beside it, and a click on the number opens a small popup.
 
 - **Resource parts:** a mark after the name, in small caps, for example the action type. The die is a small square mark after the circles, with a Raised Paper fill and a 1px Ink border ("d10", Inter 600, 11.5px). The unit is in small caps under the number of a pool ("POINTS"); circles show no unit. The facts are one line under the text, and each value has a small caps label before it ("MAX CR 1/2"). "Unlimited" shows in place of the count, at 19px, and an Unlimited bubble is never spent. An action, for example a cost button, shows under the rest type. The mark, the unit and the fact labels share the small caps of the rest type (Inter 500, 10.5px). The rest rules of a 2014 resource are in the tag, as for a 2024 feature: "Short rest: +4, Long rest". When the bubble is 380px wide or less, the circles, the rest type and the action share the line under the name. Under 720px, the unit and the rest type of a pool in such a bubble are in two lines beside the number; a pool with an action keeps the one line. When the bubble of a pool is 240px wide or less, at each window width, the pool is under the name, and the unit, the rest type and the action are below it, on more lines when they do not fit on one. A bubble with circles keeps its one line.
 - **Resource group:** the options of a resource are below its bubble, on a 1.5px Info Blue line at the left. An option reads as a normal entry: its name in bold, its mark, its text, and its cost button at the right, so the cost buttons of a group are in one column. When the resource is spent, the line is dashed Muted Ink also, and the text of the options stays in Ink. An option with free uses keeps its own bubble, with its cost button under its rest type. A resource group and a group part are CSS containers: when one is 380px wide or less, the cost button of an open option goes on the line below its text, at the right, also in a narrow desktop column. A closed option stays one line. Under 720px, an open option with no text stays one line too, with its cost button beside its name.
@@ -628,13 +630,13 @@ The full rules are in `docs/design/inventory.md`, "The Equipment box".
 
 ### Slot circles and square marks
 
-A row of plain circles, and a marked circle fills solid. The color is a prop: Ink for spell slots, Success Green for death-save successes, Caution Orange for failures, Info Blue in a use bubble. With the slash mark, a marked circle stays empty, with a Muted Ink outline and an Ink slash across it, as a spent use. A filled square means "has it", for example a proficiency.
+A row of plain circles, and a marked circle fills solid. The color is a prop: Success Green for death-save successes, Caution Orange for failures. With the scribble mark, a marked circle or diamond stays empty, with a Muted Ink outline and a pencil scribble over it, as a spent spell slot or a spent use. The scribble has the outline color of the accent color, and its tape color in the Dark theme. Two drawings take turns. A filled square means "has it", for example a proficiency.
 
-- **A group that changes:** with a change handler, a click on an empty circle fills the first empty circle from the left, and a click on a filled circle clears the last filled one. The filled circles are always together on the left. A circle that can change has a 17px drawing and a tap area of 28px or more. A circle that cannot change has a 15px drawing, and the small size has 12px circles for a narrow column. The group is one Tab stop, and the arrow keys change it by one. Home and End do nothing: they would spend or give back all the slots at once, with no question first. Under a mouse, the circle that a click changes shows a light fill. Narrower than 720px, a spell slot circle and a death save circle of the sheet have a tap area of 40px, and the tap areas do not overlap.
+- **A group that changes:** with a change handler, a click on an empty circle marks the first empty circle from the left, and a click on a marked circle clears the last marked one. The marked circles are always together on the left. A circle that can change has a 17px drawing and a tap area of 28px or more. A circle that cannot change has a 15px drawing, and the small size has 12px circles for a narrow column. The group is one Tab stop, and the arrow keys change it by one. Home and End do nothing: they would spend or give back all the slots at once, with no question first. Under a mouse, the circle that a click changes shows a light fill. Narrower than 720px, a spell slot circle and a death save circle of the sheet have a tap area of 40px, and the tap areas do not overlap.
 - **Diamond form:** each circle is a diamond, for Pact Magic slots. The diamonds are in the row of their slot level, after the circles, with no "Pact" label.
 - **Column:** a group can be a column, with the first circle at the top.
 - **Copy:** a copy of a group takes clicks only. It is not a Tab stop, and a screen reader does not see it.
-- A filled spell slot is a spent slot, and the change saves at once. The [Spells panel spec](docs/design/spells-panel.md) has the full rules.
+- A spell slot with a scribble is a spent slot, and the change saves at once. The [Spells panel spec](docs/design/spells-panel.md) has the full rules.
 
 ### Icons
 
@@ -645,7 +647,7 @@ The icons are pixel icons, from Ethan's sprite sheet. The art is a grid of 16 by
 Each icon has one use:
 
 - **pencil:** a control that opens the builder, a Customize dialog or a homebrew form.
-- **check:** a control that confirms and closes: Save or Done of a dialog, of a homebrew form or of the builder, and the action of a confirm dialog. Also the mark of the Inspiration box, the "Done" left mark of a builder selection, and in a list with a detail panel the mark of the picked row and the button "Choose {name}".
+- **check:** a control that confirms and closes: Save or Done of a dialog, of a homebrew form or of the builder, and the action of a confirm dialog. Also the "Done" left mark of a builder selection, and in a list with a detail panel the mark of the picked row and the button "Choose {name}".
 - **x:** a control that closes and does not keep the changes: Cancel.
 - **download:** a control that writes a file to the device: each Export button.
 - **import:** a control that reads a file or pasted text into the app, for example the button of a file field.
@@ -659,7 +661,8 @@ Each icon has one use:
 - **save:** the Save button of the action row, which writes the character and closes nothing.
 - **lock:** a value that cannot change, for example an always-prepared spell. `LockIcon` draws it with no space after it.
 - **up** and **down:** the sort mark of a table heading that sorts: up for the ascending order, down for the descending order. `up` is also the icon of the Level up button on the sheet.
-- **Class icons:** each SRD class has one icon, with the name of its drawing: `anger` (Barbarian), `note` (Bard), `sun` (Cleric), `leaf` (Druid), `helmet` (Fighter), `figure` (Monk), `shield` (Paladin), `arrow` (Ranger), `dagger` (Rogue), `spiral` (Sorcerer), `chain` (Warlock) and `book` (Wizard). A class icon goes only with the name of its class. In the Class step of the builder, it is in a class card (32px), in the modal of a class and in the header of a class block. In the Compendium, it is in a card of the classes list (32px) and before the name of the entry of a class (32px).
+- **Class icons:** each SRD class has one icon, with the name of its drawing: `anger` (Barbarian), `note` (Bard), `sun` (Cleric), `leaf` (Druid), `helmet` (Fighter), `figure` (Monk), `shield` (Paladin), `arrow` (Ranger), `dagger` (Rogue), `spiral` (Sorcerer), `chain` (Warlock) and `book` (Wizard). A class icon goes only with the name of its class, but a character of each class can have it as its sticker. In the Class step of the builder, it is in a class card (32px), in the modal of a class and in the header of a class block. In the Compendium, it is in a card of the classes list (32px) and before the name of the entry of a class (32px).
+- **Sticker icons:** 67 more icons, for example `paw`, `potion` and the 22 major arcana, are only for stickers. No control uses them. Their names are in `docs/design/notebook.md`, "The icons".
 
 A confirm dialog shows the check and the x only when its cancel text is "Cancel". A control with no entry in this list has no icon. The full rules are in `docs/design/theme.md`, "Icons".
 

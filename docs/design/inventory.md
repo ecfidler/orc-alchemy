@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:53:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -774,7 +774,7 @@ Scenarios:
   shows it, **then** the line shows the number "7" in a pill, not
   circles.
 * **Given** a Pearl of Power, **when** the user clicks its circle,
-  **then** the use is spent and the circle has the ink slash.
+  **then** the use is spent and the circle has a scribble.
 
 # The Inventory
 

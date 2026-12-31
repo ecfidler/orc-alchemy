@@ -287,6 +287,7 @@ export function CharacterSheet({
           open={inventoryOpen.open}
           onOpenChange={(open) => setInventoryOpen((current) => ({ ...current, open }))}
           inventory={inventory}
+          accent={sheet.style.color}
           at={inventoryOpen.at}
           openKey={inventoryOpen.openKey}
           adding={inventoryOpen.adding}

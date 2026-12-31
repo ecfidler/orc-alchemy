@@ -21,7 +21,7 @@ export function Tag({ children }: { children: ReactNode }) {
 /**
  * The disadvantage mark of a roll (ORC-500): "DIS" in red Inter caps, in the size of a tag, after the text of a save, a
  * skill or an attack. A screen reader reads its causes, "Disadvantage: Poisoned, Exhaustion", and a mouse shows them as
- * a title. In the ability highlight it takes the ink of the note: the dark red on the yellow note is under 3 : 1.
+ * a title. The highlighter does not go behind it.
  * With no cause, it shows nothing, or, with `keepSpace`, it keeps its space, with no text in the row and nothing for a
  * screen reader: a row whose width can change, such as a row of Attacks, does not move when the mark comes
  * (docs/design/sheet-interactivity.md, "No layout shift").
@@ -34,7 +34,7 @@ export function DisadvantageMark({ causes, keepSpace = false }: { causes: readon
   }
   const name = disadvantageName(causes);
   return (
-    <span role="img" aria-label={name} title={name} data-disadvantage="" className={`${look} text-danger [.skill-highlight_&]:text-ink`}>
+    <span role="img" aria-label={name} title={name} data-disadvantage="" className={`${look} text-danger`}>
       Dis
     </span>
   );

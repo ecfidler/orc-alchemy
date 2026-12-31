@@ -4,7 +4,7 @@ title: Notebook look spec
 description: The settled design of the notebook look of Alchemy 5e - the dotted background, cut-out boxes, washi tape, the accent color, stickers, the highlighter, crossed-out slots, damage types in color, conditions as page markers and the photo of the character, with the Sheet style choices of the Description step, the two preferences, the record, and the run order of the build tickets.
 tags: [design, theme, sheet, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:53:00Z }
 resource: https://linear.app/orc-alchemy/project/notebook-theme-9d8f77111d5c
 sources:
   - id: orc-643
@@ -256,7 +256,8 @@ Scenarios:
   click, as today.
 * Pact Magic slots keep their diamond and get the same scribble.
 * The circles for the uses of a feature or an item get the scribble in place
-  of their ink slash.
+  of their ink slash. A preview in a homebrew form belongs to no character,
+  so its scribble is in ink.
 * The circles have the same look in the Spells panel and in the Inventory
   popup, because the same control does the same job there
   ([One form for one job](page-rules.md#one-form-for-one-job)).
@@ -585,8 +586,8 @@ Scenarios:
 * **On a phone** the sheet has the tape, the stickers and the marks. Only
   the photo does not show.
 * **Motion:** the star of Inspiration and a new condition land with a
-  short slap of 0.22s. Under `prefers-reduced-motion: reduce` they do not
-  move.
+  short slap of 0.22s, when the player turns them on and not when the sheet
+  opens. Under `prefers-reduced-motion: reduce` they do not move.
 * No mark moves another part of the sheet
   ([No layout shift](page-rules.md#no-layout-shift)).
 
@@ -607,7 +608,8 @@ Each change comes with the code, in the pull request of its build ticket.
 * § Derived tokens: the ability highlight is no longer the example of
   `--note-ink-muted`.
 * § Controls: the sticker, the new icons, the exception to the rule for
-  class icons, and the look of a small Token on the sheet.
+  class icons, the `check` icon that no longer marks Inspiration, and the
+  look of a small Token on the sheet.
 * § Paper patterns: the cut-out box, the tape, and the scribble of the
   slot circles.
 * § Use bubble: the scribble in place of the slash.
@@ -622,6 +624,7 @@ Each change comes with the code, in the pull request of its build ticket.
 
 * § Ability highlight: the highlighter in place of the note color.
 * § Inspiration: the sticker of The Star in place of the `check` icon.
+* § Feature uses: the scribble in place of the ink slash.
 * § Conditions and statuses: the page markers, in § The box and in
   § Conditions.
 
@@ -698,6 +701,8 @@ smallest choice that agrees with the written rules.
    nothing for a character with no name.
 8. The names of the 67 new icons are those of the prototype
    ([The icons](#the-icons)).
+9. The scribble of a preview in a homebrew form is in ink, and the star of
+   Inspiration slaps only when the player turns it on.
 
 # Out of scope
 

@@ -228,7 +228,7 @@ _Avoid_: Edit (the builder edits), quick edit, sheet edit
 
 **Spent slot**:
 A spell slot that the character has used and that a rest gives back. A
-filled circle shows it, or a filled diamond for a Pact Magic slot.
+circle with a scribble over it shows it, or a diamond for a Pact Magic slot.
 _Avoid_: Used slot, expended slot, slots-used (the stored key only)
 
 **Slot recovery**:

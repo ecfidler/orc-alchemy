@@ -239,7 +239,7 @@ Don't:
 - Don't use a text smaller than 10.5px.
 - Don't make hover the only way to see or to do a thing.
 - Don't hide a control that cannot act now.
-Components (39): Buttons, Button weight, Chips, Navigation, Toast, List rows, Scroll cue, Table, Compendium first page, Compendium lists, Compendium entries, My Content tables, Import steps, Add spells popup, Spells panel, Characters list, Use bubble, Equipment box, Icons, Logo, Button, Solid button, Busy button, Split button, Text field, File field (+13 more in DESIGN.md)
+Components (41): Buttons, Button weight, Chips, Navigation, Toast, List rows, Scroll cue, Table, Compendium first page, Compendium lists, Compendium entries, My Content tables, Import steps, Add spells popup, Spells panel, Characters list, Use bubble, Equipment box, Icons, Logo, Button, Solid button, Busy button, Split button, Text field, File field (+15 more in DESIGN.md)
 Map: docs/design/theme.md
 Map: docs/design/homebrew-forms.md
 Map: docs/design/spells-panel.md

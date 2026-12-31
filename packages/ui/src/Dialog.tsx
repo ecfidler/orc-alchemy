@@ -1,5 +1,5 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "./Button.tsx";
 
 type DialogBase = {
@@ -29,6 +29,8 @@ type DialogBase = {
    * footer, as in an AlertDialog, when an action would end or delete something.
    */
   initialFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | null) | "cancel";
+  /** CSS variables for the parts in the dialog, for example those of `accentStyle`: a dialog is not inside the element that opens it. */
+  style?: CSSProperties;
 };
 
 /** The props of a normal dialog only. */
@@ -177,6 +179,7 @@ export function Dialog({
   fill = false,
   rail,
   fixedHeight = false,
+  style,
 }: DialogProps) {
   // A state, not a ref: the portal mounts the body after this component, and the effect must run again then.
   const [body, setBody] = useState<HTMLDivElement | null>(null);
@@ -213,6 +216,7 @@ export function Dialog({
         <BaseDialog.Popup
           ref={popup}
           className="ui-modal"
+          style={style}
           data-size={size === "wide" || size === "narrow" ? size : undefined}
           data-fill={wide && fill ? "" : undefined}
           data-fixed-height={fixedHeight ? "" : undefined}

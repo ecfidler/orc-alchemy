@@ -1,5 +1,5 @@
 // The header of the character sheet: the character name, then the class, background and race.
-import { Label } from "@orc-alchemy/ui";
+import { Label, Sticker } from "@orc-alchemy/ui";
 import { type RefObject, useId, useLayoutEffect, useRef } from "react";
 import type { Sheet } from "../engine/sheet.ts";
 import { SheetTape } from "./SheetTape.tsx";
@@ -10,7 +10,9 @@ export function SheetHeader({ sheet, heading }: { sheet: Sheet; heading: RefObje
   const classes = sheet.classes.map((c) => `${c.name} ${c.level}${c.subclass ? ` (${c.subclass})` : ""}`).join(" / ");
   return (
     <header className="grid items-start gap-3.5 @min-[720px]:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
-      <div className="ui-cut-box grid content-end rounded-[6px_26px_26px_6px] px-[18px] py-1.5">
+      {/* The name fits in the width that the sticker leaves. */}
+      <div className="ui-cut-box relative grid content-end rounded-[6px_26px_26px_6px] py-1.5 pr-[62px] pl-[18px]">
+        <Sticker icon={sheet.style.icon} color={sheet.style.color} turn={7} className="absolute top-2 right-[9px]" />
         <Name heading={heading}>{sheet.name ?? "Unnamed character"}</Name>
         <Label>Character name</Label>
       </div>

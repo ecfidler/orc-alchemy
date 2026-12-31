@@ -12,19 +12,6 @@
 }
 
 /*
- * The ability highlight of a skill line on the sheet (ORC-324): the note color, 3px past the line, which takes no
- * space. The note keeps its yellow in the dark theme, so the line takes the note ink.
- */
-.skill-highlight {
-  --ink: var(--note-ink);
-  --ink-muted: var(--note-ink-muted);
-  color: var(--ink);
-  background: var(--note);
-  border-radius: 2px;
-  box-shadow: 0 0 0 3px var(--note);
-}
-
-/*
  * Touch marks of the sheet (ORC-485, docs/design/theme.md "Touch marks"). A screen with no hover cannot show the ring
  * that tells a box is a control, so: a small muted triangle in the top-right corner of each box that opens something
  * or toggles (the Armor Class box, the Hit points parts, the Hit dice box, and the Inspiration box), and a muted "+" in

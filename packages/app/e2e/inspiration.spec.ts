@@ -4,7 +4,7 @@
 // skills of an ability on hover, focus and a kept click; and neither moves any
 // part of the left column.
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { layoutOf, openWithValues, storedPlay } from "./play-helpers.ts";
 
 /** wizard-5: 5 d6, 32 hit points; Arcane Recovery (Dawn), so the Rest menu has Dawn. */
@@ -53,7 +53,8 @@ test("a click on the Inspiration box sets inspiration and shows the mark; a seco
   await inspiration(page).click();
   await expect(inspiration(page)).toHaveAttribute("aria-pressed", "true");
   await expect(inspiration(page)).toHaveText("Inspiration");
-  await expect(inspiration(page).locator('svg[data-icon="check"]')).toBeVisible();
+  await expect(inspiration(page).locator('svg[data-sticker="star-card"]')).toBeVisible();
+  await expect(inspiration(page).locator("svg")).toHaveCount(1);
   // The whole record: the click adds only inspiration.
   await expect.poll(() => storedPlay(page)).toEqual({ ...before, inspiration: true });
   await page.reload();
@@ -90,7 +91,7 @@ test("no rest changes inspiration: Short rest, Dawn and Long rest", async ({ pag
   }
 });
 
-test("a hover or the focus on an ability box highlights only the saving throw and the skills of its ability, in the note color", async ({ page }) => {
+test("a hover or the focus on an ability box highlights only the saving throw and the skills of its ability", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openSheet(page);
   expect(await highlighted(page)).toEqual([]);
@@ -99,19 +100,6 @@ test("a hover or the focus on an ability box highlights only the saving throw an
   // The saving throw of the ability has the highlight too (ORC-485), and the rest of the sheet has none.
   await expect(page.getByRole("group", { name: "Saving Throws" }).locator("li[data-highlight]")).toHaveText(["+4 Wisdom"]);
   await expect(page.locator("[data-highlight]")).toHaveCount(6);
-  const colors = await page
-    .locator("li[data-highlight]")
-    .first()
-    .evaluate((line) => {
-      const note = getComputedStyle(document.documentElement).getPropertyValue("--note").trim();
-      const probe = document.createElement("span");
-      probe.style.color = note;
-      document.body.append(probe);
-      const want = getComputedStyle(probe).color;
-      probe.remove();
-      return [getComputedStyle(line).backgroundColor, want];
-    });
-  expect(colors[0]).toBe(colors[1]);
   await page.mouse.move(0, 0);
   await expect.poll(() => highlighted(page)).toEqual([]);
   // The keyboard focus shows the skills; the focus that moves on takes them. Two clicks on Dexterity give it the focus
@@ -135,40 +123,47 @@ test("a hover or the focus on an ability box highlights only the saving throw an
   expect(await highlighted(page)).toEqual([]);
 });
 
+/** The colors of a line with the ability highlight: its stroke, and its text and square with the colors of the page. */
+const lineColors = (line: Locator) =>
+  line.evaluate((element) => {
+    const [square, text] = element.children;
+    const color = (token: string) => {
+      const probe = document.createElement("span");
+      probe.style.color = `var(${token})`;
+      document.body.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    };
+    return {
+      stroke: getComputedStyle(text, "::before").backgroundImage,
+      text: getComputedStyle(text.firstElementChild!).color,
+      line: getComputedStyle(element).backgroundImage,
+      square: getComputedStyle(square, "::before").backgroundImage,
+      ink: color("--ink"),
+      muted: color("--ink-muted"),
+    };
+  });
+
 for (const theme of ["light", "dark"] as const) {
-  test(`in the ${theme} theme the text of a highlighted line is in the note ink, and the note color goes 3px past the edges of the line`, async ({ page }) => {
+  test(`in the ${theme} theme the highlighter is behind the text only, and the text keeps the ink of the page (ORC-647)`, async ({ page }) => {
     await page.addInitScript((theme) => localStorage.setItem("theme", theme), theme);
     await page.setViewportSize({ width: 1280, height: 900 });
     await openSheet(page);
+    // The wizard has proficiency in Insight, and not in Survival. Proficiency alone gives no stroke.
+    const line = (name: string) => page.getByRole("group", { name: "Skills" }).locator("li").filter({ hasText: name });
+    await expect(line("Insight").getByRole("img", { name: "Proficient" })).toBeVisible();
+    expect((await lineColors(line("Insight"))).stroke).toBe("none");
     await ability(page, "Wisdom").hover();
-    await expect.poll(() => highlighted(page)).toEqual(["Animal Handling", "Insight", "Medicine", "Perception", "Survival"]);
-    const [line, want] = await page
-      .locator("li[data-highlight]")
-      .first()
-      .evaluate((line) => {
-        /** A color of the page, from a token, as the browser gives it back. */
-        const color = (token: string) => {
-          const probe = document.createElement("span");
-          probe.style.color = `var(${token})`;
-          document.body.append(probe);
-          const value = getComputedStyle(probe).color;
-          probe.remove();
-          return value;
-        };
-        // The name of the skill, which has no muted color of its own on a proficient line.
-        const name = line.querySelector("span.truncate")!;
-        const style = getComputedStyle(line);
-        return [
-          { color: style.color, name: getComputedStyle(name).color, background: style.backgroundColor, shadow: style.boxShadow },
-          { ink: color("--note-ink"), muted: color("--note-ink-muted"), note: color("--note"), paperInk: color("--ink") },
-        ];
-      });
-    expect(line.color).toBe(want.ink);
-    expect([want.ink, want.muted]).toContain(line.name);
-    expect(line.background).toBe(want.note);
-    expect(line.shadow).toBe(`${want.note} 0px 0px 0px 3px`);
-    // In the dark theme, the ink of the page is light, and the note ink stays dark on the yellow note.
-    if (theme === "dark") expect(want.ink).not.toBe(want.paperInk);
+    await expect.poll(() => highlighted(page)).toContain("Insight");
+    const [proficient, other] = [await lineColors(line("Insight")), await lineColors(line("Survival"))];
+    for (const { stroke, line, square } of [proficient, other]) {
+      expect(stroke).toContain("linear-gradient");
+      expect([line, square]).toEqual(["none", "none"]);
+    }
+    expect(proficient.text).toBe(proficient.ink);
+    // The muted ink of the page is too light on the stroke.
+    expect(other.text).not.toBe(other.muted);
   });
 }
 
@@ -210,6 +205,21 @@ test("a click keeps the highlight; a second click on the same ability removes it
   await expect(inspiration(page)).toBeVisible();
   await expect(ability(page, "Charisma")).toHaveAttribute("aria-pressed", "false");
   expect(await highlighted(page)).toEqual([]);
+});
+
+test("the star lands with a short slap when the player turns it on, and not when the sheet opens or with reduced motion", async ({ page }) => {
+  await openSheet(page, { [INSPIRATION]: true });
+  const animation = () =>
+    inspiration(page)
+      .locator("svg")
+      .evaluate((star) => getComputedStyle(star).animationName);
+  expect(await animation()).toBe("none");
+  await inspiration(page).click();
+  await expect(inspiration(page).locator("svg")).toHaveCount(0);
+  await inspiration(page).click();
+  expect(await animation()).toBe("ui-slap");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animation()).toBe("none");
 });
 
 for (const width of [1280, 390]) {

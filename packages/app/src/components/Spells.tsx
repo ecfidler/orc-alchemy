@@ -274,6 +274,7 @@ export function PreparedSpells() {
             onOpenChange={setOpen}
             spellcasting={spellcasting}
             classes={sheet.classes}
+            accent={sheet.style.color}
             prepareOnly
             onPrepare={(spell, on) => run((entity) => setPrepared(evaluationOf(entity, content), spell.source, spell.key, on))}
           />

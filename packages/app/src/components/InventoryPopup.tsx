@@ -7,7 +7,7 @@
 // above the panes.
 //
 // The boxes, the bar and the panes are in InventoryPart.tsx, which the Equipment step of the builder shows too (ORC-565).
-import { Dialog } from "@orc-alchemy/ui";
+import { type AccentColor, accentStyle, Dialog } from "@orc-alchemy/ui";
 import { useLayoutEffect, useRef } from "react";
 import type { Inventory } from "../items/inventory.ts";
 import { ADD_SEARCH } from "./InventoryAddList.tsx";
@@ -22,6 +22,8 @@ export interface InventoryPopupProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   inventory: Inventory;
+  /** The accent color of the character, for the scribble on its spent circles (ORC-647). */
+  accent?: AccentColor;
   /** The identity of the item that the panel shows at the open; undefined opens with the list and no item. */
   at?: string;
   /** A new value shows the item of `at` in the panel of the open popup, with the list of the character (ORC-559). */
@@ -33,7 +35,7 @@ export interface InventoryPopupProps {
 }
 
 /** The popup. The body mounts at each open, so its state (the search, the item, the phone view) is new at each open. */
-export function InventoryPopup({ open, onOpenChange, inventory, at, openKey, adding, controls }: InventoryPopupProps) {
+export function InventoryPopup({ open, onOpenChange, inventory, accent, at, openKey, adding, controls }: InventoryPopupProps) {
   const panes = useRef<HTMLDivElement>(null);
   // The focus at the open: the panel heading when the popup opens with an item, else the search field; in the list to
   // add from, its search field.
@@ -50,6 +52,7 @@ export function InventoryPopup({ open, onOpenChange, inventory, at, openKey, add
       fill
       footer={false}
       title="Inventory"
+      style={accent && accentStyle(accent)}
       header={<PopupHeader inventory={inventory} onCoin={controls?.onCoin} />}
       initialFocus={initialFocus}
     >

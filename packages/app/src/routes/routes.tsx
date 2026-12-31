@@ -315,6 +315,7 @@ function SheetPage() {
               onOpenChange={(open) => setSpells((current) => ({ ...current, open }))}
               spellcasting={sheet.spellcasting}
               classes={sheet.classes}
+              accent={sheet.style.color}
               at={spells.at}
               builderHref={`/build/${openId}#${stepHash(SPELLS_STEP)}`}
               onSpendSlots={spendSlots}

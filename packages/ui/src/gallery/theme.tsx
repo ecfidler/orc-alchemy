@@ -1,4 +1,6 @@
 // The theme sections of the gallery (ORC-417): the role tokens, the type and the icons.
+import { useState } from "react";
+import { Button } from "../Button.tsx";
 import { LockIcon, PIXEL_ICON_NAMES, PixelIcon, type PixelIconName, STICKER_ICON_NAMES } from "../Icon.tsx";
 import { Sticker } from "../Sticker.tsx";
 import { ACCENT_COLORS, type AccentColor } from "../tape-style.ts";
@@ -112,6 +114,7 @@ function StickerIcons() {
 }
 
 function Stickers() {
+  const [shown, setShown] = useState(false);
   return (
     <Examples stack>
       <Example label="24px, 48px and 72px">
@@ -130,6 +133,12 @@ function Stickers() {
       </Example>
       <Example label="Turned by 7 degrees">
         <Sticker icon="book" color="blue" turn={7} />
+      </Example>
+      <Example label="The slap of a new sticker">
+        <div className="flex h-12 items-center gap-4">
+          <Button onClick={() => setShown(!shown)}>{shown ? "Remove the sticker" : "Add a sticker"}</Button>
+          {shown && <Sticker icon="star-card" color="yellow" turn={-8} className="ui-slap" />}
+        </div>
       </Example>
     </Examples>
   );

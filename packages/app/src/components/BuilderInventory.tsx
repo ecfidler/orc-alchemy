@@ -3,13 +3,14 @@
 // of the popup. The item panel changes the character with the handlers of the sheet, but it has no control that spends a
 // use. The texts of the changes show in the status toast of the builder. Under the part is the switch of the variant
 // encumbrance.
-import { Checkbox, SectionRule } from "@orc-alchemy/ui";
+import { accentStyle, Checkbox, SectionRule } from "@orc-alchemy/ui";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { characterStyle } from "../engine/sheet-style.ts";
 import { setVariantEncumbrance, variantEncumbrance } from "../items/facts.ts";
 import { itemHandlers } from "../items/item-handlers.ts";
 import { useInventory } from "../items/use-inventory.ts";
 import { useBuilderCharacter } from "../state/builder-character.tsx";
-import { useCharacterContent } from "../state/character.ts";
+import { useCharacter, useCharacterContent } from "../state/character.ts";
 import { useBuilderStatus } from "./builder-context.tsx";
 import type { ItemControls } from "./InventoryItemControls.tsx";
 import { InventoryBody, InventoryBoxes } from "./InventoryPart.tsx";
@@ -98,6 +99,7 @@ function useNarrowFrame() {
 /** The Inventory part with the switch under it. */
 export function BuilderInventory() {
   const inventory = useInventory();
+  const accent = useCharacter((state) => state.entity && characterStyle(state.entity).color);
   const { controls, opened } = useItemControls();
   const { frame, narrow } = useNarrowFrame();
   const panes = useRef<HTMLDivElement>(null);
@@ -111,6 +113,7 @@ export function BuilderInventory() {
       <div
         ref={frame}
         data-inventory-frame=""
+        style={accent ? accentStyle(accent) : undefined}
         className={`@container/inventory relative flex flex-col overflow-hidden border-[1.5px] border-ink bg-paper ${FRAME_HEIGHT}`}
       >
         {inventory && (

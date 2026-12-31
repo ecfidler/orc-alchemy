@@ -30,4 +30,25 @@
   .ui-sticker-shadow {
     fill: color-mix(in srgb, var(--sticker) 58%, var(--sticker-outline));
   }
+  /* A sticker in a small box can be larger than its part, and goes over the edges of the box. */
+  .ui-small-box:has(.ui-sticker) {
+    overflow: visible;
+  }
+
+  /* A sticker with this class lands with a short slap when it mounts. */
+  .ui-slap {
+    animation: ui-slap 0.22s cubic-bezier(0.2, 1.6, 0.5, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-slap {
+      animation: none;
+    }
+  }
+
+  @keyframes ui-slap {
+    from {
+      opacity: 0;
+      scale: 1.5;
+    }
+  }
 }

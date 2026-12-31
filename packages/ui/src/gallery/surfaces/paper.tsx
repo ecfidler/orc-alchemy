@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { Button } from "../../Button.tsx";
 import { type CircleColor, CurrentMax, FramedBox, Label, SectionRule, ShadedPanel, SlotCircles, SmallBox, StatBox } from "../../Paper.tsx";
 import { Tape } from "../../Tape.tsx";
-import { ACCENT_COLORS, type AccentColor, TAPE_PATTERNS, type TapePattern, tapeStyle } from "../../tape-style.ts";
+import { ACCENT_COLORS, type AccentColor, accentStyle, TAPE_PATTERNS, type TapePattern, tapeStyle } from "../../tape-style.ts";
 import { Example, Examples, type GallerySection } from "../parts.tsx";
 
 const CIRCLE_COLORS: readonly CircleColor[] = ["ink", "success", "caution", "info"];
@@ -126,7 +126,7 @@ function Boxes() {
 
 function SlotCircleExamples() {
   const [marked, setMarked] = useState(2);
-  const [slashed, setSlashed] = useState(1);
+  const [crossed, setCrossed] = useState(1);
   return (
     <Examples>
       {CIRCLE_COLORS.map((color) => (
@@ -146,8 +146,16 @@ function SlotCircleExamples() {
       <Example label="Diamonds">
         <SlotCircles label="Gems" count={3} marked={1} shape="diamond" color="info" />
       </Example>
-      <Example label="Slash mark">
-        <SlotCircles label="Used tickets" count={4} marked={2} mark="slash" />
+      <Example label="Scribble mark, in ink and in an accent color">
+        <div className="flex flex-wrap gap-6">
+          <SlotCircles label="Used tickets" count={4} marked={2} mark="scribble" />
+          <span style={accentStyle("orange")}>
+            <SlotCircles label="Used orange tickets" count={4} marked={2} mark="scribble" />
+          </span>
+          <span style={accentStyle("teal")}>
+            <SlotCircles label="Used gems" count={4} marked={3} mark="scribble" shape="diamond" />
+          </span>
+        </div>
       </Example>
       <Example label="Vertical">
         <SlotCircles label="Floors" count={3} marked={1} orientation="vertical" />
@@ -155,14 +163,14 @@ function SlotCircleExamples() {
       <Example label="Changes: click or arrow keys">
         <SlotCircles label="Cups" count={5} marked={marked} color="success" onChange={setMarked} />
       </Example>
-      <Example label="Changes, with a slash and own value text">
+      <Example label="Changes, with a scribble and own value text">
         <SlotCircles
           label="Tickets"
           count={4}
-          marked={slashed}
-          mark="slash"
+          marked={crossed}
+          mark="scribble"
           color="info"
-          onChange={setSlashed}
+          onChange={setCrossed}
           valueText={(n, count) => `${n} of ${count} used`}
         />
       </Example>
@@ -192,11 +200,27 @@ function TapeExamples() {
   );
 }
 
+/** The highlighter behind a text and a muted text, in each accent color. */
+function HighlighterExamples() {
+  return (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3 bg-paper-raised p-3">
+      {(Object.keys(ACCENT_COLORS) as AccentColor[]).map((color) => (
+        <li key={color} style={accentStyle(color)}>
+          <span className="ui-highlighter inline-block">
+            {ACCENT_COLORS[color].name} <span className="text-ink-muted">and muted</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export const PAPER_SECTIONS: readonly GallerySection[] = [
   { id: "label-and-rule", title: "Label and section rule", shows: ["Label", "SectionRule"], Body: LabelAndRule },
   { id: "framed-box", title: "Framed box", shows: ["FramedBox"], Body: FramedBoxes },
   { id: "current-max", title: "Current and max", shows: ["CurrentMax"], Body: CurrentMaxExamples },
   { id: "boxes", title: "Small box, stat box and shaded panel", shows: ["SmallBox", "StatBox", "ShadedPanel"], Body: Boxes },
   { id: "tape", title: "Washi tape", shows: ["Tape"], Body: TapeExamples },
+  { id: "highlighter", title: "Highlighter", shows: [], Body: HighlighterExamples },
   { id: "slot-circles", title: "Slot circles", shows: ["SlotCircles"], Body: SlotCircleExamples },
 ];

@@ -284,28 +284,42 @@
     background: var(--circle);
   }
   /*
-   * The slash mark: a marked circle stays empty, with a muted outline and an
-   * ink slash across it, as a spent use. The slash is the same in a group
-   * that changes and in one that does not.
+   * The scribble mark: a marked circle stays empty, with a muted outline and
+   * a scribble over it, as a spent use. The scribble has the accent color of
+   * `tapeStyle` or `accentStyle`: its dark form in light mode, and its tape
+   * color in dark mode. With no accent color it is ink. Two scribbles take
+   * turns, so a row does not look stamped. The scribble goes past its circle,
+   * so it takes no clicks: the circle below it does.
    */
-  .ui-slot-circles:where([data-mark="slash"]) > .ui-slot-circle {
+  .ui-slot-circles:where([data-mark="scribble"]) {
+    --scribble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 24'%3E%3Cpath d='M4 9L10 4 5 15 16 4 7 19 21 6 11 21 22 12 17 20' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --scribble-width: 26px;
+  }
+  .ui-slot-circles:where([data-mark="scribble"][data-size="small"]) {
+    --scribble-width: 18px;
+  }
+  .ui-slot-circles:where([data-mark="scribble"]) > .ui-slot-circle {
     position: relative;
   }
-  .ui-slot-circles:where([data-mark="slash"]) > .ui-slot-circle:where([data-marked]),
-  .ui-slot-circles:where([data-mark="slash"]) > .ui-slot-circle:where([data-marked])::before {
+  .ui-slot-circles:where([data-mark="scribble"]) > .ui-slot-circle:where(:nth-child(even)) {
+    --scribble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 24'%3E%3Cpath d='M3 13L12 3 5 18 18 4 9 21 22 8 14 21 21 15' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .ui-slot-circles:where([data-mark="scribble"]) > .ui-slot-circle:where([data-marked]),
+  .ui-slot-circles:where([data-mark="scribble"]) > .ui-slot-circle:where([data-marked])::before {
     background: transparent;
     border-color: var(--ink-muted);
   }
-  .ui-slot-circles:where([data-mark="slash"]) > .ui-slot-circle:where([data-marked])::after {
+  .ui-slot-circles:where([data-mark="scribble"]) > .ui-slot-circle:where([data-marked])::after {
     content: "";
     position: absolute;
     left: 50%;
     top: 50%;
-    width: calc(var(--circle-size) + 6px);
-    height: 2px;
-    background: var(--ink);
-    border-radius: 2px;
-    transform: translate(-50%, -50%) rotate(-52deg);
+    width: var(--scribble-width);
+    aspect-ratio: 26 / 24;
+    background: color-mix(in srgb, var(--accent, var(--ink)) var(--scribble-mix), var(--accent-dark, var(--ink)));
+    mask: var(--scribble) center / contain no-repeat;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
   }
   /* The focus ring goes round the drawings, 1.5px clear of them, inside the tap areas, so a table cell does not cut it. */
   .ui-slot-circles:where([data-changes]):focus-visible {
