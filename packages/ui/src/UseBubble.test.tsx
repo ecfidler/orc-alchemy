@@ -37,7 +37,7 @@ test("a bubble is a group named by its title, with its text, its tag and a circl
   // Without onSpentChange, the circles show the spent uses and take no clicks.
   const shown = screen.getByRole("img", { name: "Lamp uses spent: 1 of 3" });
   expect(shown.querySelectorAll("[data-marked]")).toHaveLength(1);
-  expect(shown.getAttribute("data-mark")).toBe("slash");
+  expect(shown.getAttribute("data-mark")).toBe("scribble");
   expect(screen.queryAllByRole("button")).toHaveLength(0);
 });
 

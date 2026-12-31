@@ -1,6 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-
-const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name });
+import { expect, test } from "@playwright/test";
+import { tab } from "./shell-helpers.ts";
 
 test("the rail is on the left, and at 680px and below it is a strip along the top", async ({ page }) => {
   await page.goto("/characters");

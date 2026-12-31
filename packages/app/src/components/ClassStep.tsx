@@ -21,6 +21,7 @@ import {
   raiseLevel,
 } from "../engine/class-block.ts";
 import { type ClassHitPoints, type ClassHitPointsMethod, classHitPoints, rollLevels, setHitPointsMethod, typeHitPoints } from "../engine/classes.ts";
+import { classIcon } from "../engine/sheet-style.ts";
 import { LevelUpButton } from "../level-up/LevelUpButton.tsx";
 import { useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useBuilderLevelUp, useBuilderStatus, useStepFrame } from "./builder-context.tsx";
@@ -28,7 +29,6 @@ import { useChangeQuestion } from "./ChangeQuestion.tsx";
 import { ClassCards, ClassModal, ClassName, OtherClassCards, useClassName } from "./ClassCards.tsx";
 import { ClassChoices } from "./ClassChoices.tsx";
 import { ClassHitPointsSection } from "./ClassHitPoints.tsx";
-import { classIcon } from "./class-icons.ts";
 import { LevelControl } from "./LevelControl.tsx";
 import { BlockFrame, BlockSection, OTHER_STEPS_TITLE, OtherSteps } from "./MainPick.tsx";
 import { Heading } from "./selection-heading.tsx";
@@ -201,7 +201,7 @@ function AddClass({ options, disabled, onAdd }: { options: BuilderOption[]; disa
         aria-haspopup="dialog"
         disabled={disabled}
         onClick={() => setOpen(true)}
-        className="flex min-h-[44px] w-full items-center justify-center gap-2 border border-dashed border-ink font-sans text-[14px] font-medium hover:bg-panel disabled:border-rule-strong disabled:text-ink-muted disabled:hover:bg-transparent"
+        className="flex min-h-[44px] w-full items-center justify-center gap-2 border border-dashed border-ink bg-paper font-sans text-[14px] font-medium hover:bg-panel disabled:border-rule-strong disabled:text-ink-muted disabled:hover:bg-paper"
       >
         Add a class
       </Button>

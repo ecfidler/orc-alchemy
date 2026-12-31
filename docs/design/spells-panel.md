@@ -4,7 +4,7 @@ title: Spells panel spec
 description: The settled design of the Spells panel on the character sheet - the popup with the spell list and the spell text, prepared spells, spent spell slots in the panel and on the sheet, Pact Magic slots, how a sheet change saves, the spell records, and the run order of the build tickets.
 tags: [design, sheet, spells]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T16:44:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-262/map-the-spells-panel
 sources:
   - id: orc-262
@@ -562,10 +562,11 @@ same state.
 
 ## The control
 
-* A filled circle is a spent slot, as in the theme spec.
+* A circle with a scribble over it is a spent slot, as in
+  [Notebook look § Crossed-out slots](notebook.md#crossed-out-slots).
 * The rule is "one more, one less". A click on an empty circle spends one
-  slot: the first empty circle from the left fills. A click on a filled
-  circle gives one slot back: the last filled circle clears.
+  slot: the first empty circle from the left gets a scribble. A click on a
+  spent circle gives one slot back: the last scribble goes.
 * The spent slots of a group are always together on the left. The exact
   circle that the user clicks does not matter.
 * With a mouse, the circle that will change shows a light fill before
@@ -646,8 +647,8 @@ same state.
 The panel and the sheet show Pact Magic slots apart from the other slots
 of the same level.
 
-* A pact slot is a diamond, not a circle. A filled diamond is a spent
-  slot. The rule "one more, one less" is the same.
+* A pact slot is a diamond, not a circle. A diamond with a scribble over
+  it is a spent slot. The rule "one more, one less" is the same.
 * In the panel, each group of pact slots has the label "Pact", in the
   serif font. The label shows for each warlock, also for a warlock with
   no other caster class.
@@ -703,8 +704,8 @@ slotsSpent: { regular: Record<number, number>; pact: number }
   entry.
 * `built` has only the slot totals.
 
-**Read.** The app shows the number of spent slots of a group as filled
-circles or diamonds, together on the left. It does not show more than the
+**Read.** The app shows the number of spent slots of a group as circles
+or diamonds with a scribble, together on the left. It does not show more than the
 number of slots.
 
 **Write.** A change of one group keeps the stored count of the other

@@ -320,3 +320,19 @@ test("warlock-10-drow: the 5th-level row has two diamonds with 28px tap areas, a
   await page.reload();
   await expect(page.getByRole("slider", { name: "Pact slots, 5th level" })).toHaveAttribute("aria-valuetext", "1 of 2 spent");
 });
+
+for (const [theme, fire] of [
+  ["light", "rgb(168, 64, 0)"],
+  ["dark", "rgb(255, 159, 92)"],
+] as const) {
+  test(`in the ${theme} theme the damage type of Fire Bolt has its color, and the name and a physical type are ink (ORC-649)`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await importGolden(page, "wizard-5");
+    const attack = (name: string) => page.getByRole("table", { name: "Weapon and spell attacks" }).getByRole("row", { name: new RegExp(`^${name} `) });
+    const fireBolt = attack("Fire Bolt");
+    await expect(fireBolt.getByText("Fire", { exact: true })).toHaveCSS("color", fire);
+    const ink = await page.locator("body").evaluate((body) => getComputedStyle(body).color);
+    await expect(fireBolt.getByText("Fire Bolt", { exact: true })).toHaveCSS("color", ink);
+    await expect(attack("Dagger").getByText(/Piercing/)).toHaveCSS("color", ink);
+  });
+}

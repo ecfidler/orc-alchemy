@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./sheet-colors.css";
 /* The app uses only the role tokens, so Tailwind's default colors go. */
 @theme {
   --color-*: initial;
@@ -9,19 +10,6 @@
 /* Base UI popups portal to the body; isolating the app root keeps them above it. */
 #root {
   isolation: isolate;
-}
-
-/*
- * The ability highlight of a skill line on the sheet (ORC-324): the note color, 3px past the line, which takes no
- * space. The note keeps its yellow in the dark theme, so the line takes the note ink.
- */
-.skill-highlight {
-  --ink: var(--note-ink);
-  --ink-muted: var(--note-ink-muted);
-  color: var(--ink);
-  background: var(--note);
-  border-radius: 2px;
-  box-shadow: 0 0 0 3px var(--note);
 }
 
 /*

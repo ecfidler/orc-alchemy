@@ -1,7 +1,8 @@
 // The header of the character sheet: the character name, then the class, background and race.
-import { Label } from "@orc-alchemy/ui";
+import { Label, Sticker } from "@orc-alchemy/ui";
 import { type RefObject, useId, useLayoutEffect, useRef } from "react";
 import type { Sheet } from "../engine/sheet.ts";
+import { SheetTape } from "./SheetTape.tsx";
 
 /** The header of the sheet: the name box, and the box of the class, background and race. `heading` gets the h1, the character name. */
 export function SheetHeader({ sheet, heading }: { sheet: Sheet; heading: RefObject<HTMLHeadingElement> }) {
@@ -9,11 +10,14 @@ export function SheetHeader({ sheet, heading }: { sheet: Sheet; heading: RefObje
   const classes = sheet.classes.map((c) => `${c.name} ${c.level}${c.subclass ? ` (${c.subclass})` : ""}`).join(" / ");
   return (
     <header className="grid items-start gap-3.5 @min-[720px]:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
-      <div className="grid content-end rounded-[6px_26px_26px_6px] border-[1.5px] border-rule-strong bg-paper-raised px-[18px] py-1.5">
+      {/* The name fits in the width that the sticker leaves. */}
+      <div className="ui-cut-box relative grid content-end rounded-[6px_26px_26px_6px] py-1.5 pr-[62px] pl-[18px]">
+        <Sticker icon={sheet.style.icon} color={sheet.style.color} turn={7} className="absolute top-2 right-[9px]" />
         <Name heading={heading}>{sheet.name ?? "Unnamed character"}</Name>
         <Label>Character name</Label>
       </div>
-      <div className="grid grid-cols-[repeat(2,minmax(0,auto))] items-end gap-x-[18px] gap-y-1.5 rounded-md border-[1.5px] border-rule-strong px-3.5 py-2 @min-[720px]:grid-cols-[minmax(0,1fr)_minmax(0,max-content)_minmax(0,max-content)]">
+      <div className="ui-cut-box grid grid-cols-[repeat(2,minmax(0,auto))] items-end gap-x-[18px] gap-y-1.5 px-3.5 py-2 @min-[720px]:grid-cols-[minmax(0,1fr)_minmax(0,max-content)_minmax(0,max-content)]">
+        <SheetTape box="details" />
         <Detail label="Class" className="col-span-2 @min-[720px]:col-span-1" value={classes} />
         {/* Background and race take at most a fifth of the sheet each, so the class gets the space first. */}
         <Detail label="Background" className="@min-[720px]:max-w-[20cqw]" value={sheet.background} />

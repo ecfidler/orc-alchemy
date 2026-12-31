@@ -23,9 +23,14 @@
 @import "./src/dialog.css";
 @import "./src/select.css";
 @import "./src/picker.css";
+@import "./src/picture-select.css";
 @import "./src/scroll-fade.css";
 @import "./src/list-panel.css";
 @import "./src/paper.css";
+@import "./src/tape.css";
+@import "./src/sticker.css";
+@import "./src/photo.css";
+@import "./src/highlighter.css";
 @import "./src/resource.css";
 @import "./src/tabs.css";
 @import "./src/tab-row.css";
@@ -81,11 +86,18 @@
   --stain-wash: #a87442;
   --stain-op: 0.55;
   --desk: #ece5d8;
+  --dots: #b9cfe2;
+  --lift: 0 1px 1px rgba(60, 45, 0, 0.1), 0 5px 10px -7px rgba(60, 45, 0, 0.4);
   --panel: color-mix(in srgb, var(--ink) 6%, var(--paper));
   --bubble: color-mix(in srgb, var(--info) 12%, var(--paper-raised));
   --note-edge: color-mix(in srgb, var(--note) 70%, #000);
   --note-ink-muted: color-mix(in srgb, var(--note-ink) 72%, var(--note));
   --grain-opacity: 0.05;
+  /* The part of the tape color in the stroke of the highlighter, and in the scribble of a spent circle. */
+  --highlighter-mix: 72%;
+  --scribble-mix: 0%;
+  /* The rim of a page marker with a border: the black page of dark mode hides an ink border. */
+  --marker-rim: 0px;
 }
 
 /* The dark values are written twice, because a media query and a selector cannot share one block. */
@@ -113,9 +125,14 @@
     --stain-wash: #c8915a;
     --stain-op: 0.62;
     --desk: #141414;
+    --dots: #24303b;
+    --lift: 0 0 0 1px #2e2e2e;
     --bubble: color-mix(in srgb, var(--info) 18%, var(--paper-raised));
     --note-edge: color-mix(in srgb, var(--note) 75%, #000);
     --grain-opacity: 0.07;
+    --highlighter-mix: 38%;
+    --scribble-mix: 100%;
+    --marker-rim: 2px;
   }
 }
 
@@ -142,9 +159,14 @@
   --stain-wash: #c8915a;
   --stain-op: 0.62;
   --desk: #141414;
+  --dots: #24303b;
+  --lift: 0 0 0 1px #2e2e2e;
   --bubble: color-mix(in srgb, var(--info) 18%, var(--paper-raised));
   --note-edge: color-mix(in srgb, var(--note) 75%, #000);
   --grain-opacity: 0.07;
+  --highlighter-mix: 38%;
+  --scribble-mix: 100%;
+  --marker-rim: 2px;
 }
 
 @theme inline {
@@ -176,6 +198,7 @@
   --color-stain: var(--stain);
   --color-stain-wash: var(--stain-wash);
   --color-desk: var(--desk);
+  --color-dots: var(--dots);
   --color-panel: var(--panel);
   --color-bubble: var(--bubble);
 

@@ -127,7 +127,8 @@ bun run test       # vitest
     "x", "check", "download", "moon", "sparkles", "external", "left",
     "plus", "minus", "trash", "import", "dice", "save", "lock", "up",
     "down", "anger", "note", "sun", "leaf", "helmet", "figure", "shield",
-    "arrow", "dagger", "spiral", "chain" or "book" (`PixelIconName`). It has `aria-hidden`. `docs/design/theme.md`,
+    "arrow", "dagger", "spiral", "chain", "book" or one of the 67 icons
+    for stickers (`PixelIconName`). It has `aria-hidden`. `docs/design/theme.md`,
     "Icons", gives the one use of each icon. In a `Button` or a
     `ButtonLink`, use `icon`. Styles: `src/button.css`.
     `className` is for layout.
@@ -279,7 +280,8 @@ bun run test       # vitest
     body. With `fixedHeight` it keeps one height, 640px or the height of the
     window less its margin, when the body changes, and the body scrolls. At
     600px and less it fills the screen as the others do (ORC-600).
-    Styles: `src/dialog.css`.
+    `style` takes CSS variables for the parts in the dialog, for example
+    those of `accentStyle` (ORC-647). Styles: `src/dialog.css`.
   - `SidePanel`: Base UI Dialog, a modal panel at the right side of the
     window, over the page. It is the full height of the window and up to
     440px wide. Under 720px it is the full width. It has a title row with
@@ -311,6 +313,15 @@ bun run test       # vitest
     gives null. `placeholder` shows while nothing is picked, and also for
     a value that is not an option. Put it in a label, or give it an
     `aria-label`. Styles: `src/select.css`.
+  - `PictureSelect`: a pick of one value whose options are pictures, for
+    example a color (ORC-651). It is a button under its `label` with the
+    `picture` and the name of the pick, and a `SmallPopup` with one radio
+    group. `value` is undefined for the default, and `onValueChange` gives
+    undefined for it. The `defaultOption` has a row of its own, and the
+    `groups` are under it in rows of `columns`; a group with a `name` has a
+    heading. The arrow keys move the focus and pick nothing. The name of
+    an option is its accessible name and shows in a tooltip. Styles:
+    `src/picture-select.css`.
   - `Combobox`: Base UI Combobox, for an action such as "add this" from a
     long list. The user types to filter the `options`, and a pick calls
     `onPick` and clears the field. It keeps no value.
@@ -446,11 +457,13 @@ bun run test       # vitest
       open; a touch does not open it.
 
     `note` is a short muted text after the label, a part of the token's
-    text. `look` is "plain" (the default), "dashed" (a dashed border, for
-    a token that the app adds by itself) or "bubble" (the `--bubble` fill
-    and an `--info` border). With `groupName`, the token is a group with
-    that name. `size="small"` gives 13px semibold sans text and the
-    height of the Chips add button, for a row of status tokens in a box.
+    text. `look` is "plain" (the default) or "dashed" (a dashed border, for
+    a token that the app adds by itself). With `groupName`, the token is a
+    group with that name. `marker` draws it as a page marker in a CSS
+    color, for a row of status tokens in a box: 30px high, a pale body
+    with caps, and a darker end that holds the X. With no X the end is
+    narrow. The class `[--marker-border:2px]` gives a marker an ink border.
+    The class `ui-slap` makes a token land with a short slap when it mounts.
     SlotCircles that change, as a child, draw 15px circles with a 24px
     tap area, so the row fits in the token.
   - `Tokens`: tokens on one line that wraps. After an X removes its token,
@@ -505,7 +518,44 @@ bun run test       # vitest
     that holds content is a group named by its label. In a box that shows
     a value, the value is the group named by the label, so a screen reader
     reads the label with the value, and a test finds the value by its
-    label. `className`, where a pattern takes it, is for layout.
+    label. `className`, where a pattern takes it, is for layout. In a part
+    with the class `ui-cut-out`, the boxes look cut out of paper (ORC-644).
+    `ui-cut-box` gives that look to a box that the app draws itself.
+    - `Tape`: a strip of washi tape, 96px wide, over the top edge of a box
+      (ORC-646). It is the first child of a `FramedBox` or of a
+      `ui-cut-box`, and the framed box then makes room for it. `at` is its
+      middle in percent of the box, `turn` its angle in degrees, `up` the
+      space above the edge in px, and `width` its width in px. With `flat`
+      it lies in the flow with no turn, for a picture of the tape. With `side` it goes
+      down the left edge of a `relative` box, 20px wide (ORC-652). It takes no clicks, and a screen
+      reader does not see it. `tapeStyle(pattern, color)` gives the CSS
+      variables of a tape, for the `style` of the box or of an element
+      around it. The names of the patterns are in `TAPE_PATTERNS`, and
+      those of the colors in `ACCENT_COLORS`. The keys of both are in the
+      records of characters, so they do not change. Styles: `src/tape.css`.
+    - `accentStyle(color)` gives the CSS variables of an accent color with
+      no tape, for a part outside the element of `tapeStyle`: the `style`
+      of a `Dialog`. The class `ui-highlighter` on an element with
+      `--paper-raised` behind it puts the highlighter behind its text. Styles:
+      `src/highlighter.css`.
+    - `Sticker`: a pixel icon as a die-cut sticker, with a dark outline and
+      a white edge that follow its shape (ORC-645). `icon` is a
+      `PixelIconName`, `color` a key of `ACCENT_COLORS`, `size` 24, 48 or
+      72, and `turn` its angle in degrees. It has `aria-hidden`: put a text
+      beside it when it has a meaning. `className` is for layout, and for
+      the class `ui-slap`: a sticker with it lands with a short slap when it
+      mounts. Styles: `src/sticker.css`.
+    - `AccentSwatch`: a 24px dot in the sticker color of an accent `color`,
+      with its outline, for a pick of the color (ORC-651). It has
+      `aria-hidden`: the option has the name of the color. Styles:
+      `src/sticker.css`.
+    - `Photo`: an instant photo, 128px wide, with a `caption` of one line
+      (ORC-650). It shows after its `image` loads, so an image that does
+      not load gives no empty frame. `taped` puts a strip of tape over its
+      top edge, and `style` takes the variables of `tapeStyle`. `size="small"`
+      is 66px wide with no caption, and `fallback` shows in place of an image
+      that does not load (ORC-652). It has
+      `aria-hidden`. Styles: `src/photo.css`.
     - `Label`: a label in the label style (Inter caps, 10.5px, muted).
     - `FramedBox`: content in a box, with the label under it on a
       hairline. With `labelId`, the box is not a group, and the caller
@@ -522,8 +572,8 @@ bun run test       # vitest
     - `toggle` (`BoxToggleProps`) on `SmallBox` or `StatBox` makes the
       whole box one bare `Toggle`, with the props of a Toggle:
       `pressed`, `onPressedChange`, `aria-label`, and the pointer and
-      focus events. The box keeps its look and its size. Under a mouse it
-      has an inset ring. A small box is named by its label, and its value
+      focus events. The box keeps its look and its size. Under a mouse and
+      with the keyboard focus it has an inset ring. A small box is named by its label, and its value
       shows the state, so give a mark in the value `aria-hidden`. A stat
       box is named by `aria-label`, else by `name` or the label. The oval
       and the value describe it. A pressed stat box has the inset ring and
@@ -534,8 +584,9 @@ bun run test       # vitest
       the title (`aria-labelledby`).
     - `SlotCircles`: `count` plain circles; the first `marked` fill solid
       in `color` ("ink", "success", "caution" or "info"). A `marked` above
-      `count` marks them all. `mark="slash"` keeps a marked circle empty,
-      with a muted outline and an ink slash across it. `size="small"`
+      `count` marks them all. `mark="scribble"` keeps a marked circle empty,
+      with a muted outline and a scribble over it (ORC-647), in the
+      accent color of `accentStyle` or `tapeStyle`, else in ink. `size="small"`
       draws 12px circles closer together. `shape="diamond"` draws each
       circle as a diamond of the same size, with the same rules, to set
       one group apart from others. Without `onChange` it takes no clicks,
@@ -590,7 +641,7 @@ bun run test       # vitest
     and the text is muted. Without `onSpentChange`, it shows the spent
     uses and takes no clicks. With `onSpentChange(spent)`, the owner
     stores the count and sets the new `spent`: the circles are
-    `SlotCircles` with the slash mark and the rule "one more, one less",
+    `SlotCircles` with the scribble mark and the rule "one more, one less",
     one Tab stop that a screen reader reads as "{title}, 2 of 3 spent", or
     with a `unit` "{title}, 1 of 3 {unit} left"; a
     pool gets a minus button ("Spend 1 {title}") and a plus button
@@ -679,9 +730,13 @@ bun run test       # vitest
     page, and the children are then the full label as a string. `Shell`
     takes the `width` of the page (`PageWidth`): `"text"` (720px),
     `"standard"` (960px) or `"full"` (the page column, 1200px at most).
-    The page sits at the left of the column (ORC-428). The first Tab stop
+    The page sits at the left of the column (ORC-428). `dots` puts the dots
+    of a notebook page on the page column (ORC-644). The first Tab stop
     of the shell is the button "Skip to the page". It shows only with the
     focus, and it puts the focus on the page (ORC-489).
+  - `ShellMargin`: puts its children in the rail of the `Shell`, under the
+    tabs, from a part of the page (ORC-650). At 680px and below they do not
+    show.
   - `SkipButton`: a button that shows only while it has the focus, and that
     puts the focus past a part of the page with `onSkip`. The shell uses it
     for "Skip to the page". With `local`, it is under the start of its
@@ -700,7 +755,8 @@ bun run test       # vitest
     keeps it current with a ResizeObserver (ORC-481). A part that sticks
     below a stuck row reads it as its `top`.
   - `TabRow` and `tabRowOpenId`: tab names in small capitals on a rule
-    (ORC-472). The open tab has an ink line below it. `TabRow` takes a
+    (ORC-472). The open tab has an ink line below it, or with
+    `line="tape"` a 10px strip of the tape of `tapeStyle` (ORC-646). `TabRow` takes a
     `label` (the name of the tab list), `tabs` (`TabRowTab[]`, each
     `{ id, label }`), the open tab's `value`, `onChange(id)`, and the
     `panelId` of the owner's panel, which each tab controls. The owner
@@ -711,15 +767,17 @@ bun run test       # vitest
     `aria-haspopup="menu"`, text and name "More tabs") with a menu of the other
     tabs in row order, as radio items. When the open tab is in the menu,
     the More tabs button is the open tab and shows its name. A long menu
-    scrolls. A name is cut at 132px with three dots; its title and its
-    accessible name are the full name. Left and Right, Home and End move
+    scrolls. The text of a name is cut at 128px with three dots; its title
+    and its accessible name are the full name. Left and Right, Home and End move
     the focus between the tabs and the More tabs button; Enter or Space opens
     a tab or the menu. With no layout (a width of 0, as in jsdom), the row
     shows all the tabs. `end` is a small control after the tabs on the
     same rule, for example a button that adds a tab (ORC-475). It is not
     in the tab list, so it is a Tab stop of its own, and the tabs fit in
     the room before it. A `variant="bare"` Button in `end` has the look of
-    a tab name: muted, ink on hover. Styles: `src/tab-row.css`.
+    a tab name: muted, ink on hover. For a drawing of a row with no
+    controls, use its classes with `data-open` on the open tab (ORC-651).
+    Styles: `src/tab-row.css`.
   - `GroupPart`: a `heading` in bold with its `children` below it on a
     grey line at the left (ORC-472). It is a group named by its heading,
     and shows no count. With `open` and `onOpenChange` (ORC-473) a chevron
@@ -954,6 +1012,10 @@ bun run test       # vitest
   - `notBusy()`: waits until no element of the page is `aria-busy`, so
     the work that a click started has shown. `pickFromPicker` and
     `removeToken` wait for it at their end.
+  - `cssVariables(css, selector)`, `modeVariables(css)`,
+    `tokenColor(tokens, name)`, `hexColor(value)`, `mixedColor(a, p, b)` and `contrast(a, b)`: the color tokens of a CSS
+    file with its light and dark blocks, and the contrast math, for a test
+    of the colors of an app. `src/theme.test.ts` uses them too.
 - `./testing/playwright`: `pickOption(control, name)`,
   `pickFromPicker(button, names)`, `removeToken(scope, name)` and
   `notBusy(page)` for

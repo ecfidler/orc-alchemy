@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T16:44:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -472,8 +472,8 @@ The decisions are in ORC-300 and ORC-312.[^orc-300] [^orc-312]
 
 The decisions are in ORC-300, and the look is in ORC-312.[^orc-300] [^orc-312]
 
-The use bubble keeps its look of today: one blue circle for each use,
-and an ink slash on a spent circle. The app now records the spent uses.
+The use bubble keeps its look of today: one blue circle for each use. A
+spent circle has a [scribble](notebook.md#crossed-out-slots) (ORC-647). The app now records the spent uses.
 
 * **Circles** (8 uses or fewer): the rule is "one more, one less". A
   click on a free circle spends the first free circle from the left. A
@@ -945,18 +945,30 @@ One box, **Conditions and statuses**, is in the vitals panel, in a row
 under the hit points. On a phone it is on the Stats tab, in the same
 place. The box holds tokens in this order:
 
-1. The form of the character, in the bubble color, with the button "Turn
+1. The form of the character, with the button "Turn
    back" ([Wild Shape § The form in Conditions and
    statuses](wild-shape.md#the-form-in-conditions-and-statuses)).
-2. The concentration mark, in the bubble color, with an X.
+2. The concentration mark, with an X.
 3. The condition tokens, in the order of the menu.
 4. The Unconscious token that the app adds at 0 hit points.
 5. The Exhaustion token.
 6. The button **+ Add condition**.
 
+Each token is a page marker: a pale body, and a darker end that holds the
+X. A token with no X has a narrow end. The
+[Notebook look spec](notebook.md#conditions-as-page-markers) has the look
+and the color of each token.
+
 The box always shows, also when it has only the button. A read-only
 sheet, such as the builder preview, shows the tokens with no X and no
 button, and shows the box only when it has a token.
+
+Scenarios:
+
+* **When** the player adds Poisoned, **then** its page marker has the X in
+  the darker end.
+* **When** a read-only sheet shows Poisoned, **then** its marker has a
+  narrow end and no X.
 
 ## Conditions
 
@@ -975,6 +987,9 @@ button, and shows the box only when it has a token.
 * An entry has the note "speed 0" when the condition sets the speed
   to 0.
 * A condition is a token with an X. The X removes it.
+* A condition or Exhaustion that the user picks in the menu lands with a
+  short slap. The tokens do not move when the sheet opens, and the
+  Unconscious token that the app adds does not either.
 * A click on the name of a token opens a small popup with the rule text
   of the condition from the SRD, as a short list of rule points. On a
   screen with no hover, the name has the touch mark (ORC-486). The rule
@@ -1005,6 +1020,15 @@ button, and shows the box only when it has a token.
   exhaustion level 6 ends the concentration, the text has both parts:
   "Stunned added. Concentration on Bless ended."
 
+Scenarios:
+
+* **When** the user picks Poisoned in the menu, **then** its token lands
+  with a slap.
+* **Given** a character with Prone, **when** the sheet opens, **then** its
+  token does not move.
+* **When** the hit points go to 0, **then** the Unconscious token shows with
+  no slap.
+
 ## Exhaustion
 
 * Exhaustion has no control of its own. The menu entry "Exhaustion" adds
@@ -1016,7 +1040,9 @@ button, and shows the box only when it has a token.
 * The token has no "Level n" label and no effect text.
 * The sixth circle is red (`--danger`), because level 6 is death
   (ORC-486). When the sheet is narrower than 720px, each circle has a
-  tap area 40px tall and 30px wide, so the token fits the panel.
+  tap area 40px tall and 30px wide, so the token fits the panel. In a
+  window narrower than 390px it is 25px wide, and in one narrower than
+  360px the circles are on a line under the name.
 * A hover on the token shows the effects of the six levels. The levels
   that apply are bold. A click on the name shows the same popup, for
   touch.
@@ -1052,6 +1078,10 @@ The app applies these effects. It rounds down to a whole number, with no
 
 Scenarios:
 
+* **When** the window is 375px wide, **then** the name, the circles and the X
+  are on one line in the panel.
+* **When** the window is 344px wide, **then** the circles are on a line under
+  the name.
 * **Given** 30 of 45 hit points at exhaustion level 3, **when** the user
   sets level 4, **then** the hit points are 22 and the toast says
   "Exhaustion 3 → 4, hit points 30 → 22."
@@ -1117,9 +1147,11 @@ the marks below ([Wild Shape § The mark](wild-shape.md#the-mark)).
 
 * The Inspiration box in the left column is a button. A click sets
   inspiration, and a second click removes it.[^orc-303]
-* With inspiration, the box shows a mark. The mark is the `check` icon,
-  until inspiration has an icon of its own. The box does not change its
-  size.
+* With inspiration, the box shows a mark: the sticker of The Star, 48px
+  and yellow ([Notebook look § Inspiration](notebook.md#inspiration)).
+  It goes over the edges of its part of the box, and the box does not
+  change its size. It lands with a slap when the player turns inspiration
+  on, and not when the sheet opens.
 * No rest changes inspiration.
 * The button has `aria-pressed`. Its accessible name is "Inspiration".
   The mark is hidden from a screen reader, because `aria-pressed` gives
@@ -1181,7 +1213,8 @@ Scenarios:
 
 * Each ability box in the left column is a button.[^orc-304]
 * On hover and on keyboard focus, the saving throw and the skills of
-  that ability get a highlight in the note color (ORC-485). No other part
+  that ability get the [highlighter](notebook.md#the-highlighter), a
+  stroke in the accent color of the character (ORC-647). No other part
   of the sheet does. Constitution has no skill, so only its saving throw
   gets the highlight.
 * A click or a tap keeps the highlight. A second click on the same
@@ -1190,9 +1223,7 @@ Scenarios:
   that a click gives does not show the highlight. Only a focus that the
   browser shows as a keyboard focus (`:focus-visible`) shows it.
 * The highlight is not play state. The app does not save it.
-* The highlight changes only colors, so no text moves. The line gets the
-  note color as its background, 3px past its edges. The text on it is
-  in the note ink, because the note stays yellow in the dark theme.
+* The highlight takes no space, so no text moves.
 * Only the sheet with play controls has the highlight. In the builder
   preview, the ability boxes are not buttons.
 * The button has `aria-pressed`. Its accessible name says what it does:

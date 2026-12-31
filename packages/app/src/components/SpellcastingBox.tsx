@@ -7,6 +7,7 @@ import { bonusStr, ordinal } from "../engine/sheet-text.ts";
 import { type ListedSpell, spellGroups } from "../engine/spell-list.ts";
 import { slotGroupsOf, spentText } from "../engine/spell-slots.ts";
 import { useSpellLookup } from "../state/character.ts";
+import { SheetTape } from "./SheetTape.tsx";
 import { abbr, NARROW_TAPS, RowBox, Tag } from "./sheet-parts.tsx";
 
 /**
@@ -79,6 +80,7 @@ export function SpellcastingBox({
         )
       }
     >
+      <SheetTape box="spellcasting" />
       {groups.length > 0 && (
         <ShadedPanel>
           {groups.map((group) => (
@@ -194,6 +196,7 @@ function SlotRow({ name, small, narrow, groups, children }: { name: string; smal
     <span key={label}>
       <SlotCircles
         shape={shape}
+        mark="scribble"
         label={label}
         count={count}
         marked={spent}

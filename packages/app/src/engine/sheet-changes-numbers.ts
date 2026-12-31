@@ -2,7 +2,7 @@
 import { UNLIMITED, type Unlimited } from "../resources/amount.ts";
 import { type ResourceEntry, resourceEntries, restTag } from "../resources/sheet-resources.ts";
 import { dieName, type HitDie } from "./hit-dice.ts";
-import type { CantripAttack, Sheet, SheetFeature, Speed, Spellcaster, WeaponAttack } from "./sheet.ts";
+import type { AttackDamage, CantripAttack, Sheet, SheetFeature, Speed, Spellcaster, WeaponAttack } from "./sheet.ts";
 import { allFeatures, specialAttackParts, usesDisplay } from "./sheet-features.ts";
 import { ABILITY_NAMES, beamsNote, bonusStr, capitalized, weaponNotes } from "./sheet-text.ts";
 
@@ -160,12 +160,16 @@ const damageSize = (text: string) =>
   );
 const damage = (text: string, times = 1): Value => ({ text, size: damageSize(text) * times });
 
+/** The damage of an attack as one text: "1d8+3 Slashing". */
+const attackDamage = ({ dice, type }: AttackDamage) => `${dice} ${type}`.trim();
+
 /** The damage of a weapon as its row of Attacks shows it: "1d8+3 Slashing (1d10+3 two-handed)". */
-const weaponDamage = (weapon: WeaponAttack): Value => damage([weapon.damage ?? bonusStr(weapon.damageModifier), ...weaponNotes(weapon)].join(" "));
+const weaponDamage = (weapon: WeaponAttack): Value =>
+  damage([weapon.damage ? attackDamage(weapon.damage) : bonusStr(weapon.damageModifier), ...weaponNotes(weapon)].join(" "));
 
 /** The damage of an attack cantrip as its row of Attacks shows it: more dice, or "1d10 Force (2 beams)". */
-const cantripDamage = ({ damage: dice, beams }: CantripAttack): Value =>
-  damage([dice ?? "—", ...(beamsNote(beams) === null ? [] : [beamsNote(beams)])].join(" "), beams ?? 1);
+const cantripDamage = ({ damage: dealt, beams }: CantripAttack): Value =>
+  damage([dealt ? attackDamage(dealt) : "—", ...(beamsNote(beams) === null ? [] : [beamsNote(beams)])].join(" "), beams ?? 1);
 
 /** The attack bonus or the save DC of a special attack, and its damage. */
 function specialAttack(attack: SheetFeature): { attack: Value | null; damage: Value | null } {

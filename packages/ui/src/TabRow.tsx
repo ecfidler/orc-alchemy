@@ -25,6 +25,8 @@ export type TabRowProps = {
    * that adds a tab. It is not a part of the tab list, so it is a Tab stop of its own. The tabs fit in the room before it.
    */
   end?: ReactNode;
+  /** The line under the open tab: an ink line, or a strip of the tape that `tapeStyle` gives. "ink" by default. */
+  line?: "ink" | "tape";
 };
 
 /**
@@ -54,14 +56,14 @@ function fitCount(widths: readonly number[], row: number, gap: number, more: num
 
 /**
  * A row of tabs on a rule, in small capitals. The open tab has an ink line
- * below it. The row is one line: when the tabs do not fit, the last place is
+ * below it, or a strip of tape with `line="tape"`. The row is one line: when the tabs do not fit, the last place is
  * a More button with a menu of the other tabs, in row order. When the open
- * tab is in the menu, the More button shows its name. A name is cut at 132px;
+ * tab is in the menu, the More button shows its name. The text of a name is cut at 128px;
  * its title and its accessible name are the full name. The owner shows the
  * panel; see `panelId`. A ResizeObserver measures the row. With no layout
  * (a width of 0), the row shows all the tabs.
  */
-export function TabRow({ label, tabs, value, onChange, panelId, className, end }: TabRowProps) {
+export function TabRow({ label, tabs, value, onChange, panelId, className, end, line = "ink" }: TabRowProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const stops = useRef<(HTMLButtonElement | null)[]>([]);
@@ -117,7 +119,7 @@ export function TabRow({ label, tabs, value, onChange, panelId, className, end }
 
   const moreText = openInMenu && open ? open.label : MORE;
   return (
-    <div className={className ? `ui-tab-row ${className}` : "ui-tab-row"} data-end={end ? "" : undefined}>
+    <div className={className ? `ui-tab-row ${className}` : "ui-tab-row"} data-end={end ? "" : undefined} data-line={line}>
       <div ref={listRef} role="tablist" aria-label={label} onKeyDown={onKeyDown} className="ui-tab-row-list">
         {inRow.map((tab, i) => (
           <button

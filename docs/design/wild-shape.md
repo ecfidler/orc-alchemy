@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T16:45:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -577,10 +577,10 @@ Scenarios:
 
 ## The button Transform
 
-Transform is the solid button. It has no icon. The magic icon of Cast
-is not for it (the owner, 2026-12-31). It gets the icon of the beast when
-the [Notebook theme project](https://linear.app/orc-alchemy/project/notebook-theme-9d8f77111d5c)
-has added that icon to the app.
+Transform is the solid button. It has the `paw` icon before its label. The
+magic icon of Cast is not for it (the owner, 2026-12-31). The prototype has
+no icon there, because it is older than the paw of the
+[Notebook look](notebook.md).
 
 ## Why Transform is disabled
 
@@ -1179,8 +1179,9 @@ A number that the form changes has a green mark after it.[^orc-640]
 * It is an icon of the app: the smaller of the two sparks of the
   `sparkles` icon. It is four blocks around an empty center, with no edge
   and no shadow, in `--success`. Beside a large number it is 9px (3px for a
-  block), and beside a small number 6px (2px for a block). On the note
-  color of the ability highlight it has the ink of the note.
+  block), and beside a small number 6px (2px for a block). On the stroke
+  of the [highlighter](notebook.md#the-highlighter) it has the color of the
+  text there.
 * **Only a number that differs from the normal one has it.** It is on the
   ability boxes, the saves, the skills, the proficiency bonus, the
   passive perception, the Armor Class, the initiative, the Speed box and
@@ -1239,9 +1240,10 @@ Scenarios:
 
 ## The form in Conditions and statuses
 
-* The form is the first token of the box, before the concentration mark,
-  in the bubble color. Its text is "Wild Shape - Wolf".
-* The token has the button "Turn back". It has no X.
+* The form is the first token of the box, before the concentration mark.
+  Its text is "Wild Shape - Wolf".
+* It is a [page marker](notebook.md#conditions-as-page-markers), as each
+  token is. Its darker end holds the button "Turn back" in place of the X.
 * A click on its name opens the tab of the form and scrolls to it. The
   accessible name is "Wild Shape - Wolf: show the stat block". On a phone
   it goes to the Features tab.
@@ -1598,6 +1600,10 @@ These changes are in the same pull request as this document:
 * § A control that cannot act: the tooltip of a disabled Cast in a form.
 * § A removal: the Undo of a form.
 
+**[Notebook look spec](notebook.md)**
+
+* § Conditions as page markers: the color of the token of the form.
+
 **`GLOSSARY.md`:** the terms Form, Homebrew form, Seen form, Transform, Turn
 back, Stat block, Normal value, Form mark and Merged item. The entry App
 tab names the tab of the form.
@@ -1607,7 +1613,7 @@ derived files follow each change of it, so the change comes when the parts
 exist:
 
 * § Controls, the icon table: the mark of a form, with its two sizes and
-  its color. Later, the beast icon of Transform.
+  its color, and the `paw` icon of Transform.
 * The Hit Points box: the third part, the smaller digits and the caption on
   two lines.
 * The Spellcasting section: the words in the label row.
@@ -1622,26 +1628,34 @@ this list and Linear disagree, Linear wins.
 
 1. [Three beasts of the SRD data are
    wrong](https://linear.app/orc-alchemy/issue/ORC-642) (ORC-642).
-2. Engine: the form in the play state.
-3. Engine: evaluate a character in a form. Needs 2.
-4. Monsters in the app: load the file and show a stat block.
-5. The popup that picks a form, with the seen forms. Needs 2 and 4.
-6. The sheet in a form: values, mark, hit points and casting. Needs 3 and 5.
-7. The tab of the form, its attacks, limited actions and items. Needs 6.
-8. The end of a form: 0 hit points, notes with Undo, and rests. Needs 6.
-9. Forms from a spell. Needs 7 and 8.
-10. The Cloak of the Bat transforms. Needs 9.
-11. The Wild Shape limits of a subclass, with the suggestions. Needs 4.
-12. A druid circle in the popup, and its cost buttons. Needs 5 and 11.
-13. The Monster form shows what the sheet gets. Needs 3.
-14. [Compendium: entries for
-    monsters](https://linear.app/orc-alchemy/issue/ORC-87) (ORC-87), the last
-    pages. Needs 1, 9 and 12.
-15. Last pass: phone, keyboard and end-to-end tests. Needs 10, 13 and 14.
-16. The beast icon on Transform. Needs 5, and the ticket of the Notebook
-    theme that adds the icons (ORC-645).
-17. The owner's own pack gets its Wild Shape limits. Needs 12. The pack is a
-    private file, so this ticket makes no pull request.
+2. [Engine: the form in the play state](https://linear.app/orc-alchemy/issue/ORC-654) (ORC-654).
+3. [Engine: evaluate a character in a form](https://linear.app/orc-alchemy/issue/ORC-656) (ORC-656).
+    Needs 2.
+4. [Monsters in the app: load the file and show a stat block](https://linear.app/orc-alchemy/issue/ORC-655) (ORC-655).
+5. [The popup that picks a form, with the seen forms](https://linear.app/orc-alchemy/issue/ORC-657) (ORC-657).
+    Needs 2 and 4.
+6. [The sheet in a form: values, mark, hit points and casting](https://linear.app/orc-alchemy/issue/ORC-659) (ORC-659).
+    Needs 3 and 5.
+7. [The tab of the form, its attacks, limited actions and items](https://linear.app/orc-alchemy/issue/ORC-662) (ORC-662).
+    Needs 6.
+8. [The end of a form: 0 hit points, notes with Undo, and rests](https://linear.app/orc-alchemy/issue/ORC-663) (ORC-663).
+    Needs 6.
+9. [Forms from a spell](https://linear.app/orc-alchemy/issue/ORC-665) (ORC-665).
+    Needs 7 and 8.
+10. [The Cloak of the Bat turns its wearer into a bat](https://linear.app/orc-alchemy/issue/ORC-666) (ORC-666).
+    Needs 9.
+11. [The Wild Shape limits of a subclass, with suggestions from its text](https://linear.app/orc-alchemy/issue/ORC-658) (ORC-658).
+    Needs 4.
+12. [A druid circle in the popup, and its cost buttons](https://linear.app/orc-alchemy/issue/ORC-660) (ORC-660).
+    Needs 5 and 11.
+13. [The Monster form shows what the sheet gets](https://linear.app/orc-alchemy/issue/ORC-661) (ORC-661).
+    Needs 3.
+14. [Compendium: entries for monsters](https://linear.app/orc-alchemy/issue/ORC-87) (ORC-87).
+    Needs 1, 9 and 12. These are the last pages.
+15. [Last pass: phone, keyboard and end-to-end tests](https://linear.app/orc-alchemy/issue/ORC-667) (ORC-667).
+    Needs 10, 13 and 14.
+16. [The owner's own pack gets its Wild Shape limits](https://linear.app/orc-alchemy/issue/ORC-664) (ORC-664).
+    Needs 12. The pack is a private file, so this ticket makes no pull request.
 
 # Choices that no round asked
 
@@ -1698,7 +1712,9 @@ New in this document:
     and nothing selected.
 25. After a form ends, the last tab that the player had open besides the
     tab of the form opens. A reload in a form opens that tab too.
-26. These texts, which follow approved ones: the line under the title of
+26. The token of the form has a yellow-green end, #B7DB63, which no
+    condition has. The page markers are newer than the prototype.
+27. These texts, which follow approved ones: the line under the title of
     the popup ("Druid 5 · No flying speed", "4th-level spell, on
     yourself"), the boxes of its header, "From Circle of the Weathervane, at
     druid level 10.", "This creature is not in your content." as a reason,

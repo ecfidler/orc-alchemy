@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { storedPlay } from "./play-helpers.ts";
 import { importFile, listPane, panel, row, rows, spellPane, viewHeading } from "./spells-panel-helpers.ts";
 
@@ -39,6 +39,49 @@ test("a slot spent in the block shows on the level heading and on the sheet, and
   await expect(panel(page)).toBeHidden();
   await expect(sheetSlider(page, "1st-level slots")).toHaveAttribute("aria-valuetext", "2 of 4 spent");
   await expect(sheetSlider(page, "3rd-level slots")).toHaveAttribute("aria-valuetext", "1 of 3 spent");
+});
+
+/** The look of each circle of a group: "scribble" and its color, "solid" or "empty". */
+const looks = (group: Locator) =>
+  group.locator(".ui-slot-circle").evaluateAll((circles) =>
+    circles.map((circle) => {
+      const scribble = getComputedStyle(circle, "::after");
+      if (scribble.content !== "none") return `scribble ${scribble.backgroundColor}`;
+      return getComputedStyle(circle, "::before").backgroundColor === "rgba(0, 0, 0, 0)" ? "empty" : "solid";
+    }),
+  );
+
+test("a spent slot is crossed out in the accent color, on the sheet and in the panel; a death save is solid (ORC-647)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await importFile(page, fixture("wizard-5"));
+  const slots = sheetSlider(page, "1st-level slots");
+  expect(await looks(slots)).toEqual(["empty", "empty", "empty", "empty"]);
+  await slots.locator(".ui-slot-circle").first().click();
+  await page.mouse.move(0, 0);
+  const spent = await looks(slots);
+  expect(spent.slice(1)).toEqual(["empty", "empty", "empty"]);
+  // The outline color of Blue, the default of a wizard: #3a4bad.
+  expect(spent[0]).toMatch(/^scribble color\(srgb 0\.227\d* 0\.294\d* 0\.678\d*\)$/);
+  await page.getByRole("button", { name: "All spells" }).click();
+  await expect(rows(page).first()).toBeFocused();
+  expect(await looks(blockSlider(page, "1st-level slots"))).toEqual(spent);
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toBeHidden();
+  const failures = page.getByRole("slider", { name: "Death save failures" });
+  await failures.locator(".ui-slot-circle").first().click();
+  await page.mouse.move(0, 0);
+  expect(await looks(failures)).toEqual(["solid", "empty", "empty"]);
+});
+
+test("a spent Pact Magic slot is a diamond that is crossed out (ORC-653)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await importFile(page, "warlock-20.strict.json");
+  const pact = sheetSlider(page, "Pact slots, 5th level");
+  await expect(pact).toHaveAttribute("data-shape", "diamond");
+  expect(await looks(pact)).toEqual(["empty", "empty", "empty", "empty"]);
+  await pact.locator(".ui-slot-circle").first().click();
+  await page.mouse.move(0, 0);
+  expect(await looks(pact)).toEqual([expect.stringMatching(/^scribble /), "empty", "empty", "empty"]);
 });
 
 // A failed save in the panel (ORC-290, docs/design/spells-panel.md "A failed save").

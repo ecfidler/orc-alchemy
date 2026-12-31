@@ -41,6 +41,7 @@ function SlotGroupControl({
       count={slots.count}
       marked={slots.spent}
       shape={slots.group === "pact" ? "diamond" : "circle"}
+      mark="scribble"
       onChange={(spent) => onSpendSlots(slots.group, spent)}
       valueText={spentText}
       orientation={vertical ? "vertical" : "horizontal"}

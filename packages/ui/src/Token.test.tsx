@@ -154,23 +154,25 @@ test("with popupOnHover a touch does not open the popup", () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-test("note, look and groupName: a muted note after the text, a dashed or a bubble look, and a group with its name", () => {
+test("note, look and groupName: a muted note after the text, a dashed look, and a group with its name", () => {
   render(
     <Tokens>
       <Token label="Pears" note="from the tree" look="dashed" groupName="Pears, from the tree" />
-      <Token label="Figs" look="bubble" onRemove={() => {}} />
+      <Token label="Figs" onRemove={() => {}} />
       <Token label="Plums" look="plain" />
     </Tokens>,
   );
   const pears = screen.getByRole("group", { name: "Pears, from the tree" });
   expect([pears.dataset.look, pears.querySelector(".ui-token-note")?.textContent, pears.querySelector("button")]).toEqual(["dashed", "from the tree", null]);
   const [, figs, plums] = [...document.querySelectorAll<HTMLElement>(".ui-token")];
-  expect([figs?.dataset.look, figs?.getAttribute("role"), plums?.dataset.look]).toEqual(["bubble", null, undefined]);
+  expect([figs?.dataset.look, figs?.getAttribute("role"), plums?.dataset.look]).toEqual([undefined, null, undefined]);
 });
 
-test("size small marks the token for its small look", () => {
-  render(<Token label="Figs" size="small" />);
-  expect(document.querySelector<HTMLElement>(".ui-token")!.dataset.size).toBe("small");
+test("marker draws the token as a page marker in its color", () => {
+  render(<Token label="Figs" marker="var(--flag-green)" />);
+  const marker = document.querySelector<HTMLElement>(".ui-token")!;
+  expect(marker.dataset.marker).toBe("");
+  expect(marker.style.getPropertyValue("--marker")).toBe("var(--flag-green)");
 });
 
 test("the three label modes do not mix: props of two modes together are a type error", () => {

@@ -1,5 +1,6 @@
 // The values that the app keeps of its sheet in the entity, in `values.other`: the closed entries (closed.ts) and the
-// organization (organization.ts) of "Features & traits". The engine keeps `other` as it is, and no rule reads it.
+// organization (organization.ts) of "Features & traits", and the style of the sheet (sheet-style.ts). The engine keeps
+// `other` as it is, and no rule reads it.
 import { type Entity2014, engine2014 } from "./engine-2014.ts";
 
 export const sheetValue = (entity: Entity2014, key: string): unknown => entity.values?.other?.[key];

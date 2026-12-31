@@ -4,7 +4,7 @@ title: Notebook look spec
 description: The settled design of the notebook look of Alchemy 5e - the dotted background, cut-out boxes, washi tape, the accent color, stickers, the highlighter, crossed-out slots, damage types in color, conditions as page markers and the photo of the character, with the Sheet style choices of the Description step, the two preferences, the record, and the run order of the build tickets.
 tags: [design, theme, sheet, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T16:45:00Z }
 resource: https://linear.app/orc-alchemy/project/notebook-theme-9d8f77111d5c
 sources:
   - id: orc-643
@@ -256,7 +256,8 @@ Scenarios:
   click, as today.
 * Pact Magic slots keep their diamond and get the same scribble.
 * The circles for the uses of a feature or an item get the scribble in place
-  of their ink slash.
+  of their ink slash. A preview in a homebrew form belongs to no character,
+  so its scribble is in ink.
 * The circles have the same look in the Spells panel and in the Inventory
   popup, because the same control does the same job there
   ([One form for one job](page-rules.md#one-form-for-one-job)).
@@ -290,11 +291,13 @@ The name of a magical damage type is in color on the sheet.
 
 * It is in color in the Damage column of Attacks, in the resistances,
   vulnerabilities and immunities of Defenses, and in the text of a feature
-  when the word "damage" comes after it.
+  when the word "damage" comes after it, or after a list of types that it
+  is in: "Cold, Fire or Thunder damage".
 * Bludgeoning, piercing and slashing stay ink.
 * A word that is part of a name stays ink, for example "Fire Bolt" and
   "Cold Weather Gear".
-* Only the character sheet has these colors. The Spells panel and the
+* Only the character sheet has these colors, and the previews of a sheet
+  part in the homebrew forms. The Spells panel and the
   Compendium keep ink, as an exception to
   [One form for one job](page-rules.md#one-form-for-one-job): their pages
   are long reference text, where the colors would compete with the links.
@@ -309,6 +312,8 @@ Scenarios:
   in the color of fire.
 * **When** a feature says "resistance to cold damage", **then** "cold" is
   in the color of cold.
+* **When** a feature says "Necrotic or Radiant damage", **then** both words
+  are in color.
 * **When** the sheet shows the attack "Fire Bolt", **then** its name is
   ink.
 
@@ -346,6 +351,7 @@ the X.
 
 | Token | Color of the end |
 |---|---|
+| [The form of the character](wild-shape.md#the-form-in-conditions-and-statuses) | #B7DB63 |
 | Concentration | #7FB6FF |
 | Poisoned | #7EE08F |
 | Frightened | #C9A6FF |
@@ -359,7 +365,9 @@ the X.
 | Exhaustion | #EBA98C |
 | Blinded, Incapacitated, Unconscious | #AEB6C2 |
 
-The body is 55% of that color on white, in light and in dark mode.
+The body is 55% of that color on white, in light and in dark mode. The page
+of dark mode is black, so an ink border has a rim of 2px around it there, in
+the color of the end.
 
 Scenarios:
 
@@ -424,12 +432,16 @@ The player changes the three choices in the
   only. A click, Enter or Space picks, so a player can look at each option
   with the keyboard before the popup closes.
 * The name of an option is its accessible name, and it shows as a tooltip on
-  hover and on keyboard focus: "Leaves", "Pink", "Paw".
+  hover and on keyboard focus: "Leaves", "Pink", "Paw". "Default" has its
+  name beside its picture, so it has no tooltip.
 * These popups show pictures, so they are an exception to the picker from 7
   options in [One form for one job](page-rules.md#one-form-for-one-job).
 * **The sample.** Under the buttons is a small part of a sheet, with the
-  name box, its sticker, a strip of tape, a highlighted skill, an open tab
-  and the photo. It shows each pick at once.
+  name box, its sticker, a strip of tape, a highlighted skill and an open
+  tab, and the photo when the character has an image link. It shows each
+  pick at once. It has its tape also while the tape is turned off in
+  [Preferences](#the-two-preferences). It is only a picture, so a screen
+  reader does not get it: the buttons have the names of the picks.
 
 The names of the patterns are in [The tape](#the-tape), and those of the
 colors are in [The colors](#the-colors).
@@ -442,9 +454,13 @@ Scenarios:
   the popup closes, the button says "Leaves", and the sample has tape with
   leaves.
 * **Given** the open popup "Accent color", **when** the player presses an
-  arrow key, **then** the focus moves and the color does not change.
+  arrow key, **then** the focus moves, the color does not change, and the
+  tooltip has the name of the option with the focus. On "Default" there is
+  no tooltip.
 * **Given** the tape pattern Leaves, **when** the player picks "Default",
   **then** the tape follows the class again.
+* **Given** the tape is turned off in Preferences, **when** the step opens,
+  **then** the sample has its tape.
 
 ## The icons
 
@@ -506,7 +522,10 @@ style of its character.
   or else its sticker at 48px. It takes the place of the 48px portrait of
   today. An image that does not load gives the sticker.
 * Both stand in the middle of a place that is 66px wide, so the names line
-  up and do not move when an image fails.
+  up. For a character with an image link the place is 73px high, the height
+  of the photo, so nothing moves when the image loads or fails.
+* The sticker is turned by 5 degrees to the right or 6 to the left, by the
+  length of the name, so the stickers do not stand in line.
 * The row has the fill `--paper-raised`. The name, the race and the
   classes, and the actions stay as they are.
 * The checkbox for the tape in [Preferences](#the-two-preferences) has no
@@ -585,8 +604,8 @@ Scenarios:
 * **On a phone** the sheet has the tape, the stickers and the marks. Only
   the photo does not show.
 * **Motion:** the star of Inspiration and a new condition land with a
-  short slap of 0.22s. Under `prefers-reduced-motion: reduce` they do not
-  move.
+  short slap of 0.22s, when the player turns them on and not when the sheet
+  opens. Under `prefers-reduced-motion: reduce` they do not move.
 * No mark moves another part of the sheet
   ([No layout shift](page-rules.md#no-layout-shift)).
 
@@ -605,9 +624,10 @@ Each change comes with the code, in the pull request of its build ticket.
 * § Palette and § Contrast test: `--dots`, the accent colors, and the text on
   the highlighter.
 * § Derived tokens: the ability highlight is no longer the example of
-  `--note-ink-muted`.
-* § Controls: the sticker, the new icons, the exception to the rule for
-  class icons, and the look of a small Token on the sheet.
+  `--note-ink-muted`, and `--marker-rim` is new.
+* § Controls: the picture select, the sticker, the new icons, the exception to the rule for
+  class icons, the `check` icon that no longer marks Inspiration, and the
+  look of a small Token on the sheet.
 * § Paper patterns: the cut-out box, the tape, and the scribble of the
   slot circles.
 * § Use bubble: the scribble in place of the slash.
@@ -622,8 +642,9 @@ Each change comes with the code, in the pull request of its build ticket.
 
 * § Ability highlight: the highlighter in place of the note color.
 * § Inspiration: the sticker of The Star in place of the `check` icon.
+* § Feature uses: the scribble in place of the ink slash.
 * § Conditions and statuses: the page markers, in § The box and in
-  § Conditions.
+  § Conditions, and the narrower circles in § Exhaustion.
 
 **[Features and traits spec](features-and-traits.md)**
 
@@ -698,6 +719,10 @@ smallest choice that agrees with the written rules.
    nothing for a character with no name.
 8. The names of the 67 new icons are those of the prototype
    ([The icons](#the-icons)).
+9. The scribble of a preview in a homebrew form is in ink, and the star of
+   Inspiration slaps only when the player turns it on.
+10. In dark mode, a marker with an ink border has a rim in its own color,
+    because the ink of a marker is black on a black page.
 
 # Out of scope
 

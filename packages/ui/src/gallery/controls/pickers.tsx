@@ -1,5 +1,6 @@
 // The pick sections of the gallery (ORC-417): the selects, the menu, the chips, the tokens and the picker.
 import { useState } from "react";
+import { AccentSwatch } from "../../AccentSwatch.tsx";
 import { Autocomplete } from "../../Autocomplete.tsx";
 import { Button } from "../../Button.tsx";
 import { AddChip, Chips } from "../../Chips.tsx";
@@ -8,9 +9,12 @@ import type { ListItem } from "../../ListModal.tsx";
 import { Menu, type MenuItem } from "../../Menu.tsx";
 import { NumberToggle } from "../../NumberToggle.tsx";
 import { AddButton, Picker } from "../../Picker.tsx";
+import { PictureSelect } from "../../PictureSelect.tsx";
 import { Select, SelectBox, type SelectOption } from "../../Select.tsx";
+import { Sticker } from "../../Sticker.tsx";
 import { TextInput } from "../../TextInput.tsx";
 import { Token, Tokens } from "../../Token.tsx";
+import { ACCENT_COLORS, type AccentColor } from "../../tape-style.ts";
 import { Example, Examples, type GallerySection, Said, useFakeBusy } from "../parts.tsx";
 
 const FRUIT: readonly SelectOption<string>[] = [
@@ -233,14 +237,20 @@ function TokensExamples() {
           </Button>
         )}
       </Example>
-      <Example label="Looks and sizes">
+      <Example label="Looks">
         <Tokens>
           <Token label="Plain, no X" />
           <Token label="Dashed" look="dashed" note="added by the app" />
-          <Token label="Bubble" look="bubble" />
-          <Token label="Small" size="small" />
           <Token label="Marked" marked note="changed" />
           <Token label="A long text that wraps inside the token on a narrow page" />
+        </Tokens>
+      </Example>
+      <Example label="Page markers: with an X, with no X, with a border, and one that the app added">
+        <Tokens>
+          <Token label="Ripe" marker="var(--flag-green)" onRemove={() => {}} />
+          <Token label="Read only" marker="var(--flag-purple)" />
+          <Token label="Important" marker="var(--flag-yellow)" className="[--marker-border:2px]" onRemove={() => {}} />
+          <Token label="Added" marker="var(--flag-orange)" look="dashed" note="by the app" />
         </Tokens>
       </Example>
       <Example label="Busy X: click it">
@@ -357,8 +367,61 @@ function Pickers() {
   );
 }
 
+const FEW_ICONS = [
+  ["leaf", "Leaf"],
+  ["paw", "Paw"],
+  ["key", "Key"],
+  ["bell", "Bell"],
+  ["mug", "Mug"],
+] as const;
+
+/** A group with no name, and two groups with names. */
+function PictureSelects() {
+  const [color, setColor] = useState<AccentColor | undefined>();
+  const [icon, setIcon] = useState<(typeof FEW_ICONS)[number][0] | undefined>("paw");
+  const icons = FEW_ICONS.map(([value, name]) => ({ value, name, picture: <Sticker icon={value} color="teal" /> }));
+  return (
+    <Examples>
+      <Example label="The default picked, one group" className="w-56">
+        <PictureSelect<AccentColor>
+          label="Color"
+          value={color}
+          onValueChange={setColor}
+          picture={<AccentSwatch color={color ?? "gray"} />}
+          defaultOption={{ name: "Default", picture: <AccentSwatch color="gray" /> }}
+          groups={[
+            {
+              options: (Object.keys(ACCENT_COLORS) as AccentColor[]).map((value) => ({
+                value,
+                name: ACCENT_COLORS[value].name,
+                picture: <AccentSwatch color={value} />,
+              })),
+            },
+          ]}
+          columns={7}
+        />
+      </Example>
+      <Example label="A pick, two groups with headings" className="w-56">
+        <PictureSelect
+          label="Icon"
+          value={icon}
+          onValueChange={setIcon}
+          picture={<Sticker icon={icon ?? "potion"} color="teal" size={24} />}
+          defaultOption={{ name: "Default", picture: <Sticker icon="potion" color="teal" /> }}
+          groups={[
+            { name: "Outside", options: icons.slice(0, 2) },
+            { name: "Inside", options: icons.slice(2) },
+          ]}
+          columns={5}
+        />
+      </Example>
+    </Examples>
+  );
+}
+
 export const PICK_SECTIONS: readonly GallerySection[] = [
   { id: "select", title: "Select and select box", shows: ["Select", "SelectBox"], Body: Selects },
+  { id: "picture-select", title: "Picture select", shows: ["PictureSelect", "AccentSwatch"], Body: PictureSelects },
   { id: "combobox", title: "Combobox", shows: ["Combobox"], Body: Comboboxes },
   { id: "autocomplete", title: "Autocomplete", shows: ["Autocomplete"], Body: Autocompletes },
   { id: "menu", title: "Menu", shows: ["Menu"], Body: Menus },

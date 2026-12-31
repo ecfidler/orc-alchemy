@@ -1,7 +1,7 @@
 // Small parts that more than one section of the character sheet uses: the ability abbreviation, the tag, the
 // disadvantage mark, the row box, the field list and the table.
 import { Label, Menu, type MenuProps } from "@orc-alchemy/ui";
-import { type ReactNode, useId } from "react";
+import { Fragment, type ReactNode, useId } from "react";
 import { disadvantageName } from "../engine/conditions.ts";
 import type { Ability } from "../engine/sheet.ts";
 
@@ -21,7 +21,7 @@ export function Tag({ children }: { children: ReactNode }) {
 /**
  * The disadvantage mark of a roll (ORC-500): "DIS" in red Inter caps, in the size of a tag, after the text of a save, a
  * skill or an attack. A screen reader reads its causes, "Disadvantage: Poisoned, Exhaustion", and a mouse shows them as
- * a title. In the ability highlight it takes the ink of the note: the dark red on the yellow note is under 3 : 1.
+ * a title. The highlighter does not go behind it.
  * With no cause, it shows nothing, or, with `keepSpace`, it keeps its space, with no text in the row and nothing for a
  * screen reader: a row whose width can change, such as a row of Attacks, does not move when the mark comes
  * (docs/design/sheet-interactivity.md, "No layout shift").
@@ -34,7 +34,7 @@ export function DisadvantageMark({ causes, keepSpace = false }: { causes: readon
   }
   const name = disadvantageName(causes);
   return (
-    <span role="img" aria-label={name} title={name} data-disadvantage="" className={`${look} text-danger [.skill-highlight_&]:text-ink`}>
+    <span role="img" aria-label={name} title={name} data-disadvantage="" className={`${look} text-danger`}>
       Dis
     </span>
   );
@@ -70,7 +70,7 @@ export function RowBox({
   menu?: RowBoxMenu;
   children: ReactNode;
 }) {
-  const box = `grid min-w-24 flex-[0_0_auto] grid-rows-[1fr_auto] border-[1.5px] border-rule-strong bg-paper-raised px-3.5 py-2 text-center @max-[719px]:max-w-28 @max-[719px]:min-w-0 @max-[719px]:flex-[1_1_0] @max-[719px]:px-1.5 ${
+  const box = `ui-cut-box grid min-w-24 flex-[0_0_auto] grid-rows-[1fr_auto] px-3.5 py-2 text-center @max-[719px]:max-w-28 @max-[719px]:min-w-0 @max-[719px]:flex-[1_1_0] @max-[719px]:px-1.5 ${
     shield ? "rounded-[8px_8px_50%_50%/8px_8px_34%_34%] pb-3.5" : besideShield ? "rounded-md pb-3.5" : "rounded-md"
   }`;
   const value = "self-start text-[26px] leading-[1.1] font-medium tabular-nums";
@@ -90,7 +90,7 @@ export function RowBox({
         checked={menu.checked}
         disabledValues={menu.disabledValues}
         onPick={menu.onPick}
-        className={`${box} ${BOX_RING}`}
+        className={`${box} ${CUT_BOX_RING}`}
       >
         <span className={value}>{children}</span>
         {boxLabel}
@@ -110,6 +110,10 @@ export function RowBox({
 /** The hover ring and the touch mark of a box that is a button and opens a popup, in place of the focus outline. */
 export const BOX_RING =
   "touch-mark cursor-pointer outline-none hover:shadow-[inset_0_0_0_2px_var(--ink)] focus-visible:shadow-[inset_0_0_0_2px_var(--ink)] data-[popup-open]:shadow-[inset_0_0_0_2px_var(--ink)]";
+
+/** BOX_RING for a cut-out box: the shadow of the box stays under the ring. */
+export const CUT_BOX_RING =
+  "touch-mark cursor-pointer outline-none hover:shadow-(--box-ring) focus-visible:shadow-(--box-ring) data-[popup-open]:shadow-(--box-ring)";
 
 /** Text that shows `short` in its place when the sheet is narrower than 720px. */
 export function ShortWhenNarrow({ text, short }: { text: string; short: string }) {
@@ -136,14 +140,20 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function FieldList({ fields }: { fields: [string, string[]][] }) {
+/** Each label with its values, one after the other: "Resistances: Cold, Fire". A field with no value does not show. `draw` draws a value. */
+export function FieldList({ fields, draw = (value) => value }: { fields: [string, string[]][]; draw?: (value: string) => ReactNode }) {
   return (
     <dl className="text-[14.5px]">
       {fields.map(
         ([label, values]) =>
           values.length > 0 && (
             <Field key={label} label={label}>
-              {values.join(", ")}
+              {values.map((value, i) => (
+                <Fragment key={i}>
+                  {i > 0 && ", "}
+                  {draw(value)}
+                </Fragment>
+              ))}
             </Field>
           ),
       )}

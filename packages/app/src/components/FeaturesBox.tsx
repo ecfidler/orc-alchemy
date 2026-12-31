@@ -18,12 +18,14 @@ import { organizedTab } from "../features/organize.ts";
 import { allSections, appTabs, shortName, type TabItem } from "../features/tabs.ts";
 import { orderedTabs, type SheetTab } from "../features/user-tabs.ts";
 import { storedFeaturesTab, storeFeaturesTab } from "../state/features-tab.ts";
+import { useSheetTape } from "../state/notebook-preferences.ts";
 import { bubbleUses, EntrySection, Features, typeMark } from "./EntrySection.tsx";
 import { FooterLinks, NoEntries } from "./FeaturesParts.tsx";
 import { type ItemRowControls, ItemRowView, ItemSection } from "./ItemRows.tsx";
 import { SheetText } from "./LongText.tsx";
 import { OrganizeList, organizeHint, useOrganizeMode } from "./OrganizeList.tsx";
 import { type Costs, optionCost, ResourceSection, resourceBubbleProps } from "./ResourceEntries.tsx";
+import { SheetTape } from "./SheetTape.tsx";
 import { useTabControls } from "./TabControls.tsx";
 
 /** The name of the box. It is also the name of its tab list. */
@@ -94,6 +96,7 @@ export function FeaturesBox({
   const [chosen, setChosen] = useState(() => (characterId === undefined ? undefined : storedFeaturesTab(characterId)) ?? "all");
   const open: SheetTab = row.find((tab) => tab.id === chosen) ?? row[0];
   const panelId = useId();
+  const [tape] = useSheetTape();
   const panel = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const costs: Costs = { resources: sheet.resources, slots: sheet.spellcasting, onCost: play?.onCost };
@@ -159,7 +162,7 @@ export function FeaturesBox({
       top={top}
       lead={lead}
       footer={footer || undefined}
-      tabRow={<TabRow label={BOX} tabs={row} value={open.id} onChange={change} panelId={panelId} end={controls.plus} />}
+      tabRow={<TabRow label={BOX} tabs={row} value={open.id} onChange={change} panelId={panelId} end={controls.plus} line={tape ? "tape" : "ink"} />}
       dialogs={controls.dialogs}
     >
       {organizing && (
@@ -220,6 +223,7 @@ function BoxFrame({ scrolls, ...props }: FrameProps & { scrolls: boolean }) {
   const { top, lead, footer, tabRow, dialogs, children } = props;
   return (
     <FramedBox label={BOX} action={footer} lead={lead} className="flex max-h-[max(100dvh,400px)] flex-col gap-1.5">
+      <SheetTape box="features" />
       <div ref={top} className="flex min-h-0 flex-col gap-2.5">
         {tabRow}
         {children}
@@ -248,6 +252,7 @@ function PhoneFrame({ top, lead, footer, tabRow, dialogs, children }: FrameProps
   useHeightVar(stuckRow, top, "--features-row-height");
   return (
     <FramedBox label={BOX} className="isolate">
+      <SheetTape box="features" />
       <div ref={top} className={PHONE_TOP}>
         <div ref={stuckRow} className="sticky top-[var(--ui-tabs-height,0px)] z-[2] min-w-0 bg-[var(--ui-sticky-fill,var(--paper-raised))]">
           {tabRow}

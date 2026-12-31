@@ -1,5 +1,6 @@
 import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { type ConditionAction, conditionRules } from "../engine/conditions.ts";
 import { engine2014, loadEngine2014, type PlayState } from "../engine/engine-2014.ts";
@@ -48,12 +49,11 @@ test("the menu lists the conditions that are not set, with the notes immune and 
   expect(onAction.mock.calls).toEqual([[{ kind: "add", condition: "charmed" }]]);
 });
 
-test("the concentration token is first, in the bubble look; each X has the name of the spec", () => {
+test("the concentration token is first; each X has the name of the spec", () => {
   const onAction = vi.fn<(action: ConditionAction) => void>();
   render(<ConditionsBox sheet={sheet({ concentration: "hold-person", conditions: ["poisoned", "grappled"] })} onAction={onAction} />);
   expect(tokenNames()).toEqual(["Concentrating on Hold Person", "Grappled", "Poisoned"]);
   const mark = screen.getByRole("group", { name: "Concentrating on Hold Person" });
-  expect(mark.dataset.look).toBe("bubble");
   fireEvent.click(within(mark).getByRole("button", { name: "Stop concentrating on Hold Person" }));
   fireEvent.click(screen.getByRole("button", { name: "Remove Poisoned" }));
   expect(screen.getByRole("button", { name: "Remove Grappled" })).toBeTruthy();
@@ -175,4 +175,58 @@ test("a read-only sheet shows the Exhaustion token with its level and no X", () 
   const token = screen.getByRole("group", { name: "Exhaustion" });
   expect(within(token).getByRole("img", { name: "Exhaustion: 3 of 6" })).toBeTruthy();
   expect(within(token).queryByRole("button", { name: "Remove Exhaustion" })).toBeNull();
+});
+
+test("each token is a page marker in the color of its condition; one with no X has none on a read-only sheet", () => {
+  const { unmount } = render(
+    <ConditionsBox sheet={sheet({ concentration: "hold-person", conditions: ["poisoned", "stunned"], exhaustion: 2 })} onAction={vi.fn()} />,
+  );
+  const markers = () => [...box().querySelectorAll<HTMLElement>(".ui-token[data-marker]")];
+  expect(markers().map((token) => token.style.getPropertyValue("--marker"))).toEqual([
+    "var(--condition-concentration)",
+    "var(--condition-poisoned)",
+    "var(--condition-stunned)",
+    "var(--condition-exhaustion)",
+  ]);
+  expect(markers().every((token) => token.querySelector(":scope > .ui-x-button"))).toBe(true);
+  unmount();
+  render(<ConditionsBox sheet={sheet({ conditions: ["poisoned"] })} />);
+  expect(markers()).toHaveLength(1);
+  expect(markers()[0].querySelector(".ui-x-button")).toBeNull();
+});
+
+test("a token lands with a slap when the user adds it from the menu, and not when the sheet opens", async () => {
+  function Box() {
+    const [play, setPlay] = useState<Partial<PlayState>>({ conditions: ["prone"] });
+    const add = (action: ConditionAction) =>
+      setPlay((last) =>
+        action.kind === "add"
+          ? { ...last, conditions: [...(last.conditions ?? []), action.condition] }
+          : action.kind === "exhaustion"
+            ? { ...last, exhaustion: action.level }
+            : last,
+      );
+    return <ConditionsBox sheet={sheet(play)} onAction={add} />;
+  }
+  render(<Box />);
+  const slapped = () => [...box().querySelectorAll(".ui-slap")].map((token) => token.getAttribute("aria-label"));
+  expect(slapped()).toEqual([]);
+  await pickOption(screen.getByRole("button", { name: "Add condition" }), "Poisoned");
+  expect(slapped()).toEqual(["Poisoned"]);
+  await pickOption(screen.getByRole("button", { name: "Add condition" }), "Exhaustion");
+  expect(slapped()).toEqual(["Exhaustion"]);
+});
+
+test("the Unconscious token that the app adds at 0 hit points has no slap, also after the user added Unconscious from the menu", async () => {
+  function Box() {
+    const [play, setPlay] = useState<Partial<PlayState>>({ currentHp: 0 });
+    return <ConditionsBox sheet={sheet(play)} onAction={(action) => setPlay({ currentHp: 0, conditions: action.kind === "add" ? [action.condition] : [] })} />;
+  }
+  render(<Box />);
+  const slapped = () => Boolean(box().querySelector(".ui-slap"));
+  expect([tokenNames(), slapped()]).toEqual([["Unconscious, 0 hit points"], false]);
+  await pickOption(screen.getByRole("button", { name: "Add condition" }), "Unconscious speed 0");
+  expect([tokenNames(), slapped()]).toEqual([["Unconscious"], true]);
+  fireEvent.click(screen.getByRole("button", { name: "Remove Unconscious" }));
+  expect([tokenNames(), slapped()]).toEqual([["Unconscious, 0 hit points"], false]);
 });

@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T00:13:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T08:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -51,7 +51,9 @@ decision wins. For example, `--note-shadow` comes from the shell prototype
 The motif is **Paper**.[^theme-notes] The app must feel like a physical
 character sheet, but it does not copy paper literally. Graphite-dark text on
 a slightly yellow off-white page, bold marker accents, a yellow note for
-things the user must act on, and a subtle grain.
+things the user must act on, and a subtle grain. The paper is a page from a
+notebook: it has dots, and the boxes of the character sheet are cut out and
+laid on it. The [Notebook look spec](notebook.md) has the rules of that look.
 
 # Tokens
 
@@ -95,9 +97,17 @@ borders and marks. Every text pair passes in both modes.
 | `--stain-wash` | Mug stain fill | #A87442 | #C8915A | — |
 | `--stain-op` | Mug stain opacity | .55 | .62 | — |
 | `--desk` | The window outside the shell on a wide screen (ORC-428) | #ECE5D8 | #141414 | — |
+| `--dots` | The dots of the page (decoration only, ORC-644) | #B9CFE2 | #24303B | — |
 
 The accent meanings are provisional. Ethan can change them later. Red is
 never a tab color, so red always means "failed".
+
+The 13 **accent colors** (ORC-646) are not tokens. A character has one of
+them, and its tape has that color. Each one has four values, the same in
+light and in dark mode, in `ACCENT_COLORS` of the package. The table is in
+[Notebook look § The colors](notebook.md#the-colors). The sticker, the
+highlighter and the scribble of a spent circle have the accent color too
+(ORC-647).
 
 ## Derived tokens
 
@@ -106,15 +116,24 @@ never a tab color, so red always means "failed".
 | `--panel` | `color-mix(in srgb, var(--ink) 6%, var(--paper))` (the shaded panel) |
 | `--bubble` | `color-mix(in srgb, var(--info) 12%, var(--paper-raised))`; dark 18% |
 | `--note-edge` | `color-mix(in srgb, var(--note) 70%, #000)`; dark 75% (the folded corner) |
-| `--note-ink-muted` | `color-mix(in srgb, var(--note-ink) 72%, var(--note))` (muted text on a note, for example a skill with no proficiency in the ability highlight); 5.60 / 8.19 on `--note` |
+| `--note-ink-muted` | `color-mix(in srgb, var(--note-ink) 72%, var(--note))` (muted text on a note); 5.60 / 8.19 on `--note` |
 | `--grain-opacity` | .05; dark .07 |
+| `--lift` | The soft shadow of a cut-out box; dark a 1px line, #2E2E2E |
+| `--highlighter-mix` | 72%; dark 38% (the part of the tape color in the stroke of the highlighter) |
+| `--marker-rim` | 0px; dark 2px (the rim around the ink border of a page marker) |
+| `--scribble-mix` | 0%; dark 100% (the part of the tape color in the scribble of a spent circle; the rest is the outline color) |
 
 ## Contrast test
 
 The package has a unit test that computes the contrast of each text pair in
 the table above, in both modes, and fails below 4.5 : 1 (3 : 1 for
 `--rule-strong` and `--caution` as a mark). When you add a text token, add a
-row to the test.
+row to the test. The test also checks the two texts on the highlighter,
+`--ink` and the muted text, on each of the 13 accent colors in both modes
+(ORC-647). The colors of 5e words are in the CSS of the app, and a unit
+test there checks them with the same math: `--flag-ink` on the body and on
+the end of each page marker (ORC-648), and the ten damage types on
+`--paper-raised` and `--panel` in both modes (ORC-649).
 
 # Type and texture
 
@@ -393,15 +412,27 @@ homebrew forms. They have no game words: the app gives the lists.
 * **Token** and **Tokens:** a pick as a small box with its name and an X
   named "Remove {name}". Tokens sit on one line that wraps, and a long name
   wraps inside its token. A token can hold a small control. A token can
-  have a short muted note after its name, a dashed border (a token that
-  the app adds by itself), a 2px border (a condition that takes the
-  character out of the fight, ORC-486) or the `--bubble` fill with an
-  `--info` border.
-  Its name can be a button that opens a small popup under it. A small
-  token has 13px semibold Inter text (ORC-322). The popup can also open
+  have a short muted note after its name, and a dashed border (a token that
+  the app adds by itself).
+  Its name can be a button that opens a small popup under it. The popup can also open
   when a mouse is over the token, with no focus move, and it closes when
   the mouse leaves, unless a click opened it. Slot circles in a token are
   15px, with a 24px tap area (ORC-323).
+* **Page marker** (ORC-648): the look of a token in Conditions and statuses,
+  as a flag tab of the shell. It is 30px high, with a body of 55% of its
+  color on white and an end in the full color. The end is 30px wide and
+  holds the X, or it is 12px wide with no X. The label is Inter caps,
+  12px, weight 600, in `--flag-ink`. A condition that takes the character
+  out of the fight has a 2px ink border (ORC-486), and in dark mode a
+  rim of 2px in the color of the marker around it (`--marker-rim`),
+  because the ink of a marker is black there too. The colors are the same
+  in both modes. They are `--condition-…` tokens in the CSS of the app
+  (`sheet-colors.css`), and
+  [Conditions as page markers](notebook.md#conditions-as-page-markers)
+  lists them. The X stays in `--flag-ink`, and a hover darkens the end
+  behind it. Under 720px the name and the X have a tap area 40px high,
+  and a marker with a note is set tighter, so Unconscious at 0 hit points
+  and "+ Add condition" stay on one row at 390px.
 * **Source tag** (ORC-345): a small box that only shows where a value
   comes from, for example "+2 Race" in an ability box of the builder. It
   is not a Token and not a ui control: it has no X and no action. It has
@@ -446,6 +477,16 @@ homebrew forms. They have no game words: the app gives the lists.
   the menu the width of another part, for example the vitals panel on a
   phone; the menu is then at least that wide and as tall as the screen
   lets it be. Narrower than 720px, each item is 40px tall.
+* **PictureSelect** (ORC-651): a select whose options are pictures. It is
+  a button 40px high with the look of a Select, and it shows the picture
+  and the name of the pick. It opens a small popup. The option for the
+  default is on a row of its own there, with its name beside its picture.
+  The other options are in an even grid under it, in groups that can have
+  a heading. An option is 40px high or more, has the panel fill under a
+  mouse, and a 2px ink ring inside it while it is picked. The name of an
+  option shows in the tooltip of the ReasonButton, above the option, under
+  a mouse and on keyboard focus. The arrow keys move the focus and pick
+  nothing. A list higher than 420px scrolls in the popup.
 * **SplitButton** (ORC-320): a Button and an arrow part that touch, in a
   group. The main part does the usual action and can show a pixel icon.
   The arrow part has a down mark, a 1px line of the paper color on its
@@ -568,13 +609,14 @@ a shadow of 1 pixel below it. `PixelIcon` in the package draws an icon at
 16px, so each pixel of the art is one CSS pixel. The shape has the text
 color, the edge has 75 percent of it, and the shadow has 25 percent of it.
 Thus one drawing is correct on paper, in dark mode, and in a solid button.
-The rows of each icon are in `packages/ui/src/Icon.tsx`. `Button` and
+The rows of each icon are in `packages/ui/src/Icon.tsx`, and those of the
+sticker icons are in the `icons-*.ts` files beside it. `Button` and
 `ButtonLink` take the name of an icon in `icon`.
 
 | Icon | Use |
 | --- | --- |
 | `pencil` | A control that opens the builder, a Customize dialog, or a homebrew form: a place where content changes. |
-| `check` | A control that confirms and closes: Save or Done of a dialog, of a homebrew form or of the builder, and the action of a confirm dialog. Also the mark of the Inspiration box, until inspiration has an icon of its own (ORC-324), and the "Done" left mark of a builder selection (ORC-340). In a list with a detail panel, the mark of the picked row, the mark before "The {noun} of this character" in the panel of the picked option, and the button "Choose {name}" of the panel, which picks and closes the list (ORC-347). |
+| `check` | A control that confirms and closes: Save or Done of a dialog, of a homebrew form or of the builder, and the action of a confirm dialog. Also the "Done" left mark of a builder selection (ORC-340). In a list with a detail panel, the mark of the picked row, the mark before "The {noun} of this character" in the panel of the picked option, and the button "Choose {name}" of the panel, which picks and closes the list (ORC-347). |
 | `x` | A control that closes and does not keep the changes: Cancel. |
 | `sparkles` | A control for spellcasting: All spells, Prepare spells, the Cast button of a spell (ORC-320), and the Spend a slot button of a slot cost (ORC-470). |
 | `external` | A link that opens a page of another site: Send feedback. |
@@ -607,7 +649,9 @@ class block. See the [Character builder spec](character-builder.md#the-class-ste
 In the Compendium, it is in a card of the classes list and before the
 name of the entry of a class. See the [Compendium spec](compendium.md).
 The package has no 5e words, so the name of an icon is the name of its
-drawing, and the app holds the list of the icon of each class.
+drawing, and the app holds the list of the icon of each class. A sticker is
+the exception to the rule: a rogue can have the leaf of the druid as its
+sticker.
 
 | Class | Icon | Drawing |
 | --- | --- | --- |
@@ -623,6 +667,15 @@ drawing, and the app holds the list of the icon of each class.
 | Sorcerer | `spiral` | A spiral. |
 | Warlock | `chain` | A chain link. |
 | Wizard | `book` | An open book. |
+
+**Stickers** (ORC-645). A `Sticker` is a pixel icon that is cut out around
+its shape: a dark outline, then a white edge, then a soft shadow. The shape
+has the sticker color of an accent color, with a lighter edge above it and
+a darker shadow below it. A sticker is 24px, 48px or 72px, so its pixels
+stay sharp. It is decoration, with `aria-hidden`. 67 pixel icons are only
+for stickers, and no control uses them. Their names are in
+[Notebook look § The icons](notebook.md#the-icons), and the look is in
+[Notebook look § Stickers](notebook.md#stickers).
 
 **Split button and popup.** The
 [Sheet interactivity spec](sheet-interactivity.md) adds two parts. A split
@@ -688,16 +741,35 @@ These patterns are in the package. They have no game meaning.
 * **Stat box:** a box with a large value and a hanging oval for a second
   value. The app's ability block uses it.
 * **Shaded panel:** a `--panel` area that groups related boxes.
+* **Cut-out box** (ORC-644): the look of each box on the character sheet
+  and on the read-only sheet of the builder. The border is 42%
+  `--rule-strong` on `--paper`, and the box has the `--lift` shadow. A
+  framed box, a small box, the details box and the Gold box have 2px
+  corners, and the shaded panel has 3px corners. The other boxes keep their
+  shape. A box that is a button keeps its ink ring. The rules are in the
+  [Notebook look spec](notebook.md#cut-out-boxes).
+* **Washi tape** (ORC-646): a strip of pixel art, 96px wide and 20px high,
+  turned by up to 2 degrees over the top edge of a box, with torn ends. It
+  has one of 13 patterns and one of the accent colors. A framed box with a
+  strip has 15px of space above its content, so the strip covers no word.
+  It takes no clicks, and a screen reader does not see it. The boxes that have
+  one are in [Notebook look § The tape](notebook.md#the-tape). A row of the
+  Characters page has the tape down its left edge, 20px wide, with straight
+  ends (ORC-652).
 * **Square marks:** filled squares for "has it" (proficiency), drawn by the
   Checkbox. A box that stands for a group that is partly checked has
   the mixed mark, a bar of the same width, 2px high.[^orc-427]
 * **Section rule:** a section title on a rule.
-* **Slot circles:** a row of plain circles. A marked circle fills solid.
-  The color is a prop (spell slots `--ink`, death-save successes
-  `--success`, failures `--caution`).
+* **Slot circles:** a row of plain circles. A marked circle fills solid,
+  in a color that is a prop (death-save successes `--success`, failures
+  `--caution`). With the scribble mark (ORC-647), a marked circle stays
+  empty, with an `--ink-muted` outline and a pencil scribble over it.
+  Spent spell slots and spent uses have it. The rules, with the color of
+  the scribble, are in
+  [Notebook look § Crossed-out slots](notebook.md#crossed-out-slots).
   With a change handler, the user can change the group (ORC-270). A click
-  on an empty circle fills the first empty circle from the left, and a
-  click on a filled circle clears the last filled one. Thus the filled
+  on an empty circle marks the first empty circle from the left, and a
+  click on a marked circle clears the last marked one. Thus the marked
   circles are always together on the left. A circle that can change
   has a 17px drawing and a tap area of 28px or more. A circle that cannot
   change has a 15px drawing. The group is one Tab stop,
@@ -710,6 +782,10 @@ These patterns are in the package. They have no game meaning.
   does not see it (the level headings of the Spells panel). The
   [Spells panel spec](spells-panel.md#spent-spell-slots) has the full
   rules.
+* **Highlighter** (ORC-647): a stroke with soft ends in the tape color of
+  the accent color, behind a text on `--paper-raised`. It takes no space.
+  The rules are in
+  [Notebook look § The highlighter](notebook.md#the-highlighter).
 * **No layout shift:** a change to the play state does not move the other
   parts of the sheet or change the size of a dialog. A box keeps the space
   for a mark, a caption or a tag before it shows. See
@@ -773,7 +849,7 @@ The outline around a limited-use feature (ORC-146).
 
 * `--info` outline, `--bubble` fill, a large radius.
 * One clickable circle for each use, after the feature name. A spent circle
-  gets an ink slash.
+  gets a scribble (see Paper patterns).
 * The rest type ("Long rest", "Short rest") in small caps in the top right.
   A 2024 feature can have two rules, or a rest that gives back fewer than
   all uses. The tag then names each rest, with the number of uses in
@@ -859,6 +935,10 @@ for the logo, the navigation and the content. The app fills the slots.
 * **Rail:** a 200px left margin rail holds the logo and the nav. A double
   `--margin-rule` line (1.5px, then a 1px line at 45%) separates it from the
   page. No punch holes.
+* **Dots** (ORC-644): the page column has dots of `--dots`, 1.1px in
+  radius on a grid of 20px. The rail has none. On the page, a ghost button
+  has the fill `--paper`, so no dot shows behind its text. The user can
+  turn the dots off in [Preferences](#preferences-page).
 * **Flag tabs:** each tab is stuck to the margin rule. It has a pale body
   (55% of its color on white) and a solid end at the rule. The current page
   tab sticks out further, is solid all over and has a small shadow. Hover
@@ -877,6 +957,13 @@ for the logo, the navigation and the content. The app fills the slots.
   Preferences `--flag-orange` (ORC-391). The Compendium tab is current on
   `/compendium` and on each address below it.
 * **Home** has no tab. The rail logo links to `/`. On Home no tab is current.
+* **A place under the tabs** (ORC-650): a page can put a part in the rail,
+  under the page tabs, with `ShellMargin`. At 680px and below, where the
+  rail is the top strip, that part does not show. The character sheet puts
+  [the photo](notebook.md#the-photo) there. `Photo` of `@orc-alchemy/ui`
+  is an instant photo, white with dark ink in both modes. It shows only
+  after its image loads. Its small size, 66px with no name, is for the rows
+  of the [Characters page](#characters-page) (ORC-652).
 * **Storage alerts** become alert notes at the top of the page block. Each
   one has a link button as its action (ORC-172):
   * "Not saving" has "Export them now", which starts Export all characters and homebrew. A
@@ -1104,9 +1191,13 @@ page has the Standard width.
   padding above and below. The name is a link to the sheet, Newsreader
   19px, weight 500, with an underline. Under it, the race and the
   classes are 14.5px in `--ink-muted`. A character with no race and no
-  class has only its name. A portrait is a 48px square before the name.
-  A portrait that does not load does not show, and leaves no empty box.
-  Home shows this row with no portrait and no actions.
+  class has only its name. Home shows this row with no actions, no tape,
+  no photo and no sticker, and with no fill.
+* **The style of the character on its row** (ORC-652): the tape, and the
+  photo or the sticker, by the rules in
+  [Notebook look § The Characters page](notebook.md#the-characters-page).
+  Narrower than 375px, the gaps in the row are 8px in place of 14px, so the
+  name has more width.
 * **The actions of a row:** Export and Delete, link buttons at the end of
   the row. On a page narrower than 600px they stand one over the other,
   Export first, so the name has the width.
@@ -1132,18 +1223,25 @@ tab. The page has the Text width.
 * The section "Appearance" has one Select, with the label "Theme":
   Light, Dark, Match System. Match System is the default. A change
   applies at once. There is no Save button.
+* Under the Select is the checkbox "Show dotted background" (ORC-644). It
+  is on by default, and it turns the [dots](#app-shell) of every page on or
+  off.
+* Below it is the checkbox "Show tape accents on the character sheet"
+  (ORC-646). It is on by default. While it is off, the sheet has no strip
+  of [tape](#paper-patterns), and the open tab of Features & traits has the
+  ink line.
 * Later options get their own sections below "Appearance".
 * "Experimental" is the last section (ORC-308). It holds features that
   are not finished, under the note "Features that are not finished. They
   can change or break." The note is 15px in `--ink-muted`. Its one
-  option is the checkbox "2024 rules preview". While it is checked, the
-  link "Open the 2024 rules preview" goes to `/dev/2024`. The section
-  stays until the 2024 rules are a normal part of the app. The link "UI
-  gallery" goes to `/dev/ui` (ORC-417) and always shows. The checkbox and
-  the links are one column, 12px apart.
-* The page uses `useThemePreference()` and `usePreview2024()`. It does
-  not touch `localStorage` itself. Another open tab changes at once, with
-  no alert note.
+  option is the checkbox "Show the 2024 rules preview page". While it is
+  checked, the link "Open the 2024 rules preview" goes to `/dev/2024`.
+  The section stays until the 2024 rules are a normal part of the app.
+  The link "UI gallery" goes to `/dev/ui` (ORC-417) and always shows. The
+  checkbox and the links are one column, 12px apart.
+* The page uses `useThemePreference()`, `useDots()`, `useSheetTape()`
+  and `usePreview2024()`. It does not touch `localStorage` itself. Another
+  open tab changes at once, with no alert note.
 * `/account` stays free for Demiplane.
 * In M8 the choice is stored in this browser only. When Demiplane comes, it
   also syncs with the user's account. The `localStorage` copy stays,
@@ -1338,6 +1436,8 @@ same row.
   two lines fit in the box, it can wrap to two lines. The box does not grow.
   A name does not break inside a word. A long word gets smaller down to
   12px, and the box cuts off the part that does not fit.
+  The sticker of the character is at the right end of the box, 48px and
+  turned by 7 degrees, and the name has the width that is left (ORC-647).
 * A details box with class & level, background and race. Background and
   race get the width of their values, up to a fifth of the sheet each. Class
   gets the rest (ORC-176). Each value stays on one line and truncates with an
@@ -1362,9 +1462,10 @@ use the same rule: "1d4−1". The builder uses the same rule.
   in three columns, the height comes from the sheet width, not from
   `aspect-ratio`: the ratio in the sheet container made each layout cost
   about 40ms (ORC-485). The score is in the oval. Each box is a button that
-  highlights the saving throw and the skills of its ability.
+  puts the highlighter on the saving throw and the skills of its ability.
 * Inspiration and proficiency bonus. The Inspiration box is a button, and
-  it shows a mark when the character has inspiration.
+  it shows the sticker of The Star when the character has inspiration
+  (ORC-647).
 * Saving throws and skills, one line each, with square proficiency marks.
   Expertise is a ring around the filled square, as on the paper sheet, with
   "Expertise" as its accessible name. There is no "expertise" text tag
@@ -1374,9 +1475,8 @@ use the same rule: "1d4−1". The builder uses the same rule.
   under a bonus.
 * **Disadvantage mark** (ORC-500): "DIS" in Inter caps, 10.5px, weight
   600, in `--danger`, after the text of a save or a skill line, and after
-  the "To hit" number of a row of Attacks. In the ability highlight it
-  takes the ink of the note, because `--danger` of dark mode on the
-  yellow note is under 3 : 1. Its name for a screen reader is
+  the "To hit" number of a row of Attacks. The highlighter does not go
+  behind it. Its name for a screen reader is
   "Disadvantage:" and the causes. It is one app part,
   `DisadvantageMark`, which each row of a roll uses, for example the
   attack cantrips in Attacks. The
@@ -1550,6 +1650,11 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     damage: "(off-hand 1d6)" (ORC-485). A weapon with no dice shows the
     off-hand modifier: "(off-hand +0)".
 
+    The name of a magical damage type is in its color (ORC-649):
+    [Damage types in color](notebook.md#damage-types-in-color) lists the
+    ten colors, `--damage-…` tokens in the CSS of the app
+    (`sheet-colors.css`).
+
     A magic weapon with a magical damage type, such as the radiant of the
     Sun Blade, shows that type in the place of the type of the weapon. A
     weapon with no dice, such as the Net, shows its damage modifier in
@@ -1591,11 +1696,12 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
   of the tabs and of the closed entries.
   * **The tab row** (ORC-472) is at the top of the box: the tab names in
     11px Inter small caps, `--ink-muted`, on a 1px `--rule-strong` rule.
-    The open tab is in ink, with a 2px ink line under its name that covers
-    the rule. The row is one line and does not wrap. The tabs that do not
-    fit go in a **More** menu at the end of the row. When the open tab is
-    in the menu, the More button shows its name. A name is cut at 132px
-    with three dots, and its title is the full name.
+    The open tab is in ink, with a 10px strip of the tape of the character
+    under its name, or a 2px ink line that covers the rule while the tape
+    is off (ORC-646). The row is one line and does not wrap. The tabs that
+    do not fit go in a **More** menu at the end of the row. When the open
+    tab is in the menu, the More button shows its name. The text of a name
+    is cut at 128px with three dots, and its title is the full name.
   * **The All tab** has six sections, each with a small caps heading on a
     rule: Resources (one bubble for each count), Items, Actions, Bonus
     Actions, Reactions, and Features, Traits, and Feats.
@@ -1707,7 +1813,7 @@ that name it are a summary.
   * **Slots:** the slot circles on one line, left-aligned. No circles for
     cantrips. When the sheet is narrower than 720px, there is no Slots
     column. The circles are under the ordinal, and the spells get the width.
-    A filled circle is a spent slot, and the user can change the circles
+    A circle with a scribble is a spent slot, and the user can change the circles
     (see Slot circles in Paper patterns). The change saves at once. In the
     builder preview, the circles cannot change. Under the ordinal, each
     circle that changes has a tap area of 40px, two on a line, and the
@@ -1718,8 +1824,8 @@ that name it are a summary.
     "none" under "Spells".
 * **Pact Magic slots:** the engine puts Warlock Pact Magic slots in the
   same slot list (a Warlock 10 has two 5th-level slots there). The sheet
-  shows them apart. A pact slot is a diamond, not a circle, and a filled
-  diamond is a spent slot. The diamonds are in the row of their slot
+  shows them apart. A pact slot is a diamond, not a circle, and a
+  diamond with a scribble is a spent slot. The diamonds are in the row of their slot
   level, after the circles of that level. There is no "Pact" row and no
   "Pact" label. A warlock with no other caster class has only diamonds in
   that row. When the sheet is narrower than 720px, the diamonds are under
@@ -1785,9 +1891,11 @@ mouse, the sheet does not change.
 
 ## Not on the sheet in M8
 
-Player name, XP, alignment, portrait, faction, physical details, and
-personality traits, ideals, bonds and flaws. The data stays in the record
-and in exports. Only the sheet stops showing it.
+Player name, XP, alignment, faction, physical details, and personality
+traits, ideals, bonds and flaws. The data stays in the record and in
+exports. Only the sheet stops showing it. The portrait shows as
+[the photo](notebook.md#the-photo) beside the sheet, in the margin
+(ORC-650).
 
 # Small screens and motion
 
@@ -1864,6 +1972,9 @@ The phone layout of the character sheet is ORC-173. These rules apply:
   (`ui-flash`).
 * Under `prefers-reduced-motion: reduce`, the toast does not fade or
   move.
+* The star of Inspiration lands with a short slap of 0.22s when the player
+  turns it on (`ui-slap`, ORC-647), and so does a condition that the player
+  adds (ORC-648). Under `prefers-reduced-motion: reduce` they do not move.
 
 ## Phone layout
 

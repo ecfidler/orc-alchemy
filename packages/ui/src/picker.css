@@ -318,35 +318,117 @@
     margin-left: -12px;
     padding-left: 12px;
   }
-  /* A token that the app adds by itself: a dashed border. A token in the use bubble fill: the bubble fill and border. */
+  /* A token that the app adds by itself: a dashed border. */
   .ui-token:where([data-look="dashed"]) {
     border-style: dashed;
   }
-  .ui-token:where([data-look="bubble"]) {
-    background: var(--bubble);
-    border-color: var(--info);
-  }
-  .ui-token:where([data-look="bubble"]) > .ui-token-open:hover {
-    background: var(--paper-raised);
-  }
-  /* A small token: 13px semibold sans text, for a row of status tokens in a box. */
-  .ui-token:where([data-size="small"]) {
-    min-height: 28px;
-    padding: 0 2px 0 8px;
+  /*
+   * A page marker (docs/design/notebook.md, "Conditions as page markers"): the look of the flag tabs, a pale body and a
+   * darker end in the color --marker. The end holds the X, and it is narrow with no X. The marker is bright in both
+   * modes, so its text is always the ink of the flags, and its red is the red of light mode.
+   */
+  .ui-token[data-marker] {
+    --ink: var(--flag-ink);
+    --ink-muted: var(--flag-ink);
+    --panel: rgb(0 0 0 / 0.1);
+    --danger: #c2271d;
+    --marker-border: 0px;
+    --marker-end: 12px;
+    box-sizing: border-box;
+    gap: 0;
+    min-height: 30px;
+    padding: 0 var(--marker-end) 0 0;
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--flag-ink);
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--marker) 55%, #ffffff) calc(100% - var(--marker-end) - var(--marker-border)),
+        var(--marker) calc(100% - var(--marker-end) - var(--marker-border))
+      )
+      border-box;
+    border-width: var(--marker-border);
+    box-shadow:
+      0 0 0 min(var(--marker-rim), var(--marker-border)) var(--marker),
+      0 3px 6px -4px var(--note-shadow);
   }
-  /* The text line of a small token's button sits in the middle of the button. */
-  .ui-token:where([data-size="small"]) > .ui-token-open {
+  .ui-token[data-marker]:where([data-look="dashed"]) {
+    --marker-border: 1px;
+  }
+  .ui-token[data-marker]:has(> .ui-x-button) {
+    --marker-end: 30px;
+    padding-right: 0;
+  }
+  .ui-token[data-marker] > .ui-token-label {
+    padding: 3px 11px 1px;
+  }
+  /* The text line of the button sits in the middle of the button. */
+  .ui-token[data-marker] > .ui-token-open {
     flex-wrap: wrap;
     align-content: center;
-    min-height: 26px;
-    margin-left: -8px;
-    padding-left: 8px;
+    align-self: stretch;
+    margin: 0;
+    /* A button does not take these from the token. */
+    letter-spacing: inherit;
+    text-transform: inherit;
   }
-  .ui-token:where([data-size="small"]) > .ui-token-note {
+  /* The note is a part of the text, not a label. */
+  .ui-token[data-marker] > .ui-token-note {
+    padding-right: 9px;
     font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .ui-token[data-marker] > .ui-slot-circles {
+    margin-right: 6px;
+  }
+  .ui-token[data-marker] > .ui-x-button {
+    align-self: stretch;
+    width: var(--marker-end);
+    height: auto;
+    color: var(--flag-ink);
+    border: 0;
+    border-radius: 0;
+  }
+  .ui-token[data-marker] > .ui-x-button:where(:not([data-disabled]):hover) {
+    background: rgb(0 0 0 / 0.14);
+  }
+  /* Under 720px the name and the X have a tap area 40px high, 5px past the marker above and below it. */
+  @media (max-width: 719.98px) {
+    .ui-token[data-marker] > :is(.ui-token-open, .ui-x-button) {
+      margin-block: calc(-5px - var(--marker-border));
+      min-height: 40px;
+    }
+    /* A marker with a note is set tighter, so it and an add button fit on one row at 390px. */
+    .ui-token[data-marker]:has(> .ui-token-note) {
+      letter-spacing: 0.03em;
+    }
+    .ui-token[data-marker]:has(> .ui-token-note) > .ui-token-label {
+      padding-inline: 8px 4px;
+    }
+    .ui-token[data-marker] > .ui-token-note {
+      padding-right: 5px;
+    }
+  }
+  /* In a very narrow window, circles that change go on a line under the name, beside the same X. */
+  @media (max-width: 359.98px) {
+    .ui-token[data-marker]:has(> .ui-slot-circles[data-changes]) {
+      display: inline-grid;
+      grid-template-columns: 1fr var(--marker-end);
+    }
+    .ui-token[data-marker]:has(> .ui-slot-circles[data-changes]) > .ui-token-open {
+      margin-bottom: 0;
+    }
+    .ui-token[data-marker] > .ui-slot-circles[data-changes] {
+      grid-row: 2;
+      margin-block: 0 calc((30px - var(--circle-tap)) / 2);
+    }
+    .ui-token[data-marker]:has(> .ui-slot-circles[data-changes]) > .ui-x-button {
+      grid-area: 1 / 2 / span 2;
+    }
   }
   /* A short note after the text of a token, in small muted type. */
   .ui-token-note {

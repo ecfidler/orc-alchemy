@@ -7,7 +7,6 @@ import { DESCRIPTION_FIELDS, NAME_KEY, storedValue } from "../engine/description
 import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
-import { withSheetPanel } from "./test-sheet-panel.ts";
 
 beforeAll(() => loadEngine2014());
 afterEach(cleanup);
@@ -61,7 +60,7 @@ test("the other 18 fields are ui TextInput and TextArea fields with the label ab
   }
 });
 
-test("the fields are in four groups, each named by its h3 heading, with Alignment first (ORC-504)", () => {
+test("the fields are in five groups, each named by its h3 heading, with Alignment first (ORC-504)", () => {
   open("description-groups");
   const groups = builder()
     .getAllByRole("group")
@@ -74,24 +73,25 @@ test("the fields are in four groups, each named by its h3 heading, with Alignmen
   expect(outline).toEqual([
     ["Alignment and player", ["Alignment", "Player Name", "Experience Points"]],
     ["Appearance", ["Age", "Sex", "Height", "Weight", "Hair Color", "Eye Color", "Skin Color", "Image URL"]],
+    ["Sheet style", ["Tape pattern", "Accent color", "Sticker icon"]],
     ["Personality", ["Personality Trait 1", "Personality Trait 2", "Ideals", "Bonds", "Flaws"]],
     ["Backstory", ["Description/Backstory", "Faction Name", "Faction Image URL"]],
   ]);
   // The heading is the name of its group for a screen reader.
-  for (const name of ["Alignment and player", "Appearance", "Personality", "Backstory"])
+  for (const name of ["Alignment and player", "Appearance", "Sheet style", "Personality", "Backstory"])
     expect(builder().getByRole("group", { name }).querySelector("h3")!.textContent).toBe(name);
   // Each group stays open: it has no control that closes it.
   for (const group of groups) expect(within(group).queryByRole("button", { expanded: true })).toBeNull();
 });
 
-test("the groups show each description field but the name, and Alignment: a new field needs a group (ORC-504)", () => {
+test("the groups show each description field but the name, Alignment and the three choices of Sheet style: a new field needs a group (ORC-504)", () => {
   open("description-all-fields");
   const labels = builder()
     .getAllByRole("group")
     .filter((group) => group.querySelector(":scope > h3"))
     .flatMap((group) => [...group.querySelectorAll(".ui-label")].map((label) => label.textContent));
   const fields = DESCRIPTION_FIELDS.filter((field) => field.key !== NAME_KEY).map((field) => field.label);
-  expect([...labels].sort()).toEqual(["Alignment", ...fields].sort());
+  expect([...labels].sort()).toEqual(["Alignment", "Tape pattern", "Accent color", "Sticker icon", ...fields].sort());
 });
 
 test("a player name is written on blur", () => {
@@ -136,8 +136,6 @@ test("the portrait shows in the builder under its URL when set", async () => {
   fireEvent.change(field("Image URL"), { target: { value: "https://example.com/p.png" } });
   fireEvent.keyDown(field("Image URL"), { key: "Enter" });
   expect(builder().getByAltText("Portrait").getAttribute("src")).toBe("https://example.com/p.png");
-  // The sheet does not show the portrait (theme spec, "Not on the sheet in M8").
-  await withSheetPanel((sheet) => expect(within(sheet).queryByAltText("Portrait")).toBeNull());
   fireEvent.change(field("Faction Image URL"), { target: { value: "https://example.com/f.png" } });
   fireEvent.keyDown(field("Faction Image URL"), { key: "Enter" });
   expect(builder().getByAltText("Faction image").getAttribute("src")).toBe("https://example.com/f.png");

@@ -1,0 +1,65 @@
+/* Stickers (docs/design/notebook.md, "Stickers"). The Sticker gives the variables --sticker and --sticker-outline. */
+
+@layer components {
+  .ui-sticker {
+    display: block;
+    flex: none;
+    overflow: visible;
+    filter: drop-shadow(0 1px 1px rgba(40, 30, 0, 0.4));
+  }
+  /* The two lines around the shape, in pixels of the icon. Round corners make them follow the shape as a cut does. */
+  .ui-sticker-paper {
+    fill: #ffffff;
+    stroke: #ffffff;
+    stroke-width: 5.6;
+    stroke-linejoin: round;
+  }
+  /* This also fills the holes of the icon. */
+  .ui-sticker-outline {
+    fill: var(--sticker-outline);
+    stroke: var(--sticker-outline);
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+  }
+  .ui-sticker-shape {
+    fill: var(--sticker);
+  }
+  .ui-sticker-edge {
+    fill: color-mix(in srgb, var(--sticker) 45%, #ffffff);
+  }
+  .ui-sticker-shadow {
+    fill: color-mix(in srgb, var(--sticker) 58%, var(--sticker-outline));
+  }
+  /* AccentSwatch: a dot in the two colors of a sticker. Forced colors keep them, because the color is what the user picks. */
+  .ui-accent-swatch {
+    display: block;
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    background: var(--sticker);
+    border: 2px solid var(--sticker-outline);
+    border-radius: 50%;
+    forced-color-adjust: none;
+  }
+  /* A sticker in a small box can be larger than its part, and goes over the edges of the box. */
+  .ui-small-box:has(.ui-sticker) {
+    overflow: visible;
+  }
+
+  /* A sticker or a token with this class lands with a short slap when it mounts. */
+  .ui-slap {
+    animation: ui-slap 0.22s cubic-bezier(0.2, 1.6, 0.5, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-slap {
+      animation: none;
+    }
+  }
+
+  @keyframes ui-slap {
+    from {
+      opacity: 0;
+      scale: 1.5;
+    }
+  }
+}

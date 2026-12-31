@@ -7,8 +7,8 @@ import type { BuilderOption } from "../engine/builder.ts";
 import { type ClassNeeds, needsReason, needsText, unavailableClasses } from "../engine/class-block.ts";
 import { CLASS_TYPE } from "../engine/class-detail.ts";
 import { classDisplayName, DEFAULT_PACK, splitPack } from "../engine/content.ts";
+import { classIcon } from "../engine/sheet-style.ts";
 import { ClassDetail } from "./ClassDetail.tsx";
-import { classIcon } from "./class-icons.ts";
 import { ChooseAction } from "./MainPick.tsx";
 import { useOptionPack } from "./OptionDetail.tsx";
 

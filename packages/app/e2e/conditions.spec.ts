@@ -76,6 +76,12 @@ test("add and remove a condition; the menu lists only the conditions that are no
   await expect.poll(async () => (await storedPlay(page)).conditions).toEqual(["blinded", "poisoned"]);
   await page.reload();
   await expect.poll(() => tokenNames(page)).toEqual(["Blinded", "Poisoned"]);
+  // The X fills the darker end of the marker, 30px wide, in the color of Poisoned: #7ee08f (ORC-648). A new token moves for a moment, and this one does not.
+  const poisoned = box(page).getByRole("group", { name: "Poisoned" });
+  await expect(poisoned).toHaveCSS("background-image", /rgb\(126, 224, 143\) calc\(100% - 30px\)/);
+  const [marker, x] = [(await poisoned.boundingBox())!, (await poisoned.getByRole("button", { name: "Remove Poisoned" }).boundingBox())!];
+  expect(x.width).toBe(30);
+  expect(x.x + x.width).toBeCloseTo(marker.x + marker.width, 0);
   // The status toast starts empty after the reload.
   await expect(statusLine(page)).toHaveText("");
   await box(page).getByRole("button", { name: "Remove Blinded" }).click();
@@ -162,6 +168,9 @@ test("at 0 hit points the app shows Unconscious: dashed, the note 0 hit points, 
   await expect(auto).toHaveAttribute("data-look", "dashed");
   await expect(auto).toHaveText("Unconscious0 hit points");
   await expect(auto).toHaveCSS("border-top-style", "dashed");
+  // A marker with no X has a narrow end.
+  await expect(auto).toHaveCSS("padding-right", "12px");
+  await expect(box(page).getByRole("group", { name: "Prone" })).toHaveCSS("padding-right", "0px");
   await expect(auto.getByRole("button")).toHaveText(["Unconscious"]);
   await expect.poll(() => tokenNames(page)).toEqual(["Prone", "Unconscious, 0 hit points"]);
   await expect(speed(page).locator("[data-speed-caption]")).toHaveText("Unconscious");
@@ -203,7 +212,7 @@ test("a cast that needs concentration shows the mark as the first token; its X e
   await castBless(page);
   await expect.poll(() => tokenNames(page)).toEqual(["Concentrating on Bless", "Poisoned"]);
   const mark = box(page).getByRole("group", { name: "Concentrating on Bless" });
-  await expect(mark).toHaveAttribute("data-look", "bubble");
+  await expect(mark).toHaveAttribute("data-marker");
   await expect.poll(async () => (await storedPlay(page)).concentration).toBe("bless");
   await page.reload();
   await expect.poll(() => tokenNames(page)).toEqual(["Concentrating on Bless", "Poisoned"]);

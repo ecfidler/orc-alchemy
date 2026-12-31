@@ -27,6 +27,7 @@ colors:
   stain: "#8c5a2b"
   stain-wash: "#a87442"
   desk: "#ece5d8"
+  dots: "#b9cfe2"
   paper-dark: "#000000"
   paper-raised-dark: "#0a0a0a"
   ink-dark: "#ffffff"
@@ -45,6 +46,7 @@ colors:
   stain-dark: "#c8915a"
   stain-wash-dark: "#c8915a"
   desk-dark: "#141414"
+  dots-dark: "#24303b"
 typography:
   display:
     fontFamily: "Newsreader Variable, Georgia, Times New Roman, serif"
@@ -204,7 +206,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Alchemy 5e
-Colors: primary: paper #fffcf5; secondary: info #1e5fb4; tertiary: danger #c2271d; neutral: paper-raised #ffffff; primary: ink #222222; primary: paper-dark #000000; primary: ink-dark #ffffff (+36 more in the sidecar)
+Colors: primary: paper #fffcf5; secondary: info #1e5fb4; tertiary: danger #c2271d; neutral: paper-raised #ffffff; primary: ink #222222; primary: paper-dark #000000; primary: ink-dark #ffffff (+38 more in the sidecar)
 Fonts: Newsreader Variable (display, page-title, entry-heading, body); Inter Variable (label, section-label, button, note)
 Type sizes: display clamp(52px, 10vw, 84px), page-title 28px, entry-heading 19px, body 17px, label 10.5px, section-label 11.5px, button 13px, note 13.5px
 Radius: none 0, xs 2px, sm 4px, md 6px, lg 10px, bubble 18px, pill 999px
@@ -216,6 +218,7 @@ Rules:
 - The Underlined Link Rule. A link is Ink with an underline.
 - (+5 more)
 Elevation:
+- Lift: --lift
 - Tab shadow: 0 3px 6px -4px var(--note-shadow)
 - Note shadow: 0 4px 8px -5px var(--note-shadow)
 - Modal shadow: 0 22px 50px -18px var(--note-shadow)
@@ -236,7 +239,7 @@ Don't:
 - Don't use a text smaller than 10.5px.
 - Don't make hover the only way to see or to do a thing.
 - Don't hide a control that cannot act now.
-Components (38): Buttons, Button weight, Chips, Navigation, Toast, List rows, Scroll cue, Table, Compendium first page, Compendium lists, Compendium entries, My Content tables, Import steps, Add spells popup, Spells panel, Characters list, Use bubble, Equipment box, Icons, Logo, Button, Solid button, Busy button, Split button, Text field, File field (+12 more in DESIGN.md)
+Components (43): Buttons, Button weight, Chips, Navigation, Toast, List rows, Scroll cue, Table, Compendium first page, Compendium lists, Compendium entries, My Content tables, Import steps, Add spells popup, Spells panel, Characters list, Use bubble, Equipment box, Icons, Logo, Button, Solid button, Busy button, Split button, Text field, Picture select (+17 more in DESIGN.md)
 Map: docs/design/theme.md
 Map: docs/design/homebrew-forms.md
 Map: docs/design/spells-panel.md

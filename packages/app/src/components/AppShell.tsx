@@ -1,6 +1,7 @@
 import { AlertNote, AlertNotes, Button, type FlagColor, FlagTab, FlagTabs, Shell } from "@orc-alchemy/ui";
 import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
+import { useDots } from "../state/notebook-preferences.ts";
 import { useStorage } from "../storage/characters.ts";
 import { ExportEverythingAction } from "./Export.tsx";
 import { FeedbackLink } from "./FeedbackLink.tsx";
@@ -25,12 +26,14 @@ export function AppShell() {
   const saveFailed = useSaveFailed();
   const { pathname } = useLocation();
   const width = usePageWidth();
+  const [dots] = useDots();
   useTabTitle();
   // Why the export from the "not saving" note failed, or its notice.
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   return (
     <Shell
       width={width}
+      dots={dots}
       logo={
         // The feedback link of a beta build sits under the logo in the rail, and beside it in the phone strip.
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

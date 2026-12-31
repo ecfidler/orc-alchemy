@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { AlertNote, AlertNotes } from "./AlertNote.tsx";
-import { FlagTab, FlagTabs, Shell } from "./Shell.tsx";
+import { FlagTab, FlagTabs, Shell, ShellMargin } from "./Shell.tsx";
 
 afterEach(cleanup);
 
@@ -47,6 +47,13 @@ test("the first control of the shell goes to the page, past the rail (ORC-489)",
   expect(document.activeElement).toBe(screen.getByRole("main"));
 });
 
+test("the page column has dots only when the shell gets them (ORC-644)", () => {
+  const { rerender } = render(<Shell width="standard" logo={null} nav={null} children={null} />);
+  expect(screen.getByRole("main").dataset.dots).toBeUndefined();
+  rerender(<Shell width="standard" logo={null} nav={null} dots children={null} />);
+  expect(screen.getByRole("main").dataset.dots).toBe("");
+});
+
 test("a flag tab with a short label holds the two labels, for the wide and the narrow page (ORC-413)", () => {
   render(
     <FlagTab color="green" current={false} short="Content" render={<a href="/content" />}>
@@ -84,4 +91,22 @@ test("act and failed notes are alerts; an info note is a status with a dismiss b
   const info = screen.getByRole("status");
   fireEvent.click(within(info).getByRole("button", { name: "Dismiss" }));
   expect(dismiss).toHaveBeenCalledOnce();
+});
+
+test("ShellMargin puts a part of the page in the rail, and outside a shell it shows nothing", () => {
+  const part = (
+    <ShellMargin>
+      <p>In the margin</p>
+    </ShellMargin>
+  );
+  const { container, unmount } = render(
+    <Shell width="full" logo={null} nav={null}>
+      {part}
+    </Shell>,
+  );
+  expect(within(screen.getByRole("complementary")).getByText("In the margin")).toBeTruthy();
+  expect(container.querySelector("main")!.textContent).toBe("");
+  unmount();
+  render(part);
+  expect(screen.queryByText("In the margin")).toBeNull();
 });

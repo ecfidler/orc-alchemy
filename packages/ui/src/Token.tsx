@@ -1,10 +1,10 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Button, XButton } from "./Button.tsx";
 import { useRefocus } from "./refocus.ts";
 import { SmallPopup, type SmallPopupProps } from "./SmallPopup.tsx";
 
-/** The look of a token: "plain" (the default), "dashed" for a token that the app adds by itself, "bubble" for the use bubble fill. */
-type TokenLook = "plain" | "dashed" | "bubble";
+/** The look of a token: "plain" (the default), or "dashed" for a token that the app adds by itself. */
+type TokenLook = "plain" | "dashed";
 
 /** The props of every token. */
 type TokenBaseProps = {
@@ -20,17 +20,23 @@ type TokenBaseProps = {
   removeName?: string;
   /** A short note after the text, in small muted type, for example "added by the app". It is a part of the token's text. */
   note?: string;
-  /** "dashed": a dashed border. "bubble": the use bubble fill and border. */
+  /** "dashed": a dashed border. */
   look?: TokenLook;
   /** With it, the token is a group with this name, for a token that holds more than one control. */
   groupName?: string;
-  /** "small": 13px semibold sans text, for a row of status tokens in a box. */
-  size?: "normal" | "small";
+  /**
+   * Draws the token as a page marker, for a row of status tokens in a box: a pale body and a darker end in this CSS
+   * color, for example "var(--flag-green)". The end holds the X. With no X it is narrow.
+   */
+  marker?: string;
   /** Marks the token, for example as a pick that the user changed: a thicker border, a yellow bar on the left and semibold text. Say so in a name too. */
   marked?: boolean;
   /** A small control after the text, for example a NumberToggle with `size="small"`. Give it its own name. */
   children?: ReactNode;
-  /** Layout classes. */
+  /**
+   * Layout classes, and `ui-slap`: a token with it lands with a short slap when it mounts. A page marker takes the width
+   * of its ink border from `--marker-border`, for example with the class `[--marker-border:2px]`.
+   */
   className?: string;
 };
 
@@ -96,7 +102,7 @@ export function Token({
   note,
   look,
   groupName,
-  size,
+  marker,
   marked,
   children,
   className,
@@ -123,7 +129,8 @@ export function Token({
       className={className ? `ui-token ${className}` : "ui-token"}
       data-marked={marked ? "" : undefined}
       data-look={look === "plain" ? undefined : look}
-      data-size={size === "small" ? "small" : undefined}
+      data-marker={marker ? "" : undefined}
+      style={marker ? ({ "--marker": marker } as CSSProperties) : undefined}
       role={groupName ? "group" : undefined}
       aria-label={groupName}
     >

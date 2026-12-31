@@ -19,7 +19,7 @@
     text-transform: uppercase;
   }
 
-  /* A name is cut at 132px with three dots. The ink line of the open tab covers the rule. */
+  /* The text of a name is cut at 128px with three dots. The ink line of the open tab covers the rule. */
   .ui-tab-row-tab {
     flex: none;
     max-width: 132px;
@@ -40,7 +40,7 @@
   .ui-tab-row-tab:hover {
     color: var(--ink);
   }
-  .ui-tab-row-tab:where([aria-selected="true"]) {
+  .ui-tab-row-tab:where([aria-selected="true"], [data-open]) {
     color: var(--ink);
     border-bottom-color: var(--ink);
   }
@@ -113,6 +113,40 @@
   }
 
   /*
+   * The tape line (ORC-646): a 10px strip of tape under the name of the open tab, in place of the ink line. It covers the
+   * rule. Each tab keeps the room of the strip, so a change of the tab moves nothing. The strip is wider than the name, and
+   * a name is cut at the same length as with the ink line: 146px less the wider padding.
+   */
+  .ui-tab-row[data-line="tape"] > .ui-tab-row-list {
+    gap: 0 4px;
+  }
+  .ui-tab-row[data-line="tape"] .ui-tab-row-tab {
+    min-width: 56px;
+    max-width: 146px;
+    padding-inline: 9px;
+    padding-bottom: 14px;
+    text-align: center;
+    border-bottom: 0;
+  }
+  .ui-tab-row[data-line="tape"] .ui-tab-row-more {
+    max-width: none;
+  }
+  /* `data-open` is the open tab in a drawing of a row, which has no controls. */
+  .ui-tab-row[data-line="tape"] .ui-tab-row-tab:is([aria-selected="true"], [data-open]) {
+    position: relative;
+  }
+  .ui-tab-row[data-line="tape"] .ui-tab-row-tab:is([aria-selected="true"], [data-open])::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 10px;
+    background: var(--tape-line);
+  }
+  .ui-tab-row[data-line="tape"] > .ui-tab-row-end > .ui-button:where([data-variant="bare"]) {
+    padding-bottom: 12px;
+  }
+
+  /*
    * Under 720px a tab and the `end` control are 44px high for a finger. The room is above the name, so the name keeps
    * its place on the rule. The plus takes its room at the start, so it stays at the end of the rule.
    */
@@ -125,6 +159,21 @@
       box-sizing: border-box;
       min-width: 44px;
       place-items: end end;
+    }
+    /*
+     * The strip of a tape line is 8px higher than the ink line, so the room above the name is less. The strips are
+     * narrower, so that as many tabs fit in the row as with the ink line.
+     */
+    .ui-tab-row[data-line="tape"] .ui-tab-row-tab {
+      min-width: 0;
+      padding-inline: 7px;
+    }
+    .ui-tab-row[data-line="tape"] .ui-tab-row-tab:not(.ui-tab-row-more) {
+      max-width: 142px;
+    }
+    .ui-tab-row[data-line="tape"] .ui-tab-row-tab,
+    .ui-tab-row[data-line="tape"] > .ui-tab-row-end > .ui-button:where([data-variant="bare"]) {
+      padding-top: 15px;
     }
   }
 

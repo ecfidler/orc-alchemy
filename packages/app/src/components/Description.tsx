@@ -1,14 +1,15 @@
 // The Description step (ORC-61, ORC-352, docs/design/character-builder.md "The Description step"): Alignment first, a
 // ui Select, and then the other 18 fields of the old builder's Description tab, as ui TextInput and TextArea with the
-// label above the field, in four groups with headings (ORC-504). Each field keeps its text while the user types, and
-// writes it on blur, or on Enter in a one-line field. A write evaluates the whole character, so a keystroke does not
-// write. The character name is on the Name step (ORC-342).
+// label above the field, in groups with headings (ORC-504). The group "Sheet style" is between them (ORC-651). Each
+// field keeps its text while the user types, and writes it on blur, or on Enter in a one-line field. A write evaluates
+// the whole character, so a keystroke does not write. The character name is on the Name step (ORC-342).
 import { FieldLabel, Select, TextArea, TextInput } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { DESCRIPTION_FIELDS, type DescriptionField, NAME_KEY, normalized, setDescription, storedValue } from "../engine/description.ts";
 import { useBuilderCharacter } from "../state/builder-character.tsx";
 import { usePick } from "./SelectionControl.tsx";
+import { SheetSample, SheetStyleFields } from "./SheetStyleGroup.tsx";
 import { StepGroup } from "./StepGroup.tsx";
 import { useDraft } from "./use-draft.ts";
 import { useMutation } from "./use-mutation.ts";
@@ -21,12 +22,13 @@ const fieldOf = (key: string): DescriptionField => {
 };
 
 /**
- * The four groups of the step and their fields, in order (ORC-504). Alignment is the first field of "Alignment and player", before
- * these. Each group stays open: no control closes it.
+ * The five groups of the step and their fields, in order (ORC-504). Alignment is the first field of "Alignment and player", before
+ * these. "Sheet style" has three pickers and a sample (SheetStyleGroup). Each group stays open: no control closes it.
  */
-const GROUPS: { name: string; fields: DescriptionField[] }[] = [
+const GROUPS: { name: string; fields: DescriptionField[] | "style" }[] = [
   { name: "Alignment and player", fields: ["playerName", "xps"].map(fieldOf) },
   { name: "Appearance", fields: ["age", "sex", "height", "weight", "hair", "eyes", "skin", "imageUrl"].map(fieldOf) },
+  { name: "Sheet style", fields: "style" },
   { name: "Personality", fields: ["personalityTrait1", "personalityTrait2", "ideals", "bonds", "flaws"].map(fieldOf) },
   { name: "Backstory", fields: ["description", "factionName", "factionImageUrl"].map(fieldOf) },
 ];
@@ -39,36 +41,43 @@ export function Description({ alignment }: { alignment?: BuilderSelection }) {
   return (
     <div className="@container/description space-y-4">
       {GROUPS.map((group, i) => (
-        <Group key={group.name} name={group.name}>
-          {i === 0 && alignment && <AlignmentField selection={alignment} />}
-          {group.fields.map((field) => (
-            <TextField
-              key={field.key}
-              field={field}
-              stored={storedValue(entity, field.key)}
-              onCommit={(text) => run((entity) => setDescription(entity, field.key, text))}
-            />
-          ))}
-        </Group>
+        <StepGroup key={group.name} name={group.name} className="space-y-3">
+          {group.fields === "style" ? (
+            <>
+              <FieldGrid>
+                <SheetStyleFields entity={entity} />
+              </FieldGrid>
+              <SheetSample entity={entity} />
+            </>
+          ) : (
+            <FieldGrid>
+              {i === 0 && alignment && <AlignmentField selection={alignment} />}
+              {group.fields.map((field) => (
+                <TextField
+                  key={field.key}
+                  field={field}
+                  stored={storedValue(entity, field.key)}
+                  onCommit={(text) => run((entity) => setDescription(entity, field.key, text))}
+                />
+              ))}
+            </FieldGrid>
+          )}
+        </StepGroup>
       ))}
     </div>
   );
 }
 
 /**
- * A group of the step: a StepGroup, as on the Proficiencies step, and the fields. The one-line fields are three in a
- * row on a step 600px wide or more, and one on a narrower step, as on a phone. The width of the step counts, not that
- * of the page. A text area and a URL, with its image, have the full width.
+ * The fields of a group. The one-line fields are three in a row on a step 600px wide or more, and one on a narrower
+ * step, as on a phone. The width of the step counts, not that of the page. A text area and a URL, with its image, have
+ * the full width.
  */
-function Group({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <StepGroup name={name} className="space-y-3">
-      <div data-fields="" className="grid grid-cols-1 gap-x-[18px] gap-y-3 @min-[600px]/description:grid-cols-3">
-        {children}
-      </div>
-    </StepGroup>
-  );
-}
+const FieldGrid = ({ children }: { children: ReactNode }) => (
+  <div data-fields="" className="grid grid-cols-1 gap-x-[18px] gap-y-3 @min-[600px]/description:grid-cols-3">
+    {children}
+  </div>
+);
 
 /**
  * Alignment, a ui Select with the label "Alignment". It is optional, so it has no left mark and is not a pick left

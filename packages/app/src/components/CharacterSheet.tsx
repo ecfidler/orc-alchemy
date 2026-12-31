@@ -2,7 +2,7 @@
 // "Character sheet"), two columns that become one in a narrow container. Under 720px
 // the sections go in tabs ("Small screens and motion").
 // Each value is a group named by its label, so a screen reader and a test find it by its label.
-import { FramedBox, Label, PixelIcon, type Tab, Tabs } from "@orc-alchemy/ui";
+import { FramedBox, Label, PixelIcon, type Tab, Tabs, tapeStyle } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { acRowName } from "../engine/ac-pick.ts";
 import type { Edition } from "../engine/edition.ts";
@@ -12,6 +12,7 @@ import { bonusStr } from "../engine/sheet-text.ts";
 import type { Inventory } from "../items/inventory.ts";
 import { AbilitiesBlock, useAbilityHighlight } from "./AbilitiesBlock.tsx";
 import { AttacksBox } from "./AttacksBox.tsx";
+import { damageType } from "./DamageWords.tsx";
 import { FeaturesBox, hasFeatures } from "./FeaturesBox.tsx";
 import { InventoryPopup } from "./InventoryPopup.tsx";
 import { SheetEquipment } from "./SheetEquipment.tsx";
@@ -128,7 +129,7 @@ export function CharacterSheet({
   );
   const defensesSection = defenses.some(([, values]) => values.length > 0) && (
     <FramedBox label="Defenses">
-      <FieldList fields={defenses} />
+      <FieldList fields={defenses} draw={damageType} />
     </FramedBox>
   );
   const armorOptionsSection = sheet.armorClassOptions.length > 0 && (
@@ -256,7 +257,7 @@ export function CharacterSheet({
   ];
 
   return (
-    <article ref={article} className="@container grid max-w-[960px] gap-4">
+    <article ref={article} style={tapeStyle(sheet.style.pattern, sheet.style.color)} className="ui-cut-out @container grid max-w-[960px] gap-4">
       <SheetHeader sheet={sheet} heading={heading} />
 
       {tabbed ? (
@@ -287,6 +288,7 @@ export function CharacterSheet({
           open={inventoryOpen.open}
           onOpenChange={(open) => setInventoryOpen((current) => ({ ...current, open }))}
           inventory={inventory}
+          accent={sheet.style.color}
           at={inventoryOpen.at}
           openKey={inventoryOpen.openKey}
           adding={inventoryOpen.adding}

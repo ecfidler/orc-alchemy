@@ -82,7 +82,7 @@ function UseCircles({ title, uses, spent, unit, onSpentChange }: Pick<UseCountPr
       count={uses}
       marked={spent}
       color="info"
-      mark="slash"
+      mark="scribble"
       onChange={onSpentChange}
       valueText={read}
       countName={unit ? `${title}, ${read(spent, uses)}` : `${title} uses spent: ${spent} of ${uses}`}
@@ -120,8 +120,8 @@ function openParts({
  * its title. When every use is spent, the outline is dashed and the text is
  * muted.
  *
- * Circles are SlotCircles with the slash mark: a spent circle has an ink
- * slash. With `onSpentChange` they change by the rule "one more, one less",
+ * Circles are SlotCircles with the scribble mark: a spent circle has a
+ * scribble. With `onSpentChange` they change by the rule "one more, one less",
  * and the group is one Tab stop (Right and Up spend one, Left and Down give
  * one back).
  *

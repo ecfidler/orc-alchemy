@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T16:44:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -691,14 +691,16 @@ the user makes is a user tab.[^orc-454] [^orc-457]
 
 ## The tab row
 
-* The tab names are in small capitals on a rule. The open tab has an ink
-  line below it. The row has no flags and no chips.
+* The tab names are in small capitals on a rule. The open tab has a strip
+  of the tape of the character below it, 10px high (ORC-646). With the tape
+  turned off in Preferences, it has an ink line. The row has no flags and
+  no chips. See [Notebook look § The tape](notebook.md#the-tape).
 * The row is one line. When the tabs do not fit, the last place of the
   row is a **More tabs** button with a menu. The menu holds the tabs that do
   not fit, in the order of the row. When a tab of the menu is open, the
   More tabs button shows its name. A long menu scrolls.
-* A tab name is cut at a maximum width of 132px, with three dots. The
-  full name shows on hover and is the name that a screen reader reads.
+* The text of a tab name is cut at 128px, with three dots. The full name
+  shows on hover and is the name that a screen reader reads.
   The tab of a form is the exception: its name is not cut. A name with no
   place in the row goes to More tabs. On a phone, a long name takes the
   whole row, and the other tabs are in the menu.
@@ -1060,6 +1062,7 @@ ids.[^orc-449]
 | Spent counts | `spent` of the play state | A map of id to count | No entry for an id with 0 spent |
 | Closed entries | `values.other["orc-alchemy.sheet/closed"]` | A list of ids | No key |
 | The organization | `values.other["orc-alchemy.sheet/organization"]` | A map, see below | No key |
+| The style of the sheet (ORC-646) | `values.other["orc-alchemy.sheet/style"]` | A map, see [Notebook look § The record](notebook.md#the-record) | No key |
 
 The ids are the ids of features, of resources and of pick groups. The
 spent count of a shared count is under `shared/<key>`, with the key

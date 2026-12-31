@@ -93,7 +93,7 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
       <FramedBox
         label="Hit Points"
         labelId={id}
-        className="grid-rows-[1fr_auto] has-[[data-hp-part]:focus-visible]:shadow-[inset_0_0_0_2px_var(--ink)] has-[[data-hp-part]:hover]:shadow-[inset_0_0_0_2px_var(--ink)]"
+        className="grid-rows-[1fr_auto] has-[[data-hp-part]:focus-visible]:shadow-(--box-ring) has-[[data-hp-part]:hover]:shadow-(--box-ring)"
       >
         <div className="-mx-2.5 -mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-stretch">
           <div className="mt-2 grid border-r border-rule">

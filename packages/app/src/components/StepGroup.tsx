@@ -1,5 +1,5 @@
 // A group of a builder step with a heading (ORC-504): the Skills, Languages and Tools groups of the Proficiencies step,
-// and the four groups of the Description step.
+// and the groups of the Description step.
 import { SectionRule } from "@orc-alchemy/ui";
 import { type ReactNode, useId } from "react";
 

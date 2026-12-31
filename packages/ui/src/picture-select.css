@@ -1,0 +1,88 @@
+/* PictureSelect: a select whose options are pictures, in a small popup (docs/design/theme.md, "Controls"). */
+
+@layer components {
+  .ui-picture-select {
+    gap: 10px;
+    justify-self: stretch;
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+  }
+  .ui-picture {
+    display: grid;
+    flex: none;
+    place-items: center;
+  }
+  .ui-picture-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* A long list scrolls here, so the title of the popup stays. 70px is the title and the padding of the popup. */
+  .ui-picture-options {
+    display: grid;
+    gap: 10px;
+    /* Without this, the first option is less high than its picture when the list scrolls. */
+    grid-auto-rows: max-content;
+    justify-items: start;
+    max-height: min(420px, calc(var(--available-height) - 70px));
+    overflow-y: auto;
+  }
+  .ui-picture-group {
+    display: grid;
+    gap: 4px;
+    justify-self: stretch;
+  }
+  .ui-picture-grid {
+    display: grid;
+    gap: 2px;
+  }
+  .ui-picture-option {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 6px 0;
+    font: inherit;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .ui-picture-options > .ui-picture-option {
+    padding: 6px 12px 6px 8px;
+  }
+  .ui-picture-option:hover {
+    background: var(--panel);
+  }
+  .ui-picture-option[aria-checked="true"] {
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  /* Inside the option, so the scroll box does not cut it. The ring of the pick stays inside it. */
+  .ui-picture-option:focus-visible {
+    outline-offset: -2px;
+  }
+  .ui-picture-option[aria-checked="true"]:focus-visible {
+    box-shadow: inset 0 0 0 4px var(--ink);
+  }
+
+  /* A shadow does not show in forced colors. */
+  @media (forced-colors: active) {
+    .ui-picture-option[aria-checked="true"] {
+      border: 2px solid;
+    }
+  }
+
+  /* The mouse goes through the tooltip, to the option under it. */
+  .ui-picture-tooltip {
+    pointer-events: none;
+  }
+  /* The option is scrolled out of the list. */
+  .ui-picture-tooltip[data-anchor-hidden] {
+    visibility: hidden;
+  }
+}
