@@ -1,6 +1,6 @@
 // The reader of the resource keys of a pack for the homebrew forms (features-and-traits.md, "A resource in a pack" and
 // "The new amounts of a plain use"; ORC-476). A pack stores its resources, the costs of its features, the costs of the
-// picks of a selection and the app amount of a plain use under four keys of the namespace orc-alchemy.content
+// picks of a selection and the app amount of a plain use under keys of the namespace orc-alchemy.content
 // (pack-keys.ts). The 2014 engine reads the resources and the amounts, as it does for the sheet; a value that is not
 // valid is left out. The costs are read here as the controls of the forms show them.
 

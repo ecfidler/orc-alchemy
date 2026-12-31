@@ -305,6 +305,12 @@ The page where the user makes or edits homebrew content, for example the
 Monster form. The specs of the sheet never call it only "form".
 _Avoid_: Editor, builder (the character builder)
 
+**Wild Shape limits**:
+What a druid circle changes about Wild Shape: the highest challenge rating by
+druid level, and the Other forms, which are creatures that the circle adds,
+for example the Air Elemental. The subclass of the homebrew stores them.
+_Avoid_: Circle forms, form limits, circle limits
+
 **Seen form**:
 A creature that the player has checked as seen by the character. Wild Shape
 and Shapechange offer only the seen forms.

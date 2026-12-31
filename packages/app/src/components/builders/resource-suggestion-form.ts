@@ -27,17 +27,19 @@ import type { SuggestedUnit } from "./suggestion-text.ts";
 /** The rest of each unit, as the Recharges toggle names it: the unit `day` is "dawn". */
 const UNIT_TEXT: Record<SuggestedUnit, string> = { "short-rest": "short rest", "long-rest": "long rest", day: "dawn" };
 
+/** "1 use", "2 uses". */
+export const countOfUses = (n: number) => `${n} ${n === 1 ? "use" : "uses"}`;
+
 /**
  * The suggested uses in words: "1 use, short rest", "1 use (2 at level 17), long rest", "Proficiency bonus uses, long
  * rest", "Wisdom modifier uses (minimum 1), long rest".
  */
 export function suggestedUsesText({ amount, unit, steps }: SuggestedUses): string {
-  const count = (n: number) => `${n} ${n === 1 ? "use" : "uses"}`;
   const uses =
     steps && steps.length > 0
-      ? stepsText(steps, count, String)
+      ? stepsText(steps, countOfUses, String)
       : amount.kind === "fixed"
-        ? count(amount.n)
+        ? countOfUses(amount.n)
         : amount.kind === "prof"
           ? "Proficiency bonus uses"
           : `${ABILITY_NAMES[amount.ability]} modifier uses (minimum 1)`;

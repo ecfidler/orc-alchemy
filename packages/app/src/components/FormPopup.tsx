@@ -14,6 +14,7 @@ import type { useMonsters } from "../state/use-monsters.ts";
 import { FormBar } from "./FormBar.tsx";
 import { FORM_ROW, FormList, NO_FORMS } from "./FormList.tsx";
 import { FormPanel, type FormPanelProps, NoForm } from "./FormPanel.tsx";
+import { LoadFailure } from "./LoadFailure.tsx";
 import { LIST_PANE, PANES, tabStopOf, useFocusReturn } from "./list-parts.tsx";
 import { HeaderBoxes, PopupHeader } from "./PopupHeader.tsx";
 import { PopupSaveNote } from "./SaveFailedNote.tsx";
@@ -116,16 +117,7 @@ function Body({ monsters: { creatures, problem, retry }, which, ...props }: Body
       {props.source.usesSeen && <CheckBar />}
       <div className={`${PANES} grid-rows-[minmax(0,1fr)]`}>
         <div className={`${LIST_PANE} pt-3`}>
-          {problem === null ? (
-            <p role="status">Loading creatures…</p>
-          ) : (
-            <div className="grid justify-items-start gap-2.5">
-              <p role="alert">{problem}</p>
-              <Button className="max-[719px]:min-h-10" onClick={retry}>
-                Try again
-              </Button>
-            </div>
-          )}
+          {problem === null ? <p role="status">Loading creatures…</p> : <LoadFailure problem={problem} onRetry={retry} />}
         </div>
       </div>
     </>

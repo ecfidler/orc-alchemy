@@ -18,6 +18,7 @@ import { itemOn, packOn } from "../state/item-on.ts";
 import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import { displayNameOf, type PackRecord, packName } from "../storage/packs.ts";
 import { usesCount } from "./builders/review-uses.ts";
+import { useCreatureNames } from "./builders/use-creature-names.ts";
 import {
   ASIDE,
   type AskDelete,
@@ -107,9 +108,12 @@ function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: Return
     },
     (text) => displayNameOf(id, text) ?? "",
   );
+  // The count of a pack with a circle waits for the creatures, and its line keeps its space.
+  const { creatures, ready } = useCreatureNames(useMemo(() => [plugin], [plugin]));
   const uses = usesCount(
     plugin,
     useSkippedUses((state) => skippedOf(state, id)),
+    creatures,
   );
   const remove = askDelete(`Delete the pack ${name} from this browser?`, async () => {
     onDeleting(true);
@@ -162,9 +166,9 @@ function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: Return
           {error}
         </p>
       )}
-      {uses > 0 && (
-        <p className="ui-tap-links mt-4">
-          <ReviewUsesLink pack={id} count={uses} />
+      {(uses > 0 || !ready) && (
+        <p aria-hidden={ready ? undefined : true} className={`ui-tap-links mt-4 ${ready ? "" : "invisible"}`}>
+          <ReviewUsesLink pack={id} count={Math.max(uses, 1)} />
         </p>
       )}
       <Items pack={pack} links={links} report={report} askDelete={askDelete} />

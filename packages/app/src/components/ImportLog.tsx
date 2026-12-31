@@ -5,7 +5,8 @@ import { Link } from "react-router";
 import type { StoredPlugin } from "../engine/engine-2014.ts";
 import { type ItemChange, type LastImport, useHomebrew } from "../state/homebrew.ts";
 import { replaceSkipped, skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
-import { pageRows, reviewUsesPath, type SuggestedOffer, shiftSkipped, suggestedOffer, usesCount } from "./builders/review-uses.ts";
+import { countFeatures, pageRows, reviewUsesPath, type SuggestedOffer, shiftSkipped, suggestedOffer, usesCount } from "./builders/review-uses.ts";
+import { useCreatureNames } from "./builders/use-creature-names.ts";
 import { ReviewUsesLink } from "./ReviewUses.tsx";
 
 /** One automatic fix from the importer's log, as the engine gives it. Keywords are "ns/name" strings. */
@@ -173,17 +174,19 @@ function Section({ title, open = true, warning = false, children }: { title: str
 const featuresHave = (n: number) => `${n} ${n === 1 ? "feature has" : "features have"}`;
 
 /**
- * The kinds of the suggestions, when one is a resource or an option: "3 get a use bubble. 2 are a resource, and 4 are
- * an option of a resource." A kind with no rows is left out. With only plain uses, null.
+ * The kinds of the suggestions, when one is a resource, an option or the Wild Shape limits of a circle: "3 get a use bubble. 2 are a resource, and 4 are
+ * an option of a resource. 1 sets the Wild Shape limits of a circle." A kind with no rows is left out. With only plain
+ * uses, null.
  */
-function kindsText({ uses, resources, options }: Omit<SuggestedOffer["counts"], "features">): string | null {
-  if (resources === 0 && options === 0) return null;
+function kindsText({ uses, resources, options, wildShape }: Omit<SuggestedOffer["counts"], "features">): string | null {
+  if (resources === 0 && options === 0 && wildShape === 0) return null;
   const bubbles = uses > 0 ? `${uses} ${uses === 1 ? "gets" : "get"} a use bubble. ` : "";
   const parts = [
     resources > 0 && `${resources} ${resources === 1 ? "is" : "are"} a resource`,
     options > 0 && `${options} ${options === 1 ? "is" : "are"} an option of a resource`,
   ].filter((part) => part !== false);
-  return `${bubbles}${parts.join(", and ")}.`;
+  const limits = wildShape > 0 ? `${wildShape} ${wildShape === 1 ? "sets" : "set"} the Wild Shape limits of a circle.` : "";
+  return `${bubbles}${parts.length > 0 ? `${parts.join(", and ")}. ` : ""}${limits}`.trimEnd();
 }
 
 /** The items of the changes as they are in plugin before the add, so that Undo can store them again. */
@@ -229,19 +232,22 @@ function SuggestedUses({ result }: { result: LastImport }) {
     setUndo(null);
     setError(null);
   }
+  const plugins = useMemo(() => stored.filter((p) => packs.includes(p.id)).map((p) => p.plugin), [packs, stored]);
+  // The offer waits for the creatures, so that it writes the other forms of a circle too.
+  const { creatures, ready } = useCreatureNames(plugins);
   const found = useMemo(
     () =>
-      packs.flatMap((id) => {
+      (ready ? packs : []).flatMap((id) => {
         const pack = stored.find((p) => p.id === id);
         if (pack === undefined) return [];
         const skippedRows = skippedOf(skipped, id);
-        const n = usesCount(pack.plugin, skippedRows);
+        const n = usesCount(pack.plugin, skippedRows, creatures);
         if (n === 0) return [];
         // The rows of a feature that are not skipped: all but the selection rows.
-        const features = pageRows(pack.plugin).filter((row) => row.kind !== "selection" && !skippedRows.includes(row.id)).length;
-        return [{ id, n, features, offer: suggestedOffer(pack.plugin, skippedRows) }];
+        const features = countFeatures(pageRows(pack.plugin, creatures).filter((row) => !skippedRows.includes(row.id)));
+        return [{ id, n, features, offer: suggestedOffer(pack.plugin, skippedRows, creatures) }];
       }),
-    [packs, stored, skipped],
+    [packs, stored, skipped, creatures, ready],
   );
   // The offer counts the features, not the selection rows, and shows while it writes a feature. A pack with only
   // selection rows has no offer: its line below links to its Review interactivity page.
@@ -250,16 +256,17 @@ function SuggestedUses({ result }: { result: LastImport }) {
   // The rows of a feature that the offer does not write: the hints, and the rows whose resource row is skipped. As the
   // offer, this counts features: a selection row is not one of them.
   const byHand = found.reduce((sum, { features, offer }) => sum + features - offer.counts.features, 0);
-  const kinds = kindsText(
-    found.reduce(
-      (sum, { offer: { counts } }) => ({ uses: sum.uses + counts.uses, resources: sum.resources + counts.resources, options: sum.options + counts.options }),
-      {
-        uses: 0,
-        resources: 0,
-        options: 0,
-      },
-    ),
+  const counts = found.reduce(
+    (sum, { offer: { counts } }) => ({
+      uses: sum.uses + counts.uses,
+      resources: sum.resources + counts.resources,
+      options: sum.options + counts.options,
+      wildShape: sum.wildShape + counts.wildShape,
+    }),
+    { uses: 0, resources: 0, options: 0, wildShape: 0 },
   );
+  const kinds = kindsText(counts);
+  const onlyWildShape = counts.uses + counts.resources + counts.options === 0;
 
   async function add() {
     setError(null);
@@ -273,7 +280,7 @@ function SuggestedUses({ result }: { result: LastImport }) {
         const plugin = useHomebrew.getState().packs.find((p) => p.id === id)?.plugin;
         if (plugin === undefined) throw new Error(`No pack named ${id}`);
         const skippedRows = skippedOf(useSkippedUses.getState(), id);
-        const { rows, changes, counts } = suggestedOffer(plugin, skippedRows);
+        const { rows, changes, counts } = suggestedOffer(plugin, skippedRows, creatures);
         const items = itemsBefore(plugin, changes);
         await useHomebrew.getState().saveItems(id, changes);
         replaceSkipped(id, shiftSkipped(skippedRows, rows));
@@ -319,8 +326,10 @@ function SuggestedUses({ result }: { result: LastImport }) {
         <section aria-label="Add the suggested interactivity" className="border border-rule-strong bg-panel p-3">
           <h4 className="font-bold">{featuresHave(suggested)} suggested interactivity</h4>
           <p className="text-[15px]">
-            {suggested === 1 ? "Its text names" : "The text of each one names"} a number of uses, for example “once per long rest”. With interactivity, a
-            feature has clickable usage trackers on the sheet.
+            {suggested === 1 ? "Its text" : "The text of each one"}{" "}
+            {onlyWildShape
+              ? "says which forms Wild Shape gives."
+              : "names a number of uses, for example “once per long rest”. With interactivity, a feature has clickable usage trackers on the sheet."}
             {kinds !== null && ` ${kinds}`}
             {byHand > 0 && ` Set ${byHand} other ${byHand === 1 ? "feature" : "features"} by hand on the Review page.`}
           </p>

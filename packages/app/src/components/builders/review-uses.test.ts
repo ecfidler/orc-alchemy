@@ -5,6 +5,7 @@ import { itemAt } from "@orc-alchemy/engine/2014/stored";
 import { beforeAll, expect, test } from "vitest";
 import { maps } from "../../engine/content.ts";
 import { loadEngine2014, type StoredMap } from "../../engine/engine-2014.ts";
+import { NO_CREATURES } from "../../engine/monsters.ts";
 import { AMOUNT_KEY, RESOURCES_KEY } from "../../resources/pack-keys.ts";
 import { pickCost, withFeatureCost, withPickCost } from "./cost-form.ts";
 import type { ItemRecord } from "./fields.tsx";
@@ -107,8 +108,8 @@ test("a class feature counts its class's level, named as the class form names it
 test("the count leaves out the skipped rows", () => {
   const plugin = reviewPlugin();
   const rows = usesRows(plugin);
-  expect(usesCount(plugin, [])).toBe(REVIEW_ROWS.length);
-  expect(usesCount(plugin, [rows[0].id, rows[1].id, "not a row"])).toBe(REVIEW_ROWS.length - 2);
+  expect(usesCount(plugin, [], NO_CREATURES)).toBe(REVIEW_ROWS.length);
+  expect(usesCount(plugin, [rows[0].id, rows[1].id, "not a row"], NO_CREATURES)).toBe(REVIEW_ROWS.length - 2);
   expect(usesCountText(1)).toBe("1 feature may have interactivity to set up");
   expect(usesCountText(3)).toBe("3 features may have interactivity to set up");
 });
@@ -162,10 +163,10 @@ const TINKER_ROWS = [
 
 test("a stored pack gets a row for each resource, option and selection of one cost; an option of a new resource needs its row", () => {
   const plugin = resourceReviewPlugin();
-  const rows = pageRows(plugin);
+  const rows = pageRows(plugin, NO_CREATURES);
   expect(rows.map((r) => [r.kind, r.name])).toEqual(TINKER_ROWS);
-  expect(pageRows(plugin)).toBe(rows);
-  expect(usesCount(plugin, [])).toBe(TINKER_ROWS.length);
+  expect(pageRows(plugin, NO_CREATURES)).toBe(rows);
+  expect(usesCount(plugin, [], NO_CREATURES)).toBe(TINKER_ROWS.length);
   // The new ids end with the kind, so an id of a row of plain uses stays as it was.
   expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
   expect(JSON.parse(rows[0].id)).toEqual(["orcpub.dnd.e5/classes", "tinker", "traits/0", "Steam Engine", "resource"]);
@@ -182,9 +183,9 @@ test("a stored pack gets a row for each resource, option and selection of one co
 
 test("the offer writes what Save writes for the rows as they start, and leaves out the options of a skipped resource", () => {
   const plugin = resourceReviewPlugin();
-  const offer = suggestedOffer(plugin, []);
-  expect(offer.counts).toEqual({ uses: 1, resources: 4, options: 12, features: 15 });
-  const rows = pageRows(plugin);
+  const offer = suggestedOffer(plugin, [], NO_CREATURES);
+  expect(offer.counts).toEqual({ uses: 1, resources: 4, options: 12, wildShape: 0, features: 15 });
+  const rows = pageRows(plugin, NO_CREATURES);
   const tinker = offer.changes.find((c) => c.key === "~:tinker")!.item;
   // The expected item: the plain use of Quick Fix, the cost of each option, the features of the resources out of
   // :traits (a resource replaces the plain use of Gear Box), the resources, and the costs of the picks of Tricks (which
@@ -214,15 +215,15 @@ test("the offer writes what Save writes for the rows as they start, and leaves o
   expect(cogs).toEqual({ ...cogItem, "~:traits": cogTraits, [RESOURCES_KEY]: [toResourceRecord(cogRow.line.resource)] });
   expect(storedResources(cogs as ItemRecord)[0]["~:amount"]).toMatchObject({ "~:kind": "~:table" });
 
-  const steam = pageRows(plugin)[0].id;
-  const skipped = suggestedOffer(plugin, [steam]);
-  expect(skipped.counts).toEqual({ uses: 1, resources: 3, options: 5, features: 9 });
-  expect(usesCount(plugin, [steam])).toBe(TINKER_ROWS.length - 1);
+  const steam = pageRows(plugin, NO_CREATURES)[0].id;
+  const skipped = suggestedOffer(plugin, [steam], NO_CREATURES);
+  expect(skipped.counts).toEqual({ uses: 1, resources: 3, options: 5, wildShape: 0, features: 9 });
+  expect(usesCount(plugin, [steam], NO_CREATURES)).toBe(TINKER_ROWS.length - 1);
 });
 
 test("after a write that takes resource features out of :traits, a skipped id of a later feature of the item gets its new index", () => {
   const plugin = resourceReviewPlugin();
-  const rows = pageRows(plugin);
+  const rows = pageRows(plugin, NO_CREATURES);
   const named = (name: string, kind: string) => rows.find((r) => r.name === name && r.kind === kind)!;
   const saved = [named("Tinker Steam Engine", "resource"), named("Tinker Focus Reserve", "resource")];
   const id = (parts: unknown[]) => JSON.stringify(parts);
@@ -239,9 +240,9 @@ test("after a write that takes resource features out of :traits, a skipped id of
     "old",
   ]);
   // After a write of the offer, the moved rows have the new ids.
-  const offer = suggestedOffer(plugin, [vent]);
+  const offer = suggestedOffer(plugin, [vent], NO_CREATURES);
   const after = { ...plugin, "~:orcpub.dnd.e5/classes": { "~:tinker": offer.changes.find((c) => c.key === "~:tinker")!.item } };
-  expect(shiftSkipped([vent], offer.rows)).toEqual([pageRows(after).find((r) => r.name === "Tinker Vent")!.id]);
+  expect(shiftSkipped([vent], offer.rows)).toEqual([pageRows(after, NO_CREATURES).find((r) => r.name === "Tinker Vent")!.id]);
 });
 
 test("after a write that takes resource features out of :traits, a skipped feature with no name stays skipped", () => {
@@ -252,15 +253,15 @@ test("after a write that takes resource features out of :traits, a skipped featu
   // A feature with no name, after the resource features of the item: its row name is "Feature N", from its place.
   const unnamed = { "~:description": quickFix["~:description"] };
   const plugin = { ...base, "~:orcpub.dnd.e5/classes": { "~:tinker": { ...tinker, "~:traits": [...traits, unnamed] } } };
-  const row = pageRows(plugin).find((r) => r.featureName === `Feature ${traits.length + 1}`)!;
+  const row = pageRows(plugin, NO_CREATURES).find((r) => r.featureName === `Feature ${traits.length + 1}`)!;
   expect(row.kind).toBe("uses");
-  const offer = suggestedOffer(plugin, [row.id]);
+  const offer = suggestedOffer(plugin, [row.id], NO_CREATURES);
   const after = { ...plugin, "~:orcpub.dnd.e5/classes": { "~:tinker": offer.changes.find((c) => c.key === "~:tinker")!.item } };
   const shifted = shiftSkipped([row.id], offer.rows);
-  const moved = pageRows(after).find((r) => r.kind === "uses" && r.feature["~:name"] === undefined)!;
+  const moved = pageRows(after, NO_CREATURES).find((r) => r.kind === "uses" && r.feature["~:name"] === undefined)!;
   expect(moved.featureName).not.toBe(row.featureName);
   expect(shifted).toEqual([moved.id]);
-  expect(suggestedOffer(after, shifted).rows.map((r) => r.id)).not.toContain(moved.id);
+  expect(suggestedOffer(after, shifted, NO_CREATURES).rows.map((r) => r.id)).not.toContain(moved.id);
 });
 
 test("a row of plain uses by level stores the table with the frequency", () => {

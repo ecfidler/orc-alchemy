@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested interactivity for imported content, the engine and the stored content, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T22:11:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -1380,13 +1380,32 @@ the features and the selection picks of one class or subclass together.
 The rules read the features of a subclass of the Druid (ORC-636). They give
 the rows of [Wild Shape limits](#wild-shape-limits).
 
+* **Which features.** The rules read a feature that mentions Wild Shape or
+  Beast Shapes in its name or text. In any other feature they read only a
+  sentence about transforming into a beast, so "you become a wolf" in an
+  unrelated feature gives nothing.
 * **The limit.** The rules read "a challenge rating as high as n" and
-  phrases with the same meaning. The druid level is the one that the
-  sentence names, or else the level of the feature. A limit that is the
+  phrases with the same meaning, for example "challenge rating of n or
+  lower" (or "less"), "CR n or lower", "a challenge rating of up to n", "a maximum
+  challenge rating of n", and "the maximum challenge rating is n" (or
+  "becomes n"). The rating must be that of the druid's own form: a sentence
+  that charms, calms or summons a beast of CR 1 or lower gives nothing.
+  The druid level is the one that the sentence names, or else the level of the feature. A limit that is the
   druid level divided by a number, rounded down, gives one row for each
-  level where the result changes, up to 20.
+  level where the result changes, up to 20. "Minimum of 1" sets the lowest
+  result.
+* **A follow-on sentence.** After a limit, a sentence that continues it
+  counts too, when it names a level: "At 6th level, it is your druid level
+  divided by 3", "this increases to 2 at 8th level" or "the rating becomes
+  2 at 8th level". Only a third of the druid level or less,
+  or a sentence that names the rating, can have another sentence between.
 * **Other forms.** The rules read "transform into" and phrases with the
-  same meaning, and then the names of creatures that are in the content.
+  same meaning, for example "turn into", "change into", "become a",
+  "assume the form of", "take on the shape of" and "Wild Shape into". Then
+  they read the names of creatures that are in the content. "Rather than"
+  or "instead of" ends the names. A "such as" example, a condition ("when
+  you transform into a wolf") and a creature that somebody else becomes do
+  not count.
   The number of uses is the one that the sentence names, such as "expend
   two uses", or else 1.
 * A sentence with no challenge rating and with no creature of the content
@@ -1443,7 +1462,8 @@ when the type is Passive (on a monster: Other).
   whose text gives a limit or other forms: The text of "Storm Forms" says
   "…". Suggested: CR 2 from level 6. [Use this]. For other forms, the
   suggestion is "Air Elemental from level 10, 2 uses". One click adds the
-  rows.
+  rows and takes away the line of that feature. The lines of the other
+  features stay until the form closes.
 * **A cost.** When the resource is there already, a feature whose text
   gives a cost shows its own yellow line below its Cost control, with
   "Use this".
@@ -1469,6 +1489,12 @@ when the type is Passive (on a monster: Other).
     also counts as one option. The
     count N counts features, so it leaves out the selection rows. With
     only selection rows, the log shows no offer.
+  * When the suggestions have only Wild Shape limits, the text is instead
+    "The text of each one says which forms Wild Shape gives."
+  * When some features give [Wild Shape limits](#wild-shape-limits), a
+    sentence after these says so: "1 sets the Wild Shape limits of a
+    circle." or "2 set the Wild Shape limits of a circle." A feature that
+    also has a different row counts once in N.
   * **Review each one first** opens the Review interactivity page of the pack. It
     shows when the features are in one pack. With more packs, the lines
     below the offer have a link for each pack.
