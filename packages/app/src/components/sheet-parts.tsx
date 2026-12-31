@@ -46,7 +46,8 @@ export type RowBoxMenu = Pick<MenuProps<string>, "title" | "items" | "checked" |
 /**
  * A box in the AC row: a large value at the top and its label at the bottom, so a taller box in the row, or a label on
  * two lines, does not move the other values and labels (ORC-485). It fits its content, at least 96px. On a narrow sheet
- * the boxes share the width, up to 112px each, and `shortLabel` replaces a label too long for that width.
+ * the boxes share the width, up to 112px each. On a sheet under 840px, `shortLabel` replaces a label too long for the
+ * row (ORC-669).
  */
 export function RowBox({
   label,
@@ -115,12 +116,12 @@ export const BOX_RING =
 export const CUT_BOX_RING =
   "touch-mark cursor-pointer outline-none hover:shadow-(--box-ring) focus-visible:shadow-(--box-ring) data-[popup-open]:shadow-(--box-ring)";
 
-/** Text that shows `short` in its place when the sheet is narrower than 720px. */
+/** Text that shows `short` in its place when the sheet is narrower than 840px. */
 export function ShortWhenNarrow({ text, short }: { text: string; short: string }) {
   return (
     <>
-      <span className="@max-[719px]:hidden">{text}</span>
-      <span className="@min-[720px]:hidden">{short}</span>
+      <span className="@max-[839px]:hidden">{text}</span>
+      <span className="@min-[840px]:hidden">{short}</span>
     </>
   );
 }

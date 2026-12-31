@@ -231,7 +231,7 @@ export function CharacterSheet({
       label: "Stats",
       color: "yellow",
       content: (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
           {vitalsSection}
           {attacksSection}
           {abilitiesSection}
@@ -245,7 +245,7 @@ export function CharacterSheet({
       label: "Gear & notes",
       color: "orange",
       content: (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
           {equipmentSection}
           {proficienciesSection}
           {defensesSection}
@@ -263,15 +263,17 @@ export function CharacterSheet({
       {tabbed ? (
         <Tabs label="Sheet sections" tabs={tabs.filter((tab) => tab.content)} />
       ) : (
-        <div className="grid items-start gap-4 @min-[720px]:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
+        // Each grid names its columns, with a least width of 0: a column with no name grows to its widest part, and the page
+        // then scrolls sideways (ORC-669).
+        <div className="grid grid-cols-1 items-start gap-4 @min-[720px]:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
           {/* A moved part is after Notes in the DOM, so the reading and Tab order is the order that shows. */}
-          <div ref={leftColumn} data-sheet-column="left" className="grid min-w-0 content-start gap-3">
+          <div ref={leftColumn} data-sheet-column="left" className="grid min-w-0 grid-cols-1 content-start gap-3">
             {abilitiesSection}
             {equipmentSection}
             {movable.slice(0, movable.length - moved)}
           </div>
 
-          <div ref={rightColumn} data-sheet-column="right" className="grid min-w-0 content-start gap-3">
+          <div ref={rightColumn} data-sheet-column="right" className="grid min-w-0 grid-cols-1 content-start gap-3">
             {vitalsSection}
             {attacksSection}
             {spellcastingSection}

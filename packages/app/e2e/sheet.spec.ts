@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { storedPlay } from "./play-helpers.ts";
+import { openWithValues, storedPlay } from "./play-helpers.ts";
 
 const charactersDir = join(import.meta.dirname, "../../../fixtures/characters");
 const readFixture = (file: string) => JSON.parse(readFileSync(join(charactersDir, file), "utf8"));
@@ -189,18 +189,33 @@ test("a long class truncates, and the proficiencies and AC by armor are in the l
   expect(attacks.x).toBeGreaterThan(equipment.x);
 });
 
+/** The widths of the check: the desktop, the two columns at their narrowest, one column of tabs, and phones down to 320px. */
+const WIDTHS = [1440, 1100, 1024, 1000, 964, 800, 390, 360, 344, 320];
+
 // ORC-176: a Tiefling Warlock 20 from the level 20 audit, with a source tag on each spell. Its spell list made the
-// page scroll sideways.
-for (const width of [1440, 1024, 800, 390, 360]) {
-  test(`warlock-20 does not scroll sideways at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/import");
-    await page.getByLabel("Import character file").setInputFiles(join(import.meta.dirname, "warlock-20.strict.json"));
-    await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
-    const tabs = width < 760 ? await page.getByRole("tab").allTextContents() : [];
-    for (const tab of tabs.length > 0 ? tabs : [null]) {
-      if (tab) await page.getByRole("tab", { name: tab, exact: true }).click();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${tab ?? "sheet"} tab`).toBeLessThanOrEqual(width);
+// page scroll sideways. ORC-669: the Attacks table of a Wizard 5, and the tab row of Features & traits of a character
+// with four classes, did the same.
+for (const file of [
+  join(import.meta.dirname, "warlock-20.strict.json"),
+  join(import.meta.dirname, "cleric-6-paladin-3-rogue-1-wizard-1.strict.json"),
+  join(charactersDir, "wizard-5.strict.json"),
+]) {
+  test(`${basename(file, ".strict.json")} does not scroll sideways at any width from 320px`, async ({ page }) => {
+    await openWithValues(page, file);
+    const flags = page.getByRole("tablist", { name: "Sheet sections" }).getByRole("tab");
+    const scrollWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      if (width >= 964) {
+        await expect(flags).toHaveCount(0);
+        await expect.poll(scrollWidth, `${width}px`).toBeLessThanOrEqual(width);
+        continue;
+      }
+      await expect(flags.first()).toBeVisible();
+      for (const tab of await flags.allTextContents()) {
+        await page.getByRole("tab", { name: tab, exact: true }).click();
+        await expect.poll(scrollWidth, `${tab} tab, ${width}px`).toBeLessThanOrEqual(width);
+      }
     }
   });
 }

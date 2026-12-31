@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T08:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T17:31:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1636,7 +1636,9 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
   concentration note (ORC-326). It takes no space in the sheet. The
   [Sheet interactivity spec](sheet-interactivity.md) has the rules for
   each control of this panel and for the toast.
-* **Attacks**, as a table. The numbers do not wrap. The columns are
+* **Attacks**, as a table. The numbers do not wrap: on a phone under
+  390px, a cell breaks only between the dice and the damage type, between
+  the save and its DC, and in a small line (ORC-669). The columns are
   Name, "To hit" ("+11") and Damage, at all widths. There is no
   "Proficient?" column: a weapon that is not proficient has the tag "not
   proficient" after its name (ORC-485). The "To hit" cell keeps the space
@@ -1799,8 +1801,9 @@ that name it are a summary.
   same DC, attack and ability share one row (ORC-176). When there is more
   than one row, or a row has more than one source, a small label on the row
   gives the source names ("Tiefling · Warlock"). A screen reader reads
-  "Tiefling and Warlock". When the sheet is narrower than 720px, the ability
-  box label is "Ability". Its accessible name stays "Spellcasting ability".
+  "Tiefling and Warlock". When the sheet is narrower than 840px, the ability
+  box label is "Ability" (ORC-669). Its accessible name stays "Spellcasting
+  ability".
   The three values are on one line, at the top of their boxes, also when
   a label wraps to two lines (ORC-485).
 * **Cantrip-only sources:** a source that is not a class and knows only
@@ -1944,9 +1947,12 @@ The phone layout of the character sheet is ORC-173. These rules apply:
   full width.
 * In one column, the AC, initiative and speed boxes share the width, up to
   112px each.
-* When the sheet is narrower than 720px, the off-hand damage and the
-  two-handed damage are small lines under the damage. The Damage column
-  has 8px at its left.
+* When the sheet is narrower than 840px, the off-hand damage, the
+  two-handed damage and the number of beams are small lines under the
+  damage (ORC-669). When it is narrower than 720px, the Damage column has
+  8px at its left.
+* The sheet does not scroll sideways at any width of the window from
+  320px (ORC-669).
 * When the sheet is narrower than 720px, the ability column is compact
   (ORC-485). On a phone, this is the Stats tab. The order of its parts
   does not change.
@@ -1955,7 +1961,8 @@ The phone layout of the character sheet is ORC-173. These rules apply:
   * Inspiration and Proficiency Bonus share one row.
 * When the sheet is narrower than 720px, each death save circle has a tap
   area of 40px. The circle stays its size. The Death saves box has the
-  width of its content, and Hit dice gets the rest of the row.
+  width of its content, and Hit dice gets the rest of the row. On a phone
+  narrower than 352px, each of the two boxes has its own row (ORC-669).
 * These narrow rules (attacks, spell slots, the "Ability" label, the two
   columns of saving throws, and Inspiration and Proficiency Bonus on one
   row) apply in the builder preview too. The preview does not use tabs.
