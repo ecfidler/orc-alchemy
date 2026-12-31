@@ -1,9 +1,10 @@
-// The button sections of the gallery (ORC-417): Button, ReasonButton, ButtonLink, XButton, Toggle, ToggleGroup and SplitButton.
+// The button sections of the gallery (ORC-417): Button, ReasonButton, useTooltip, ButtonLink, XButton, Toggle, ToggleGroup and SplitButton.
 import { useState } from "react";
 import { Button, ButtonLink, XButton } from "../../Button.tsx";
 import { ReasonButton } from "../../ReasonButton.tsx";
 import { SplitButton, type SplitButtonItem } from "../../SplitButton.tsx";
 import { Toggle, ToggleGroup } from "../../Toggle.tsx";
+import { useTooltip } from "../../Tooltip.tsx";
 import { Example, Examples, type GallerySection, Said, useFakeBusy } from "../parts.tsx";
 
 function Buttons() {
@@ -326,9 +327,36 @@ function ReasonButtons() {
   );
 }
 
+/** Two controls with a tooltip: one shows it on a tap too, and one keeps its click. */
+function Tooltips() {
+  const [count, setCount] = useState(0);
+  const price = useTooltip({ content: "The price before the sale: 12", align: "center", hidesOnScroll: true });
+  const adds = useTooltip({ content: "Adds one pear", press: "hide" });
+  return (
+    <>
+      <Examples>
+        <Example label="A number: point at it, or tap it">
+          <Button variant="bare" {...price.trigger}>
+            9
+          </Button>
+          {price.tooltip}
+        </Example>
+        <Example label="A button that keeps its click: a press hides the tooltip">
+          <Button {...adds.trigger} onClick={() => setCount((n) => n + 1)}>
+            Add
+          </Button>
+          {adds.tooltip}
+        </Example>
+      </Examples>
+      <Said>{`Pears: ${count}`}</Said>
+    </>
+  );
+}
+
 export const BUTTON_SECTIONS: readonly GallerySection[] = [
   { id: "button", title: "Button", shows: ["Button"], Body: Buttons },
   { id: "reason-button", title: "Reason button", shows: ["ReasonButton"], Body: ReasonButtons },
+  { id: "tooltip", title: "Tooltip", shows: [], Body: Tooltips },
   { id: "button-link", title: "Button link", shows: ["ButtonLink"], Body: ButtonLinks },
   { id: "x-button", title: "X button", shows: ["XButton"], Body: XButtons },
   { id: "toggle", title: "Toggle and toggle group", shows: ["Toggle", "ToggleGroup"], Body: Toggles },

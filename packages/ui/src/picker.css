@@ -396,11 +396,41 @@
   .ui-token[data-marker] > .ui-x-button:where(:not([data-disabled]):hover) {
     background: rgb(0 0 0 / 0.14);
   }
-  /* Under 720px the name and the X have a tap area 40px high, 5px past the marker above and below it. */
+  /* A button with a text makes the darker end as wide as its text. */
+  .ui-token[data-marker]:has(> .ui-token-end) {
+    --marker-end: 0px;
+  }
+  .ui-token-end {
+    align-self: stretch;
+    padding: 1px 10px 0;
+    font: inherit;
+    font-size: 12.5px;
+    letter-spacing: normal;
+    white-space: nowrap;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    background: var(--marker);
+    border: 0;
+    cursor: pointer;
+  }
+  .ui-token-end:hover {
+    background: color-mix(in srgb, var(--marker) 86%, #000000);
+  }
+  /* Under 720px the name, the X and the button with a text have a tap area 40px high, 5px past the marker above and below it. */
   @media (max-width: 719.98px) {
     .ui-token[data-marker] > :is(.ui-token-open, .ui-x-button) {
       margin-block: calc(-5px - var(--marker-border));
       min-height: 40px;
+    }
+    .ui-token-end {
+      position: relative;
+    }
+    .ui-token-end::after {
+      content: "";
+      position: absolute;
+      inset: -5px 0;
     }
     /* A marker with a note is set tighter, so it and an add button fit on one row at 390px. */
     .ui-token[data-marker]:has(> .ui-token-note) {

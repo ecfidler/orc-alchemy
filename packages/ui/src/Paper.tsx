@@ -97,7 +97,7 @@ export function SmallBox({ label, value, toggle, className }: { label: ReactNode
  * example a score, then its modifier. `name` names them instead when the
  * label is short, for example an abbreviation. With `toggle`, the whole box is a
  * bare Toggle: an inset ring shows under a mouse and while it is pressed, and
- * the label is ink while it is pressed.
+ * the label is ink while it is pressed. The two values describe the toggle, and then its own `aria-describedby`.
  */
 export function StatBox({ label, value, oval, name, toggle }: { label: ReactNode; value: ReactNode; oval: ReactNode; name?: string; toggle?: BoxToggleProps }) {
   const id = useId();
@@ -109,8 +109,8 @@ export function StatBox({ label, value, oval, name, toggle }: { label: ReactNode
       <Toggle
         aria-label={name}
         aria-labelledby={toggle["aria-label"] === undefined && name === undefined ? id : undefined}
-        aria-describedby={valuesId}
         {...toggle}
+        aria-describedby={toggle["aria-describedby"] === undefined ? valuesId : `${valuesId} ${toggle["aria-describedby"]}`}
         variant="bare"
         className="ui-stat-box ui-box-toggle"
       >

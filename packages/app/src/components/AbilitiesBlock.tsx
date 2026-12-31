@@ -1,9 +1,11 @@
 // The ability column of the character sheet: the ability boxes, inspiration, saves, skills and passive perception.
-import { type BoxToggleProps, FramedBox, ShadedPanel, SmallBox, StatBox, Sticker } from "@orc-alchemy/ui";
-import { type ReactNode, useState } from "react";
-import type { Ability, Sheet } from "../engine/sheet.ts";
+import { FramedBox, ShadedPanel, SmallBox, StatBox, Sticker } from "@orc-alchemy/ui";
+import { type FocusEvent, type ReactNode, useState } from "react";
+import type { Ability, Sheet, SheetAbility } from "../engine/sheet.ts";
+import { abilityMark, type FormMark, formMark, saveText } from "../engine/sheet-form.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
+import { MarkedNumber, useMarkPopup, WithMark, withMarkPopup } from "./FormMark.tsx";
 import { abbr, DisadvantageMark, Tag } from "./sheet-parts.tsx";
 
 /** The ability highlight of the sheet: the ability whose skills show, and the toggle props of each ability box. */
@@ -25,13 +27,7 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
           {/* With play, each ability box is a button that highlights the save and the skills of its ability (ORC-324).
               It has no touch mark: the highlight is a view aid, and it changes nothing on the character (ORC-485). */}
           {sheet.abilities.map((a) => (
-            <StatBox
-              key={a.ability}
-              label={abbr(a.ability)}
-              value={bonusStr(a.modifier)}
-              oval={a.score}
-              toggle={play ? highlight.toggle(a.ability) : undefined}
-            />
+            <AbilityBox key={a.ability} row={a} sheet={sheet} toggle={play ? highlight.toggle(a.ability) : undefined} />
           ))}
         </ShadedPanel>
         {/* Under 720px, Inspiration and Proficiency Bonus share a row, and the saving throws go in two columns (ORC-485). */}
@@ -53,7 +49,16 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
           ) : (
             <SmallBox label="Inspiration" value={sheet.inspiration && <InspirationMark label="Has inspiration" />} />
           )}
-          <SmallBox label="Proficiency Bonus" value={bonusStr(sheet.proficiencyBonus)} />
+          <SmallBox
+            label="Proficiency Bonus"
+            value={
+              <MarkedNumber
+                name="Proficiency Bonus"
+                text={bonusStr(sheet.proficiencyBonus)}
+                mark={formMark(sheet, ({ proficiencyBonus }) => bonusStr(proficiencyBonus))}
+              />
+            }
+          />
           <FramedBox label="Saving Throws">
             {/* In two columns, the saves go down each column: STR, DEX, CON, then INT, WIS, CHA. */}
             <ul className="grid gap-0.5 @max-[719px]:grid-flow-col @max-[719px]:grid-cols-2 @max-[719px]:grid-rows-3 @max-[719px]:gap-x-3">
@@ -63,8 +68,11 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
                   proficient={a.saveProficient}
                   highlight={highlight.shown === a.ability}
                   mark={<DisadvantageMark causes={disadvantage.saves[a.ability]} />}
+                  name={`${ABILITY_NAMES[a.ability]} save`}
+                  bonus={bonusStr(a.save)}
+                  changed={formMark(sheet, saveText(a.ability))}
                 >
-                  {bonusStr(a.save)} {ABILITY_NAMES[a.ability]}
+                  {ABILITY_NAMES[a.ability]}
                 </Line>
               ))}
             </ul>
@@ -78,15 +86,49 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
                   expertise={skill.expertise}
                   highlight={highlight.shown === skill.ability}
                   mark={<DisadvantageMark causes={disadvantage.checks} />}
+                  name={skill.name}
+                  bonus={bonusStr(skill.bonus)}
+                  changed={formMark(sheet, ({ skills }) => bonusStr(skills.find(({ key }) => key === skill.key)?.bonus ?? 0))}
                 >
-                  {bonusStr(skill.bonus)} {skill.name} <Tag>{abbr(skill.ability)}</Tag>
+                  {skill.name} <Tag>{abbr(skill.ability)}</Tag>
                 </Line>
               ))}
             </ul>
           </FramedBox>
         </div>
       </div>
-      <SmallBox label="Passive Perception" value={sheet.passivePerception} />
+      <SmallBox
+        label="Passive Perception"
+        value={
+          <MarkedNumber
+            name="Passive Perception"
+            text={String(sheet.passivePerception)}
+            mark={formMark(sheet, ({ passivePerception }) => String(passivePerception))}
+          />
+        }
+      />
+    </>
+  );
+}
+
+/** An ability box. In a form, the mark is on the modifier, or on the score when only the score is not the normal one. */
+function AbilityBox({ row, sheet, toggle }: { row: SheetAbility; sheet: Sheet; toggle?: ReturnType<AbilityHighlight["toggle"]> }) {
+  const { ability, modifier, score } = row;
+  const { mark, onScore } = abilityMark(sheet, ability);
+  const { trigger, tooltip } = useMarkPopup(mark);
+  return (
+    <>
+      <StatBox
+        label={abbr(ability)}
+        value={
+          <WithMark mark={onScore ? null : mark} large>
+            {bonusStr(modifier)}
+          </WithMark>
+        }
+        oval={<WithMark mark={onScore ? mark : null}>{score}</WithMark>}
+        toggle={toggle && withMarkPopup(toggle, trigger)}
+      />
+      {tooltip}
     </>
   );
 }
@@ -95,9 +137,10 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
 const MARK = "ml-[3px] size-2.5 border-[1.5px]";
 
 /**
- * A save or skill line: a square proficiency mark, then the text, muted when
- * not proficient, then the disadvantage mark. Expertise is a ring around the
- * filled square, as on the paper sheet. The text column shrinks for the
+ * A save or skill line: a square proficiency mark, then the bonus and the name, muted when
+ * not proficient, then the disadvantage mark. The space after the bonus has
+ * the width of the form mark, also with no mark. Expertise is a ring around
+ * the filled square, as on the paper sheet. The text column shrinks for the
  * mark, so the mark moves no other line.
  */
 function Line({
@@ -105,6 +148,9 @@ function Line({
   expertise = false,
   highlight = false,
   mark,
+  name,
+  bonus,
+  changed,
   children,
 }: {
   proficient: boolean;
@@ -113,6 +159,11 @@ function Line({
   highlight?: boolean;
   /** The disadvantage mark after the text, which is not muted (ORC-500). */
   mark?: ReactNode;
+  /** The name of the bonus for the button of the form mark: "Stealth", "Dexterity save". */
+  name: string;
+  bonus: string;
+  /** The form mark of the bonus. */
+  changed: FormMark | null;
   children: ReactNode;
 }) {
   return (
@@ -126,7 +177,10 @@ function Line({
       )}
       {/* The highlighter is on an element around the text, because a truncated text cuts off what goes past it. */}
       <span className={highlight ? "ui-highlighter min-w-0" : "min-w-0"}>
-        <span className={`block truncate tabular-nums ${proficient ? "" : "text-ink-muted"}`}>{children}</span>
+        <span className={`block truncate tabular-nums ${proficient ? "" : "text-ink-muted"}`}>
+          <MarkedNumber name={name} text={bonus} mark={changed} inLine />
+          <span aria-hidden className="inline-block w-1.5" /> {children}
+        </span>
       </span>
       {mark}
     </li>
@@ -159,7 +213,7 @@ export function useAbilityHighlight() {
   const leave = (ability: Ability) => setPointed((current) => (current === ability ? null : current));
   return {
     shown: pointed ?? kept,
-    toggle: (ability: Ability): BoxToggleProps => ({
+    toggle: (ability: Ability) => ({
       "aria-label": `${ABILITY_NAMES[ability]}: highlight the save and skills`,
       pressed: kept === ability,
       onPressedChange: (pressed: boolean) => {
@@ -169,7 +223,7 @@ export function useAbilityHighlight() {
       onMouseEnter: () => setPointed(ability),
       onMouseLeave: () => leave(ability),
       // Only a focus from the keyboard shows the highlight. A click also focuses the box, and that focus must not keep it.
-      onFocus: (event) => {
+      onFocus: (event: FocusEvent<HTMLElement>) => {
         if (event.currentTarget.matches(":focus-visible")) setPointed(ability);
       },
       onBlur: () => leave(ability),

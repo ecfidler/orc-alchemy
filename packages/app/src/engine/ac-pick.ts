@@ -16,8 +16,8 @@ export const acRowName = ({ armor, shield }: Pick<NamedAcRow, "armor" | "shield"
 /** The name of the Armor Class box as a button, with the AC that shows (sheet-interactivity.md, "Keyboard and screen reader"). */
 export const acBoxName = (ac: number) => `Armor class, ${ac}`;
 
-/** The title of the menu of the Armor Class box. */
-export const AC_MENU_TITLE = "Show AC for";
+/** The title of the menu of the Armor Class box. In a form with another AC, it has the normal one (wild-shape.md "Armor Class"). */
+export const acMenuTitle = (normal?: string) => (normal === undefined ? "Show AC for" : `Show AC for (your normal ${normal})`);
 
 /** An entry of the menu "Show AC for". */
 export interface AcMenuEntry {
@@ -26,7 +26,7 @@ export interface AcMenuEntry {
   text: string;
   /** The AC, at the end of the line. */
   note: string;
-  /** The pair that a pick of the entry equips. */
+  /** The pair that a pick of the entry equips. In a form, a pick equips nothing: the row shows for this form. */
   pick: AcPick;
 }
 

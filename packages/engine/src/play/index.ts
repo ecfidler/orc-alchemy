@@ -55,7 +55,7 @@ export {
   startForm,
   turnBack,
 } from "./form.ts";
-export { type HitDieCount, type HitDieRoll, hitDice, hitDiceBack, hitDieHealing, isHitDieRoll, regainHitDie, spendHitDie } from "./hit-dice.ts";
+export { type HitDieCount, type HitDieRoll, hitDice, hitDiceBack, hitDieHealing, hitDieModifier, isHitDieRoll, regainHitDie, spendHitDie } from "./hit-dice.ts";
 export { type DamageOutcome, type DamageResult, damage, heal, setDeathSaves, setHitPoints, setTempHitPoints } from "./hit-points.ts";
 export { type PreparedStatus, type PrepareKind, preparedStatus, prepareKind } from "./prepare.ts";
 export {

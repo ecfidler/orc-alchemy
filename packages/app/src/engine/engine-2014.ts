@@ -113,6 +113,7 @@ const rulesOf = (rules: typeof Rules) => ({
   getRecord: rules.getRecord2014,
   // The monsters are in a file of their own: listRecords and getRecord read them after this load only.
   loadMonsters: rules.loadMonsters2014,
+  readCreatureAttack: rules.readCreatureAttack2014,
   classTextFeatures: rules.classTextFeatures2014,
   // A character and its choices.
   evaluate: rules.evaluate2014,
@@ -177,6 +178,9 @@ const rulesOf = (rules: typeof Rules) => ({
   magicItemFamily: rules.magicItemFamily2014,
   resolveMagicItemWeight: rules.resolveMagicItemWeight2014,
   MAX_ATTUNED_ITEMS: rules.MAX_ATTUNED_ITEMS_2014,
+  // The Armor Class of a creature in a form.
+  FORM_AC_KEY: rules.FORM_AC_KEY,
+  isFormulaOption: rules.isFormulaOption,
   // The weight and the coins.
   encumbranceLimits: rules.encumbranceLimits2014,
   CARRY_SIZE_FACTORS: rules.CARRY_SIZE_FACTORS,

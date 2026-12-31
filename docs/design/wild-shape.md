@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T19:22:33Z }
+generated: { by: claude-code/agent, at: 2026-12-31T20:43:19Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -1555,7 +1555,8 @@ Scenarios:
 * The items of the bar open above it, to at most 40% of the height of the
   screen, and scroll there.
 * Below 720px, each button of this document has a tap area 40px high or
-  more.
+  more. A marked save or skill is the exception: its tap area ends at the
+  lines above and below it, so that a tap never opens the wrong number.
 * The third part of the Hit Points box stays. The box is on the Stats tab
   with the token of the form, and the tab of the form is on the Features
   tab.

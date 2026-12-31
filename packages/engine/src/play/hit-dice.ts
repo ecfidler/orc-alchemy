@@ -34,11 +34,13 @@ export function hitDice(play: PlayState, { built }: PlayedCharacter): HitDieCoun
     .sort((a, b) => b.size - a.size);
 }
 
-/** The hit points that a die heals: the roll plus the Constitution modifier (of the form, in one), at least 0 in 2014 and at least 1 in 2024. */
-export function hitDieHealing(roll: number, { rules, built }: PlayedCharacter, form?: PlayForm): number {
-  const con = form ? abilityModifier2014(form.creature.abilities.con) : built.abilityModifiers.con;
-  return Math.max(rules === "2024" ? 1 : 0, roll + con);
-}
+/** The Constitution modifier that a die adds: the one of the form, in one. */
+export const hitDieModifier = ({ built }: PlayedCharacter, form?: PlayForm): number =>
+  form ? abilityModifier2014(form.creature.abilities.con) : built.abilityModifiers.con;
+
+/** The hit points that a die heals: the roll plus the Constitution modifier, at least 0 in 2014 and at least 1 in 2024. */
+export const hitDieHealing = (roll: number, character: PlayedCharacter, form?: PlayForm): number =>
+  Math.max(character.rules === "2024" ? 1 : 0, roll + hitDieModifier(character, form));
 
 /** True for a whole number from 1 to the size of the die. */
 export const isHitDieRoll = (roll: number, die: string): boolean => Number.isInteger(roll) && roll >= 1 && roll <= dieSize(die);

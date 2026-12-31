@@ -62,5 +62,6 @@ export const hitDiceChange =
     }
     const spent = engine2014().spendHitDie(play, { die, roll: action.roll }, character);
     if (!spent) return { play, status: "" };
-    return { play: spent.play, status: spendStatus(action.die, action.roll, character.built.abilityModifiers.con, spent.healing) };
+    const modifier = engine2014().hitDieModifier(character, play.form);
+    return { play: spent.play, status: spendStatus(action.die, action.roll, modifier, spent.healing) };
   };

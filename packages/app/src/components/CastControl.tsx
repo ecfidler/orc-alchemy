@@ -7,7 +7,7 @@
 // cast moves nothing. What a cast did shows in the status toast of the
 // sheet page (ORC-326). The rules are in engine/cast.ts; this file only
 // renders them.
-import { Button, Dialog, SplitButton } from "@orc-alchemy/ui";
+import { Button, Dialog, ReasonButton, SplitButton } from "@orc-alchemy/ui";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { asksFirst, type CastAction, type CastChoices, type CastSpell, CONCENTRATING, concentrationQuestion, needsConcentration } from "../engine/cast.ts";
 import type { SlotGroup, SpellRecord } from "../engine/spells.ts";
@@ -26,6 +26,8 @@ export interface CastControlProps {
   concentration: string | null;
   /** The name that shows for the spell of the concentration mark. */
   concentrationName: string | null;
+  /** Why the character cannot cast in the form that it is in (ORC-659); null or absent when it can. */
+  noCasting?: string | null;
   /** Casts the spell, as one sheet change. The sheet page says what the cast did in its status toast. */
   onCast: (action: CastAction) => void;
   /** True at 600px and less: the control is under the name, and the menu has the full width of the panel. */
@@ -33,10 +35,35 @@ export interface CastControlProps {
 }
 
 /**
+ * The Cast control of a spell. In a form that cannot cast, its button is disabled, and a tooltip on it gives the reason
+ * (wild-shape.md "Casting"). A spell that is already on stays on, and it keeps its line.
+ */
+export function CastControl({ noCasting = null, ...props }: CastControlProps) {
+  const { choices, name, spell, record, concentration } = props;
+  if (noCasting === null || choices.kind === "unlinked") return <CastChoicesControl {...props} />;
+  const isConcentrate = choices.kind === "concentrate";
+  const showsMark = (isConcentrate || needsConcentration(record)) && concentration === spell.key;
+  return (
+    <div data-cast-control className={`${COLUMN} gap-1`}>
+      <ReasonButton
+        variant={isConcentrate ? undefined : "solid"}
+        icon={isConcentrate ? undefined : "sparkles"}
+        aria-label={isConcentrate ? undefined : `Cast ${name}`}
+        reason={noCasting}
+        className="max-[600px]:min-h-10"
+      >
+        {isConcentrate ? "Concentrate" : "Cast"}
+      </ReasonButton>
+      {showsMark && <ConcentratingLine />}
+    </div>
+  );
+}
+
+/**
  * The Cast choices. The column has a fixed width, and the hint line keeps
  * its size, so the name block keeps its size when the play state changes.
  */
-export function CastControl({ spell, name, record, choices, concentration, concentrationName, onCast, phone }: CastControlProps) {
+function CastChoicesControl({ spell, name, record, choices, concentration, concentrationName, onCast, phone }: CastControlProps) {
   const hintId = useId();
   const column = useRef<HTMLDivElement>(null);
   // The row of the button, the full width of the column: on a phone the menu opens under it, with its width.

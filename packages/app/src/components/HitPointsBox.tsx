@@ -20,6 +20,8 @@ export interface HitPointsBoxProps {
   temp: number;
   /** False: no Temporary part, as in the builder preview. */
   temporary: boolean;
+  /** In a form: the normal hit points, which wait. The box then shows them in a third part, which is not a button (ORC-659). */
+  normal?: { current: number; max: number };
   /** Applies an action of a popup. Without it, the box shows the hit points and has no buttons. */
   onAction?: (action: HitPointAction) => void;
   /** The element whose width a popup takes, for example the vitals panel on a narrow sheet. Without it, a popup is 320px wide. */
@@ -33,6 +35,14 @@ export interface HitPointsBoxProps {
 /** The look of the caption under current / max: red caps at the label size, as the caption under the speed (ORC-486). */
 const CAPTION = "font-sans text-[10.5px] leading-[1.1] font-semibold text-danger uppercase";
 
+/** The caption on two lines, which break after its dot. The space between them keeps the two words apart for a screen reader. */
+const captionLines = (caption: string) =>
+  caption.split(/(?<=·) /).map((line) => (
+    <span key={line} className="block">
+      {line}{" "}
+    </span>
+  ));
+
 /** The buttons of a popup: the normal size, and 40px tall on a phone (ORC-486). */
 const POPUP_BUTTON = "max-[719px]:min-h-10";
 
@@ -45,11 +55,14 @@ const UNDERLINE = "decoration-[1.5px] underline-offset-[5px]";
  * its part of the box and opens its popup under the box. On a hover or the
  * focus, the box gets an inset ring and the number of that part a line
  * under it. The box keeps its size when a number changes or the temporary
- * hit points come or go.
+ * hit points come or go. In a form, a third part at the right has the
+ * normal hit points, and the box keeps its height: a maximum of 100 or more
+ * is smaller where the panel is narrow, and the caption takes two lines.
  */
-export function HitPointsBox({ current, max, caption = null, temp, temporary, onAction, popupWidthOf, onRefusal, className }: HitPointsBoxProps) {
+export function HitPointsBox({ current, max, caption = null, temp, temporary, normal, onAction, popupWidthOf, onRefusal, className }: HitPointsBoxProps) {
   const id = useId();
   const temporaryId = useId();
+  const normalId = useId();
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<"hit-points" | "temporary" | null>(null);
   const currentMax = max !== null && <CurrentMax current={<span className={current === 0 ? "text-caution" : undefined}>{current}</span>} max={max} />;
@@ -87,7 +100,15 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
   );
   // A part: a bare button that fills its part of the box. The ring is on the box; the focus ring of the button does not show.
   // On a screen with no hover, each part has the touch mark, and an empty Temporary shows a muted "+" (index.css, ORC-485).
-  const part = "group/part touch-mark grid h-full w-full cursor-pointer content-end px-2.5 pb-1 text-center outline-none";
+  // The third part of a form takes space from the hit points. The smaller numbers have the line of the large one, 37px,
+  // or with the caption on two lines the 37px less one line of it.
+  const isHalved = normal !== undefined && caption !== null;
+  const numberSize = isHalved
+    ? "text-[24px] leading-[25.8px] whitespace-nowrap"
+    : normal && max > 99
+      ? "text-[22px] leading-[37px] whitespace-nowrap @min-[330px]/vitals:@max-[599px]/vitals:text-[34px]"
+      : "text-[34px] leading-[1.1] whitespace-nowrap";
+  const part = `group/part touch-mark grid h-full w-full cursor-pointer content-end pb-1 text-center outline-none ${normal ? "" : "px-2.5"}`;
   return (
     <div ref={box} className={className ? `grid ${className}` : "grid"}>
       <FramedBox
@@ -95,12 +116,12 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
         labelId={id}
         className="grid-rows-[1fr_auto] has-[[data-hp-part]:focus-visible]:shadow-(--box-ring) has-[[data-hp-part]:hover]:shadow-(--box-ring)"
       >
-        <div className="-mx-2.5 -mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-stretch">
+        <div className={`-mx-2.5 -mt-2 grid items-stretch ${normal ? "grid-cols-[auto_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"}`}>
           <div className="mt-2 grid border-r border-rule">
             {popup(
               "temporary",
               "Temporary hit points",
-              <Button variant="bare" data-hp-part aria-label={`Temporary hit points, ${temp}`} className={`${part} pt-1`}>
+              <Button variant="bare" data-hp-part aria-label={`Temporary hit points, ${temp}`} className={`${part} pt-1 ${normal ? "px-1.5" : ""}`}>
                 <span
                   className={`touch-plus min-h-9 text-2xl leading-normal tabular-nums group-hover/part:underline group-focus-visible/part:underline ${UNDERLINE}`}
                 >
@@ -115,20 +136,26 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
             "hit-points",
             "Hit points",
             <Button variant="bare" data-hp-part aria-label={`Hit points, ${current} of ${max}${caption ? `. ${caption}` : ""}`} className={`${part} pt-0.5`}>
-              <span className={`text-[34px] leading-[1.1] tabular-nums group-hover/part:underline group-focus-visible/part:underline ${UNDERLINE}`}>
-                {currentMax}
-              </span>
+              <span className={`${numberSize} tabular-nums group-hover/part:underline group-focus-visible/part:underline ${UNDERLINE}`}>{currentMax}</span>
               {/* The one line of the caption is always there, so a caption that comes moves nothing. The line does not wrap: where
                 the part is narrow, it runs into the padding on both sides by the same width. In a very narrow panel, its
-                letters are closer together, so that it stays in the box. */}
+                letters are closer together, so that it stays in the box. In a form, it wraps at its dot. */}
               <span
                 data-hp-caption=""
-                className={`${CAPTION} flex min-h-[1lh] min-w-0 justify-center whitespace-nowrap tracking-[-0.02em] @max-[329px]/vitals:tracking-[-0.03em]`}
+                className={`${CAPTION} flex min-w-0 justify-center tracking-[-0.02em] @max-[329px]/vitals:tracking-[-0.03em] ${isHalved ? "min-h-[2lh] text-center" : "min-h-[1lh] whitespace-nowrap"}`}
               >
-                {caption}
+                {isHalved ? <span className="grid whitespace-nowrap">{captionLines(caption)}</span> : caption}
               </span>
             </Button>,
             <HitPointsForm onAction={act} onRefusal={onRefusal} />,
+          )}
+          {normal && (
+            <div className="mt-2 grid content-end border-l border-rule px-1.5 pb-1 text-center">
+              <span role="group" aria-labelledby={normalId} className="text-[17px] leading-[36px] whitespace-nowrap tabular-nums">
+                {normal.current} / {normal.max}
+              </span>
+              <Label id={normalId}>Normal HP</Label>
+            </div>
           )}
         </div>
       </FramedBox>

@@ -7,7 +7,7 @@ import type { InventoryItem } from "../items/inventory.ts";
 import type { Unlimited } from "../resources/amount.ts";
 import { type SheetResources, sheetResources } from "../resources/sheet-resources.ts";
 import { srdCatalogs } from "./catalogs.ts";
-import { type Character2014, characterOf, type UnbuiltCharacter } from "./character-2014.ts";
+import { type Character2014, characterOf, normalCharacter, type UnbuiltCharacter } from "./character-2014.ts";
 import { type ConditionMenuEntry, type RollDisadvantage, speedAt, statusOf } from "./conditions.ts";
 import { raceNames } from "./custom-origin.ts";
 import type { ActiveCondition, CastWay, Content, DeathSaves, PrepareKind } from "./engine-2014.ts";
@@ -16,10 +16,11 @@ import { type HitDie, hitDiceOf } from "./hit-dice.ts";
 import { armorRows, cantripRows, speedsOf, weaponRows } from "./sheet-combat.ts";
 import { equipmentOf } from "./sheet-equipment.ts";
 import { toFeatureSections, toSpecialAttacks } from "./sheet-features-2014.ts";
+import type { SheetForm } from "./sheet-form.ts";
 import { classNameOf, classRecordsOf, itemNameOf, languageNameOf, namedItem, originNameOf } from "./sheet-records.ts";
 import { toSpellcasting } from "./sheet-spellcasting.ts";
 import { characterStyle, type SheetStyle } from "./sheet-style.ts";
-import { ABILITIES, blankToNull, byName, keyToName } from "./sheet-text.ts";
+import { ABILITIES, blankToNull, byName, capitalized, keyToName } from "./sheet-text.ts";
 import type { SlotGroup, SpentSlotGroups } from "./spells.ts";
 
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
@@ -330,6 +331,8 @@ export interface Sheet {
   resources?: SheetResources;
   /** 2014: the character of the engine. The rest dialogs read what a rest does to it (rest.ts). */
   character?: Character2014;
+  /** 2014: the form of a creature that the character is in, on the sheet page (sheet-form.ts). The other pages show the normal values. */
+  form?: SheetForm;
   /**
    * The items with a count, with options or with Consumable, by name: the item rows of "Features & traits" (ORC-562).
    * sheetWithItems (items/sheet-items.ts) adds them on the sheet page. A sheet without an Inventory has none.
@@ -420,55 +423,28 @@ function detailsOf({ entity }: Character2014): Pick<Sheet, "portrait" | "playerN
 
 const ALL_WEAPONS: readonly string[] = ["simple", "martial"];
 
-/** The proficiencies and the defenses, with the names of their records. */
-function proficienciesOf(character: Character2014) {
-  const { built } = character;
-  const expertise = new Set(built.toolExpertise);
-  // With the simple and the martial weapons, a proficiency with one weapon says nothing more.
-  const weapons = ALL_WEAPONS.every((group) => built.weaponProficiencies.includes(group)) ? ALL_WEAPONS : built.weaponProficiencies.toSorted();
-  return {
-    resistances: built.resistances.map(keyToName),
-    immunities: built.immunities.map(keyToName),
-    conditionImmunities: [
-      ...built.limitedConditionImmunities.map(({ condition, against }) => `${keyToName(condition)} (by ${against})`),
-      ...built.conditionImmunities.map(keyToName),
-    ],
-    vulnerabilities: built.vulnerabilities.map(keyToName),
-    languages: built.languages.map((key) => languageNameOf(character, key)).sort(),
-    tools: byName(
-      built.toolProficiencies.map((key) => ({
-        ...namedItem(character, key),
-        bonus: built.proficiencyBonus * (expertise.has(key) ? 2 : 1),
-        expertise: expertise.has(key),
-      })),
-    ),
-    weaponProficiencies: weapons.map((key) => itemNameOf(character, key)),
-    armorProficiencies: built.armorProficiencies.map(keyToName).sort(),
-  };
-}
+/** The name of a damage type or of a condition. A stat block can have a text with a condition in place of a key, and it stays as printed. */
+const defenseName = (value: string) => (value.includes(" ") ? capitalized(value) : keyToName(value));
 
-/** The 2014 character of the engine (character-2014.ts) as a Sheet. */
-export function toSheet(character: Character2014): Sheet {
-  const { built } = character;
-  const classes = classesOf(character);
-  const features = toFeatureSections(character);
+/** The defenses of the character, or of its form. */
+export const defensesOf = ({ built }: Pick<Character2014, "built">) => ({
+  resistances: built.resistances.map(defenseName),
+  immunities: built.immunities.map(defenseName),
+  conditionImmunities: [
+    ...built.limitedConditionImmunities.map(({ condition, against }) => `${keyToName(condition)} (by ${against})`),
+    ...built.conditionImmunities.map(defenseName),
+  ],
+  vulnerabilities: built.vulnerabilities.map(defenseName),
+});
+
+/** The scores and the bonuses of the character, or of its form. */
+export function numbersOf({ built }: Pick<Character2014, "built">) {
   const skills = {
     bonuses: built.skillBonuses as Readonly<Record<string, number>>,
     proficient: new Set<string>(built.skillProficiencies),
     expertise: new Set<string>(built.expertise),
   };
   return {
-    ...detailsOf(character),
-    ...playParts(character),
-    ...proficienciesOf(character),
-    name: blankToNull(built.name),
-    ...raceNames(originNameOf(character, "races", built.race), originNameOf(character, "subraces", built.subrace), built),
-    background: originNameOf(character, "backgrounds", built.background),
-    alignment: blankToNull(built.alignment === null ? null : keyToName(built.alignment)),
-    classes,
-    totalLevel: built.totalLevel,
-    style: characterStyle(character.entity),
-
     abilities: ABILITIES.map((ability) => ({
       ability,
       score: built.abilities[ability],
@@ -487,6 +463,51 @@ export function toSheet(character: Character2014): Sheet {
       proficient: skills.proficient.has(key),
       expertise: skills.expertise.has(key),
     })),
+  };
+}
+
+/** The proficiencies, with the names of their records. */
+function proficienciesOf(character: Character2014) {
+  const { built } = character;
+  const expertise = new Set(built.toolExpertise);
+  // With the simple and the martial weapons, a proficiency with one weapon says nothing more.
+  const weapons = ALL_WEAPONS.every((group) => built.weaponProficiencies.includes(group)) ? ALL_WEAPONS : built.weaponProficiencies.toSorted();
+  return {
+    languages: built.languages.map((key) => languageNameOf(character, key)).sort(),
+    tools: byName(
+      built.toolProficiencies.map((key) => ({
+        ...namedItem(character, key),
+        bonus: built.proficiencyBonus * (expertise.has(key) ? 2 : 1),
+        expertise: expertise.has(key),
+      })),
+    ),
+    weaponProficiencies: weapons.map((key) => itemNameOf(character, key)),
+    armorProficiencies: built.armorProficiencies.map(keyToName).sort(),
+  };
+}
+
+/**
+ * The 2014 character of the engine (character-2014.ts) as a Sheet. It has the normal values, also for a character in the
+ * form of a creature: `sheetInForm` (sheet-form.ts) puts the values of the form over it.
+ */
+export function toSheet(given: Character2014): Sheet {
+  const character = normalCharacter(given);
+  const { built } = character;
+  const classes = classesOf(character);
+  const features = toFeatureSections(character);
+  return {
+    ...detailsOf(character),
+    ...playParts(character),
+    ...proficienciesOf(character),
+    ...defensesOf(character),
+    ...numbersOf(character),
+    name: blankToNull(built.name),
+    ...raceNames(originNameOf(character, "races", built.race), originNameOf(character, "subraces", built.subrace), built),
+    background: originNameOf(character, "backgrounds", built.background),
+    alignment: blankToNull(built.alignment === null ? null : keyToName(built.alignment)),
+    classes,
+    totalLevel: built.totalLevel,
+    style: characterStyle(character.entity),
 
     ...armorRows(character),
     speeds: speedsOf(character).map((speed) => ({ ...speed, feet: speedAt(character, speed.feet) })),
@@ -500,10 +521,10 @@ export function toSheet(character: Character2014): Sheet {
     spellcasting: toSpellcasting(character),
     features,
     resources: sheetResources(character, features),
-    character,
+    character: given,
     equipment: equipmentOf(character),
   };
 }
 
-/** The sheet of a 2014 character, with its content (characterContent in custom.ts). With no play state, it has full hit points and nothing spent. */
+/** The sheet of a 2014 character, with its content (characterContent in custom.ts), with the normal values. With no play state, it has full hit points and nothing spent. */
 export const sheetOf = (character: UnbuiltCharacter, content?: Content): Sheet => toSheet(characterOf(character, content));

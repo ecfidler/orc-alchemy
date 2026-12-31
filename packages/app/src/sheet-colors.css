@@ -6,6 +6,7 @@
 :root {
   /* The darker end of the page marker of each condition ("Conditions as page markers"). They are the same in dark mode. */
   --condition-concentration: #7fb6ff;
+  --condition-form: #b7db63;
   --condition-blinded: #aeb6c2;
   --condition-charmed: #ff9ccb;
   --condition-deafened: #86c8ea;

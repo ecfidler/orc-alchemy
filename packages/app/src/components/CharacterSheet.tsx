@@ -102,6 +102,8 @@ export function CharacterSheet({
     ["Weapons", sheet.weaponProficiencies],
     ["Armor", sheet.armorProficiencies],
     ["Darkvision", sheet.darkvision > 0 ? [`${sheet.darkvision} ft.`] : []],
+    // The other senses of a form (ORC-659).
+    ...(sheet.form?.senses ?? []),
   ];
   // Ability scores, saves, skills and passive perception: the left column of layout F, and part of the Stats tab.
   // On a narrow sheet the ability boxes go in three columns above the saves and skills.
@@ -193,7 +195,14 @@ export function CharacterSheet({
     </FramedBox>
   );
   const spellcastingSection = spellcasting && (
-    <SpellcastingBox spellcasting={spellcasting} classes={sheet.classes} narrow={narrow} onSpendSlots={onSpendSlots} onOpenSpells={onOpenSpells} />
+    <SpellcastingBox
+      spellcasting={spellcasting}
+      classes={sheet.classes}
+      narrow={narrow}
+      noCasting={sheet.form?.noCasting != null}
+      onSpendSlots={onSpendSlots}
+      onOpenSpells={onOpenSpells}
+    />
   );
   // The parts that can move under the right column when it is shorter (ORC-498), in their order; the last one moves
   // first. On the sheet, the character id, the levels, the column width, the fonts ready and the set of movable parts

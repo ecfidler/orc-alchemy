@@ -1,6 +1,6 @@
 // Small parts that more than one section of the character sheet uses: the ability abbreviation, the tag, the
 // disadvantage mark, the row box, the field list and the table.
-import { Label, Menu, type MenuProps } from "@orc-alchemy/ui";
+import { Label, Menu, type MenuProps, type TooltipTriggerProps } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode, useId } from "react";
 import { disadvantageName } from "../engine/conditions.ts";
 import type { Ability } from "../engine/sheet.ts";
@@ -41,7 +41,11 @@ export function DisadvantageMark({ causes, keepSpace = false }: { causes: readon
 }
 
 /** A menu that a RowBox opens: the box is its button, named `name`. */
-export type RowBoxMenu = Pick<MenuProps<string>, "title" | "items" | "checked" | "disabledValues" | "onPick"> & { name: string };
+export type RowBoxMenu = Pick<MenuProps<string>, "title" | "items" | "checked" | "disabledValues" | "onPick"> & {
+  name: string;
+  /** The props of a tooltip for the box. */
+  tooltipTrigger?: TooltipTriggerProps;
+};
 
 /**
  * A box in the AC row: a large value at the top and its label at the bottom, so a taller box in the row, or a label on
@@ -91,6 +95,7 @@ export function RowBox({
         checked={menu.checked}
         disabledValues={menu.disabledValues}
         onPick={menu.onPick}
+        tooltipTrigger={menu.tooltipTrigger}
         className={`${box} ${CUT_BOX_RING}`}
       >
         <span className={value}>{children}</span>

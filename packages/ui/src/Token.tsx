@@ -10,8 +10,6 @@ type TokenLook = "plain" | "dashed";
 type TokenBaseProps = {
   /** The text of the token. A long text wraps inside the token. */
   label: string;
-  /** Gets a click on the X. Leave it out for a token with no X. */
-  onRemove?: () => void;
   /** The removal is on its way: the X is `aria-busy` and has the pressed look, as XButton `busy`. */
   busy?: boolean;
   /** The name in the X's name "Remove {name}", when it is not `label`, for example "Row 4" for a token that shows "4". */
@@ -24,11 +22,6 @@ type TokenBaseProps = {
   look?: TokenLook;
   /** With it, the token is a group with this name, for a token that holds more than one control. */
   groupName?: string;
-  /**
-   * Draws the token as a page marker, for a row of status tokens in a box: a pale body and a darker end in this CSS
-   * color, for example "var(--flag-green)". The end holds the X. With no X it is narrow.
-   */
-  marker?: string;
   /** Marks the token, for example as a pick that the user changed: a thicker border, a yellow bar on the left and semibold text. Say so in a name too. */
   marked?: boolean;
   /** A small control after the text, for example a NumberToggle with `size="small"`. Give it its own name. */
@@ -38,6 +31,26 @@ type TokenBaseProps = {
    * of its ink border from `--marker-border`, for example with the class `[--marker-border:2px]`.
    */
   className?: string;
+};
+
+/** The X, and the look of a page marker. */
+type RemoveEnd = {
+  /** Gets a click on the X. Leave it out for a token with no X. */
+  onRemove?: () => void;
+  /**
+   * Draws the token as a page marker, for a row of status tokens in a box: a pale body and a darker end in this CSS
+   * color, for example "var(--flag-green)". The end holds the X. With no X it is narrow.
+   */
+  marker?: string;
+  endAction?: never;
+};
+
+/** A page marker with a button in the place of the X. */
+type ActionEnd = {
+  marker: string;
+  /** A button with a text in the darker end, for a removal that is an action of its own, for example "Put back". */
+  endAction?: { label: string; onClick: () => void };
+  onRemove?: never;
 };
 
 /** The text is a plain text. */
@@ -76,9 +89,10 @@ type PopupLabel = {
 /**
  * The props of a token. The text has one of three modes: a plain text, a
  * button with `onOpen` (and `openHint`), or a button with `popup` (and
- * `popupOnHover`). Props of two modes together are a type error.
+ * `popupOnHover`). The end has an X, or a button of a page marker. Props of
+ * two modes together are a type error.
  */
-export type TokenProps = TokenBaseProps & (PlainLabel | OpenLabel | PopupLabel);
+export type TokenProps = TokenBaseProps & (PlainLabel | OpenLabel | PopupLabel) & (RemoveEnd | ActionEnd);
 
 /**
  * One pick: a small box with its text and an X. The X is named
@@ -103,6 +117,7 @@ export function Token({
   look,
   groupName,
   marker,
+  endAction,
   marked,
   children,
   className,
@@ -162,6 +177,11 @@ export function Token({
       {note && <span className="ui-token-note">{note}</span>}
       {children}
       {onRemove && <XButton size="small" aria-label={removeName ?? `Remove ${name ?? label}`} busy={busy} onClick={onRemove} />}
+      {endAction && (
+        <button type="button" className="ui-token-end" onClick={endAction.onClick}>
+          {endAction.label}
+        </button>
+      )}
     </span>
   );
 }

@@ -3,6 +3,7 @@ import { type ReactNode, type Ref, type RefObject, useId, useRef } from "react";
 import { Button, type ButtonSize } from "./Button.tsx";
 import { PixelIcon, type PixelIconName } from "./Icon.tsx";
 import { widthAnchor } from "./SmallPopup.tsx";
+import type { TooltipTriggerProps } from "./Tooltip.tsx";
 
 /**
  * An item of a Menu: its value, its text, and an optional short note in
@@ -57,6 +58,7 @@ export type MenuProps<T> = MenuBase<T> &
     | {
         variant?: "ghost";
         children?: never;
+        tooltipTrigger?: never;
         size?: ButtonSize;
         /** A pixel icon before the label, as on Button. */
         icon?: PixelIconName;
@@ -67,6 +69,8 @@ export type MenuProps<T> = MenuBase<T> &
         variant: "bare";
         /** The content of the bare button, in place of the label. */
         children: ReactNode;
+        /** The props of a tooltip for the button (`useTooltip`). */
+        tooltipTrigger?: TooltipTriggerProps;
         size?: never;
         icon?: never;
         downMark?: never;
@@ -108,7 +112,7 @@ export function Menu<T>(props: MenuProps<T>) {
   return (
     <BaseMenu.Root>
       {props.variant === "bare" ? (
-        <BaseMenu.Trigger aria-label={label} render={<Button ref={setButton} variant="bare" className={className} />}>
+        <BaseMenu.Trigger aria-label={label} render={<Button {...props.tooltipTrigger} ref={setButton} variant="bare" className={className} />}>
           {props.children}
         </BaseMenu.Trigger>
       ) : (

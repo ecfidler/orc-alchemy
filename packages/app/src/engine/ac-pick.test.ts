@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { AC_MENU_TITLE, acBoxName, acMenu, acRowName } from "./ac-pick.ts";
+import { acBoxName, acMenu, acMenuTitle, acRowName } from "./ac-pick.ts";
 import type { PlayedEntity } from "./character-2014.ts";
 import { loadEngine2014 } from "./engine-2014.ts";
 import { characterFile, exportBundle, readCharacterFile } from "./import.ts";
@@ -52,7 +52,8 @@ test("pickOf gives the pair of an entry, and null for a value that is not in the
 
 test("the name of the box and the title of the menu", () => {
   expect(acBoxName(18)).toBe("Armor class, 18");
-  expect(AC_MENU_TITLE).toBe("Show AC for");
+  expect(acMenuTitle()).toBe("Show AC for");
+  expect(acMenuTitle("15")).toBe("Show AC for (your normal 15)");
 });
 
 describe("with the engine", () => {

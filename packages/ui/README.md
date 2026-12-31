@@ -76,6 +76,14 @@ bun run test       # vitest
     `Button`, and it stays the same element, so it keeps the focus. It
     takes the other props of `Button` and gives a ref. Styles:
     `src/dialog.css`.
+  - `useTooltip`: the tooltip of a `ReasonButton` for another control
+    (ORC-659). It takes the `content`, or null for no tooltip, and gives
+    `trigger` (`TooltipTriggerProps`, the props for the control) and
+    `tooltip` (put it beside the control). The content is always the
+    description of the control. `press: "hide"` is for a control that
+    keeps its click: a press hides the tooltip, and a tap does not show
+    it. `align: "center"` is for a small control. With `hidesOnScroll`, a
+    scroll hides it.
   - `ButtonLink`: a link with the look of a button. Like `FlagTab`, it
     takes the link element as `render`. It takes `className` and `icon` as
     `Button` does. Its variant is "ghost" or "solid".
@@ -354,7 +362,8 @@ bun run test       # vitest
     menu. Do not give `checked` and `checkedValues` together. `variant="bare"`
     gives a button with no look of its own: its `className` draws it all,
     and `children` is its content, for example a box of the page that
-    opens the menu. Then `label` is its name only. The props are a union:
+    opens the menu. Then `label` is its name only. `tooltipTrigger` takes
+    the `trigger` of a `useTooltip` for that button. The props are a union:
     a ghost button takes `size` and `icon` and no `children`, and a bare
     button needs `children` and takes no `size` or `icon`. A prop of the
     other variant is a type error.
@@ -462,10 +471,12 @@ bun run test       # vitest
     group with that name. `marker` draws it as a page marker in a CSS
     color, for a row of status tokens in a box: 30px high, a pale body
     with caps, and a darker end that holds the X. With no X the end is
-    narrow. The class `[--marker-border:2px]` gives a marker an ink border.
-    The class `ui-slap` makes a token land with a short slap when it mounts.
-    SlotCircles that change, as a child, draw 15px circles with a 24px
-    tap area, so the row fits in the token.
+    narrow. `endAction` puts a button with a text in the end, in place of
+    the X, for a removal that is an action of its own. The class
+    `[--marker-border:2px]` gives a marker an ink border. The class
+    `ui-slap` makes a token land with a short slap when it mounts.
+    SlotCircles that change, as a child, draw 15px circles with a 24px tap
+    area, so the row fits in the token.
   - `Tokens`: tokens on one line that wraps. After an X removes its token,
     the focus goes to the next X, or else to the first button after the
     tokens. When the X goes and its token stays, the focus goes to the
@@ -570,14 +581,15 @@ bun run test       # vitest
       hangs from the bottom edge. The label names the oval and the value
       together, the oval first. `name` names them when the label is short.
     - `toggle` (`BoxToggleProps`) on `SmallBox` or `StatBox` makes the
-      whole box one bare `Toggle`, with the props of a Toggle:
-      `pressed`, `onPressedChange`, `aria-label`, and the pointer and
-      focus events. The box keeps its look and its size. Under a mouse and
-      with the keyboard focus it has an inset ring. A small box is named by its label, and its value
-      shows the state, so give a mark in the value `aria-hidden`. A stat
-      box is named by `aria-label`, else by `name` or the label. The oval
-      and the value describe it. A pressed stat box has the inset ring and
-      an ink label.
+      whole box one bare `Toggle`, with the props of a Toggle: `pressed`,
+      `onPressedChange`, `aria-label`, and the pointer and focus events.
+      The box keeps its look and its size. Under a mouse and with the
+      keyboard focus it has an inset ring. A small box is named by its
+      label, and its value shows the state, so give a mark in the value
+      `aria-hidden`. A stat box is named by `aria-label`, else by `name`
+      or the label. The oval and the value describe it, and then its own
+      `aria-describedby`. A pressed stat box has the inset ring and an ink
+      label.
     - `ShadedPanel`: a shaded area that groups boxes.
     - `SectionRule`: a section title on a rule, a heading of `level` 2
       (or 3, 4 or 5). With `id`, a section or a table can take its name from
