@@ -196,6 +196,7 @@ function SlotRow({ name, small, narrow, groups, children }: { name: string; smal
     <span key={label}>
       <SlotCircles
         shape={shape}
+        mark="scribble"
         label={label}
         count={count}
         marked={spent}

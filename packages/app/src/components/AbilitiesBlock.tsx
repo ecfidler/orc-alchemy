@@ -1,5 +1,5 @@
 // The ability column of the character sheet: the ability boxes, inspiration, saves, skills and passive perception.
-import { type BoxToggleProps, FramedBox, PixelIcon, ShadedPanel, SmallBox, StatBox } from "@orc-alchemy/ui";
+import { type BoxToggleProps, FramedBox, ShadedPanel, SmallBox, StatBox, Sticker } from "@orc-alchemy/ui";
 import { type ReactNode, useState } from "react";
 import type { Ability, Sheet } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
@@ -13,6 +13,8 @@ export type AbilityHighlight = ReturnType<typeof useAbilityHighlight>;
 export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play: SheetPlay | undefined; highlight: AbilityHighlight }) {
   // A condition or exhaustion gives a mark on each save and skill it gives disadvantage on (ORC-500).
   const { disadvantage } = sheet;
+  // The player turned inspiration on while this sheet is open, so its star lands with a slap.
+  const [turnedOn, setTurnedOn] = useState(false);
   return (
     <>
       <div className="grid grid-cols-[92px_minmax(0,1fr)] gap-2.5 @max-[719px]:grid-cols-1">
@@ -38,8 +40,14 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
           {play ? (
             <SmallBox
               label="Inspiration"
-              value={sheet.inspiration && <InspirationMark />}
-              toggle={{ pressed: sheet.inspiration, onPressedChange: (on) => play.onInspiration(on) }}
+              value={sheet.inspiration && <InspirationMark slap={turnedOn} />}
+              toggle={{
+                pressed: sheet.inspiration,
+                onPressedChange: (on) => {
+                  setTurnedOn(on);
+                  play.onInspiration(on);
+                },
+              }}
               className="touch-mark"
             />
           ) : (
@@ -101,17 +109,14 @@ function Line({
 }: {
   proficient: boolean;
   expertise?: boolean;
-  /** The ability highlight: the note color behind the line (ORC-324). It changes only colors, so no text moves. */
+  /** The ability highlight: the highlighter behind the text (ORC-647). The text does not move. */
   highlight?: boolean;
   /** The disadvantage mark after the text, which is not muted (ORC-500). */
   mark?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <li
-      data-highlight={highlight ? "" : undefined}
-      className={`grid grid-cols-[16px_minmax(0,max-content)_auto] items-baseline gap-1 text-[14.5px] ${highlight ? "skill-highlight" : ""}`}
-    >
+    <li data-highlight={highlight ? "" : undefined} className="grid grid-cols-[16px_minmax(0,max-content)_auto] items-baseline gap-1 text-[14.5px]">
       {expertise ? (
         <span role="img" aria-label="Expertise" className={`${MARK} border-ink bg-ink outline-[1.5px] outline-offset-[1.5px] outline-ink outline-solid`} />
       ) : proficient ? (
@@ -119,24 +124,25 @@ function Line({
       ) : (
         <span aria-hidden className={`${MARK} border-ink-muted`} />
       )}
-      <span className={`truncate tabular-nums ${proficient ? "" : "text-ink-muted"}`}>{children}</span>
+      {/* The highlighter is on an element around the text, because a truncated text cuts off what goes past it. */}
+      <span className={highlight ? "ui-highlighter min-w-0" : "min-w-0"}>
+        <span className={`block truncate tabular-nums ${proficient ? "" : "text-ink-muted"}`}>{children}</span>
+      </span>
       {mark}
     </li>
   );
 }
 
 /**
- * The mark of the Inspiration box: the check icon, until inspiration has an icon of its own. With `label`, it is an
- * image with that name; else it is hidden, as the pressed state of the box says it.
+ * The mark of the Inspiration box: the sticker of The Star, which goes over the edges of its part of the box. With
+ * `label`, it is an image with that name; else it is hidden, as the pressed state of the box says it. With `slap`, it
+ * lands with a slap: only when the player turns inspiration on, and not when the sheet opens.
  */
-function InspirationMark({ label }: { label?: string }) {
-  const icon = <PixelIcon name="check" />;
-  return label ? (
-    <span role="img" aria-label={label} data-inspiration-mark="">
-      {icon}
+function InspirationMark({ label, slap = false }: { label?: string; slap?: boolean }) {
+  return (
+    <span role={label && "img"} aria-label={label} data-inspiration-mark="" className="relative block h-6">
+      <Sticker icon="star-card" color="yellow" turn={-8} className={`absolute top-1/2 left-1/2 -m-6 ${slap ? "ui-slap" : ""}`} />
     </span>
-  ) : (
-    <span data-inspiration-mark="">{icon}</span>
   );
 }
 

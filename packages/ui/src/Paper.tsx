@@ -164,10 +164,10 @@ export interface SlotCirclesProps {
   shape?: "circle" | "diamond";
   /**
    * How a marked circle shows: "fill" (the default) fills it solid in
-   * `color`; "slash" keeps it empty, with a muted outline and an ink slash
-   * across it.
+   * `color`; "scribble" keeps it empty, with a muted outline and a scribble
+   * over it, in the accent color of `tapeStyle` or `accentStyle`, else in ink.
    */
-  mark?: "fill" | "slash";
+  mark?: "fill" | "scribble";
   /**
    * Makes the group one that the user changes. It gets the new number of
    * marked circles, always one more or one less than `marked`.
@@ -192,7 +192,7 @@ export interface SlotCirclesProps {
  * first `marked` circles fill solid in `color`. Without `onChange` it shows
  * a count and takes no clicks; its name is "{label}: {marked} of {count}",
  * or the `countName`.
- * With `mark="slash"` a marked circle stays empty and gets a slash.
+ * With `mark="scribble"` a marked circle stays empty and gets a scribble.
  *
  * With `onChange` the user changes it, by the rule "one more, one less": a
  * click on an empty circle marks one more, and a click on a marked circle
@@ -235,7 +235,7 @@ export function SlotCircles({
     "data-color": color,
     "data-size": size === "small" ? size : undefined,
     "data-shape": shape === "diamond" ? shape : undefined,
-    "data-mark": mark === "slash" ? mark : undefined,
+    "data-mark": mark === "scribble" ? mark : undefined,
     "data-orientation": orientation === "vertical" ? orientation : undefined,
   };
   if (!onChange) {

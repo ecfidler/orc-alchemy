@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:53:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -456,8 +456,8 @@ The decisions are in ORC-300 and ORC-312.[^orc-300] [^orc-312]
 
 The decisions are in ORC-300, and the look is in ORC-312.[^orc-300] [^orc-312]
 
-The use bubble keeps its look of today: one blue circle for each use,
-and an ink slash on a spent circle. The app now records the spent uses.
+The use bubble keeps its look of today: one blue circle for each use. A
+spent circle has a [scribble](notebook.md#crossed-out-slots) (ORC-647). The app now records the spent uses.
 
 * **Circles** (8 uses or fewer): the rule is "one more, one less". A
   click on a free circle spends the first free circle from the left. A
@@ -1064,9 +1064,11 @@ Scenarios:
 
 * The Inspiration box in the left column is a button. A click sets
   inspiration, and a second click removes it.[^orc-303]
-* With inspiration, the box shows a mark. The mark is the `check` icon,
-  until inspiration has an icon of its own. The box does not change its
-  size.
+* With inspiration, the box shows a mark: the sticker of The Star, 48px
+  and yellow ([Notebook look § Inspiration](notebook.md#inspiration)).
+  It goes over the edges of its part of the box, and the box does not
+  change its size. It lands with a slap when the player turns inspiration
+  on, and not when the sheet opens.
 * No rest changes inspiration.
 * The button has `aria-pressed`. Its accessible name is "Inspiration".
   The mark is hidden from a screen reader, because `aria-pressed` gives
@@ -1126,7 +1128,8 @@ Scenarios:
 
 * Each ability box in the left column is a button.[^orc-304]
 * On hover and on keyboard focus, the saving throw and the skills of
-  that ability get a highlight in the note color (ORC-485). No other part
+  that ability get the [highlighter](notebook.md#the-highlighter), a
+  stroke in the accent color of the character (ORC-647). No other part
   of the sheet does. Constitution has no skill, so only its saving throw
   gets the highlight.
 * A click or a tap keeps the highlight. A second click on the same
@@ -1135,9 +1138,7 @@ Scenarios:
   that a click gives does not show the highlight. Only a focus that the
   browser shows as a keyboard focus (`:focus-visible`) shows it.
 * The highlight is not play state. The app does not save it.
-* The highlight changes only colors, so no text moves. The line gets the
-  note color as its background, 3px past its edges. The text on it is
-  in the note ink, because the note stays yellow in the dark theme.
+* The highlight takes no space, so no text moves.
 * Only the sheet with play controls has the highlight. In the builder
   preview, the ability boxes are not buttons.
 * The button has `aria-pressed`. Its accessible name says what it does:

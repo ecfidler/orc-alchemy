@@ -127,7 +127,8 @@ bun run test       # vitest
     "x", "check", "download", "moon", "sparkles", "external", "left",
     "plus", "minus", "trash", "import", "dice", "save", "lock", "up",
     "down", "anger", "note", "sun", "leaf", "helmet", "figure", "shield",
-    "arrow", "dagger", "spiral", "chain" or "book" (`PixelIconName`). It has `aria-hidden`. `docs/design/theme.md`,
+    "arrow", "dagger", "spiral", "chain", "book" or one of the 67 icons
+    for stickers (`PixelIconName`). It has `aria-hidden`. `docs/design/theme.md`,
     "Icons", gives the one use of each icon. In a `Button` or a
     `ButtonLink`, use `icon`. Styles: `src/button.css`.
     `className` is for layout.
@@ -279,7 +280,8 @@ bun run test       # vitest
     body. With `fixedHeight` it keeps one height, 640px or the height of the
     window less its margin, when the body changes, and the body scrolls. At
     600px and less it fills the screen as the others do (ORC-600).
-    Styles: `src/dialog.css`.
+    `style` takes CSS variables for the parts in the dialog, for example
+    those of `accentStyle` (ORC-647). Styles: `src/dialog.css`.
   - `SidePanel`: Base UI Dialog, a modal panel at the right side of the
     window, over the page. It is the full height of the window and up to
     440px wide. Under 720px it is the full width. It has a title row with
@@ -518,6 +520,18 @@ bun run test       # vitest
       around it. The names of the patterns are in `TAPE_PATTERNS`, and
       those of the colors in `ACCENT_COLORS`. The keys of both are in the
       records of characters, so they do not change. Styles: `src/tape.css`.
+    - `accentStyle(color)` gives the CSS variables of an accent color with
+      no tape, for a part outside the element of `tapeStyle`: the `style`
+      of a `Dialog`. The class `ui-highlighter` on an element with
+      `--paper-raised` behind it puts the highlighter behind its text. Styles:
+      `src/highlighter.css`.
+    - `Sticker`: a pixel icon as a die-cut sticker, with a dark outline and
+      a white edge that follow its shape (ORC-645). `icon` is a
+      `PixelIconName`, `color` a key of `ACCENT_COLORS`, `size` 24, 48 or
+      72, and `turn` its angle in degrees. It has `aria-hidden`: put a text
+      beside it when it has a meaning. `className` is for layout, and for
+      the class `ui-slap`: a sticker with it lands with a short slap when it
+      mounts. Styles: `src/sticker.css`.
     - `Label`: a label in the label style (Inter caps, 10.5px, muted).
     - `FramedBox`: content in a box, with the label under it on a
       hairline. With `labelId`, the box is not a group, and the caller
@@ -546,8 +560,9 @@ bun run test       # vitest
       the title (`aria-labelledby`).
     - `SlotCircles`: `count` plain circles; the first `marked` fill solid
       in `color` ("ink", "success", "caution" or "info"). A `marked` above
-      `count` marks them all. `mark="slash"` keeps a marked circle empty,
-      with a muted outline and an ink slash across it. `size="small"`
+      `count` marks them all. `mark="scribble"` keeps a marked circle empty,
+      with a muted outline and a scribble over it (ORC-647), in the
+      accent color of `accentStyle` or `tapeStyle`, else in ink. `size="small"`
       draws 12px circles closer together. `shape="diamond"` draws each
       circle as a diamond of the same size, with the same rules, to set
       one group apart from others. Without `onChange` it takes no clicks,
@@ -602,7 +617,7 @@ bun run test       # vitest
     and the text is muted. Without `onSpentChange`, it shows the spent
     uses and takes no clicks. With `onSpentChange(spent)`, the owner
     stores the count and sets the new `spent`: the circles are
-    `SlotCircles` with the slash mark and the rule "one more, one less",
+    `SlotCircles` with the scribble mark and the rule "one more, one less",
     one Tab stop that a screen reader reads as "{title}, 2 of 3 spent", or
     with a `unit` "{title}, 1 of 3 {unit} left"; a
     pool gets a minus button ("Spend 1 {title}") and a plus button

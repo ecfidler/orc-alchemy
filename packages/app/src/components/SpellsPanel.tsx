@@ -30,7 +30,7 @@
 // under the header, with a "Try again" button. The sheet behind the panel
 // shows the same note.
 
-import { Button, Checkbox, Dialog, FramedBox, Label, LockIcon, PixelIcon, UseBubble } from "@orc-alchemy/ui";
+import { type AccentColor, accentStyle, Button, Checkbox, Dialog, FramedBox, Label, LockIcon, PixelIcon, UseBubble } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { type CastAction, castChoices } from "../engine/cast.ts";
@@ -60,6 +60,8 @@ export interface SpellsPanelProps {
   onOpenChange: (open: boolean) => void;
   spellcasting: Spellcasting;
   classes: Sheet["classes"];
+  /** The accent color of the character, for the scribble on its spent circles (ORC-647). */
+  accent?: AccentColor;
   /** The spell to open the panel at; undefined opens it at the top of the list. */
   at?: SpellRef;
   /** The link to the Spells step of the builder. Without it, as in the builder, the bar has no link. */
@@ -102,6 +104,7 @@ export function SpellsPanel({
   onOpenChange,
   spellcasting,
   classes,
+  accent,
   at,
   builderHref,
   onSpendSlots,
@@ -123,6 +126,7 @@ export function SpellsPanel({
       fill
       footer={false}
       title="Spells"
+      style={accent && accentStyle(accent)}
       header={<PanelHeader spellcasting={spellcasting} classes={classes} sources={sources} />}
       initialFocus={() => panes.current?.querySelector<HTMLElement>(`[${INITIAL_FOCUS}]`) ?? null}
     >

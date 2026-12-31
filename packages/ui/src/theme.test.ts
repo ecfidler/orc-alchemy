@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { ACCENT_COLORS } from "./tape-style.ts";
 
 // These tests read theme.css itself, so the values they check are the values the app gets.
 const css = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
+const highlighterCss = readFileSync(join(import.meta.dirname, "highlighter.css"), "utf8");
 
 function block(selector: string): string {
   const start = css.indexOf(`${selector} {`);
@@ -36,11 +38,11 @@ function color(tokens: Map<string, string>, name: string): Rgb {
   if (value === undefined) throw new Error(`no token ${name}`);
   const mix = /^color-mix\(in srgb, var\((--[\w-]+)\) (\d+)%, var\((--[\w-]+)\)\)$/.exec(value);
   if (!mix) return hex(value);
-  const a = color(tokens, mix[1]);
-  const b = color(tokens, mix[3]);
-  const p = Number(mix[2]) / 100;
-  return [0, 1, 2].map((i) => a[i] * p + b[i] * (1 - p)) as Rgb;
+  return mixed(color(tokens, mix[1]), Number(mix[2]) / 100, color(tokens, mix[3]));
 }
+
+/** `color-mix` in sRGB: the part `p` of `a`, and the rest of `b`. */
+const mixed = (a: Rgb, p: number, b: Rgb) => a.map((c, i) => c * p + b[i] * (1 - p)) as Rgb;
 
 function luminance([r, g, b]: Rgb): number {
   const [lr, lg, lb] = [r, g, b].map((c) => {
@@ -87,6 +89,15 @@ describe.each([
   test.each(pairs)("%s on %s is at least %d : 1", (foreground, background, minimum) => {
     expect(contrast(color(tokens, foreground), color(tokens, background))).toBeGreaterThanOrEqual(minimum);
   });
+
+  // ORC-647: the stroke is a part of the tape color over the raised box, and the muted text on it is a mix of the ink and the tape color.
+  test.each(Object.entries(ACCENT_COLORS))("--ink and the muted text on the highlighter in %s are at least 4.5 : 1", (_name, { tape }) => {
+    const share = /--ink-muted: color-mix\(in srgb, var\(--ink\) (\d+)%, var\(--accent\)\);/.exec(highlighterCss);
+    const stroke = mixed(hex(tape), parseInt(tokens.get("--highlighter-mix")!, 10) / 100, color(tokens, "--paper-raised"));
+    const ink = color(tokens, "--ink");
+    expect(contrast(ink, stroke)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(mixed(ink, Number(share![1]) / 100, hex(tape)), stroke)).toBeGreaterThanOrEqual(TEXT);
+  });
 });
 
 test("the contrast math matches the spec's figures", () => {
@@ -102,5 +113,5 @@ test("the media-query dark block and the attribute dark block are the same", () 
 test("every token has a utility, except the non-colors", () => {
   const mapped = variables(block("@theme inline"));
   const missing = [...light.keys()].filter((name) => !mapped.has(`--color-${name.slice(2)}`));
-  expect(missing).toEqual(["--stain-op", "--lift", "--grain-opacity"]);
+  expect(missing).toEqual(["--stain-op", "--lift", "--grain-opacity", "--highlighter-mix", "--scribble-mix"]);
 });

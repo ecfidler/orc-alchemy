@@ -134,10 +134,11 @@ test("a warlock shows the Pact entry with the diamonds, and no entry of circles;
   expect(grid(dialog)!.getAttribute("data-layout")).toBe("rows");
   expect(entryNames(dialog)).toEqual(["Pact (5th)"]);
   const [pact] = within(block(dialog)).getAllByRole("slider");
-  expect([pact!.getAttribute("aria-label"), pact!.getAttribute("aria-valuetext"), pact!.getAttribute("data-shape")]).toEqual([
+  expect([pact!.getAttribute("aria-label"), pact!.getAttribute("aria-valuetext"), pact!.getAttribute("data-shape"), pact!.getAttribute("data-mark")]).toEqual([
     "Pact slots, 5th level",
     "0 of 2 spent",
     "diamond",
+    "scribble",
   ]);
   expect(within(block(dialog)).getByRole("button", { name: "Pact (5th), go to 5th level" })).toBeTruthy();
   const fifth = headingRow(dialog, "5th level");

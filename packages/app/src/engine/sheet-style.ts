@@ -4,7 +4,7 @@
 //
 // A key that the app does not know reads as no choice, and the record keeps it. The keys do not change, because saved
 // characters name them.
-import { ACCENT_COLORS, type AccentColor, TAPE_PATTERNS, type TapePattern } from "@orc-alchemy/ui";
+import { ACCENT_COLORS, type AccentColor, type PixelIconName, TAPE_PATTERNS, type TapePattern } from "@orc-alchemy/ui";
 import { isMap } from "./content.ts";
 import { type Entity2014, engine2014 } from "./engine-2014.ts";
 import { sheetValue, withSheetValue } from "./sheet-value.ts";
@@ -23,7 +23,7 @@ const STICKER_ICONS = [
   "potion", "magnifier", "question", "exclamation", "heart", "arm", "eye", "skull", "ghost", "mask", "drop", "flame", "bolt", "snowflake", "gem",
   "key", "gear", "hammer", "axe", "swords", "bomb", "anchor", "paw", "cat", "bat", "spider", "fish", "mushroom", "tree", "feather",
   "candle", "bell", "hourglass", "bow", "staff", "spear", "mug", "horns", "dragon", "foot", "compass", "crown", "lute", "drum", "lantern",
-] as const;
+] as const satisfies readonly PixelIconName[];
 
 export type StickerIcon = (typeof STICKER_ICONS)[number];
 

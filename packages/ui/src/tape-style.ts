@@ -136,6 +136,12 @@ function repeatOf(grid: Grid, color: string, edges: boolean): string {
 }
 
 /**
+ * The CSS variables of an accent color, for the element that holds the marks: the highlighter (`ui-highlighter`) and the
+ * scribble of a SlotCircles. `--accent` is the tape color, and `--accent-dark` the outline color. `tapeStyle` gives them too.
+ */
+export const accentStyle = (color: AccentColor) => ({ "--accent": ACCENT_COLORS[color].tape, "--accent-dark": ACCENT_COLORS[color].outline }) as CSSProperties;
+
+/**
  * The CSS variables of a tape, for the element that holds the parts: `--tape` is the background of a strip (Tape), and
  * `--tape-line` that of the 10px line under the open tab (TabRow). The line is the first of the two equal halves of a line
  * pattern, or the middle of a motif.
@@ -145,6 +151,7 @@ export function tapeStyle(pattern: TapePattern, color: AccentColor): CSSProperti
   const accent = ACCENT_COLORS[color];
   const middle = "width" in grid ? "0" : "50%";
   return {
+    ...accentStyle(color),
     "--tape": `${repeatOf(grid, accent.pattern, true)} 0 0 repeat-x, ${accent.tape}`,
     "--tape-line": `${repeatOf(grid, accent.pattern, false)} 0 ${middle} repeat-x, ${accent.tape}`,
   } as CSSProperties;

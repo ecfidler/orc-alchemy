@@ -1,0 +1,19 @@
+/* The highlighter (docs/design/notebook.md, "The highlighter"). `tapeStyle` or `accentStyle` gives the variable --accent. */
+
+@layer components {
+  /* A stroke with soft ends behind a text on --paper-raised. It goes 4px and 7px past the text and takes no space, so nothing moves. */
+  .ui-highlighter {
+    --ink-muted: color-mix(in srgb, var(--ink) 80%, var(--accent));
+    position: relative;
+    isolation: isolate;
+  }
+  .ui-highlighter::before {
+    --stroke: color-mix(in srgb, var(--accent) var(--highlighter-mix), transparent);
+    content: "";
+    position: absolute;
+    inset: 0 -7px 0 -4px;
+    z-index: -1;
+    background:
+      linear-gradient(98deg, transparent 2px, var(--stroke) 4px, var(--stroke) calc(100% - 5px), transparent calc(100% - 2px)) 0 60% / 100% 78% no-repeat;
+  }
+}

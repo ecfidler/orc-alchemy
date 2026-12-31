@@ -358,3 +358,15 @@ test("current / max with reserve keeps the width of the reserve text for the cur
   expect(now.textContent).toBe("7");
   expect(container.textContent).toBe("7 / 12");
 });
+
+test("with the scribble mark, a circle or a diamond that is marked is crossed out, and the group is marked for it", () => {
+  render(
+    <>
+      <SlotCircles label="Charges" count={4} marked={1} mark="scribble" />
+      <SlotCircles label="Gems" count={2} marked={1} mark="scribble" shape="diamond" />
+      <SlotCircles label="Misses" count={3} marked={1} color="caution" />
+    </>,
+  );
+  const groups = ["Charges: 1 of 4", "Gems: 1 of 2", "Misses: 1 of 3"].map((name) => screen.getByRole("img", { name }));
+  expect(groups.map((group) => group.getAttribute("data-mark"))).toEqual(["scribble", "scribble", null]);
+});

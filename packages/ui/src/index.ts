@@ -45,6 +45,7 @@ export { SidePanel, type SidePanelProps } from "./SidePanel.tsx";
 export { SmallPopup, type SmallPopupProps } from "./SmallPopup.tsx";
 export { SplitButton, type SplitButtonItem, type SplitButtonProps } from "./SplitButton.tsx";
 export { LeftMark, leftMarkText, type RailStep, railMarkWords, StepRail } from "./StepRail.tsx";
+export { Sticker, type StickerProps } from "./Sticker.tsx";
 export { NoteCount, StuckNote } from "./StuckNote.tsx";
 export { type ScrollFadeAxis, scrollEdges, useScrollFade } from "./scroll-fade.ts";
 export { type StoredValue, type StoredValueOptions, storedValue, useStoredValue } from "./stored-value.ts";
@@ -56,6 +57,6 @@ export { TextArea, type TextAreaProps, TextInput, type TextInputProps } from "./
 export { TOAST_DURATION, Toast, type ToastAction, type ToastNote, type ToastProps, type ToastTone } from "./Toast.tsx";
 export { Toggle, ToggleGroup, type ToggleGroupProps, type ToggleProps } from "./Toggle.tsx";
 export { Token, type TokenProps, Tokens } from "./Token.tsx";
-export { ACCENT_COLORS, type AccentColor, TAPE_PATTERNS, type TapePattern, tapeStyle } from "./tape-style.ts";
+export { ACCENT_COLORS, type AccentColor, accentStyle, TAPE_PATTERNS, type TapePattern, tapeStyle } from "./tape-style.ts";
 export { THEME_STORAGE_KEY, type ThemePreference, themeHeadScript, useThemePreference } from "./theme-preference.ts";
 export { FactLine, MAX_CIRCLES, UseBubble, type UseBubbleFact, type UseBubbleProps, UseCount, type UseCountProps } from "./UseBubble.tsx";
