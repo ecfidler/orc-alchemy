@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T16:45:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T18:27:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -948,9 +948,9 @@ Scenarios:
 * For merged armor, the engine gets `wornArmor: null` and `wieldedShield:
   null`. Without the two values it would pick the best pair.
 * The speed, the senses and the attacks of a creature are texts in its
-  record. The build adds one strict reader for each to the engine. When it
-  cannot read a text, the sheet shows the text and no wrong number. The
-  trial readers of the research read 313 of the 317 SRD speeds, 316 senses and 492 of the 512
+  record. The engine has one strict reader for each. When it cannot read a
+  text, the sheet shows the text and no wrong number. The readers read 313
+  of the 317 SRD speeds, 316 of the 317 senses and 497 of the 514
   attacks.[^orc-632]
 
 ## The table of the values
@@ -965,8 +965,8 @@ From the round of ORC-634.[^orc-634]
 | Proficiency bonus | Normal | The form, from its challenge rating |
 | Armor Class | See [Armor Class](#armor-class) | The stat block |
 | Initiative | Dexterity of the form, plus the bonuses of the character | Dexterity of the form |
-| Speeds | The form, plus class features that add to a speed | The form |
-| Senses | The form | The form |
+| Speeds | The form, plus class features and the items that the form wears | The form |
+| Senses | The form, plus the items that the form wears | The form |
 | Resistances, immunities | Those of the character and of the form | The form |
 | Spell save DC, spell attack, slots | Normal | Normal |
 | Languages, tools | Normal | Normal |
@@ -975,9 +975,16 @@ From the round of ORC-634.[^orc-634]
   ability score that counts in the form, with the proficiencies and the
   proficiency bonus of the character. The second number is the one of the
   stat block. The higher one shows. A proficiency that only the form has
-  adds nothing to the first number.
+  adds nothing to the first number. A bonus that is no proficiency, such as
+  that of a Ring of Protection that the form wears or of Aura of
+  Protection, adds to both numbers.
+* **The proficiency bonus** is the normal one, also when a merged item adds
+  to it, such as an Ioun Stone of Mastery.
 * **A number that the stat block does not name** is the ability modifier of
   the creature.
+* **The mental scores of a keeping form** are the normal ones, also when a
+  merged item gives them, such as a Headband of Intellect. The skills and
+  the spell save DC thus agree.
 * **Animal Shapes** keeps the mental scores. A skill or a save on one of
   them is the higher of that modifier and the number of the stat block.
   The bat of [the cloak](#the-cloak-of-the-bat) has the same rule.
@@ -985,10 +992,23 @@ From the round of ORC-634.[^orc-634]
 * **The proficiency bonus of a creature with no challenge rating** is +2.
 * **A class feature** that adds to a number still adds in a keeping form,
   but not to the hit points of the form.
+* **A class feature that gives a speed** counts too, when its number is
+  higher than that of the form. The same is true for a subclass. A speed
+  from a feat such as Mobile does not count, and Darkvision from a class
+  does not count.
 * **An item that sets a score**, such as a Belt of Hill Giant Strength,
   raises the score of the form when the form wears it and its number is
   higher. The attacks and the hit points of the form stay as printed.
-* **Darkvision** of the race is gone, unless the form has it.
+* **An item that changes a speed or gives Darkvision** changes the number
+  of the form when the form wears it.
+* When the engine cannot read the text of the speed or of the senses, no
+  item and no feature adds to it.
+* **A stat block whose note names armor or a shield**, such as the Knight
+  with "plate", counts as wearing it. Unarmored Movement and Martial Arts
+  of a monk do not work in such a form, and Fast Movement of a barbarian
+  does not work with heavy armor.
+* **Darkvision** of the race is gone, unless the form or an item that it
+  wears has it.
   Blindsight, tremorsense and truesight each get a row where Darkvision
   is.
 * The Speed box shows each speed of the form.
@@ -1007,6 +1027,15 @@ Scenarios:
   normal one.
 * **Given** a dwarf druid as an Eagle, **when** the sheet shows, **then**
   it has no row Darkvision.
+* **Given** a druid as a Wolf that wears a Ring of Protection, **when** the
+  sheet shows, **then** each save is 1 higher than without the ring, also
+  a save with the number of the stat block.
+* **Given** a dwarf druid as an Eagle that wears Boots of Striding and
+  Springing and Goggles of Night, **when** the sheet shows, **then** the
+  walking speed is 30 feet and Darkvision is 60 feet.
+* **Given** a druid whose subclass adds 10 feet to the speed and gives a
+  swimming speed of 30 feet, **when** the druid is a Wolf, **then** the
+  speeds are 50 feet and swim 30 feet.
 
 ## Armor Class
 
@@ -1019,6 +1048,19 @@ Scenarios:
 * **A Shield that the form wears** adds its bonus to each of these, also to
   the stat block. It does not when the note of the stat block already
   names a shield.
+* A formula of a class or an item has no row while the form wears armor. A
+  formula that does not allow a shield, such as Unarmored Defense of a
+  monk, has no row while the form wears a Shield. The row of the stat block
+  stays in both cases.
+* Only a formula of a class, a subclass or an item that the form wears
+  counts. A formula of the race or of a feat, such as natural armor, has
+  no row.
+* **Armor or a shield in the note of the stat block** counts as worn. With
+  "plate" there is no row for a formula, and with a shield none for a
+  formula that does not allow one. A bonus that needs no armor and no
+  shield, such as that of Bracers of Defense, does not count with either.
+  A bonus that needs armor, such as that of the Defense fighting style,
+  counts while the form wears armor, its own or an item.
 * The menu "Show AC for" and the table "AC by armor" list each of them.
   The row of the stat block is "Brown Bear (natural armor)", or only the
   name when the stat block has no note.
@@ -1036,6 +1078,12 @@ Scenarios:
 * **Given** a Wolf with an Armor Class of 13 that wears a Shield, **when**
   the sheet shows, **then** the Armor Class is 15, and the menu has no row
   for the merged armor.
+* **Given** a barbarian and druid as a Brown Bear that wears Leather armor,
+  **when** the menu opens, **then** it has the rows Brown Bear (natural
+  armor) and Leather, and no row for Unarmored Defense.
+* **Given** a monk as a Knight by Shapechange, **when** the sheet shows,
+  **then** the Armor Class is 18, the menu has only the row Knight (plate),
+  and the speed is 30 feet.
 
 ## The attacks
 

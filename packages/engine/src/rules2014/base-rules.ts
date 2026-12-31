@@ -6,6 +6,7 @@ import type { Base, Modifier, Reader } from "../core/modifiers.ts";
 import {
   ABILITIES_2014,
   type Ability2014,
+  type AbilityScores2014,
   ADD_ORDER_2014,
   abilityModifier2014,
   type Built2014,
@@ -106,6 +107,12 @@ function slotContributionsOf(q: Reader<Built2014>): SlotContribution2014[] {
     level: levels[entry.classKey] ?? 0,
   }));
 }
+
+const skillModifiers = (q: Reader<Built2014>) =>
+  Object.fromEntries(Object.entries(SKILLS_2014).map(([skill, ability]) => [skill, q("abilityModifiers")[ability]])) as Record<Skill2014, number>;
+
+/** The skills whose expertise counts: it needs the proficiency. */
+const activeExpertise = (q: Reader<Built2014>) => q("expertise").filter((skill) => q("skillProficiencies").includes(skill));
 
 /** Base values and derived calculations for `Built2014`. */
 export const base2014: Base<Built2014> = {
@@ -224,10 +231,7 @@ export const base2014: Base<Built2014> = {
   skillProficiencies: [],
   skillGrants: [],
   expertise: [],
-  skillBonuses: m2014.derived(
-    ["abilityModifiers"],
-    (q) => Object.fromEntries(Object.entries(SKILLS_2014).map(([skill, ability]) => [skill, q("abilityModifiers")[ability]])) as Record<Skill2014, number>,
-  ),
+  skillBonuses: m2014.derived(["abilityModifiers"], skillModifiers),
   passivePerception: m2014.derived(["skillBonuses"], (q) => 10 + q("skillBonuses").perception),
   passiveInvestigation: m2014.derived(["skillBonuses"], (q) => 10 + q("skillBonuses").investigation),
   toolProficiencies: [],
@@ -407,6 +411,16 @@ function applyHalfProficiencyToSkills(bonuses: Readonly<Record<Skill2014, number
   return result;
 }
 
+/** The save bonuses from the modifiers and the proficiencies alone. Any difference from `saveBonuses` is a bonus of an item or a feature. */
+export const proficientSaves2014 = (q: Reader<Built2014>): AbilityScores2014 =>
+  withBonus(q("abilityModifiers"), q("savingThrowProficiencies"), q("proficiencyBonus"));
+
+/** The skill bonuses from the modifiers and the proficiencies alone, with expertise and half proficiency. */
+export function proficientSkills2014(q: Reader<Built2014>): Record<Skill2014, number> {
+  const proficient = withBonus(skillModifiers(q), q("skillProficiencies"), q("proficiencyBonus"));
+  return applyHalfProficiencyToSkills(withBonus(proficient, activeExpertise(q), q("proficiencyBonus")), q);
+}
+
 function allSaveAbilityBonus(q: Reader<Built2014>): number {
   const mods = q("abilityModifiers");
   let total = 0;
@@ -454,6 +468,7 @@ export const RULES_2014: readonly Modifier<Built2014>[] = [
     order: ADD_ORDER_2014,
     name: "Speed Bonus",
   }),
+  // proficientSaves2014 and proficientSkills2014 repeat the proficiency rules of the saves and the skills. Change them together.
   m2014.update("saveBonuses", (scores, q) => withBonus(scores, q("savingThrowProficiencies"), q("proficiencyBonus")), {
     deps: ["savingThrowProficiencies", "proficiencyBonus"],
     when: (q) => q("savingThrowProficiencies").length > 0,
@@ -470,20 +485,11 @@ export const RULES_2014: readonly Modifier<Built2014>[] = [
     when: (q) => q("skillProficiencies").length > 0,
     name: "Proficiency Bonus",
   }),
-  m2014.update(
-    "skillBonuses",
-    (bonuses, q) =>
-      withBonus(
-        bonuses,
-        q("expertise").filter((skill) => q("skillProficiencies").includes(skill)),
-        q("proficiencyBonus"),
-      ),
-    {
-      deps: ["expertise", "skillProficiencies", "proficiencyBonus"],
-      when: (q) => q("expertise").some((skill) => q("skillProficiencies").includes(skill)),
-      name: "Expertise",
-    },
-  ),
+  m2014.update("skillBonuses", (bonuses, q) => withBonus(bonuses, activeExpertise(q), q("proficiencyBonus")), {
+    deps: ["expertise", "skillProficiencies", "proficiencyBonus"],
+    when: (q) => activeExpertise(q).length > 0,
+    name: "Expertise",
+  }),
   m2014.update("skillBonuses", (bonuses, q) => applyHalfProficiencyToSkills(bonuses, q), {
     deps: ["jackOfAllTrades", "remarkableAthlete", "skillProficiencies", "proficiencyBonus"],
     when: (q) => q("jackOfAllTrades") || q("remarkableAthlete"),
