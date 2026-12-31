@@ -4,6 +4,7 @@
 // spell_subs.cljs.
 
 import { ABILITY_KEYS, Size } from "../../format/schema.ts";
+import type { MonsterAbsent2014 } from "../../format/srd51-monster-schema.ts";
 import type { MonsterEntry2014, MonsterRecord2014 } from "../../format/srd51-schema.ts";
 import { collectionItems, type StoredValue } from "../stored.ts";
 import { asAbility, asInt, asKey, asSkill, asText, given, intFrom, keysAt, mapAt, mapsAt, type PackItem, readAt, readValue, report } from "./item.ts";
@@ -42,12 +43,17 @@ function entriesOf(item: PackItem): Entries {
   return entries;
 }
 
-function hitPointsOf(item: PackItem): MonsterRecord2014["hitPoints"] {
+/** The hit points. Without a mean, they are the average of the dice; without the dice too, they are absent. */
+function hitPointsOf(item: PackItem, absent: MonsterAbsent2014[]): MonsterRecord2014["hitPoints"] {
   const at = (field: string) => ["~:hit-points", field];
-  const dieCount = readAt(item, at("~:die-count"), "a number of dice", intFrom(1)) ?? 1;
-  const die = readAt(item, at("~:die"), "a die", intFrom(1)) ?? 8;
+  const storedCount = readAt(item, at("~:die-count"), "a number of dice", intFrom(1));
+  const storedDie = readAt(item, at("~:die"), "a die", intFrom(1));
   const modifier = readAt(item, at("~:modifier"), "a whole number", asInt);
-  const mean = readAt(item, at("~:mean"), "a whole number", intFrom(1)) ?? Math.max(1, Math.floor((dieCount * (die + 1)) / 2) + (modifier ?? 0));
+  const storedMean = readAt(item, at("~:mean"), "a whole number", intFrom(1));
+  if (storedCount === undefined || storedDie === undefined) absent.push(storedMean === undefined ? "hitPoints" : "hitDice");
+  const dieCount = storedCount ?? 1;
+  const die = storedDie ?? 8;
+  const mean = storedMean ?? Math.max(1, Math.floor((dieCount * (die + 1)) / 2) + (modifier ?? 0));
   return { mean, dieCount, die, ...given("modifier", modifier) };
 }
 
@@ -56,25 +62,34 @@ const subtypesOf = (value: StoredValue | undefined): string[] =>
 
 const challengeOf = (value: StoredValue) => (typeof value === "number" && value >= 0 ? value : undefined);
 
-/** A monster. The numbers that a stat block needs and that the pack does not have get a default: 10 for a score or the AC, 0 for the challenge. */
+/** A monster. The numbers that a stat block needs and that the pack does not have get a default: 10 for a score or the AC, 0 for the challenge. `absent` names them. */
 export function convertMonster(item: PackItem): MonsterRecord2014 {
   const { data } = item;
   const { traits, actions, reactions, legendary } = entriesOf(item);
   const legendaryText = asText(mapAt(item, ["~:legendary-actions"])["~:description"]);
+  const absent: MonsterAbsent2014[] = [];
+  const orDefault = <T>(name: MonsterAbsent2014, value: T | undefined, other: T): T => {
+    if (value === undefined) absent.push(name);
+    return value ?? other;
+  };
   if (data["~:challenge"] == null) report(item, ["~:challenge"], "has no challenge rating, and the engine uses 0");
   return {
     key: item.key,
     name: item.name,
-    size: readAt(item, ["~:size"], "a size", (value) => Size.safeParse(asKey(value)?.toLowerCase()).data) ?? "medium",
-    type: readAt(item, ["~:type"], "a creature type", asKey) ?? "humanoid",
+    size: orDefault(
+      "size",
+      readAt(item, ["~:size"], "a size", (value) => Size.safeParse(asKey(value)?.toLowerCase()).data),
+      "medium",
+    ),
+    type: orDefault("type", readAt(item, ["~:type"], "a creature type", asKey), "humanoid"),
     ...given("subtypes", subtypesOf(data["~:subtypes"])),
     alignment: asText(data["~:alignment"]) ?? "",
-    armorClass: readAt(item, ["~:armor-class"], "an Armor Class", intFrom(0)) ?? 10,
+    armorClass: orDefault("armorClass", readAt(item, ["~:armor-class"], "an Armor Class", intFrom(0)), 10),
     ...given("armorNotes", asText(data["~:armor-notes"])),
-    hitPoints: hitPointsOf(item),
+    hitPoints: hitPointsOf(item, absent),
     speed: asText(data["~:speed"]) ?? "",
     abilities: Object.fromEntries(
-      ABILITY_KEYS.map((key) => [key, readAt(item, [`~:${key}`], "an ability score", intFrom(1, 30)) ?? 10]),
+      ABILITY_KEYS.map((key) => [key, orDefault(key, readAt(item, [`~:${key}`], "an ability score", intFrom(1, 30)), 10)]),
     ) as MonsterRecord2014["abilities"],
     ...given("savingThrows", bonuses(item, ["~:saving-throws"], "an ability", asAbility)),
     ...given("skills", bonuses(item, ["~:skills"], "a skill", asSkill)),
@@ -84,11 +99,13 @@ export function convertMonster(item: PackItem): MonsterRecord2014 {
     ...given("conditionImmunities", listText(item, "~:condition-immunity", "~:condition-immunities")),
     ...given("senses", asText(data["~:senses"])),
     ...given("languages", listText(item, "~:language", "~:languages")),
-    challenge: readAt(item, ["~:challenge"], "a challenge rating", challengeOf) ?? 0,
+    challenge: orDefault("challenge", readAt(item, ["~:challenge"], "a challenge rating", challengeOf), 0),
     ...given("description", asText(data["~:description"])),
     ...given("traits", traits),
     ...given("actions", actions),
     ...given("reactions", reactions),
     ...(legendary.length > 0 ? { legendaryActions: { description: legendaryText ?? "", actions: legendary } } : {}),
+    // The last one: the fields before it fill the list.
+    ...given("absent", absent),
   };
 }

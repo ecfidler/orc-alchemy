@@ -53,7 +53,7 @@ export const gearLink = (index: CompendiumIndex | undefined, key: string) => lin
 export const DrawText = createContext<(text: string) => ReactNode>((text) => text);
 
 /** A string with its marks: italic text, and each marked link as a link or as plain text. */
-function Marked({ text, index }: { text: string; index?: CompendiumIndex }) {
+export function Marked({ text, index }: { text: string; index?: CompendiumIndex }) {
   const draw = useContext(DrawText);
   const parts: ReactNode[] = [];
   let at = 0;

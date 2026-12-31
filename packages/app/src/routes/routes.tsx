@@ -483,12 +483,12 @@ export const routes: RouteObject[] = [
             handle: page("standard"),
             lazy: () => import("../components/Dev2024Sheet.tsx").then(({ Dev2024Sheet }) => ({ Component: Dev2024Sheet })),
           },
-          // The gallery of the UI package (ORC-417), with the item view of the app (ORC-555). Its own chunk; Preferences has
-          // the only link to it.
+          // The gallery of the UI package (ORC-417), with the sections of the app (gallery-page.tsx). Its own chunk;
+          // Preferences has the only link to it.
           {
             path: "dev/ui",
             handle: page("full", "UI gallery"),
-            lazy: () => import("../items/item-view-gallery.tsx").then(({ GalleryPage }) => ({ Component: GalleryPage })),
+            lazy: () => import("./gallery-page.tsx").then(({ GalleryPage }) => ({ Component: GalleryPage })),
           },
           {
             path: "*",
