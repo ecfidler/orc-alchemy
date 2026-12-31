@@ -574,7 +574,7 @@ Concentration save DC branches by edition:
 - `"2014"`: `Math.max(10, Math.floor(damage / 2))` (uncapped).
 - `"2024"`: `Math.min(30, Math.max(10, Math.floor(damage / 2)))`.
 
-Concentration ends automatically at `0` HP, when an `INCAPACITATING` condition is added, at exhaustion level 6, or on Long Rest. When a character casts a new concentration spell, the cast helper reports a conflict before replacement.
+Concentration ends automatically at `0` HP of the character (for a form at `0`, see [Wild Shape § At 0 hit points](wild-shape.md#at-0-hit-points)), when an `INCAPACITATING` condition is added, at exhaustion level 6, or on Long Rest. When a character casts a new concentration spell, the cast helper reports a conflict before replacement.
 
 Scenarios:
 
@@ -586,6 +586,8 @@ Scenarios:
 * **Given** a character with `concentration: "bless"`, **when** `castSpell` runs for Hold Person with confirmation, **then** `concentration` becomes `"hold-person"`.
 
 ## Hit points, death saves, and Hit Dice
+
+A character in the form of a creature is the exception: damage, healing, Set HP and Hit Dice work on the form, and at `0` the form ends and the damage that is left goes to `currentHp` ([Wild Shape § Hit points in a form](wild-shape.md#hit-points-in-a-form) and [§ At 0 hit points](wild-shape.md#at-0-hit-points)).
 
 - Damage subtracts from `tempHp` first, then `currentHp` (floored at `0`). Overflow damage greater than or equal to effective max HP (halved under 2014 exhaustion `>= 4`) causes instant death (`deathSaves.failures = 3`).
 - Damage taken at `0` HP adds `1` death-save failure (`2` on a critical hit) and clears Stable.

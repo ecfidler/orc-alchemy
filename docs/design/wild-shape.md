@@ -647,8 +647,8 @@ Scenarios:
 * Temporary hit points stay at the start and at the end of a form, and
   take damage first.
 * The maximum is the average of the stat block. Class features and worn
-  items do not change it. Exhaustion level 4 halves it, and it halves the
-  normal maximum too. When the level goes to 4, both current numbers
+  items do not change it. Exhaustion level 4 halves it, to 1 at least, and
+  it halves the normal maximum too. When the level goes to 4, both current numbers
   are written down to their new maximum.
 * The note of a concentration after damage shows as it does with no form.
 * The Hit dice box and its popup use the Hit Dice of the form and the
@@ -685,8 +685,7 @@ left goes to the normal hit points.[^orc-635]
   When one is still on, its note asks for the save, with the DC from the
   full damage.
 * The damage rule of the engine (`damage` in
-  `packages/engine/src/play/hit-points.ts`) must give the damage that is
-  left. It does not give it today.
+  `packages/engine/src/play/hit-points.ts`) gives the damage that is left.
 
 | Case | Note |
 |---|---|
@@ -1069,8 +1068,8 @@ Scenarios:
 
 ## Limited actions and traits
 
-An action or a trait of a creature can have a limit. On the sheet it has
-circles to click, as a feature with uses has.[^orc-638]
+An action, a trait or a reaction of a creature can have a limit. On the
+sheet it has circles to click, as a feature with uses has.[^orc-638]
 
 | Text of the limit | Circles | What gives them back |
 |---|---|---|
@@ -1386,15 +1385,16 @@ the field is absent.[^orc-634]
 | `currentHp` | An integer, or `null` for full |
 | `hitDiceSpent` | An integer: a creature has one die size |
 | `unmerged` | A list of the identities of the unmerged items ([Inventory § The identity of an item](inventory.md#the-identity-of-an-item)) |
-| `spent` | A map of the name of an action or a trait to its spent count |
+| `spent` | A map of the name of an action, a trait or a reaction to its spent count |
 | `shownAc` | The pick of "Show AC for" in this form: `"form"`, or `{ "armor", "shield" }` |
 
 * **The field must be optional.** A required field makes each version 3
   file of today fail to import.
 * The import schema (`Play` in
-  `packages/engine/src/orcbrew/character-schema.ts`) gets the field. It
-  drops an unknown field of the play state with no message, so a form
-  would be lost at an import.
+  `packages/engine/src/orcbrew/character-schema.ts`) has the field, and
+  `play-form.ts` beside it checks the form. The schema drops an unknown
+  field of the play state with no message, so a new field of the play state
+  must be in it.
 * A `form` that is not valid reads as no form, and the rest of the play
   state stays.
 * `currentHp`, `tempHp`, `deathSaves` and `hitDiceSpent` of the play state

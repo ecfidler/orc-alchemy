@@ -1,5 +1,6 @@
 // The play-state rules, for a 2014 and a 2024 character.
-// Spec: docs/design/2014-engine.md ("Play-state rules").
+// Spec: docs/design/2014-engine.md ("Play-state rules") and
+// docs/design/wild-shape.md ("The life of a form").
 
 export {
   type CastableSpell,
@@ -43,6 +44,17 @@ export {
   spentOf,
   usesLeft,
 } from "./counts.ts";
+export {
+  creatureLimits,
+  type FormLimit,
+  type FormStart,
+  formHitPoints,
+  formMayStay,
+  type HitPoints,
+  setFormSpent,
+  startForm,
+  turnBack,
+} from "./form.ts";
 export { type HitDieCount, type HitDieRoll, hitDice, hitDiceBack, hitDieHealing, isHitDieRoll, regainHitDie, spendHitDie } from "./hit-dice.ts";
 export { type DamageOutcome, type DamageResult, damage, heal, setDeathSaves, setHitPoints, setTempHitPoints } from "./hit-points.ts";
 export { type PreparedStatus, type PrepareKind, preparedStatus, prepareKind } from "./prepare.ts";
@@ -64,10 +76,13 @@ export {
   CONDITION_KEYS,
   type ConditionKey,
   type DeathSaves,
+  type FormSource,
   initialPlayState,
+  isKeepingForm,
   MAX_DEATH_SAVES,
   MAX_EXHAUSTION,
   NEW_PLAY,
+  type PlayForm,
   type PlayState,
   type SlotsSpent,
   type StoredPlay,

@@ -1,12 +1,15 @@
 // Conditions and exhaustion: what they do to the speeds, the hit point
 // maximum and the d20 rolls, and when a character is dead or unconscious.
-// Spec: docs/design/2014-engine.md ("Exhaustion and conditions").
+// Spec: docs/design/2014-engine.md ("Exhaustion and conditions") and
+// docs/design/wild-shape.md ("The life of a form").
 
 import { ABILITIES_2014, type Ability2014, type SpecialSpeedKind2014 } from "../rules2014/constants.ts";
 import type { PlayedCharacter } from "./character.ts";
+import { setConcentration } from "./concentration.ts";
+import { formHitPoints, type HitPoints, withFormExhaustion } from "./form.ts";
 import { maxHitPointsAt2014 } from "./limits.ts";
 import { wholeNumber } from "./numbers.ts";
-import { CONDITION_KEYS, type ConditionKey, MAX_DEATH_SAVES, MAX_EXHAUSTION, type PlayState } from "./state.ts";
+import { CONDITION_KEYS, type ConditionKey, MAX_DEATH_SAVES, MAX_EXHAUSTION, type PlayState, withoutForm } from "./state.ts";
 
 type Edition = PlayedCharacter["rules"];
 
@@ -21,16 +24,27 @@ export const SPEED_ZERO: Readonly<Record<Edition, ReadonlySet<ConditionKey>>> = 
 /** The conditions with which a character is incapacitated. They end concentration. */
 export const INCAPACITATING: ReadonlySet<ConditionKey> = new Set(["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"]);
 
-/** The hit point maximum at an exhaustion level. Only 2014 exhaustion changes it. */
+/** The normal hit point maximum at an exhaustion level. Only 2014 exhaustion changes it. */
 export const maxHitPointsAt = ({ rules, built }: PlayedCharacter, exhaustion: number): number =>
   Math.max(0, rules === "2014" ? maxHitPointsAt2014(built.maxHitPoints, exhaustion) : built.maxHitPoints);
 
 /** False for a character with no hit point maximum: it has no class yet, or its class is missing. Its hit points are not known, and no rule changes them. */
 export const hasHitPoints = ({ built }: PlayedCharacter): boolean => built.maxHitPoints > 0;
 
-/** The current hit points, at most the maximum. The maximum can go down after the play state was stored. */
+/** The current normal hit points, at most the maximum. The maximum can go down after the play state was stored. */
 export const currentHitPoints = (play: PlayState, character: PlayedCharacter): number =>
   Math.min(wholeNumber(play.currentHp), maxHitPointsAt(character, play.exhaustion));
+
+/** The hit points that the sheet shows and that damage changes: those of the form, or the normal ones. */
+export const shownHitPoints = (play: PlayState, character: PlayedCharacter): HitPoints =>
+  play.form ? formHitPoints(play.form, play.exhaustion) : { current: currentHitPoints(play, character), max: maxHitPointsAt(character, play.exhaustion) };
+
+/** Ends concentration when the normal hit points are 0. In a form, they are not in use. */
+export const endConcentrationAtZero = (play: PlayState, character: PlayedCharacter): PlayState =>
+  !play.form && hasHitPoints(character) && play.currentHp === 0 ? setConcentration(play, null) : play;
+
+/** Death ends each form and the concentration. */
+export const endAtDeath = (play: PlayState): PlayState => setConcentration(withoutForm(play), null);
 
 /** True after three failed death saves, and at exhaustion level 6. */
 export const isDead = ({ deathSaves, exhaustion }: Pick<PlayState, "deathSaves" | "exhaustion">): boolean =>
@@ -42,10 +56,10 @@ export interface ActiveCondition {
   automatic: boolean;
 }
 
-/** The conditions that apply, in the order of CONDITION_KEYS, then the automatic Unconscious. */
+/** The conditions that apply, in the order of CONDITION_KEYS, then the automatic Unconscious, which a form does not have. */
 export function activeConditions(play: PlayState, character: PlayedCharacter): ActiveCondition[] {
   const stored = CONDITION_KEYS.filter((condition) => play.conditions.includes(condition)).map((condition) => ({ condition, automatic: false }));
-  const down = hasHitPoints(character) && currentHitPoints(play, character) === 0;
+  const down = !play.form && hasHitPoints(character) && currentHitPoints(play, character) === 0;
   if (!down || isDead(play) || play.conditions.includes("unconscious")) return stored;
   return [...stored, { condition: "unconscious", automatic: true }];
 }
@@ -71,14 +85,12 @@ export function conditionMenu(play: PlayState, { rules, built }: PlayedCharacter
   ];
 }
 
-/** Adds a condition. An incapacitating one ends concentration. */
+/** Adds a condition. An incapacitating one ends concentration, and Unconscious ends Wild Shape. */
 export function addCondition(play: PlayState, condition: ConditionKey): PlayState {
   if (play.conditions.includes(condition)) return play;
-  return {
-    ...play,
-    conditions: CONDITION_KEYS.filter((key) => key === condition || play.conditions.includes(key)),
-    concentration: INCAPACITATING.has(condition) ? null : play.concentration,
-  };
+  const start = condition === "unconscious" && play.form?.source === "wild-shape" ? withoutForm(play) : play;
+  const next = { ...start, conditions: CONDITION_KEYS.filter((key) => key === condition || play.conditions.includes(key)) };
+  return INCAPACITATING.has(condition) ? setConcentration(next, null) : next;
 }
 
 /** Removes a condition. */
@@ -88,15 +100,16 @@ export function removeCondition(play: PlayState, condition: ConditionKey): PlayS
 
 /**
  * Sets the exhaustion level, from 0 to 6. Only when the hit point maximum goes down, the hit points go down to it, and
- * they do not come back with the maximum. Level 6 is death: it ends concentration, as 0 hit points do.
+ * they do not come back with the maximum. The same applies to the hit points of a form. Level 6 is death: it ends
+ * concentration, as 0 hit points do, and it ends a form.
  */
 export function setExhaustion(play: PlayState, level: number, character: PlayedCharacter): PlayState {
   const exhaustion = Math.min(MAX_EXHAUSTION, wholeNumber(level));
   if (exhaustion === play.exhaustion) return play;
   const max = maxHitPointsAt(character, exhaustion);
   const currentHp = max < maxHitPointsAt(character, play.exhaustion) ? Math.min(play.currentHp, max) : play.currentHp;
-  const ends = exhaustion === MAX_EXHAUSTION || (hasHitPoints(character) && currentHp === 0);
-  return { ...play, exhaustion, currentHp, concentration: ends ? null : play.concentration };
+  const next = { ...play, exhaustion, currentHp };
+  return exhaustion === MAX_EXHAUSTION ? endAtDeath(next) : endConcentrationAtZero(withFormExhaustion(next, play.exhaustion), character);
 }
 
 /** What changes a speed or gives disadvantage. */
@@ -170,7 +183,7 @@ function rollDisadvantage(play: PlayState, rules: Edition, conditions: readonly 
   };
 }
 
-/** The numbers of the sheet that the play state changes. */
+/** The numbers of the sheet that the play state changes. In a form, the hit points are those of the form. */
 export interface PlayValues {
   maxHitPoints: number;
   currentHitPoints: number;
@@ -188,12 +201,13 @@ export interface PlayValues {
 /** The numbers of the sheet at a play state. */
 export function playValues(play: PlayState, character: PlayedCharacter): PlayValues {
   const { rules, built } = character;
+  const hitPoints = shownHitPoints(play, character);
   const conditions = activeConditions(play, character);
   const effect = speedEffect(play, character, conditions);
   const feet = (speed: number) => effect?.feet(speed) ?? speed;
   return {
-    maxHitPoints: maxHitPointsAt(character, play.exhaustion),
-    currentHitPoints: currentHitPoints(play, character),
+    maxHitPoints: hitPoints.max,
+    currentHitPoints: hitPoints.current,
     dead: isDead(play),
     conditions,
     speed: feet(built.speed),
