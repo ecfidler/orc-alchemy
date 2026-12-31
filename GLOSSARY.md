@@ -488,6 +488,42 @@ The last page of the Level up popup. It lists everything that changes on
 the character sheet with the new level.
 _Avoid_: List of changes, review page, diff
 
+**Sheet style**:
+The tape pattern, the accent color and the sticker icon of one character.
+Each one comes from the class until the player picks it in the Description
+step. It is part of the character and not a preference.
+_Avoid_: Theme (the look of the app), skin, sheet theme
+
+**Tape**:
+A strip of washi tape in the pattern and the accent color of a character. It
+marks a box of the sheet, the photo and a row of the Characters page.
+_Avoid_: Ribbon, tape label
+
+**Accent color**:
+One of 13 colors of a character. The tape, the sticker, the highlighter and
+the spent slots have it.
+_Avoid_: Class color (the class only gives the default), theme color
+
+**Sticker**:
+A pixel icon that is cut out with a white edge. The sticker of the character
+is beside its name, and a star sticker marks Inspiration.
+_Avoid_: Badge, stamp, class icon (the ink icon beside the name of a class)
+
+**Highlighter**:
+The stroke in the accent color behind the save and the skills of the ability
+that the user hovers or selects.
+_Avoid_: Marker, yellow highlight
+
+**Photo**:
+The image of a character as a taped instant photo, beside the sheet and on
+the Characters page.
+_Avoid_: Portrait, avatar, picture
+
+**Page marker**:
+The look of a condition on the sheet: a pale tab with a darker end that holds
+the X. The pick itself is still a token.
+_Avoid_: Flag, sticky tab
+
 **Compendium**:
 The set of reference pages for the SRD content and the homebrew content, and
 its menu item. It has a list for most types of content and an entry for most
