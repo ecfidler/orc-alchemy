@@ -213,7 +213,8 @@ test("the normal value shows under a mouse and with the keyboard focus, and Esca
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
   await expect(stealth).toBeFocused();
-  await expect(normal).toBeVisible();
+  // The tooltip of the first focus can still be on its way out.
+  await expect(page.locator(".ui-tooltip[data-open]").filter({ hasText: "Value modified by Wild Shape" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(normal).toHaveCount(0);
 });
