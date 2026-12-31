@@ -163,6 +163,7 @@ export function formGroups(door: Door, shown: string[] | null, circle: boolean, 
   const fits = forms.filter((m) => door.limits(m).length === 0);
   const past = forms.filter((m) => door.limits(m).length > 0);
   const large = door.id === "animal-shapes" ? past.filter((m) => tooLarge(m) && (m.challenge ?? 0) <= 4) : [];
+  // Ethan removed the heading for the beasts that are only too large, so the list of Animal Shapes leaves them out.
   const later = past.filter((m) => !large.includes(m) && door.later(m));
   const never = past.filter((m) => !large.includes(m) && !door.later(m));
   // A spell that allows any creature has a long list, so its groups start closed, with their counts.
@@ -182,7 +183,6 @@ export function formGroups(door: Door, shown: string[] | null, circle: boolean, 
   return [
     ...(given.length > 0 ? [{ id: "circle", heading: CIRCLE_NAME, forms: given, closes: false }] : []),
     ...own,
-    ...more("large", "Forms larger than Large", large),
     ...more("later", "Forms available at higher levels", later),
     ...more("never", "Forms past your CR limit", never),
   ];

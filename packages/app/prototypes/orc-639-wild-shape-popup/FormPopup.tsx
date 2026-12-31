@@ -215,7 +215,7 @@ function Body(props: FormPopupProps & { panes: React.RefObject<HTMLDivElement>; 
             {door.seen && !check && !searching && seen.length === 0 && (
               <p className="py-3 [text-wrap:pretty]">This character has no seen forms. Select "Choose forms" to check the creatures that they have seen.</p>
             )}
-            {searching && groups.length === 0 && <p className="py-3">No forms match.</p>}
+            {searching && groups.length === 0 && <p className="py-3">No forms found.</p>}
             {groups.map((group) => (
               <Group
                 key={group.id}
@@ -432,7 +432,6 @@ function FormPane(props: PaneProps) {
     cast && !asSelect && choices ? (
       <SplitButton
         aria-label={`Transform into ${form.name}`}
-        icon="sparkles"
         onClick={() => run(choices.main?.group ?? null)}
         disabled={reason !== null || !choices.main || choices.main.left === 0}
         aria-describedby={hintId}
@@ -446,7 +445,6 @@ function FormPane(props: PaneProps) {
     ) : (
       <Button
         variant="solid"
-        icon="sparkles"
         disabled={reason !== null}
         aria-describedby={hintId}
         className="max-[600px]:min-h-10"
@@ -583,7 +581,7 @@ function FormPane(props: PaneProps) {
           size="narrow"
           title={`Transform into ${form.name}?`}
           actions={
-            <Button variant="solid" icon="sparkles" onClick={() => transform(choices?.main?.group ?? null)}>
+            <Button variant="solid" onClick={() => transform(choices?.main?.group ?? null)}>
               Transform
             </Button>
           }

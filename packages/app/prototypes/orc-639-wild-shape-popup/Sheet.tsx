@@ -39,7 +39,7 @@ export interface StageProps {
   bySpell?: boolean;
   /** The Spells panel opens at this spell. */
   spell?: string;
-  /** "Change form" of a spell that is on: it spends nothing. */
+  /** "Change form" of a spell that is on: it has no additional cost. */
   changing?: boolean;
   /** The part of the sheet that the page scrolls to. */
   show?: string;
@@ -120,7 +120,7 @@ function Loaded({
   who,
   wayIn = "button",
   frame = "foot",
-  look = "boxes",
+  look = "lines",
   circle = false,
   slotChoice = "split",
   start = null,
@@ -337,11 +337,7 @@ function Loaded({
         <Button icon="left">Back to List</Button>
         <span className="flex flex-wrap items-center gap-3">
           <span className="text-[15px] text-ink-muted">Saved</span>
-          {wayIn === "row" && (
-            <Button icon="sparkles" onClick={() => openDoor("wild-shape")}>
-              Wild Shape
-            </Button>
-          )}
+          {wayIn === "row" && <Button onClick={() => openDoor("wild-shape")}>Wild Shape</Button>}
           <Button icon="moon">Rest</Button>
           <Button icon="up">Level up</Button>
           <Button icon="pencil">Edit</Button>
@@ -396,7 +392,7 @@ function Loaded({
           }
           free={
             change
-              ? `${door.title} is on. A new form spends nothing.`
+              ? `${door.title} is on. You may change forms as an action with no additional cost.`
               : byOther
                 ? "This spends none of your spell slots."
                 : doorId === "cloak"

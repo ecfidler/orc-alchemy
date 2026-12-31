@@ -48,7 +48,7 @@ const definition: PrototypeDefinition = {
       variants: [
         {
           id: "in-entry",
-          label: "A: in the entry",
+          label: "A: in the entry (picked)",
           note: "The Wild Shape entry of the sheet has the button. Click it: the first time, the popup opens with a checkbox on each form.",
           render: () => <Stage who="druid5" wayIn="button" show="Wild Shape" />,
         },
@@ -71,7 +71,7 @@ const definition: PrototypeDefinition = {
       variants: [
         {
           id: "foot",
-          label: "A: at the bottom",
+          label: "A: at the bottom (picked)",
           note: "Druid 5. Transform stays in view at the bottom while the stat block scrolls. “Items the form wears” opens above it. After Transform, the sheet spends the use and the note has Undo. The sheet in a form is ORC-640, so nothing else changes on it here.",
           states: { items: { ...start, "items-open": true, worn: ["Shield"] } },
           render: () => <Stage who="druid5" start="wild-shape" frame="foot" begin={start} />,
@@ -103,7 +103,7 @@ const definition: PrototypeDefinition = {
         },
         {
           id: "lines",
-          label: "B: lines",
+          label: "B: lines (picked)",
           note: "The stat block as the SRD prints it: a bold label and its value on each line, with the six abilities in one row.",
           states: looks,
           render: () => <Stage who="druid20" start="shapechange" look="lines" begin={looks.wolf} />,
@@ -184,7 +184,7 @@ const definition: PrototypeDefinition = {
         },
         {
           id: "slot-split",
-          label: "Slot A: on Transform",
+          label: "Slot A: on Transform (picked)",
           note: "Transform has the arrow of the Cast button, with the same menu “Cast at a higher level”.",
           render: () => <Stage who="druid20" start="polymorph" slotChoice="split" begin={{ flipped: ["cr-8"], sel: "tyrannosaurus-rex" }} />,
         },
@@ -209,12 +209,12 @@ const definition: PrototypeDefinition = {
         {
           id: "animal-shapes",
           label: "Animal Shapes",
-          note: "Beasts of CR 4 or lower, Large or smaller. The forms that are too large have a group of their own.",
-          render: () => <Stage who="druid20" start="animal-shapes" begin={{ flipped: ["large", "cr-2"], sel: "elephant" }} />,
+          note: "Beasts of CR 4 or lower, Large or smaller. The four beasts that are within CR 4 but too large are not in the list.",
+          render: () => <Stage who="druid20" start="animal-shapes" begin={{ flipped: ["cr-4"] }} />,
         },
         {
           id: "bat-once",
-          label: "Cloak A: at once",
+          label: "Cloak A: at once (picked)",
           note: "Cloak of the Bat has one form. The Polymorph button transforms the character at once, and the note has Undo.",
           render: () => <Stage who="bat" cloak="once" show="Polymorph" />,
         },
