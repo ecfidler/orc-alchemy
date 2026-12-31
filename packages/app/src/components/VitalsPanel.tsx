@@ -72,7 +72,7 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
           className={
             preview
               ? "grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2"
-              : `grid gap-2 ${narrow ? "grid-cols-[minmax(0,1fr)_auto] @max-[299px]/vitals:grid-cols-1" : "grid-cols-[minmax(0,4fr)_minmax(0,5fr)]"} @min-[600px]/vitals:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(max-content,1.1fr)]`
+              : `grid gap-2 ${narrow ? "grid-cols-[minmax(0,1fr)_auto] @max-[300px]/vitals:grid-cols-1" : "grid-cols-[minmax(0,4fr)_minmax(0,5fr)]"} @min-[600px]/vitals:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(max-content,1.1fr)]`
           }
         >
           <HitPointsBox

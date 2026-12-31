@@ -9,24 +9,21 @@ import { Features } from "./EntrySection.tsx";
 import { SheetTape } from "./SheetTape.tsx";
 import { abbr, DisadvantageMark, FieldList, Table, Tag, Td } from "./sheet-parts.tsx";
 
+/** Keeps a part on one line, but on a phone under 390px, where the three columns do not fit, it breaks (ORC-669). */
+const BREAKS_ON_SMALL_PHONE = "@min-[358px]:whitespace-nowrap";
+
 /**
  * A note after the damage of an attack: on its own line and muted on a sheet under 840px, where the right column has no
  * room for it after the damage (ORC-669). On a wider sheet, a note that does not fit goes to the next line as a whole.
  */
-const ATTACK_NOTE = "@max-[839px]:block @max-[839px]:text-xs @max-[839px]:text-ink-muted @min-[840px]:whitespace-nowrap";
-
-/** A cell that breaks between its parts on a phone under 390px, where the three columns do not fit on one line (ORC-669). */
-const BREAKS_ON_SMALL_PHONE = "@min-[358px]:whitespace-nowrap";
-
-/** The damage cell. From 840px it breaks too, before a note that does not fit. */
-const DAMAGE_CELL = "@min-[358px]:@max-[839px]:whitespace-nowrap @max-[719px]:pl-2";
+const ATTACK_NOTE = `@max-[840px]:block @max-[840px]:text-xs @max-[840px]:text-ink-muted ${BREAKS_ON_SMALL_PHONE}`;
 
 /** A part of a cell that stays on one line when the cell breaks. */
 const Whole = ({ children }: { children: ReactNode }) => <span className="whitespace-nowrap">{children}</span>;
 
 /** The dice and the type of the damage: "2d10 Fire". A magical damage type is in its color (ORC-649). */
 const Damage = ({ dice, type }: AttackDamage) => (
-  <>
+  <span className={BREAKS_ON_SMALL_PHONE}>
     <Whole>{dice}</Whole>
     {type && (
       <>
@@ -34,7 +31,7 @@ const Damage = ({ dice, type }: AttackDamage) => (
         <Whole>{damageType(type)}</Whole>
       </>
     )}
-  </>
+  </span>
 );
 
 /** The Attacks box, or nothing when the character has no attack. The 2024 sheet has no cantrip rows yet. */
@@ -53,7 +50,7 @@ export function AttacksBox({ sheet }: { sheet: Sheet }) {
       {(weapons || cantrips.length > 0) && (
         <>
           {/* A tag marks a weapon that is not proficient, and the attack shows as "+11" under "To hit" (ORC-485). Under
-                720px the off-hand damage is on its own line. The cantrips come after the weapons (ORC-497). */}
+                840px the off-hand damage is on its own line. The cantrips come after the weapons (ORC-497). */}
           <Table
             caption={weapons && cantrips.length > 0 ? "Weapon and spell attacks" : weapons ? "Weapon attacks" : "Spell attacks"}
             headers={[
@@ -86,7 +83,7 @@ export function AttacksBox({ sheet }: { sheet: Sheet }) {
                   <DisadvantageMark causes={attackDisadvantage} keepSpace />
                 </Td>
                 {/* Under 720px the cell and its header have 8px at the left, not 4px, beside the 14.5px text (ORC-485). */}
-                <Td className={DAMAGE_CELL}>
+                <Td className="@max-[719px]:pl-2">
                   {weapon.damage ? <Damage {...weapon.damage} /> : bonusStr(weapon.damageModifier)}
                   {weaponNotes(weapon).map((note) => (
                     <Fragment key={note}>
@@ -130,7 +127,7 @@ function CantripRow({ cantrip, disadvantage }: { cantrip: CantripAttack; disadva
           </Whole>
         )}
       </Td>
-      <Td className={DAMAGE_CELL}>
+      <Td className="@max-[719px]:pl-2">
         {cantrip.damage ? <Damage {...cantrip.damage} /> : "—"}
         {beams && (
           <>

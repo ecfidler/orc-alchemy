@@ -220,6 +220,22 @@ for (const file of [
   });
 }
 
+test("the ability box and the notes of the attacks have their narrow form on a sheet under 840px (ORC-669)", async ({ page }) => {
+  await openWithValues(page, join(charactersDir, "wizard-5.strict.json"));
+  const note = page.getByText("(1d8−1 two-handed)", { exact: true });
+  // A window of 1083px has a sheet of 839px.
+  for (const [width, sheet, shown, hidden, display] of [
+    [1083, 839, "Ability", "Spellcasting ability", "block"],
+    [1084, 840, "Spellcasting ability", "Ability", "inline"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(async () => (await page.getByRole("article").boundingBox())!.width).toBe(sheet);
+    await expect(page.getByText(shown, { exact: true })).toBeVisible();
+    await expect(page.getByText(hidden, { exact: true })).toBeHidden();
+    await expect(note).toHaveCSS("display", display);
+  }
+});
+
 const SCALED_USES = "scaled-uses-fighter-6-barbarian-1";
 
 /** Loads scaled-uses.orcbrew, then imports its golden character and opens the sheet. */

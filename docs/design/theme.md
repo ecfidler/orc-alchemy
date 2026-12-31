@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T17:31:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T17:43:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1638,7 +1638,9 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
   each control of this panel and for the toast.
 * **Attacks**, as a table. The numbers do not wrap: on a phone under
   390px, a cell breaks only between the dice and the damage type, between
-  the save and its DC, and in a small line (ORC-669). The columns are
+  the save and its DC, and in a small line (ORC-669). On a sheet of 840px
+  or wider, a note that does not fit after the damage goes to the next
+  line as a whole. The columns are
   Name, "To hit" ("+11") and Damage, at all widths. There is no
   "Proficient?" column: a weapon that is not proficient has the tag "not
   proficient" after its name (ORC-485). The "To hit" cell keeps the space
@@ -1982,6 +1984,17 @@ The phone layout of the character sheet is ORC-173. These rules apply:
 * The star of Inspiration lands with a short slap of 0.22s when the player
   turns it on (`ui-slap`, ORC-647), and so does a condition that the player
   adds (ORC-648). Under `prefers-reduced-motion: reduce` they do not move.
+
+Scenarios:
+
+* **Given** a character with four classes, **when** the window is 1100px
+  wide, **then** the sheet does not scroll sideways (ORC-669).
+* **Given** a character with a versatile weapon and a cantrip with a
+  save, **when** the window is 320px wide, **then** no tab of the sheet
+  scrolls sideways (ORC-669).
+* **When** the sheet is 839px wide, **then** the label of the ability box
+  is "Ability". **When** the sheet is 840px wide, **then** the label is
+  "Spellcasting ability" (ORC-669).
 
 ## Phone layout
 

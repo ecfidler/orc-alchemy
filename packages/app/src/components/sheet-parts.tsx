@@ -120,7 +120,7 @@ export const CUT_BOX_RING =
 export function ShortWhenNarrow({ text, short }: { text: string; short: string }) {
   return (
     <>
-      <span className="@max-[839px]:hidden">{text}</span>
+      <span className="@max-[840px]:hidden">{text}</span>
       <span className="@min-[840px]:hidden">{short}</span>
     </>
   );
