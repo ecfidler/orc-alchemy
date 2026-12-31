@@ -104,7 +104,7 @@ test("a source of many types has closed headings with their counts, and nothing 
 test("the menu of the creature types has those of the source, and a type opens the list to its creatures", () => {
   const options = typeOptions(source("shapechange"), srd);
   expect(options[0]).toEqual([null, "All types"]);
-  expect(options).toContainEqual(["swarm-of-tiny-beasts", "Swarm of tiny beasts"]);
+  expect(options).toContainEqual(["swarm-of-tiny-beasts", "Swarm of Tiny beasts"]);
   expect(options.map(([, label]) => label)).not.toContain("Undead");
   const dragons = formGroups({ source: source("true-polymorph", 20), creatures: srd, seen: [], checking: false }, { ...NO_QUERY, type: "dragon" });
   expect(dragons.flatMap(rowsIn).every(({ creature }) => creature?.record.type === "dragon")).toBe(true);
@@ -250,4 +250,10 @@ test("a True Polymorph that lasts: the mark goes, the form stays with a new conc
   expect(applied(kept.character, keepFormChange)).toEqual({ character: kept.character, status: "" });
   // The menu "+ Add condition" uses the immunities of the form.
   expect(sheetInForm(sheetOf(golem)).conditionMenu.find(({ condition }) => condition === "poisoned")?.note).toBe("immune");
+});
+
+test("the spells in the text of a creature are plain text, because only the Compendium has the links", () => {
+  const texts = (key: string) => srd.find(({ record }) => record.key === key)!.record.traits!.map(({ description }) => description);
+  expect(texts("mage").join()).toContain("3rd level (3 slots): counterspell, fireball");
+  expect(JSON.stringify(srd)).not.toContain("[[spells:");
 });

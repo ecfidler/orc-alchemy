@@ -14,7 +14,7 @@ const sensesOf = (monster: MonsterRecord2014) => Object.fromEntries(otherFacts(m
 test("the line of the kind has the size, the type, the subtypes and the alignment, and leaves out a missing part", () => {
   expect(kindLine(srd("wolf"))).toBe("Medium beast, unaligned");
   expect(kindLine(srd("quasit"))).toBe("Tiny fiend (demon, shapechanger), chaotic evil");
-  expect(kindLine(srd("swarm-of-bats"))).toBe("Medium swarm of tiny beasts, unaligned");
+  expect(kindLine(srd("swarm-of-bats"))).toBe("Medium swarm of Tiny beasts, unaligned");
   expect(kindLine(LANTERN_MOTH)).toBe("Small beast");
   expect(kindLine({ ...srd("wolf"), absent: ["size"] })).toBe("Beast, unaligned");
   expect(kindLine({ ...srd("wolf"), alignment: "", absent: ["size", "type"] })).toBe("");

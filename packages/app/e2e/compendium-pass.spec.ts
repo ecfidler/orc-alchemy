@@ -120,6 +120,7 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
     "Armor1313 SRD",
     "Gear156156 SRD",
     "Magic items331327 SRD4 homebrew",
+    "Monsters317317 SRD",
   ]);
   for (const card of await cards.all()) await expect(card.getByRole("link")).toHaveCount(1);
   await expect(page.getByText(/This work includes material taken from the System Reference Document 5\.1/)).toBeVisible();
@@ -279,6 +280,7 @@ test("each page of the Compendium at 390: no page scrolls sideways, and each tab
     ["/compendium/armor", "Armor", ["Name", "Armor Class"]],
     ["/compendium/gear", "Gear", ["Name", "Cost"]],
     ["/compendium/magic-items", "Magic items", ["Name", "Rarity"]],
+    ["/compendium/monsters", "Monsters", ["Name", "Challenge rating"]],
   ] as const) {
     await page.goto(path);
     const headings = page.getByRole("table", { name }).getByRole("columnheader");
@@ -305,6 +307,7 @@ test("each page of the Compendium at 390: no page scrolls sideways, and each tab
     ["/compendium/gear/srd/explorers-pack", "Explorer's Pack"],
     ["/compendium/magic-items/srd/weapon-1", "Weapon, +1"],
     ["/compendium/magic-items/homebrew/emberbrand", "Emberbrand"],
+    ["/compendium/monsters/srd/adult-red-dragon", "Adult Red Dragon"],
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();

@@ -117,6 +117,7 @@ const rulesOf = (rules: typeof Rules) => ({
   readCreatureAttack: rules.readCreatureAttack2014,
   readCreatureSpeed: rules.readCreatureSpeed2014,
   classTextFeatures: rules.classTextFeatures2014,
+  withoutLinks: rules.withoutLinks2014,
   // A character and its choices.
   evaluate: rules.evaluate2014,
   emptyCharacter: rules.emptyCharacter2014,

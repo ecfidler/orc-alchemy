@@ -2,7 +2,8 @@
 // packages/engine/content/srd51-monsters.json (ORC-541).
 // Normalizes top-level `persuasion`/`stealth` typos into `skills` and
 // `flying-snake`'s `trait` key into `traits`. `srd51-monster-corrections.ts`
-// has the corrections of the content (ORC-642).
+// has the corrections of the content (ORC-642), and `srd51-monster-links.ts`
+// the links on the names of the spells (ORC-87).
 
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -12,6 +13,7 @@ import type { MonsterEntry2014, MonsterLegendaryActions2014, MonsterRecord2014 }
 import { type Pack2014, RECORD_TYPES_2014, SRD51_MONSTERS_PACK } from "../src/format/srd51-schema.ts";
 import type { Ability2014, Skill2014 } from "../src/rules2014/built.ts";
 import { correctMonsters } from "./srd51-monster-corrections.ts";
+import { linkSpells } from "./srd51-monster-links.ts";
 
 type RawRecord = Record<string, unknown>;
 
@@ -132,9 +134,18 @@ function convertMonster(raw: RawRecord): MonsterRecord2014 {
   };
 }
 
-/** Converts DMV `monsters.json`, validates via `loadPack2014`, and writes `srd51-monsters.json` + provenance. */
-export function writeSrd51MonstersPack(rawList: RawRecord[], engineDir: string, sourcePackage: { name: string; version: string }): { monsters: number } {
-  const monsters = correctMonsters(rawList.map(convertMonster));
+/** The record with the broken hyphens of the source as one hyphen: "90- foot", and "Good" and "aligned" with two hyphens between them. */
+const mendHyphens = (record: MonsterRecord2014): MonsterRecord2014 =>
+  JSON.parse(JSON.stringify(record), (_, value) => (typeof value === "string" ? value.replace(/-\u2011/g, "-").replace(/(\d)- (?=foot)/g, "$1-") : value));
+
+/** Converts DMV `monsters.json`, validates via `loadPack2014`, and writes `srd51-monsters.json` + provenance. `spells` are those of the SRD, for the links. */
+export function writeSrd51MonstersPack(
+  rawList: RawRecord[],
+  spells: readonly { key: string; name: string }[],
+  engineDir: string,
+  sourcePackage: { name: string; version: string },
+): { monsters: number } {
+  const monsters = linkSpells(correctMonsters(rawList.map(convertMonster)).map(mendHyphens), spells);
   const emptyLists = Object.fromEntries(RECORD_TYPES_2014.map((type) => [type, []]));
   const pack = {
     format: FORMAT,

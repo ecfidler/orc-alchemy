@@ -60,7 +60,7 @@ export interface FormSource {
 
 const speeds = (word: string) => {
   const pattern = new RegExp(`\\b${word}`, "i");
-  return ({ speed }: MonsterRecord2014) => pattern.test(speed);
+  return ({ speed }: Pick<MonsterRecord2014, "speed">) => pattern.test(speed);
 };
 /** How a creature moves, by its text of the speed. */
 export const climbs = speeds("climb");

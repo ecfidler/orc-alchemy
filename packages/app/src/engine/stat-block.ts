@@ -16,10 +16,17 @@ export const isGiven = ({ absent }: MonsterRecord2014, value: Absent) => !absent
 
 const factsOf = (facts: [label: string, value: string | undefined][]) => facts.filter((fact): fact is StatBlockFact => Boolean(fact[1]));
 
+/** The words of a creature type as the SRD writes them: "beast", "swarm of Tiny beasts". */
+export const creatureTypeWords = (type: string) => type.replaceAll("-", " ").replace(/(?<=^swarm of )\w/, (letter) => letter.toUpperCase());
+
 /** The size, the type and the alignment: "Medium humanoid (elf), neutral evil". It is "" when the creature has none of them. */
 export function kindLine(monster: MonsterRecord2014): string {
   const { size, type, subtypes, alignment } = monster;
-  const kind = [isGiven(monster, "size") && size, isGiven(monster, "type") && type.replaceAll("-", " "), subtypes && `(${subtypes.join(", ")})`];
+  const kind = [
+    isGiven(monster, "size") && size,
+    isGiven(monster, "type") && creatureTypeWords(type),
+    subtypes && `(${subtypes.join(", ").replace("any-race", "any race")})`,
+  ];
   return capitalized([kind.filter(Boolean).join(" "), alignment].filter(Boolean).join(", "));
 }
 

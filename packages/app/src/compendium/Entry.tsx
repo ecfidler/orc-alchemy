@@ -1,6 +1,7 @@
 // The entry frame and the entries of the races, subraces, backgrounds and feats (ORC-395, docs/design/compendium.md
 // "The entry frame", "The text of an entry" and "The parts of each type"), of the eldritch invocations (ORC-398), and
-// of the item types, which show the item view of the Inventory (ORC-566, ORC-567).
+// of the item types, which show the item view of the Inventory (ORC-566, ORC-567). The parts of a monster are in
+// MonsterEntry.tsx.
 // The text of an SRD item comes from its record of the 2014 engine, which the index loaded; the text of a pack item comes
 // from its stored record. The entries of the classes and the subclasses are in ClassEntry.tsx, and the parts of a spell in
 // SpellEntry.tsx.
@@ -35,6 +36,7 @@ import {
 } from "./index.ts";
 import { isItemType, PLAIN_LISTS } from "./item-types.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
+import { MonsterParts } from "./MonsterEntry.tsx";
 import { type Block, drawnName } from "./markdown-blocks.ts";
 import { SpellParts } from "./SpellEntry.tsx";
 
@@ -135,6 +137,7 @@ function TypeParts({ item, index }: { item: CompendiumItem; index: CompendiumInd
   if (item.type === "classes") return <ClassParts item={item} index={index} />;
   if (item.type === "subclasses") return <SubclassParts item={item} index={index} />;
   if (item.type === "spells") return <SpellParts item={item} index={index} />;
+  if (item.type === "monsters") return <MonsterParts item={item} index={index} />;
   if (item.type === "magic-items") return <MagicItemParts item={item} index={index} />;
   if (isItemType(item.type)) return <ItemView item={{ list: PLAIN_LISTS[item.type], key: item.key }} index={index} />;
   // The index holds a pact boon for the entry of the Warlock, and it has no entry of its own.

@@ -261,10 +261,16 @@ test("a pack creature has its pack in the panel; with the pack off its row stays
   const { dialog, popup } = await openPopup(druid(8, MOTH, WOLF));
   fireEvent.click(row(popup, "Lantern Moth"));
   expect(popup.getByText("From Marsh Beasts")).toBeInTheDocument();
+  const link = () => popup.queryByRole("link", { name: "Open in the Compendium" });
+  expect(link()).toHaveAttribute("href", "/compendium/monsters/pack/Marsh%20Beasts/lantern-moth");
+  fireEvent.click(row(popup, "Wolf"));
+  expect(link()).toHaveAttribute("href", "/compendium/monsters/srd/wolf");
+  fireEvent.click(row(popup, "Lantern Moth"));
   expect(popup.getByRole("group", { name: "No challenge rating" })).toBeInTheDocument();
   await useHomebrew.getState().setPackEnabled("Marsh Beasts", false);
   const muted = await popup.findByRole("button", { name: "Lantern Moth (not in your content)" });
   expect(popup.getByText("This creature is not in your content. Turn its pack on in My Content to see its stat block.")).toBeInTheDocument();
+  expect(link()).toBeNull();
   expect(transformButton(popup)).toBeDisabled();
   expect(hint(popup)).toBe("This creature is not in your content.");
   // In check mode Space unchecks it: the row goes, the form stays in the panel, and its checkbox gets the focus.

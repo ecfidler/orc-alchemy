@@ -1,10 +1,11 @@
 // The panel of the popup that picks a form (ORC-657, docs/design/wild-shape.md "The panel of a form"): the name of the
-// selected creature, its size and type, its pack, the checkbox "Seen" and its stat block. The bar with Transform is under
-// it (FormBar.tsx).
+// selected creature, its size and type, its pack, the checkbox "Seen", its stat block and the link to its Compendium
+// entry. The bar with Transform is under it (FormBar.tsx).
 import { Checkbox } from "@orc-alchemy/ui";
 import { type ReactNode, useId } from "react";
 import type { Creature } from "../engine/monsters.ts";
 import { kindLine } from "../engine/stat-block.ts";
+import { CreatureLink } from "./CreatureLink.tsx";
 import { VIEW_PANE } from "./list-parts.tsx";
 import { StatBlock } from "./StatBlock.tsx";
 
@@ -46,7 +47,12 @@ export function FormPanel({ name, creature, circleLine, seenBox, back }: FormPan
       <div className="mt-2.5 mb-3.5 font-sans text-[13.5px]">
         {seenBox && <Checkbox label="Seen" checked={seenBox.checked} onCheckedChange={seenBox.onChange} className="gap-2.5 max-[719px]:min-h-10" />}
       </div>
-      {creature && <StatBlock monster={creature.record} />}
+      {creature && (
+        <div className="flex flex-col gap-5">
+          <StatBlock monster={creature.record} />
+          <CreatureLink creatureKey={creature.record.key} packId={creature.packId} />
+        </div>
+      )}
     </section>
   );
 }

@@ -17,7 +17,9 @@ import { EntryText, PACT_BOON_ID } from "./EntryText.tsx";
 import { EditButton, ENTRY_HEADING, FactList, type FactRow, filledText, Part, plain, type Rec, Relation } from "./entry-parts.tsx";
 import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS, isPack } from "./index.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
+import { FormsLink } from "./MonsterEntry.tsx";
 import { type Block, markdownBlocks } from "./markdown-blocks.ts";
+import { wildShapeForms } from "./monster-list.ts";
 import { packDescription, packFeatures, type SrdFeature, srdClassText } from "./option-text.ts";
 
 /** A feature of a class or a subclass, as an entry shows it. */
@@ -99,6 +101,23 @@ function withPackBoons(item: CompendiumItem, features: Feature[], index: Compend
       : f,
   );
 }
+
+/** The features with the part "Forms" under the text of Wild Shape, a feature of the SRD Druid only. */
+const withForms = (features: Feature[], index: CompendiumIndex): Feature[] =>
+  features.map((feature) =>
+    feature.name === "Wild Shape"
+      ? {
+          ...feature,
+          text: (
+            <>
+              {feature.text}
+              <h4 className="mt-1.5 font-semibold">Forms</h4>
+              <FormsLink {...wildShapeForms(index)} />
+            </>
+          ),
+        }
+      : feature,
+  );
 
 /** The features of a pack record (packFeatures), as an entry shows them. */
 const recordFeatures = (record: Rec): Feature[] => packFeatures(record).map(({ text, ...feature }) => ({ ...feature, text: plain(text || undefined) }));
@@ -322,7 +341,7 @@ function SrdClassParts({ item, index }: { item: CompendiumItem; index: Compendiu
         ]
       : [],
     table,
-    features: withPackBoons(item, srdFeatures(text.features, index), index),
+    features: withPackBoons(item, withForms(srdFeatures(text.features, index), index), index),
     spellsClass: text.features.some((feature) => feature.name === "Spellcasting" || feature.name === "Pact Magic") ? item.key : undefined,
     subclassTitle: srd.subclassTitle,
     subclassesText: subclassesText ? blocks(markdownBlocks(subclassesText)) : undefined,

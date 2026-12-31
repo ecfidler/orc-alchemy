@@ -97,7 +97,7 @@ function BlockView({
   index?: CompendiumIndex;
   headingId: string;
   labelId?: string;
-  headingLevel?: 4 | 5 | 6;
+  headingLevel?: 3 | 4 | 5 | 6;
 }) {
   const partLevel = useItemPartLevel() ?? 4;
   const Heading = `h${headingLevel ?? partLevel}` as const;
@@ -151,7 +151,7 @@ function BlockView({
  * `headingLevel` is the level of the small headings; without it, the level comes from the Inventory (useItemPartLevel),
  * or is 4.
  */
-export function EntryText({ blocks, index, headingLevel }: { blocks: readonly Block[]; index?: CompendiumIndex; headingLevel?: 4 | 5 | 6 }) {
+export function EntryText({ blocks, index, headingLevel }: { blocks: readonly Block[]; index?: CompendiumIndex; headingLevel?: 3 | 4 | 5 | 6 }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-[0.55em]">

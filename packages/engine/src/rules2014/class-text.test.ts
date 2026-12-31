@@ -2,7 +2,7 @@
 // texts of the items, and the marked links.
 
 import { describe, expect, it } from "vitest";
-import { addClass, emptyCharacter, evaluate, setClassLevel } from "../facade.ts";
+import { addClass, emptyCharacter, evaluate, listRecords, loadMonsters, setClassLevel } from "../facade.ts";
 import { loadPack2014 } from "../format/srd51-load.ts";
 import { getSrd51 } from "./built-in.ts";
 import { classTextFeatures2014, withoutLinks2014 } from "./class-text.ts";
@@ -101,12 +101,14 @@ describe("the item texts", () => {
 const stringsOf = (value: unknown): string[] =>
   typeof value === "string" ? [value] : typeof value === "object" && value !== null ? Object.values(value).flatMap(stringsOf) : [];
 
-it("each marked link opens a record", () => {
+it("each marked link opens a record", async () => {
+  await loadMonsters("2014");
+  const monsters = listRecords("monsters", { rules: "2014" }).map(({ record }) => record);
   // The Compendium keys a magic item by the key of its base name, such as "weapon-1". No SRD text has a link to one.
   const { spells, armor, weapons, equipment, classes, subclasses, races, subraces, backgrounds, feats, invocations, boons } = SRD51;
-  const lists = { spells, armor, weapons, gear: equipment, classes, subclasses, races, subraces, backgrounds, feats, invocations, boons };
+  const lists = { spells, armor, weapons, gear: equipment, classes, subclasses, races, subraces, backgrounds, feats, invocations, boons, monsters };
   const opened = new Set(Object.entries(lists).flatMap(([type, records]) => records.map(({ key }) => `${type}:${key}`)));
-  const texts = stringsOf(SRD51).filter((text) => text.includes("[["));
+  const texts = stringsOf([SRD51, monsters]).filter((text) => text.includes("[["));
   const links = texts.flatMap((text) => [...text.matchAll(/\[\[([^|\]]+)\|.+?\]\]/g)].map(([, target]) => target));
   expect(links.length).toBeGreaterThan(400);
   expect(links.filter((target) => !opened.has(target))).toEqual([]);

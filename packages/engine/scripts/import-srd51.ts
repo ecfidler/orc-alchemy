@@ -560,7 +560,7 @@ function main(): void {
   writeFileSync(OUT_PACK, `${JSON.stringify(loaded.pack, null, 2)}\n`, "utf8");
   writeFileSync(OUT_PROVENANCE, `${JSON.stringify(provenance, null, 2)}\n`, "utf8");
   console.log("Wrote srd51.json and srd51.provenance.json:", JSON.stringify(provenance.counts));
-  writeSrd51MonstersPack(readSource("monsters.json"), ENGINE_DIR, SOURCE_PACKAGE);
+  writeSrd51MonstersPack(readSource("monsters.json"), spells, ENGINE_DIR, SOURCE_PACKAGE);
 }
 
 main();

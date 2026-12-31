@@ -141,6 +141,7 @@ test("the tab has the creature and its stat block from the skills on, with no Ar
   const text = screen.getByRole("tabpanel").textContent;
   expect(text).toContain("Skills Perception +3, Stealth +4");
   expect(text).not.toMatch(/Armor Class|Hit Points|Speed/);
+  expect(panel().getByRole("link", { name: "Open in the Compendium" })).toHaveAttribute("href", "/compendium/monsters/srd/wolf");
 });
 
 test("a check in 'Unmerged items' changes the sheet at once, and the closed line names the item", async () => {

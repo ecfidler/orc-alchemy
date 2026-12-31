@@ -3,12 +3,12 @@
 import type { MonsterRecord2014 } from "../engine/engine-2014.ts";
 import type { Creature } from "../engine/monsters.ts";
 import { byName, capitalized } from "../engine/sheet-text.ts";
-import { challengeLabel, isGiven } from "../engine/stat-block.ts";
+import { challengeLabel, creatureTypeWords, isGiven } from "../engine/stat-block.ts";
 import type { SeenForm } from "./seen-forms.ts";
 import { climbs, type FormSource, flies, swims } from "./source.ts";
 
 /** The ways to move: the words of the buttons and of the tags of a row. */
-const MOVEMENT = { Climbs: climbs, Flies: flies, Swims: swims };
+export const MOVEMENT = { Climbs: climbs, Flies: flies, Swims: swims };
 export type Movement = keyof typeof MOVEMENT;
 export const MOVEMENTS = Object.keys(MOVEMENT) as Movement[];
 
@@ -62,7 +62,7 @@ const typeOf = ({ record }: Creature) => (isGiven(record, "type") ? record.type 
 /** The options of the menu "Creature type": "All types", then the types of the creatures that the source gives, A to Z. */
 export function typeOptions(source: FormSource, creatures: readonly Creature[]): [type: string | null, label: string][] {
   const types = new Set(creatures.filter(({ record }) => source.gives(record)).map(typeOf));
-  const labels = [...types].flatMap((type): [string, string][] => (type === null ? [] : [[type, capitalized(type.replaceAll("-", " "))]]));
+  const labels = [...types].flatMap((type): [string, string][] => (type === null ? [] : [[type, capitalized(creatureTypeWords(type))]]));
   return [[null, "All types"], ...labels.sort(([, a], [, b]) => a.localeCompare(b))];
 }
 

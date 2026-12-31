@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T22:53:41Z }
+generated: { by: claude-code/agent, at: 2026-12-31T23:25:51Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -573,8 +573,8 @@ the checkbox "Seen", [the stat block](#the-stat-block), and the link
 "Open in the Compendium".
 
 The link goes to the entry of the creature in the same tab, as the link of
-the Inventory does. It is in the app when the
-[monsters of the Compendium](#the-monsters-of-the-compendium) are.
+the Inventory does. A creature that is not in the content has no stat
+block and no link.
 
 Scenarios:
 
@@ -1404,7 +1404,8 @@ From the top, the tab has:
 5. [The stat block](#the-stat-block) without the Armor Class, the hit
    points, the speed and the ability scores: the sheet shows them. It
    starts at the saves.
-6. The link "Open in the Compendium".
+6. The link "Open in the Compendium". It opens the creature of the pack
+   that has its key now, or else the SRD creature.
 
 Scenarios:
 
@@ -1875,6 +1876,17 @@ New in this document:
 32. These texts: "Add a creature", "Its text says which forms Wild Shape
     gives.", "1 sets the Wild Shape limits of a circle.", and for a screen
     reader "Storm Forms: choose a form, 2 uses, 2 left".
+
+From the build of the Compendium pages:
+
+33. The tab of a form always has the link to the Compendium, because the
+    tab does not load the monsters file to look for the creature. When the
+    pack of the creature is off, the link opens the page that says the
+    entry is not there.
+34. A swarm reads "swarm of Tiny beasts" in each place, with the capital
+    letter of the SRD, and a humanoid of any race reads "(any race)".
+35. A spell that a trait or an action of a monster names in a sentence is
+    a link too, for example *remove curse* in the Claw of the Rakshasa.
 
 # Out of scope
 
