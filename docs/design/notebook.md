@@ -198,7 +198,7 @@ pixels, and a strip is 10 pixels, or 20px, high.
 * The photo has a strip of 60px over its top edge.
 * The user can turn the tape off in [Preferences](#the-two-preferences).
   The open tab of Features & traits then has the ink line, and every other
-  strip goes. The accent color stays on the sticker, the highlighter and
+  strip on the sheet goes. The accent color stays on the sticker, the highlighter and
   the crossed-out slots.
 
 ## Stickers
@@ -509,7 +509,8 @@ style of its character.
   up and do not move when an image fails.
 * The row has the fill `--paper-raised`. The name, the race and the
   classes, and the actions stay as they are.
-* With the tape turned off, the row has no tape.
+* The checkbox for the tape in [Preferences](#the-two-preferences) has no
+  effect here. It is only for the character sheet.
 * The rows on Home stay as they are today until the new Home page.
 
 Scenarios:
@@ -528,14 +529,15 @@ the Theme select. Both are on by default.
 
 * **"Show dotted background"** turns the dots of every page on or off.
 * **"Show tape accents on the character sheet"** turns the tape on or off,
-  on the sheet, on the photo and on the Characters page.
+  on the character sheet and on its photo. The Characters page keeps its
+  tape (Ethan, December 31).
 
 A change applies at once, also in another open tab. As with the theme, the
 choices stay in this browser and are never exported.
 
 With the tape turned off, the player can still pick a tape pattern in the
-builder. It is a fact about the character, and it shows on a device that
-has the tape on.
+builder. It is a fact about the character, and it shows on the Characters
+page and on a device that has the tape on.
 
 Scenarios:
 
@@ -545,7 +547,7 @@ Scenarios:
   **then** the sheet has no tape, and the open tab of Features & traits
   has the ink line.
 * **When** the user clears "Show tape accents on the character sheet",
-  **then** the rows of the Characters page have no tape.
+  **then** the rows of the Characters page still have their tape.
 
 # The record
 
@@ -682,21 +684,19 @@ step 3.
 The PR of this document points the owner to this list. Each is the
 smallest choice that agrees with the written rules.
 
-1. The tape checkbox also turns off the tape on the Characters page,
-   although its text names only the character sheet.
-2. The option is "Default" with a capital, as the names beside it.
-3. The scribble is also on the uses of features and items, as the prototype
+1. The option is "Default" with a capital, as the names beside it.
+2. The scribble is also on the uses of features and items, as the prototype
    shows, and in the Spells panel and the Inventory popup.
-4. A condition that takes the character out of the fight keeps its 2px
+3. A condition that takes the character out of the fight keeps its 2px
    border. Blinded, Incapacitated and Unconscious share one gray, as in
    the prototype.
-5. The damage types are in color on the sheet only, and not in the
+4. The damage types are in color on the sheet only, and not in the
    Spells panel or the Compendium.
-6. The full sheet panel of the builder has the look, with no photo.
-7. The player can pick a tape pattern while the tape is turned off.
-8. The photo has the first word of the name of the character under it, and
+5. The full sheet panel of the builder has the look, with no photo.
+6. The player can pick a tape pattern while the tape is turned off.
+7. The photo has the first word of the name of the character under it, and
    nothing for a character with no name.
-9. The names of the 67 new icons are those of the prototype
+8. The names of the 67 new icons are those of the prototype
    ([The icons](#the-icons)).
 
 # Out of scope
