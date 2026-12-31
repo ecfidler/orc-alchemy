@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -699,9 +699,13 @@ the user makes is a user tab.[^orc-454] [^orc-457]
   More tabs button shows its name. A long menu scrolls.
 * A tab name is cut at a maximum width of 132px, with three dots. The
   full name shows on hover and is the name that a screen reader reads.
+  The tab of a form is the exception: its name is not cut. A name with no
+  place in the row goes to More tabs. On a phone, a long name takes the
+  whole row, and the other tabs are in the menu.
 * A change of the tab puts the list at its start.
 * The tab row changes only when the build or the organization changes.
-  It does not change in play.
+  It does not change in play, except for the tab of a form, which comes
+  and goes with the form.
 
 ## The app tabs
 
@@ -805,13 +809,20 @@ The other tabs have no sections. They show groups.
 * A new character, a different device and an import open on All.
 * When the stored tab does not show, the sheet opens All. When the user
   hides or deletes the open tab, the sheet opens All.
-* The tab of a form opens when the form starts. When the form ends, the
-  tab that was open before it opens again. The stored tab does not change
-  to the tab of the form, so a reload in a form opens the tab from before
-  it.
+* The tab of a form opens when the form starts. It is never the stored
+  tab. When the form ends, the stored tab opens: the last one that the
+  user had open besides the tab of the form. A reload in a form opens the
+  stored tab too.
 * The flag `Tabs` control of `packages/ui` opens its first tab. The tab
   row of the box is a different control (see
   [Changes to other specs](#changes-to-other-specs)).
+
+Scenarios:
+
+* **Given** the open tab Druid, **when** a form starts and then ends,
+  **then** Druid is open again.
+* **Given** a form, **when** the user opens the tab Race and the form ends,
+  **then** Race stays open.
 
 # Closed entries
 

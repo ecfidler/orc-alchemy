@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -530,6 +530,7 @@ Scenarios:
 - `spent` (keyed by feature, resource, item, or spell ID with no Transit `escapeKey`). A spell with uses of its own has the ID `class/<class>/<source>/<spell>`, `innate/<source>/<spell>`, or in 2024 `spell/<source>/<spell>`. The use of an invocation is under the ID of its feature. `playCounts` lists each count with its amount and what each rest gives back.
 - `slotsSpent` (`{ regular, pact }`: the regular spell slots by level, and the Pact Magic slots apart from them).
 - `concentration`, `conditions`, `exhaustion` (`0` to `6`), `inspiration`.
+- `form`, optional: the form of a creature that the character is in ([Wild Shape § The form in the play state](wild-shape.md#the-form-in-the-play-state)).
 
 The entity keeps what a build reads: the coins (items of the treasure list), and in `values` the prepared spells, the item facts, the size, the variant encumbrance and the worn pair. `PlayState` does not repeat them. The type and `initialPlayState` are in `src/play/state.ts` (ORC-242).
 
@@ -637,6 +638,8 @@ Scenarios:
 ## The Show AC for menu
 
 There is no separate pick of an AC ([Inventory § Equipped](inventory.md#equipped)). `setWornPair` equips the armor and the shield of an option in `Built2014.armorClassOptions`. It writes `wornArmor` and `wieldedShield` in the entity, removes the old `acPick`, and sets the equipped flag of each stored magic armor to its equipped state. The items stay in the inventory. The menu is for a 2014 character only.
+
+A form is the exception. While `play.form` is set, a pick writes its key `shownAc` and does not call `setWornPair` ([Wild Shape § Armor Class](wild-shape.md#armor-class)).
 
 Scenarios:
 

@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -222,8 +222,8 @@ character carries each item of the Inventory.[^orc-523]
   equips that pair, the same as in the popup. The separate pick of an AC
   goes. See
   [Sheet interactivity § The Show AC for menu](sheet-interactivity.md#the-show-ac-for-menu).
-* **In a form** of a creature, an equipped item merges into the form
-  unless the player checks it. It stays equipped, but it changes nothing
+* **In a form** of a creature, an equipped item merges into the form. With
+  Wild Shape and Shapechange, the player can check items that do not merge. A merged item stays equipped, but it changes nothing
   ([Wild Shape § Merged items](wild-shape.md#merged-items)).
 
 Scenarios:

@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -237,6 +237,7 @@ popup, because it has one form.[^orc-637] [^orc-639]
 * The option of the item data gets the field `form`: the key of the
   creature, the spell, and the scores that stay
   ([Inventory § The item data](inventory.md#the-item-data)).
+* The note says "Transformed: Bat. Cloak of the Bat −1 (0 left)."
 * At 0 hit points and in a form that cannot cast, the button of the option
   is disabled, with the reason of [Transform](#why-transform-is-disabled)
   or of [Cast](#casting). The circle of the count still works.
@@ -348,8 +349,8 @@ source gives.
 * The list is part of the character, so an export and an import keep it,
   also for a creature that the other browser does not have.
 * **A creature that is not in the content**, because its pack is off or
-  deleted, keeps its row. The row is muted, with the note "(not in your
-  content)". The panel says "This creature is not in your content. Turn
+  deleted, keeps its row. The row is muted, with the note "not in your
+  content". The panel says "This creature is not in your content. Turn
   its pack on in My Content to see its stat block." The player can
   uncheck it. It works again when the pack is back.
 
@@ -404,6 +405,12 @@ form that is on, for example with more damage or a heal.
 * A modifier of a pack subclass still counts in a keeping form, as each
   class feature does.
 
+Scenarios:
+
+* **Given** a pack feature with the text "expend a use of Wild Shape to heal
+  in your beast form", **when** a Wolf uses its cost button, **then** one
+  use is spent and the hit points do not change.
+
 # The popup
 
 ## The frame
@@ -416,8 +423,8 @@ selected form at the right, and two views on a phone.[^orc-639]
   line under it says what sets the limit: "Druid 5 · No flying speed",
   "4th-level spell, on yourself", or the class and level of the
   character.
-* The header has boxes. The uses and the limits are not repeated in the
-  body.
+* The header has boxes. The body does not repeat them, except in the line of
+  the cost and in a requirement that is not met.
 
 | Source | Boxes |
 |---|---|
@@ -428,8 +435,10 @@ selected form at the right, and two views on a phone.[^orc-639]
 * The duration of Wild Shape is half the druid level in hours, rounded
   down.
 * The popup opens at the current form of the character when its list has
-  that form, or else at the first form of the list. When no form is in
-  the list, the right side says "Select a form to read its stat block."
+  that form, or else at the first form of the list. When no form shows,
+  because the list is empty or its headings are closed, nothing is
+  selected. The right side then says "Select a form to read its stat
+  block."
 * The popup never stays open after Transform.
 
 Scenarios:
@@ -456,14 +465,15 @@ Scenarios:
 * **Creature type:** Shapechange and True Polymorph have a menu that
   starts at "All types". It is between the search and the three buttons.
 * A source that gives more than beasts opens with its headings closed.
-  Each closed heading shows its count.
+  Each closed heading shows its count. Only the heading of the current
+  form is open.
 
 Scenarios:
 
-* **Given** the buttons "Climbs" and "Swims" pressed, **when** the list
+* **Given** the buttons "Flies" and "Swims" pressed, **when** the list
   shows, **then** each row has the two tags.
 * **When** the popup of True Polymorph opens, **then** it shows headings
-  with counts and no rows.
+  with counts and no rows, and nothing is selected.
 * **When** the player searches for "zzz", **then** the list says "No forms
   found."
 
@@ -505,14 +515,22 @@ The link goes to the entry of the creature in the same tab, as the link of
 the Inventory does. It is in the app when the
 [monsters of the Compendium](#the-monsters-of-the-compendium) are.
 
+Scenarios:
+
+* **When** the player selects a creature of the pack "Marsh Beasts",
+  **then** the panel says "From Marsh Beasts" under its size and type.
+
 ## The bar
 
 A bar at the bottom of the panel is always in view.[^orc-639] It holds
-the items, the cost and Transform.
+the [items](#unmerged-items), [the cost](#the-cost) and
+[Transform](#the-button-transform). It grows upward, so Transform does not
+move when a requirement line comes or goes.
 
-**Unmerged items.** For a keeping form, the bar has the closed line
-"Unmerged items" (the owner's words, 2026-12-31). It opens above the bar,
-with a checkbox for each equipped item: armor, shield, weapons and magic
+## Unmerged items
+
+For a keeping form, the bar has the closed line "Unmerged items" (the
+owner's words, 2026-12-31). It opens above the bar, with a checkbox for each equipped item: armor, shield, weapons and magic
 items. Under them is the text "Items you choose here work as normal. The
 rest merge into your new form and have no effect until you turn back. Ask
 your DM for approval to make sure your new form can utilize these items
@@ -530,7 +548,17 @@ properly."
 * For a replacing form, the bar says "Your items merge into this form and
   have no effect until you turn back."
 
-**The cost** is a line beside Transform. Over it are the lines of
+Scenarios:
+
+* **Given** a level 5 druid with a Shield and a Staff equipped, **when**
+  the player opens "Unmerged items", **then** it has the two items,
+  and each checkbox is off.
+* **Given** the popup of Polymorph, **when** a form is selected, **then**
+  the bar has no checkbox for an item.
+
+## The cost
+
+The cost is a line beside Transform. Over it are the lines of
 [a requirement that is not met](#a-form-that-the-character-cannot-take-yet).
 
 | Case | Line |
@@ -542,18 +570,17 @@ properly."
 | Transformed by a spell | "This does not use a spell slot." |
 | Change form | "Shapechange is on. You may change forms as an action with no additional cost." The name of the spell is that of the form. |
 
-**Transform** is the solid button. It has no icon. The magic icon of Cast
+Scenarios:
+
+* **Given** a level 5 druid with each use left, **when** the Wolf is
+  selected, **then** the line says "Spends Wild Shape (2 of 2 left)."
+
+## The button Transform
+
+Transform is the solid button. It has no icon. The magic icon of Cast
 is not for it (the owner, 2026-12-31). It gets the icon of the beast when
 the [Notebook theme project](https://linear.app/orc-alchemy/project/notebook-theme-9d8f77111d5c)
 has added that icon to the app.
-
-Scenarios:
-
-* **Given** a level 5 druid with a Shield and a Staff equipped, **when**
-  the player opens "Unmerged items", **then** it has the two items,
-  and each checkbox is off.
-* **Given** the popup of Polymorph, **when** a form is selected, **then**
-  the bar has no checkbox for an item.
 
 ## Why Transform is disabled
 
@@ -565,8 +592,9 @@ the reason. The first reason that applies shows.
 | 1 | 0 hit points | "You cannot transform at 0 hit points." |
 | 2 | No use of Wild Shape left | "No uses of Wild Shape left. They come back after a short or long rest." |
 | 3 | Fewer uses than the form needs | "This form requires 2 uses of Wild Shape. You have 1 left." |
-| 4 | Nothing left to cast with | The hint of Cast: "Each slot that can cast this spell is spent." |
-| 5 | Not checked as seen | "Check this form as seen first." |
+| 4 | Nothing left to cast with | The hint of Cast for that case, for example "Each slot that can cast this spell is spent." |
+| 5 | Not in the content | "This creature is not in your content." |
+| 6 | Not checked as seen | "Check this form as seen first." |
 
 A requirement of the level does not disable Transform.
 
@@ -601,6 +629,7 @@ Scenarios:
 | Druid level 20 | "Transformed: Wolf." |
 | Own cast | "Transformed: Giant Ape. 4th-level slots −1 (0 left)." |
 | Transformed by a spell | "Transformed: Giant Ape." |
+| The Cloak of the Bat | "Transformed: Bat. Cloak of the Bat −1 (0 left)." |
 
 Scenarios:
 
@@ -613,7 +642,7 @@ Scenarios:
 ## Hit points in a form
 
 * **Damage, Heal and Set HP** work on the hit points of the form. The
-  normal hit points wait. To heal the form does not heal the
+  normal hit points wait. Healing the form does not heal the
   character.
 * Temporary hit points stay at the start and at the end of a form, and
   take damage first.
@@ -650,7 +679,7 @@ left goes to the normal hit points.[^orc-635]
   maximum or more. Only this step tests an instant death.
 * Set HP with 0 ends the form too, with no leftover damage.
 * **Concentration.** For Polymorph, True Polymorph and Shapechange from
-  the own cast, the concentration on the spell ends. For Animal Shapes it
+  their own cast, the concentration on the spell ends. For Animal Shapes it
   stays, because other creatures can still be in a form. A concentration
   on another spell stays too, unless the normal hit points also reach 0.
   When one is still on, its note asks for the save, with the DC from the
@@ -686,20 +715,19 @@ Scenarios:
   at once, with no question.
 * The normal hit points are what they were before the form. The hit
   points of the form are gone.
-* For Polymorph, True Polymorph and Shapechange from the own cast, Turn
+* For Polymorph, True Polymorph and Shapechange from their own cast, Turn
   back ends the concentration on the spell. For Animal Shapes it stays.
 * A spell of somebody else ends on the sheet only with Turn back.
 * The note says "Turned back from Wolf." It has Undo and hides after 6
   seconds. When a concentration ends with it, the note adds
   "Concentration on Polymorph ended."
-* The Features & traits box opens the tab that was open before the form.
 
 Scenarios:
 
 * **Given** a druid with 20 normal hit points in the form of a Wolf,
   **when** the player clicks "Turn back", **then** the hit points are 20
   and the toast says "Turned back from Wolf."
-* **Given** a druid in a form of the own Animal Shapes, **when** the
+* **Given** a druid in a form of their own Animal Shapes, **when** the
   player clicks "Turn back", **then** the mark on Animal Shapes stays.
 
 ## A form that ends by itself
@@ -711,7 +739,7 @@ These end a form with no question:
 | 0 hit points | Each |
 | Death, also from exhaustion level 6 | Each |
 | The condition Unconscious | Wild Shape |
-| The end of the concentration on the spell, for each reason | A form from the own cast, but not a lasting True Polymorph |
+| The end of the concentration on the spell, for any reason | A form from their own cast, but not a lasting True Polymorph |
 
 * The form ends in the same sheet change as its cause.
 * **The note stays**, with its Undo, until the user closes it or makes the
@@ -730,7 +758,7 @@ Scenarios:
 * **Given** a druid in Wild Shape, **when** the player adds Unconscious,
   **then** the form ends, and the note "Unconscious added. Turned back
   from Wolf." is still there after 6 seconds.
-* **Given** a Giant Ape from the own Polymorph, **when** the player adds
+* **Given** a Giant Ape from their own Polymorph, **when** the player adds
   Stunned, **then** the note is "Stunned added. Concentration on Polymorph
   ended. Turned back from Giant Ape."
 * **Given** a Giant Ape from a spell of somebody else, **when** the player
@@ -746,7 +774,7 @@ concentration and the conditions. It is one sheet change.
 | After the change | Text after Undo |
 |---|---|
 | Transform with Wild Shape | "Wild Shape undone." |
-| Transform with a spell | "Polymorph undone." |
+| Transform with a spell or with the cloak | "Polymorph undone." |
 | Change form | "Change undone." |
 | Turn back | "Transformed: Wolf." |
 | Damage that ended the form | "10 damage undone. Transformed: Wolf." |
@@ -772,8 +800,9 @@ A character has one form at a time.[^orc-635]
 
 * **Wild Shape again** works directly from "Transform…". It spends a use,
   and the new form has full hit points, also when it is the same
-  creature. The normal hit points do not change. To only stay longer in
-  the form, the player clicks off a use on the Wild Shape entry.
+  creature. The normal hit points do not change. To just stay in
+  the form longer, the player marks a use as spent on the Wild Shape
+  entry.
 * **Shapechange and Animal Shapes** have the button "Change form" in the
   tab. It opens the popup, and Transform costs nothing.
   * Shapechange: the hit points do not rise. They are the lower of the
@@ -781,9 +810,9 @@ A character has one form at a time.[^orc-635]
   * Animal Shapes: the new form has full hit points.
   * The button shows while the character concentrates on the spell, and
     for Animal Shapes also when somebody else cast it.
-* **Another source** replaces the form. At its end, the character is back
-  in the normal form, not in the form before it. When the form before it
-  came from the own cast, the concentration on that spell ends.
+* **Another source** replaces the form. At its end, the character has no
+  form: the form before it does not come back. When the form before it
+  came from their own cast, the concentration on that spell ends.
 * A new form starts with each item merged and each limited action full.
 
 Scenarios:
@@ -795,8 +824,8 @@ Scenarios:
   **when** the player changes to an Adult White Dragon with an average of
   200, **then** the new form has 100.
 * **Given** a druid in Wild Shape who gets a Polymorph from somebody else,
-  **when** the Giant Ape drops to 0 hit points, **then** the character is
-  in the normal form.
+  **when** the Giant Ape drops to 0 hit points, **then** the character has
+  no form.
 
 ## A short rest in a form
 
@@ -838,7 +867,7 @@ start. When it is on:
   both come back by the rule of a long rest.
 * The limited actions of the form come back.
 * A True Polymorph that is not lasting ends with its concentration, which
-  a long rest clears. Thus, when the player checks the box for the own
+  a long rest clears. Thus, when the player checks the box for their own
   cast, the rest makes the form a lasting one.
 
 The dialog keeps its size when the checkbox changes.
@@ -859,7 +888,7 @@ Scenarios:
 True Polymorph lasts until it is dispelled when the caster concentrates
 on it for the full hour. The app has no clock, so the player says it.
 
-* For a form from the own True Polymorph, the tab has the button "Keep the
+* For a form from their own True Polymorph, the tab has the button "Keep the
   form without concentration". Its hint is "For a True Polymorph that you
   concentrated on for the full hour. The form then lasts until it is
   dispelled."
@@ -871,7 +900,7 @@ on it for the full hour. The app has no clock, so the player says it.
 
 Scenarios:
 
-* **Given** a form from the own True Polymorph, **when** the player clicks
+* **Given** a form from their own True Polymorph, **when** the player clicks
   the button, **then** the mark is gone, the form stays, and a new
   concentration on Bless does not end the form.
 
@@ -883,6 +912,13 @@ Scenarios:
   change the normal ones.
 * The note "immune" in the menu of the conditions uses the immunities that
   the character has in the form.
+
+Scenarios:
+
+* **Given** a druid with the condition Prone, **when** the druid becomes a
+  Wolf and turns back, **then** Prone is on at each step.
+* **Given** a wizard as an Iron Golem by True Polymorph, **when** the menu
+  "+ Add condition" opens, **then** Poisoned has the note "immune".
 
 ## Level up and the builder in a form
 
@@ -913,9 +949,9 @@ Scenarios:
 * For merged armor, the engine gets `wornArmor: null` and `wieldedShield:
   null`. Without the two values it would pick the best pair.
 * The speed, the senses and the attacks of a creature are texts in its
-  record. One strict reader for each is in the engine. When it cannot
-  read a text, the sheet shows the text and no wrong number. The readers
-  of today read 313 of the 317 SRD speeds, 316 senses and 492 of the 512
+  record. The build adds one strict reader for each to the engine. When it
+  cannot read a text, the sheet shows the text and no wrong number. The
+  trial readers of the research read 313 of the 317 SRD speeds, 316 senses and 492 of the 512
   attacks.[^orc-632]
 
 ## The table of the values
@@ -947,6 +983,7 @@ From the round of ORC-634.[^orc-634]
   them is the higher of that modifier and the number of the stat block.
   The bat of [the cloak](#the-cloak-of-the-bat) has the same rule.
 * **Passive Perception** follows the Perception of the form.
+* **The proficiency bonus of a creature with no challenge rating** is +2.
 * **A class feature** that adds to a number still adds in a keeping form,
   but not to the hit points of the form.
 * **An item that sets a score**, such as a Belt of Hill Giant Strength,
@@ -980,6 +1017,9 @@ Scenarios:
   class such as Unarmored Defense with the Dexterity of the form, and the
   armor and shield that the form wears, also with the Dexterity of the
   form.
+* **A Shield that the form wears** adds its bonus to each of these, also to
+  the stat block. It does not when the note of the stat block already
+  names a shield.
 * The menu "Show AC for" and the table "AC by armor" list each of them.
   The row of the stat block is "Brown Bear (natural armor)", or only the
   name when the stat block has no note.
@@ -994,8 +1034,9 @@ Scenarios:
   Defense counts, as a Brown Bear with Dexterity 10 and Constitution 16,
   **when** the sheet shows, **then** the Armor Class is 13, and the menu
   has the row "Brown Bear (natural armor)" with 11.
-* **Given** a Wolf that wears a Shield, **when** the menu opens, **then**
-  it has no row for the merged armor.
+* **Given** a Wolf with an Armor Class of 13 that wears a Shield, **when**
+  the sheet shows, **then** the Armor Class is 15, and the menu has no row
+  for the merged armor.
 
 ## The attacks
 
@@ -1033,11 +1074,12 @@ circles to click, as a feature with uses has.[^orc-638]
 
 | Text of the limit | Circles | What gives them back |
 |---|---|---|
-| "3/Day" | 3 | A long rest |
-| "Recharge 5–6" | 1 | A short or a long rest. During a fight, the player clicks the circle back on after a good roll |
+| "n/Day", for example "3/Day" | n | A long rest |
+| "Recharge n" or "Recharge n–m", for example "Recharge 5–6" | 1 | A short or a long rest. During a fight, the player clicks the circle back on after a good roll |
 | "Recharges after a Short or Long Rest" | 1 | A short or a long rest |
 | Another text | None | It shows as text |
 
+* The dash of a range can be a hyphen.
 * The circles are in the Attacks box and in the tab. The two show the same
   count.
 * A new form starts with each circle free.
@@ -1060,6 +1102,9 @@ Scenarios:
 | Wild Shape from druid level 18 (Beast Spells) | Works |
 | Shapechange | Works |
 | Polymorph, True Polymorph, Animal Shapes | Disabled |
+
+SRD 5.1 lets a True Polymorph form cast when the creature can. The app does
+not model the spells of a creature, so Cast is disabled there too.
 
 * When the character cannot cast, the label row of the Spellcasting box
   says "No casting in this form", in red and semibold, as the causes on
@@ -1087,6 +1132,8 @@ Scenarios:
   line is over them: "Your class features, race traits and feats have no
   effect in this form."
 * Their uses still work, because a player can need to correct a count.
+* The line comes with the form, when the whole sheet changes. It takes no
+  space without a form.
 * The Items tab and the tab of the form do not have the line.
 * A keeping form changes nothing in these entries.
 
@@ -1210,18 +1257,11 @@ Scenarios:
 ## The tab of the form
 
 The Features & traits box has a tab for the form, with its full name:
-"Wild Shape - Wolf", "Shapechange - Giant Constrictor Snake". The rules of
-its place are in the [Features and traits
-spec](features-and-traits.md#the-app-tabs).[^orc-640]
-
-* It is always right after All, also when the user has ordered the tabs.
-  The user cannot move it or hide it.
-* It opens when the form starts. When the form ends, the tab that was open
-  before opens again.
-* The name is not cut. Tabs with no place go to More. On a phone, a long
-  name takes the whole row, and the other tabs are in its menu.
-* The Organize mode and the Edit tabs dialog do not have it, as it holds
-  no entries. When the mode starts on this tab, All opens.
+"Wild Shape - Wolf", "Shapechange - Giant Constrictor Snake".[^orc-640] The Features and traits
+spec has the rules of [its place](features-and-traits.md#the-app-tabs), of
+[its name in the row](features-and-traits.md#the-tab-row) and of
+[when it opens](features-and-traits.md#the-open-tab). When the Organize
+mode starts on this tab, All opens.
 
 From the top, the tab has:
 
@@ -1232,7 +1272,7 @@ From the top, the tab has:
 3. "Keep the form without concentration" with its hint, for
    [True Polymorph](#a-true-polymorph-that-lasts).
 4. "Unmerged items", as one closed line that names them. It opens to the
-   checkboxes and the text of [the bar](#the-bar). A check
+   checkboxes and the text of [the popup](#unmerged-items). A check
    changes the sheet at once. It is the only place to change the items
    during a form. A replacing form has the line "Your items merge into
    this form and have no effect until you turn back."
@@ -1243,10 +1283,8 @@ From the top, the tab has:
 
 Scenarios:
 
-* **Given** a user who has put the tab Combat first, **when** a form
-  starts, **then** the row is All, "Wild Shape - Wolf", Combat.
-* **Given** the open tab Druid, **when** a form starts and then ends,
-  **then** Druid is open again.
+* **When** the tab of a Wolf opens, **then** its stat block starts at the
+  skills and has no Armor Class.
 * **Given** the tab of a Wolf, **when** the player checks a Ring of
   Protection in "Unmerged items", **then** the saves change at once,
   and the closed line names the ring.
@@ -1273,6 +1311,9 @@ Compendium.[^orc-638] [^orc-639]
   on the sheet.
 * **Legendary actions** show only in the Compendium, because a form cannot
   use them. Legendary Resistance is a trait, so it stays.
+* **Spellcasting.** A form of Shapechange has no trait Spellcasting, because
+  the spell gives a creature without it. The panel of its popup leaves it
+  out too.
 * **The challenge** has its XP: "1/4 (50 XP)". The XP comes from the SRD
   table, because the record does not have it.
 * **A missing part** of a homebrew creature has no line. The converter of
@@ -1336,7 +1377,7 @@ the field is absent.[^orc-634]
 | Key of `form` | Value |
 |---|---|
 | `source` | `"wild-shape"`, `"polymorph"`, `"true-polymorph"`, `"shapechange"` or `"animal-shapes"` |
-| `creature` | The copy of the stat block: the engine record of the monster, without its legendary actions |
+| `creature` | The copy of the stat block: the engine record of the monster, without its legendary actions, and for Shapechange without its trait Spellcasting |
 | `ownCast` | `true` when the concentration mark of this character carries the form. Absent for a spell of somebody else and for Wild Shape |
 | `lasting` | `true` for a True Polymorph that lasts without concentration |
 | `keeps` | The abilities that stay normal, for the Cloak of the Bat: `["int", "wis", "cha"]` |
@@ -1377,6 +1418,13 @@ engine reads them, so a check does not evaluate the character again.
 * A reader accepts a value that is not valid and gives an empty list.
 * With no seen form, the key is absent.
 
+Scenarios:
+
+* **When** the player unchecks the last seen form, **then** the record has
+  no key `orc-alchemy.sheet/seen-forms`.
+* **Given** a record whose value is a text, **when** the popup opens,
+  **then** the list is empty and the sheet shows no error.
+
 ## The monsters file
 
 * The app does not load the monsters of the engine today
@@ -1389,6 +1437,13 @@ engine reads them, so a check does not evaluate the character again.
   the app. When it fails, it shows the error with a button to try again,
   as the other lazy parts do.
 
+Scenarios:
+
+* **Given** a druid as a Wolf, **when** the sheet opens, **then** the app
+  does not load the monsters file.
+* **Given** a load that fails, **when** the player clicks the button to try
+  again and the load works, **then** the list shows.
+
 # Keyboard and screen reader
 
 * The popup has the pattern of the
@@ -1396,7 +1451,8 @@ engine reads them, so a check does not evaluate the character again.
   for the list, the arrow keys to move between the rows, and the selected
   row follows the focus. In check mode, Space checks the row that has the
   focus.
-* At the open, the focus is on the selected row. At the close, it goes
+* At the open, the focus is on the selected row, or on the first heading
+  when nothing is selected. At the close, it goes
   back to the control that opened the popup. After Transform, it goes to
   the tab of the form.
 * A checkbox of a row has the name "Seen: Wolf". The three movement
@@ -1455,8 +1511,10 @@ later.[^orc-631] SRD 5.2.1 differs in these points:
   so it does not last through a sleep, and it ends when the druid uses it
   again. A target of Animal Shapes can end it with a Bonus Action.
 * **What stays.** Wild Shape does not name the species traits as kept.
-  Shapechange names only the Spellcasting feature. The higher number of a
-  skill or a save comes without the proficiencies of the character.
+  Shapechange names only the Spellcasting feature.
+* **Skills and saves.** A druid in Wild Shape keeps the proficiencies and
+  uses the higher number of the stat block, also with no proficiency of
+  their own. The 2024 Shapechange has no sentence about the higher number.
 * **Items.** Under Shapechange an item falls or changes its size. It does
   not merge.
 * **Casting.** Beast Spells excludes a spell with a material that has a
@@ -1481,11 +1539,12 @@ These changes are in the same pull request as this document:
 * § The Hit points popup and § Hit dice: they work on the form.
 * § Short rest and § Long rest: the rows and the checkbox of a form.
 * § Where the control is: "Cast on yourself", and the disabled Cast.
-* § Concentration: the end of the mark ends a form from the own cast.
+* § Concentration: the end of the mark ends a form from their own cast.
 * § Undo a cast: the Undo of a form.
 * § The box and § Conditions, under Conditions and statuses: the token of
   the form, and the menu entry "Transformed by a spell".
-* § Marks on the sheet: the mark of a form.
+* § Marks on the sheet: the mark of a form, and the caption of the halved
+  maximum on two lines.
 * § The Show AC for menu: a pick in a form.
 
 **[Spells panel spec](spells-panel.md)**
@@ -1495,6 +1554,7 @@ These changes are in the same pull request as this document:
 
 **[Features and traits spec](features-and-traits.md)**
 
+* § The tab row: the name of the tab of a form, and when the row changes.
 * § The SRD resources: the entry Wild Shape has the button "Transform…".
 * § A cost button: the button of a feature that gives forms.
 * § The app tabs, § What the user can change, § The Edit tabs dialog and
@@ -1511,9 +1571,11 @@ These changes are in the same pull request as this document:
 
 **[Compendium spec](compendium.md)**
 
-* The type Monsters: § Scope, § The filters of a list are in its address,
-  § The lists of the types, § The parts of each type, § Links from the
-  data, § Out of scope, and the new section § The monsters.
+* The type Monsters: § Terms, § Scope, § The index, § Two items with the
+  same key, § The filters of a list are in its address, § The frame of a
+  list, § The lists of the types, § The parts of each type, § A marked link,
+  § Links from the data, § The tests, § Out of scope, and the new section
+  § The monsters.
 * § The spell entry and § The class entry: the part "Forms".
 
 **[Inventory spec](inventory.md)**
@@ -1527,8 +1589,9 @@ These changes are in the same pull request as this document:
 
 **[2014 engine spec](2014-engine.md)**
 
-* § The stored form of a character: the form in the play state, and the
-  seen forms.
+* § Play-state schema and § The stored form of a character: the form in the
+  play state, and the seen forms.
+* § The Show AC for menu: a pick in a form.
 
 **[Page rules](page-rules.md)**
 
@@ -1599,8 +1662,8 @@ From the answers, while they were applied:
 6. The link of the part "Forms" reads "beasts" for Wild Shape, Polymorph
    and Animal Shapes, and "monsters" for True Polymorph and Shapechange.
    For Wild Shape, the filtered list goes up to challenge rating 1.
-7. A new form that replaces one from the own cast ends that concentration.
-8. "Keep the form without concentration" shows only for the own cast.
+7. A new form that replaces one from their own cast ends that concentration.
+8. "Keep the form without concentration" shows only for their own cast.
 9. A seen form that no level allows now stays saved and does not show.
 
 New in this document:
@@ -1608,7 +1671,7 @@ New in this document:
 10. A cost button of a circle opens the popup when the Wild Shape limits
     name its feature. The app writes that name from the text of the
     feature at each save.
-11. Checking "Stay in the form" for the own True Polymorph makes it a
+11. Checking "Stay in the form" for their own True Polymorph makes it a
     lasting form, because the rest ends the concentration.
 12. "Keep the form without concentration" has an Undo.
 13. A pick in "Show AC for" during a form stays with the form and equips
@@ -1623,9 +1686,24 @@ New in this document:
     the note of the form.
 18. The Hit Dice of a form come back at a long rest by the same rule as the
     normal ones.
-19. These texts, which follow approved ones: the line under the title of
-    the popup ("Druid 5 · No flying speed"), the boxes of its header, "From
-    Circle of the Weathervane, at druid level 10.", "Hit points set to 0.
+19. A Shield that the form wears also raises the Armor Class of the stat
+    block: a Wolf with a Shield has 15.
+20. Cast is disabled in each True Polymorph form, although SRD 5.1 lets a
+    creature that can cast do so.
+21. A Shapechange form has no trait Spellcasting, by the text of the spell.
+22. A creature with no challenge rating has a proficiency bonus of +2.
+23. The Polymorph option of the Cloak of the Bat is disabled at 0 hit
+    points and in a form that cannot cast.
+24. The lists of True Polymorph and Shapechange open with closed headings
+    and nothing selected.
+25. After a form ends, the last tab that the player had open besides the
+    tab of the form opens. A reload in a form opens that tab too.
+26. These texts, which follow approved ones: the line under the title of
+    the popup ("Druid 5 · No flying speed", "4th-level spell, on
+    yourself"), the boxes of its header, "From Circle of the Weathervane, at
+    druid level 10.", "This creature is not in your content." as a reason,
+    "Transformed: Bat. Cloak of the Bat −1 (0 left).", "Polymorph undone.",
+    "11 damage. Wolf at 0 hit points: turned back.", "Hit points set to 0.
     Wolf at 0 hit points: turned back.", the rows "Normal HP" and "Normal
     hit dice" of the Long rest dialog, the suggestions "CR 2 from level 6"
     and "Air Elemental from level 10, 2 uses" and the note "not in your

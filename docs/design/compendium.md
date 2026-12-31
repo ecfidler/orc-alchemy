@@ -4,7 +4,7 @@ title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of fourteen types of content (with weapons, armor, gear, magic items and monsters), the spells table and its filters, the class entry and its level table, the SRD text in the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -60,7 +60,7 @@ those rules in words.
 **Compendium** and **Entry**.
 
 In this document, the **source** of an item is the SRD or one stored pack.
-A **type** is one of the thirteen types of content that the
+A **type** is one of the fourteen types of content that the
 Compendium shows. A **list** is the page that shows all items of one type.
 A **pack that is on** is a stored pack that is enabled. An **item that is
 on** is an item of such a pack that is not turned off in My Content.
@@ -219,11 +219,11 @@ sufficient. `spellLookup` lets the last pack win. `useBuilderChoices`
 drops the SRD item when a pack has the key.[^orc-381] The index keeps each
 source.
 
-The items come from three places:
+The items come from four places:
 
 | Items | Source |
 |---|---|
-| Each SRD type | The records of the 2014 engine, from `packages/engine/content/srd51.json`. See [The SRD text in the app](#the-srd-text-in-the-app). |
+| Each SRD type but monsters | The records of the 2014 engine, from `packages/engine/content/srd51.json`. See [The SRD text in the app](#the-srd-text-in-the-app). |
 | The SRD monsters | `packages/engine/content/srd51-monsters.json`, which the index loads with the rest |
 | The pack items | The stored records in the `homebrew` view of the store |
 | The homebrew magic items | The `magicItems` store, the items that are on |
@@ -260,7 +260,7 @@ hold the same key.[^orc-381] The Compendium does not hide one of them.
 
   | Type | A character gets |
   |---|---|
-  | Class, subclass, spell, race, subrace, background, feat, eldritch invocation, pact boon | The item of the last pack that is on which has the key, or else the SRD item |
+  | Class, subclass, spell, race, subrace, background, feat, eldritch invocation, pact boon, monster | The item of the last pack that is on which has the key, or else the SRD item |
   | Magic item | The SRD item for each engine option that the SRD also has, or else the homebrew item |
 
   The last pack is the last in the order in which the engine reads the
@@ -369,7 +369,7 @@ reload opens the same list.
 | `cr-from`, `cr-to` | Monsters | A challenge rating as a number | `cr-to=0.25` |
 | `type` | Monsters | Creature types, with commas | `type=beast` |
 | `size` | Monsters | Sizes, with commas | `size=tiny,small` |
-| `movement` | Monsters | `climb`, `fly` and `swim`, with commas | `movement=climb,swim` |
+| `movement` | Monsters | `climb`, `fly` and `swim`, with commas | `movement=climb,fly` |
 
 * The column words for `sort` are `name`, `source`, `level`, `school`,
   `time` (the casting time) and `cr` (the challenge rating).
@@ -519,13 +519,16 @@ From the top:
    the row. In a narrow page the controls go below the heading. Below
    640px wide (the `sm` breakpoint) they are on one row, and each takes
    half of the width.[^orc-409]
-3. **The filter row.** The spells, gear and magic items lists have
-   one. The row of the gear list is the menu Category. The row of the
+3. **The filter row.** The spells, gear, magic items and monsters lists
+   have one. The row of the gear list is the menu Category. The row of the
    magic items list is the chips Rarity, the menu Type, and Attunement
    with the values Any, Yes and No. At 390 the chips are one line that
    scrolls sideways, as the level chips of the spells. Type and
    Attunement are then on two lines, so that the count of Type, such as
-   "Type (2 set)", moves nothing.
+   "Type (2 set)", moves nothing. The row of the monsters list is the menus
+   From and To under "Challenge rating", the menus Type and Size, and the
+   buttons of Movement. At 390, Challenge rating, then Type and Size, then
+   Movement are on a line each.
 4. **The count line.** The count of the items that show, for example
    "23 spells". The races list counts the races and the subraces, for
    example "9 races, 4 subraces". When a filter is set, the button "Clear filters" is
@@ -548,7 +551,7 @@ line shows 0.
 
 The words of the types in a sentence are: class, subclass, spell, race,
 subrace, background, feat, eldritch invocation, weapon, armor item, gear
-item and magic item, and their plurals. The heading, the card and the
+item, magic item and monster, and their plurals. The heading, the card and the
 link back of the item types read "Weapons", "Armor", "Gear" and "Magic
 items". The button of the not-found page of an entry uses the words of the
 type in a sentence, for example "Back to gear items".
@@ -826,7 +829,7 @@ owner left out the Armor Class and the hit points as columns.
 | Label | Control |
 |---|---|
 | Challenge rating | Two menus, "From" and "To" |
-| Type, Size | A menu of checkboxes each. One of the picked values is sufficient |
+| Type, Size | A menu of checkboxes each. A creature shows when it matches any picked value |
 | Movement | The buttons "Climbs", "Flies" and "Swims". A creature shows when it has each pressed one |
 
 A creature with no challenge rating does not show while "From" or "To" is
@@ -861,8 +864,9 @@ Scenarios:
 
 * **When** the user opens the list, **then** its count line says "317
   monsters" with no pack on.
-* **When** the user presses "Climbs" and "Swims", **then** the address has
-  `movement=climb,swim`, and each row has both speeds.
+* **When** the user presses "Climbs" and "Flies", **then** the address has
+  `movement=climb,fly`, and the list has the Adult Red Dragon and not the
+  Giant Spider, which only climbs.
 * **When** the user follows "beasts" on the entry of Animal Shapes, **then**
   the list has the Ape and not the Elephant, which is Huge.
 * **Given** a pack monster with no challenge rating, **when** the list

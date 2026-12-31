@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested interactivity for imported content, the engine and the stored content, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -803,9 +803,9 @@ under the field shows the result (ORC-638):
 | The description of an action | "On the sheet: +4 to hit, reach 5 ft., 7 (2d4 + 2) piercing." | "The sheet shows this attack as text only. For a row in the Attacks box, write it like this: Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 7 (2d4 + 2) piercing damage." |
 
 * An empty field has no line.
-* An action has the second text only when its text has the word "attack"
-  or "hit". Multiattack and an action such as Swallow have no line when
-  they do not match.
+* An action has the second text only when its text looks like an attack
+  roll: it has "Weapon Attack", "Spell Attack", "to hit", "Hit:" or a bonus
+  such as "+5". Multiattack and an action such as Swallow have no line.
 * The line keeps its space while the user types, by the rule
   [No layout shift](page-rules.md#no-layout-shift).
 
@@ -815,6 +815,8 @@ Scenarios:
   line says "On the sheet: 40 ft., climb 30 ft."
 * **When** the user writes "Claws. +5, 2d6 damage on a hit" in an action,
   **then** the line has the example of an attack.
+* **When** an action says "The frog makes one bite attack against a target
+  it is grappling", **then** it has no line.
 * **Given** a stored monster with no challenge rating, **when** its form
   opens, **then** the field says "Pick a challenge rating", and a save
   stores none.
@@ -1404,6 +1406,10 @@ Scenarios:
   Other forms has the Air Elemental from level 10 for 2 uses.
 * **Given** a circle feature with "expend a use of Wild Shape to calm a
   beast", **when** the rules read it, **then** they give nothing.
+* **Given** a circle with a suggested limit, **when** the user clicks "Use
+  this" in the form or saves the row on the Review interactivity page,
+  **then** the part Wild Shape limits has the rows, and the suggestion is
+  gone.
 
 ## In the form
 
