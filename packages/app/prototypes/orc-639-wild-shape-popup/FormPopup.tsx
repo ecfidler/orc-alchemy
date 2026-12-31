@@ -192,6 +192,15 @@ function Body(props: FormPopupProps & { panes: React.RefObject<HTMLDivElement>; 
           >
             <ListSearch label="Search forms" mark="data-form-search" query={text} onQueryChange={setText} rows={list} rowAttribute={ROW} />
             <div className="flex flex-wrap items-center gap-1.5 pt-1.5 pb-1">
+              {door.types && (
+                <Select
+                  aria-label="Creature type"
+                  value={type}
+                  options={[[null, "All types"], ...types.map((t) => [t, t.charAt(0).toUpperCase() + t.slice(1).replace(/-/g, " ")] as const)]}
+                  onValueChange={setType}
+                  className="w-full"
+                />
+              )}
               {MOVES.map(([word]) => (
                 <Toggle
                   key={word}
@@ -202,15 +211,6 @@ function Body(props: FormPopupProps & { panes: React.RefObject<HTMLDivElement>; 
                   {word}
                 </Toggle>
               ))}
-              {door.types && (
-                <Select
-                  aria-label="Creature type"
-                  value={type}
-                  options={[[null, "All types"], ...types.map((t) => [t, t.charAt(0).toUpperCase() + t.slice(1).replace(/-/g, " ")] as const)]}
-                  onValueChange={setType}
-                  className="min-w-[130px] flex-1"
-                />
-              )}
             </div>
             {door.seen && !check && !searching && seen.length === 0 && (
               <p className="py-3 [text-wrap:pretty]">This character has no seen forms. Select "Choose forms" to check the creatures that they have seen.</p>

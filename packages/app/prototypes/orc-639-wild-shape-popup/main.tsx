@@ -28,7 +28,7 @@ const SEEN = [
 ];
 const HIGH = ["adult-red-dragon", "wolf", "giant-spider", "lantern-moth", "giant-eagle", "unicorn", "treant", "giant-ape", "mammoth"];
 const start: VariantState = { seen: SEEN, sel: "black-bear", view: "form" };
-const over: VariantState = { seen: SEEN, sel: "giant-eagle", flipped: ["later", "never"] };
+const over: VariantState = { seen: SEEN, sel: "giant-eagle", flipped: ["later"] };
 const spent = (n: number) => ({ spent: { "resource/druid/wild-shape": n } });
 const looks = {
   wolf: { seen: HIGH, sel: "wolf", view: "form" },
@@ -209,7 +209,7 @@ const definition: PrototypeDefinition = {
         {
           id: "animal-shapes",
           label: "Animal Shapes",
-          note: "Beasts of CR 4 or lower, Large or smaller. The four beasts that are within CR 4 but too large are not in the list.",
+          note: "Beasts of CR 4 or lower, Large or smaller. No level allows more, so the list has no other forms.",
           render: () => <Stage who="druid20" start="animal-shapes" begin={{ flipped: ["cr-4"] }} />,
         },
         {

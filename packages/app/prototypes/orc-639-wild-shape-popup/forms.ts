@@ -97,13 +97,8 @@ export function spellDoor(id: Exclude<DoorId, "wild-shape">, level: number): Doo
           ["Duration", "24 hours"],
         ],
         seen: false,
-        pool: ALL.filter(isBeast),
-        limits: (m) => [
-          ...crLimit(m, 4),
-          ...(tooLarge(m)
-            ? [`You do not meet the requirements for ${m.size === "huge" ? "Huge" : "Gargantuan"}. The largest size you have access to is Large.`]
-            : []),
-        ],
+        pool: ALL.filter((m) => isBeast(m) && !tooLarge(m)),
+        limits: (m) => [...crLimit(m, 4)],
         later: () => false,
         items: false,
         types: false,
@@ -161,11 +156,8 @@ export function formGroups(door: Door, shown: string[] | null, circle: boolean, 
     (type === null || m.type === type);
   const forms = door.pool.filter((m) => match(m) && (shown === null || shown.includes(m.key)));
   const fits = forms.filter((m) => door.limits(m).length === 0);
-  const past = forms.filter((m) => door.limits(m).length > 0);
-  const large = door.id === "animal-shapes" ? past.filter((m) => tooLarge(m) && (m.challenge ?? 0) <= 4) : [];
-  // Ethan removed the heading for the beasts that are only too large, so the list of Animal Shapes leaves them out.
-  const later = past.filter((m) => !large.includes(m) && door.later(m));
-  const never = past.filter((m) => !large.includes(m) && !door.later(m));
+  // The list leaves out a form that no higher level allows (Ethan, 2026-12-31).
+  const later = forms.filter((m) => door.limits(m).length > 0 && door.later(m));
   // A spell that allows any creature has a long list, so its groups start closed, with their counts.
   const closes = !door.seen && door.pool.length > 1;
   const own = byCr(fits).map(
@@ -184,7 +176,6 @@ export function formGroups(door: Door, shown: string[] | null, circle: boolean, 
     ...(given.length > 0 ? [{ id: "circle", heading: CIRCLE_NAME, forms: given, closes: false }] : []),
     ...own,
     ...more("later", "Forms available at higher levels", later),
-    ...more("never", "Forms past your CR limit", never),
   ];
 }
 
