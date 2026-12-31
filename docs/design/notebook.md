@@ -4,7 +4,7 @@ title: Notebook look spec
 description: The settled design of the notebook look of Alchemy 5e - the dotted background, cut-out boxes, washi tape, the accent color, stickers, the highlighter, crossed-out slots, damage types in color, conditions as page markers and the photo of the character, with the Sheet style choices of the Description step, the two preferences, the record, and the run order of the build tickets.
 tags: [design, theme, sheet, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T05:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T06:00:00Z }
 resource: https://linear.app/orc-alchemy/project/notebook-theme-9d8f77111d5c
 sources:
   - id: orc-643
@@ -64,7 +64,8 @@ Do not copy these parts of the prototype:
 # Terms
 
 `GLOSSARY.md` at the repository root defines **Sheet style**, **Tape**,
-**Accent color** and **Sticker**.
+**Accent color**, **Sticker**, **Highlighter**, **Photo** and **Page
+marker**.
 
 # The page
 
@@ -87,8 +88,11 @@ The boxes of the character sheet look like paper that is cut out and laid
 on the page.
 
 * A box has the fill `--paper-raised`, a border of 42% `--rule-strong` on
-  `--paper`, corners of 2px, and a soft shadow below it. In dark mode, a
-  line of 1px takes the place of the shadow.
+  `--paper`, and a soft shadow below it. In dark mode, a line of 1px takes
+  the place of the shadow.
+* The large boxes, the small boxes and the box with class, background and
+  race have corners of 2px. The ability boxes and the name box keep the
+  shape that they have today.
 * A box that is a button keeps its ink ring on hover, on focus and while
   it is pressed.
 * The read-only sheet of the builder has the same boxes.
@@ -150,7 +154,8 @@ Scenarios:
 ## The colors
 
 Each accent color has four values. They are the same in light and in dark
-mode.
+mode. The key of a color in the record is its name in lower case, and
+`light-blue` for Light blue.
 
 | Color | Sticker | Tape | Pattern on the tape | Outline |
 |---|---|---|---|---|
@@ -178,7 +183,9 @@ pixels, and a strip is 10 pixels, or 20px, high.
 
 * There are 13 patterns: Zigzag, Waves, Suns, Leaves, Stripes, Rings,
   Checks, Chevrons, Diamonds, Spirals, Scallops, Stars and Paper. The
-  prototype has the grid of each one.
+  prototype has the grid of each one. The key of a pattern in the record
+  is its name in lower case. (The prototype calls Stripes `diagonal` and
+  Paper `kraft`.)
 * The top row of pixels is lighter and the bottom row is darker, as in
   the app icons. The two ends are torn in steps of one pixel.
 * On the sheet, a strip is 96px wide and turned by up to 2 degrees. It is
@@ -208,7 +215,8 @@ A sticker is a pixel icon that is cut out around its shape.
 * The sticker of the character is beside the name on the sheet, 48px and
   turned by 7 degrees. The name has its size rules in the width that is
   left.
-* A sticker is decoration, so a screen reader does not see it.
+* A sticker is decoration, so a screen reader does not see it. The star of
+  [Inspiration](#inspiration) on a read-only sheet is the exception.
 
 # The marks on the sheet
 
@@ -221,24 +229,47 @@ shows and when it goes stays the same.
 * A stroke is behind the text of the saving throw and of each skill of
   the ability. It is 72% of the tape color in light mode and 38% in dark
   mode, with soft ends.
-* The text keeps the ink of the page. The proficiency square and the
-  "DIS" mark stay outside of the stroke, and "DIS" keeps `--danger`.
-* A line with proficiency has no highlighter of its own. Proficiency and
-  expertise keep their squares.
+* The text keeps `--ink`. Text that is muted today, such as a skill with no
+  proficiency, is 80% `--ink` mixed with the tape color, because
+  `--ink-muted` is too light on the stroke. The contrast test checks both
+  texts on the 13 colors, in both modes.
+* The proficiency square and the "DIS" mark stay outside of the stroke, and
+  "DIS" keeps `--danger`.
+* Proficiency alone gives no highlighter. A proficient skill of the ability
+  gets the stroke like the others. Proficiency and expertise keep their
+  squares.
+
+Scenarios:
+
+* **When** the pointer is on the Dexterity box, **then** the Dexterity save,
+  Acrobatics, Sleight of Hand and Stealth have the stroke.
+* **Given** a character with proficiency in Stealth, **when** no ability is
+  hovered or selected, **then** Stealth has its square and no stroke.
 
 ## Crossed-out slots
 
-* A spent spell slot is an empty circle with a scribble in the accent
-  color over it, in place of the solid circle. In dark mode the scribble
-  has the tape color. Two scribbles take turns, so a row does not look
-  stamped.
+* A spent spell slot is an empty circle with a scribble over it, in place of
+  the solid circle. The scribble has the outline color of the accent color.
+  In dark mode it has the tape color. Two scribbles take turns, so a row
+  does not look stamped.
 * With a mouse, the slot that will change shows a light fill before the
   click, as today.
 * Pact Magic slots keep their diamond and get the same scribble.
-* The circles of the Spells panel have the same look, because the same
-  control does the same job on two pages
+* The circles for the uses of a feature or an item get the scribble in place
+  of their ink slash.
+* The circles have the same look in the Spells panel and in the Inventory
+  popup, because the same control does the same job there
   ([One form for one job](page-rules.md#one-form-for-one-job)).
 * The circles for death saves and for exhaustion do not change.
+
+Scenarios:
+
+* **Given** a wizard with four level 1 slots, **when** the player spends
+  one, **then** the first circle has a scribble and three circles are empty.
+* **When** a warlock spends a Pact Magic slot, **then** the first diamond
+  has a scribble.
+* **When** the player marks a failed death save, **then** its circle is
+  solid, with no scribble.
 
 ## Damage types in color
 
@@ -257,13 +288,20 @@ The name of a magical damage type is in color on the sheet.
 | Radiant | #7A5A00 | #FFD95C |
 | Thunder | #6A3A9C | #D0A8FF |
 
-* It is in color in the Damage column of Attacks, and in the text of a
-  feature when the word "damage" comes after it.
+* It is in color in the Damage column of Attacks, in the resistances,
+  vulnerabilities and immunities of Defenses, and in the text of a feature
+  when the word "damage" comes after it.
 * Bludgeoning, piercing and slashing stay ink.
 * A word that is part of a name stays ink, for example "Fire Bolt" and
   "Cold Weather Gear".
+* Only the character sheet has these colors. The Spells panel and the
+  Compendium keep ink, as an exception to
+  [One form for one job](page-rules.md#one-form-for-one-job): their pages
+  are long reference text, where the colors would compete with the links.
 * Each color has a contrast of 4.5 : 1 or more on `--paper-raised` and on
-  `--panel`. The [contrast test](theme.md#contrast-test) checks them.
+  `--panel`, and a contrast test checks them.
+* These tokens and those of the conditions are in the CSS of the app, with
+  their test, because `packages/ui` has no 5e words.
 
 Scenarios:
 
@@ -279,21 +317,29 @@ Scenarios:
 With inspiration, the Inspiration box shows the sticker of The Star, one
 of the major arcana icons, in yellow. It takes the place of the check
 mark. It is 48px, so it goes over the edges of its part of the box, and
-the box does not change its size.
+the box does not change its size. On a read-only sheet the star has the
+accessible name "Has inspiration", as the check mark has today.
+
+Scenarios:
+
+* **When** the player turns Inspiration on, **then** the box shows the star
+  and no check mark.
+* **When** the player turns it off, **then** the box is empty.
 
 ## Conditions as page markers
 
-A token in [Conditions and statuses](sheet-interactivity.md#the-box) looks
+A token in [Conditions and statuses](sheet-interactivity.md#conditions-and-statuses) looks
 like the page tabs of the app: a pale body, and a darker end that holds
 the X.
 
 * The label is Inter caps, 12px, weight 600, in `--flag-ink`. The marker
   is 30px high.
-* A token with no X has a narrow end of 12px. This is the look of the
-  Unconscious token that the app adds, and of each token on a read-only
-  sheet.
+* A token with no X has a narrow end of 12px. This is the look of each token
+  on a read-only sheet.
 * A condition that takes the character out of the fight keeps its 2px ink
   border (ORC-486).
+* The Unconscious token that the app adds has the narrow end too. It keeps
+  the note "0 hit points" and its dashed border.
 * The Exhaustion token keeps its six circles, before the darker end.
 * What a click on the name and on the X does stays the same, and so does
   the 40px tap area on a phone.
@@ -315,6 +361,14 @@ the X.
 
 The body is 55% of that color on white, in light and in dark mode.
 
+Scenarios:
+
+* **When** the player adds Poisoned, **then** its page marker has the X in
+  the darker end.
+* **When** the hit points are 0, **then** the Unconscious marker has the
+  note "0 hit points", a narrow end and no X.
+* **When** a read-only sheet shows Poisoned, **then** its marker has no X.
+
 ## The photo
 
 A character with an image link has a taped photo in the margin, under the
@@ -322,7 +376,8 @@ page tabs.
 
 * It is an instant photo, 128px wide and turned by 3 degrees. The image is
   112 × 104px and is cut to fit. The first word of the name of the
-  character is under it, in Newsreader 17px.
+  character is under it, in Newsreader 17px. A character with no name has
+  no text under the photo.
 * It shows only on the sheet page of a character whose
   [Image URL](character-builder.md#the-description-step) has a value. With
   no link, or with an image that does not load, there is no photo and no
@@ -341,6 +396,10 @@ Scenarios:
   **then** there is no photo.
 * **Given** a link that does not load, **when** the sheet opens, **then**
   there is no photo.
+* **Given** a character with an image link, **when** the sheet opens at 680px
+  or narrower, **then** there is no photo.
+* **Given** the same character, **when** the builder shows its sheet panel,
+  **then** there is no photo.
 
 # Sheet style in the builder
 
@@ -361,8 +420,13 @@ The player changes the three choices in the
   are in an even grid under it: three patterns in a row, seven colors in a
   row, and five icons in a row.
 * The patterns show in the accent color of now, and so do the icons.
-* The options are a radio group. The name of an option is its accessible
-  name and its tooltip: "Leaves", "Pink", "Paw".
+* The options of a popup are one radio group. The arrow keys move the focus
+  only. A click, Enter or Space picks, so a player can look at each option
+  with the keyboard before the popup closes.
+* The name of an option is its accessible name, and it shows as a tooltip on
+  hover and on keyboard focus: "Leaves", "Pink", "Paw".
+* These popups show pictures, so they are an exception to the picker from 7
+  options in [One form for one job](page-rules.md#one-form-for-one-job).
 * **The sample.** Under the buttons is a small part of a sheet, with the
   name box, its sticker, a strip of tape, a highlighted skill, an open tab
   and the photo. It shows each pick at once.
@@ -377,23 +441,56 @@ Scenarios:
 * **When** the player picks Leaves in the popup "Tape pattern", **then**
   the popup closes, the button says "Leaves", and the sample has tape with
   leaves.
+* **Given** the open popup "Accent color", **when** the player presses an
+  arrow key, **then** the focus moves and the color does not change.
 * **Given** the tape pattern Leaves, **when** the player picks "Default",
   **then** the tape follows the class again.
 
 ## The icons
 
-A player can pick one of 79 icons. They are in three groups, with these
-headings:
+A player can pick one of 79 icons. They are in three groups. Each group has
+its heading in the popup. The 67 new drawings go into `packages/ui` in the
+form of the other pixel icons. The key of an icon there is also its key in
+the record.
 
-* **Classes:** the 12 class icons.
-* **Major arcana:** 22 icons, one for each card, from The Fool to The
-  World.
-* **Miscellaneous:** 45 things and creatures, for example Potion, Skull,
-  Paw and Dragon.
+**Classes:** the 12 class icons, with the names of their classes. The keys
+are in [The defaults](#the-defaults).
 
-The 67 new drawings go into `packages/ui` in the form of the other pixel
-icons. The names in the popup are those of the prototype. A class icon has
-the name of its class.
+**Major arcana:** 22 icons.
+
+| Name | Key | Name | Key |
+|---|---|---|---|
+| The Fool | `fool` | Justice | `justice` |
+| The Magician | `magician` | The Hanged Man | `hanged` |
+| The High Priestess | `priestess` | Death | `death` |
+| The Empress | `empress` | Temperance | `temperance` |
+| The Emperor | `emperor` | The Devil | `devil` |
+| The Hierophant | `hierophant` | The Tower | `tower` |
+| The Lovers | `lovers` | The Star | `star-card` |
+| The Chariot | `chariot` | The Moon | `moon-card` |
+| Strength | `strength` | The Sun | `sun-card` |
+| The Hermit | `hermit` | Judgement | `judgement` |
+| Wheel of Fortune | `fortune` | The World | `world` |
+
+**Miscellaneous:** 45 icons.
+
+| Name | Key | Name | Key | Name | Key |
+|---|---|---|---|---|---|
+| Potion | `potion` | Key | `key` | Candle | `candle` |
+| Magnifying glass | `magnifier` | Gear | `gear` | Bell | `bell` |
+| Question mark | `question` | Hammer | `hammer` | Hourglass | `hourglass` |
+| Exclamation point | `exclamation` | Axe | `axe` | Bow | `bow` |
+| Heart | `heart` | Crossed swords | `swords` | Staff | `staff` |
+| Strong arm | `arm` | Bomb | `bomb` | Spear | `spear` |
+| Eye | `eye` | Anchor | `anchor` | Mug | `mug` |
+| Skull | `skull` | Paw | `paw` | Horns | `horns` |
+| Ghost | `ghost` | Cat | `cat` | Dragon | `dragon` |
+| Mask | `mask` | Bat | `bat` | Footprint | `foot` |
+| Drop | `drop` | Spider | `spider` | Compass | `compass` |
+| Flame | `flame` | Fish | `fish` | Crown | `crown` |
+| Lightning | `bolt` | Mushroom | `mushroom` | Lute | `lute` |
+| Snowflake | `snowflake` | Tree | `tree` | Drum | `drum` |
+| Gem | `gem` | Feather | `feather` | Lantern | `lantern` |
 
 The [rule for class icons](theme.md#controls) says that a class icon goes
 only with the name of its class. A sticker is the exception: a rogue can
@@ -408,9 +505,12 @@ style of its character.
 * After it comes the photo of the character, 66px wide and with no name,
   or else its sticker at 48px. It takes the place of the 48px portrait of
   today. An image that does not load gives the sticker.
+* Both stand in the middle of a place that is 66px wide, so the names line
+  up and do not move when an image fails.
 * The row has the fill `--paper-raised`. The name, the race and the
   classes, and the actions stay as they are.
 * With the tape turned off, the row has no tape.
+* The rows on Home stay as they are today until the new Home page.
 
 Scenarios:
 
@@ -444,8 +544,8 @@ Scenarios:
 * **When** the user clears "Show tape accents on the character sheet",
   **then** the sheet has no tape, and the open tab of Features & traits
   has the ink line.
-* **When** the user clears it, **then** the rows of the Characters page
-  have no tape.
+* **When** the user clears "Show tape accents on the character sheet",
+  **then** the rows of the Characters page have no tape.
 
 # The record
 
@@ -454,7 +554,7 @@ go with an export and an import
 ([Where a value is kept](page-rules.md#where-a-value-is-kept)).
 
 * They are in `values.other["orc-alchemy.sheet/style"]`, beside
-  [the organization](features-and-traits.md) of Features & traits:
+  [the organization](features-and-traits.md#the-record) of Features & traits:
   `{ "pattern": "leaves", "color": "pink", "icon": "paw" }`.
 * It holds only what the player chose. With no choice, the value is not
   there.
@@ -500,32 +600,56 @@ Each change comes with the code, in the pull request of its build ticket.
 **[Theme spec](theme.md)**
 
 * § The motif: the notebook, with a link to this document.
-* § Palette: `--dots`, the accent colors, the colors of the damage types
-  and of the conditions.
+* § Palette and § Contrast test: `--dots`, the accent colors, and the text on
+  the highlighter.
+* § Derived tokens: the ability highlight is no longer the example of
+  `--note-ink-muted`.
 * § Controls: the sticker, the new icons, the exception to the rule for
   class icons, and the look of a small Token on the sheet.
 * § Paper patterns: the cut-out box, the tape, and the scribble of the
   slot circles.
+* § Use bubble: the scribble in place of the slash.
 * § App shell: the dots and the photo in the rail.
 * § Characters page, § Preferences page, § Header and § Left column.
+* § Right column: the tape under the open tab, and the damage types.
+* § Spellcasting: a spent slot.
+* § Not on the sheet in M8: the portrait is on the sheet now.
+* § Small screens and motion: the slap.
 
 **[Sheet interactivity spec](sheet-interactivity.md)**
 
 * § Ability highlight: the highlighter in place of the note color.
 * § Inspiration: the sticker of The Star in place of the `check` icon.
-* § Conditions: the page markers.
+* § Conditions and statuses: the page markers, in § The box and in
+  § Conditions.
+
+**[Features and traits spec](features-and-traits.md)**
+
+* § The tab row: the tape in place of the ink line.
+* § The record: the new key.
+
+**[Inventory spec](inventory.md)**
+
+* The scenario with "the ink slash": the scribble in its place.
+
+**[Spells panel spec](spells-panel.md)**
+
+* § The control and § Pact Magic slots: the scribble.
+* § The record: a spent slot is no longer a filled circle or diamond.
 
 **[Character builder spec](character-builder.md)**
 
 * § The Description step: the group "Sheet style", as the third of five
   groups.
 
-**[Spells panel spec](spells-panel.md)**
+**[2014 engine spec](2014-engine.md)**
 
-* § The control, under Spent spell slots: the scribble.
+* § The stored form of a character: the new key.
 
-The three files that come from the Theme spec, `DESIGN.md` and the two in
-`.impeccable/`, are written again in the last build ticket.
+**`GLOSSARY.md`:** the look of a Spent slot.
+
+A ticket that changes the Theme spec or the tokens of `packages/ui` also
+writes the three derived design files again, with the steps in `AGENTS.md`.
 
 # Build order
 
@@ -547,8 +671,8 @@ disagree about the order, Linear wins.
 7. **The photo** in the margin.
 8. **Sheet style** in the Description step.
 9. **The Characters page.**
-10. **The last pass.** Dark mode, phones, an end-to-end test, and the
-    three derived design files.
+10. **The last pass.** Dark mode, phones and an end-to-end test on the
+    finished look.
 
 The new Home page (ORC-493) uses these parts, so its build comes after
 step 3.
@@ -561,7 +685,8 @@ smallest choice that agrees with the written rules.
 1. The tape checkbox also turns off the tape on the Characters page,
    although its text names only the character sheet.
 2. The option is "Default" with a capital, as the names beside it.
-3. The crossed-out slots are in the Spells panel too.
+3. The scribble is also on the uses of features and items, as the prototype
+   shows, and in the Spells panel and the Inventory popup.
 4. A condition that takes the character out of the fight keeps its 2px
    border. Blinded, Incapacitated and Unconscious share one gray, as in
    the prototype.
@@ -569,7 +694,10 @@ smallest choice that agrees with the written rules.
    Spells panel or the Compendium.
 6. The full sheet panel of the builder has the look, with no photo.
 7. The player can pick a tape pattern while the tape is turned off.
-8. The photo has the first word of the name of the character under it.
+8. The photo has the first word of the name of the character under it, and
+   nothing for a character with no name.
+9. The names of the 67 new icons are those of the prototype
+   ([The icons](#the-icons)).
 
 # Out of scope
 
