@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -392,6 +392,11 @@ for it.
 from 1 to 20. It fails when a count, a die, a fact or a rest rule on the
 sheet differs from the SRD value that the test file holds.
 
+**Wild Shape** also has the button "Transform…" in its entry. It opens the
+popup that picks a form ([Wild Shape § The Transform button of Wild
+Shape](wild-shape.md#the-transform-button-of-wild-shape)). The fact "Max
+CR" shows the number of the druid circle when the circle has one.
+
 **The data of the homebrew forms.** The homebrew forms read the resources
 of the SRD classes from the class records of the engine, the same data as
 the sheet.[^orc-452]
@@ -616,6 +621,9 @@ The count has the rule of the use bubble
   small popup with a number field and the button Spend. The field starts
   at 1 and stops at the count that is left.
 * The cost buttons of a group are in one column at the right.
+* **A feature that gives a form of Wild Shape.** Its button opens the popup
+  that picks a form, and only Transform spends the uses ([Wild Shape § The
+  cost buttons of a circle](wild-shape.md#the-cost-buttons-of-a-circle)).
 
 ## A slot cost
 
@@ -700,6 +708,7 @@ the user makes is a user tab.[^orc-454] [^orc-457]
 | Tab | Entries | Shows |
 |---|---|---|
 | All | Each entry | Always |
+| The form, for example "Wild Shape - Wolf" | No entry. The stat block of the creature and its controls | While the character is in a form |
 | One tab for each class, with the name of the class | The features of the class and of its subclass | With one entry or more |
 | Race | The features of the race and of the subrace. The name is "Species" for a 2024 character. | With one entry or more |
 | Background | The features of the background | With one entry or more |
@@ -722,6 +731,17 @@ the user makes is a user tab.[^orc-454] [^orc-457]
   same count. The name of an item opens the Inventory with that item. The
   [Inventory spec](inventory.md#the-items-tab) has the rules of the
   uses of an item.
+* **The tab of the form** (ORC-640) is always right after All, also when
+  the user has ordered the tabs. It keeps its full name. The user cannot
+  move it or hide it, and it is not in the Organize mode. The
+  [Wild Shape spec](wild-shape.md#the-tab-of-the-form) has its content.
+
+Scenarios:
+
+* **Given** an order of the tabs with Combat first, **when** a form
+  starts, **then** the row is All, the tab of the form, Combat.
+* **Given** a character in a form, **when** the Organize mode starts,
+  **then** the row has no tab of the form.
 
 ## The All tab
 
@@ -785,6 +805,10 @@ The other tabs have no sections. They show groups.
 * A new character, a different device and an import open on All.
 * When the stored tab does not show, the sheet opens All. When the user
   hides or deletes the open tab, the sheet opens All.
+* The tab of a form opens when the form starts. When the form ends, the
+  tab that was open before it opens again. The stored tab does not change
+  to the tab of the form, so a reload in a form opens the tab from before
+  it.
 * The flag `Tabs` control of `packages/ui` opens its first tab. The tab
   row of the box is a different control (see
   [Changes to other specs](#changes-to-other-specs)).
@@ -849,7 +873,8 @@ app.[^orc-455] [^orc-463]
 * **User tabs.** The user makes, names and deletes tabs. An entry that
   goes to a user tab is a copy. It stays in its app tab, and it can be in
   more than one user tab. It is in one user tab one time only.
-* **The order of the tab row.** The user moves each tab but All.
+* **The order of the tab row.** The user moves each tab but All and the
+  tab of a form.
 * **Hidden app tabs.** A hidden app tab does not show in the row, also
   when it has entries. Its entries stay in the All tab and in the user
   tabs that have a copy. The All tab cannot be hidden. A user tab is
@@ -967,6 +992,8 @@ the mode.
 * A hidden tab shows only in this dialog. The More tabs menu does not list
   it.
 * An app tab with no entry is not in the list.
+* The tab of a form is not in the list, and its name is not refused for a
+  user tab.
 * **Delete** of a user tab that has entries asks first. The title is
   "Delete the tab Combat?". The text is "It has 6 entries. Each entry
   stays in the All tab and in the tab of its source." The button is
@@ -1232,7 +1259,8 @@ these.
 * **A saved 2024 character.** The app does not save a 2024 character.
   The closed entries, the organization and the spent counts need the
   record.
-* The beast form of Wild Shape is a later project for the two editions.
+* The forms of Wild Shape: see [Wild Shape § What 2024
+  needs](wild-shape.md#what-2024-needs).
 
 # Changes to other specs
 
@@ -1341,8 +1369,8 @@ the rule "No layout shift".
 
 * A build of resources, groups and the organization for 2024
   characters.
-* The beast form of Wild Shape: the current beast and its hit points.
-  It is a follow-up project.
+* The form of Wild Shape and its hit points. The
+  [Wild Shape spec](wild-shape.md) added them later.
 * A heading that the user makes in a tab, and a default set of user
   tabs for new characters.
 * A resource on a feat or a race, and an option of a feat or a race.

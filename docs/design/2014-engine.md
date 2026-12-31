@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-26T21:25:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -889,7 +889,8 @@ The app stores a 2014 character as plain JSON, in the IndexedDB database `alchem
 
 - **The choices** are in `entity.selections`, and the values that a build reads are in `entity.values`, as [Play-state schema](#play-state-schema) says. There are no Transit tags.
 - **The play state** is in `play`, apart from the entity. `currentHp: null` means full hit points, so they follow a maximum that rises. At a maximum that exhaustion halves, and when a class is missing, the number is stored.
-- **The view of the sheet** is in `entity.values.other`, which no rule reads: the closed entries under `orc-alchemy.sheet/closed` and the organization of the tabs under `orc-alchemy.sheet/organization` ([Features and traits § The record](features-and-traits.md#the-record)). A change of them saves the record, but it is not a change of the character for the note of a new level.
+- **The form.** While the character is in the form of a creature, `play.form` holds the form with a copy of its stat block. The field is optional: a record with no form does not have it ([Wild Shape § The form in the play state](wild-shape.md#the-form-in-the-play-state)). `evaluate2014` reads it for the values of the sheet.
+- **The view of the sheet** is in `entity.values.other`, which no rule reads: the closed entries under `orc-alchemy.sheet/closed`, the organization of the tabs under `orc-alchemy.sheet/organization` ([Features and traits § The record](features-and-traits.md#the-record)), and the seen forms under `orc-alchemy.sheet/seen-forms` ([Wild Shape § The seen forms in the record](wild-shape.md#the-seen-forms-in-the-record)). A change of them saves the record, but it is not a change of the character for the note of a new level.
 - **The custom content** keeps the form of a pack, because the Customize dialog edits it with the forms of a pack. The engine gets it as `characterCustom`, and never as one of the packs.
 - **A draft** in the store `drafts` has the same `entity`, `play` and `custom`, with `id` and `updatedAt`.
 - **An older record** has version 1 or 2: a strict entity in Transit-JSON that has the play state in its values. The app converts it with `importCharacter` when it reads it, with the loaded packs. An older draft converts in the same way. To open a character with no older draft writes nothing. The list, an export and a replacement of missing content read an older record in the same way.

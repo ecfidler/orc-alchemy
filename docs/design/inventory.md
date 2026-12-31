@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T20:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -222,6 +222,9 @@ character carries each item of the Inventory.[^orc-523]
   equips that pair, the same as in the popup. The separate pick of an AC
   goes. See
   [Sheet interactivity § The Show AC for menu](sheet-interactivity.md#the-show-ac-for-menu).
+* **In a form** of a creature, an equipped item merges into the form
+  unless the player checks it. It stays equipped, but it changes nothing
+  ([Wild Shape § Merged items](wild-shape.md#merged-items)).
 
 Scenarios:
 
@@ -402,6 +405,11 @@ record by list and key.
 | The cost | `cost` | [The item view](#the-item-view) and the lists of the Compendium |
 | The text | `text`, `textGroup`, and `description` for a magic item | [The item view](#the-item-view) |
 
+* **An option that gives a form** has the field `form`: the key of the
+  creature, the spell, and the ability scores that stay normal. Only the
+  Polymorph option of the Cloak of the Bat has it. Its button transforms
+  the character at once
+  ([Wild Shape § The Cloak of the Bat](wild-shape.md#the-cloak-of-the-bat)).
 * The port owns the four tests of this data (ORC-527): each record names
   an item, each number and option name is in the SRD text, each of the
   167 SRD items with uses has a record or is on the list "text only",
@@ -1124,6 +1132,10 @@ place of the tab, its rows, and the section of the All tab. This document
 gives the uses of an item that the tab shows
 ([The count](#the-count), [Consumable](#consumable)) and the entries of
 an item, below.
+
+While the character is in a form, the row of a merged item is muted and
+has the tag "Merged". Its uses still work
+([Wild Shape § Merged items](wild-shape.md#merged-items)).
 
 ## The entries of an item
 
