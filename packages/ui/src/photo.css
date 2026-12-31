@@ -33,4 +33,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  .ui-photo[data-size="small"] {
+    box-sizing: border-box;
+    width: 66px;
+    padding: 5px 5px 12px;
+  }
+  .ui-photo[data-size="small"] > img {
+    width: 56px;
+    height: 56px;
+  }
 }

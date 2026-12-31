@@ -5,12 +5,16 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { sheetOf } from "../engine/sheet.ts";
+import type { SheetStyle } from "../engine/sheet-style.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
+import { TAPE_KEY } from "../state/notebook-preferences.ts";
 import { getCharacter, listSummaries, saveCharacter, useStorage } from "../storage/characters.ts";
 import { CharacterList } from "./CharacterList.tsx";
+import { summaryStyle } from "./character-hooks.ts";
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -19,11 +23,12 @@ beforeAll(() => loadEngine2014());
 function store(
   id: string,
   fixture: string,
-  { portrait = null, fingerprint = "", name }: { portrait?: string | null; fingerprint?: string; name?: string | null } = {},
+  { portrait = null, fingerprint = "", name, style }: { portrait?: string | null; fingerprint?: string; name?: string | null; style?: SheetStyle } = {},
 ) {
   const sheet = sheetOf(strictCharacter(fixture));
   const { emptyCharacter, NEW_PLAY } = engine2014();
   sheet.portrait = portrait;
+  if (style) sheet.style = style;
   if (name !== undefined) sheet.name = name;
   return saveCharacter(
     {
@@ -122,16 +127,40 @@ test("a character with no name has its place by the name that its row shows", as
   expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
 });
 
-test("a portrait that does not load goes from its row", async () => {
-  await store("j", "fighter-5", { portrait: "https://example.com/gone.png" });
+const stickerOf = (row: HTMLElement) => row.querySelector<SVGElement>("[data-sticker]")?.dataset.sticker;
+
+test("a row has the tape of its character, and the photo when its image link loads, else the sticker (ORC-652)", async () => {
+  await store("j", "fighter-5", { name: "Row with a photo", portrait: "https://example.com/durga.png" });
+  await store("k", "wizard-5", { name: "Row with a dead link", portrait: "https://example.com/gone.png" });
+  await store("l", "barbarian-5", { name: "Row with no link" });
+  // The tape of the sheet is off, and the rows keep theirs.
+  localStorage.setItem(TAPE_KEY, "off");
   render(
     <MemoryRouter>
       <CharacterList />
     </MemoryRouter>,
   );
-  const durga = await screen.findByRole("listitem", { name: "Durga Anvilmar" });
-  const portrait = durga.querySelector("img");
-  expect(portrait).not.toBeNull();
-  fireEvent.error(portrait as HTMLImageElement);
-  expect(durga.querySelector("img")).toBeNull();
+  const [photo, gone, none] = await Promise.all(
+    ["Row with a photo", "Row with a dead link", "Row with no link"].map((name) => screen.findByRole("listitem", { name })),
+  );
+  for (const row of [photo, gone, none]) expect(row.querySelector(".ui-tape-side")).not.toBeNull();
+  expect(new Set([photo, gone, none].map((row) => row.style.getPropertyValue("--tape-side"))).size).toBe(3);
+
+  // Nothing shows while an image loads.
+  expect([photo, gone, none].map(stickerOf)).toEqual([undefined, undefined, "anger"]);
+  fireEvent.load(photo.querySelector("img")!);
+  fireEvent.error(gone.querySelector("img")!);
+  expect(photo.querySelector("figure")!.hidden).toBe(false);
+  expect(photo.querySelector("figcaption")).toBeNull();
+  expect(gone.querySelector("img")).toBeNull();
+  expect([photo, gone, none].map(stickerOf)).toEqual([undefined, "book", "anger"]);
+});
+
+test("the summary has the style that the player picked, and a summary from before the change gives the default of the first class (ORC-652)", async () => {
+  await store("m", "fighter-3-wizard-2", { style: { pattern: "leaves", color: "pink", icon: "paw" } });
+  const summary = (await listSummaries()).find(({ id }) => id === "m")!;
+  expect(summaryStyle(summary)).toEqual({ pattern: "leaves", color: "pink", icon: "paw" });
+  const { style: _, ...before } = summary;
+  expect(summaryStyle(before)).toEqual({ pattern: "stripes", color: "gray", icon: "helmet" });
+  expect(summaryStyle({ ...before, classes: [] }).icon).toBe("potion");
 });

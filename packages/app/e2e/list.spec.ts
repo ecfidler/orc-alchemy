@@ -92,3 +92,42 @@ test("at 390px a long name with no space stays in its row, and the two actions s
   expect(deleteBox?.y).toBeGreaterThanOrEqual((exportBox?.y ?? 0) + (exportBox?.height ?? 0));
   expect(deleteBox?.x).toBe(exportBox?.x);
 });
+
+test("the names line up with a photo, with a sticker and with an image that fails, and the failure moves nothing (ORC-652)", async ({ page }) => {
+  const names = { "fighter-1": "Brannor Ironfist", "wizard-5": "Fimble Nackle", "barbarian-5": "Korga Stormhide" };
+  const images: Record<string, string> = { "wizard-5": "https://images.example/portrait.svg", "barbarian-5": "https://images.example/gone.svg" };
+  await page.route(images["wizard-5"], (route) =>
+    route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><path d="M0 0h4v3H0z"/></svg>' }),
+  );
+  let fail = () => {};
+  const waits = new Promise<void>((resolve) => {
+    fail = resolve;
+  });
+  await page.route(images["barbarian-5"], async (route) => {
+    await waits;
+    await route.fulfill({ status: 404 });
+  });
+  const characters = Object.keys(names).map((name) => {
+    const entity = JSON.parse(readFileSync(join(charactersDir, `${name}.strict.json`), "utf8"));
+    if (images[name]) entity["~:orcpub.entity.strict/values"]["~:orcpub.dnd.e5.character/image-url"] = images[name];
+    return entity;
+  });
+  await page.goto("/import");
+  await page.getByLabel("Import dmv-export.json").setInputFiles({
+    name: "dmv-export.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ format: "dmv-export", version: 1, characters })),
+  });
+  await expect(page.getByRole("heading", { name: "Imported 3 characters" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Characters" }).click();
+
+  const row = (name: string) => page.getByRole("listitem", { name });
+  const places = () => Promise.all(Object.values(names).map((name) => row(name).getByRole("link", { name }).boundingBox()));
+  await expect(row("Fimble Nackle").locator("figure")).toBeVisible();
+  await expect(row("Brannor Ironfist").locator("[data-sticker]")).toBeVisible();
+  const before = await places();
+  expect(new Set(before.map((box) => box?.x)).size).toBe(1);
+  fail();
+  await expect(row("Korga Stormhide").locator("[data-sticker]")).toBeVisible();
+  expect(await places()).toEqual(before);
+});

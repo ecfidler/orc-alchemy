@@ -521,7 +521,10 @@ style of its character.
   or else its sticker at 48px. It takes the place of the 48px portrait of
   today. An image that does not load gives the sticker.
 * Both stand in the middle of a place that is 66px wide, so the names line
-  up and do not move when an image fails.
+  up. For a character with an image link the place is 73px high, the height
+  of the photo, so nothing moves when the image loads or fails.
+* The sticker is turned by 5 degrees to the right or 6 to the left, by the
+  length of the name, so the stickers do not stand in line.
 * The row has the fill `--paper-raised`. The name, the race and the
   classes, and the actions stay as they are.
 * The checkbox for the tape in [Preferences](#the-two-preferences) has no

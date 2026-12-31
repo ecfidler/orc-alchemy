@@ -7,8 +7,10 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { optionsOf } from "../engine/character-2014.ts";
 import { CUSTOM_PACK, characterContent } from "../engine/custom.ts";
 import { type Built2014, type Content, type Entity2014, engine2014, loadEngine2014, type StoredPlugin } from "../engine/engine-2014.ts";
+import { sheetOf } from "../engine/sheet.ts";
+import { setStyleChoice } from "../engine/sheet-style.ts";
 import { strictCharacter } from "../engine/test-characters.ts";
-import { customHash, deleteCharacter, getCharacter, getDraft, listSummaries, saveDraft, summaryFingerprint } from "../storage/characters.ts";
+import { customHash, deleteCharacter, getCharacter, getDraft, listSummaries, saveDraft, saveSummaries, summaryFingerprint } from "../storage/characters.ts";
 import { addCharacter, checkStoredCharacter, flushAutosave, readCharacter, refreshSummaries, useCharacter, useOpenCharacter } from "./character.ts";
 import { useHomebrew } from "./homebrew.ts";
 import { closeCharacter, empty, loadPack, openCharacter, removePack } from "./test-open-character.ts";
@@ -132,6 +134,21 @@ test("refreshSummaries rebuilds the summaries built with other homebrew, unless 
   await loadPack("duplicate-external-b");
   await refreshSummaries(await listSummaries(), () => true);
   expect(await summary()).toMatchObject({ race: "Ironwrought", fingerprint: useHomebrew.getState().fingerprint });
+  await deleteCharacter(id);
+});
+
+test("refreshSummaries gives a style to a summary from before ORC-652", async () => {
+  const wizard = strictCharacter("wizard-5");
+  const entity = setStyleChoice(wizard.entity, "color", "pink");
+  const id = await addCharacter({ ...wizard, entity });
+  const style = async () => (await listSummaries()).find((s) => s.id === id)?.style;
+  const record = (await getCharacter(id))!;
+  const { fingerprint } = useHomebrew.getState();
+  await saveSummaries([{ record, sheet: { ...sheetOf({ ...wizard, entity }), style: undefined as never }, fingerprint }]);
+  expect(await style()).toBeUndefined();
+
+  await refreshSummaries(await listSummaries(), () => true);
+  expect(await style()).toEqual({ pattern: "stars", color: "pink", icon: "book" });
   await deleteCharacter(id);
 });
 

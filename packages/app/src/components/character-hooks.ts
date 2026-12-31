@@ -5,9 +5,10 @@ import { NAME_STEP, stepHash } from "../engine/builder.ts";
 import { optionsOf } from "../engine/character-2014.ts";
 import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { prepareToLimit } from "../engine/random-prepare.ts";
+import { classStyle, type SheetStyle } from "../engine/sheet-style.ts";
 import { addCharacter, refreshSummaries } from "../state/character.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
-import { type CharacterSummary, listSummaries, useSummariesVersion } from "../storage/characters.ts";
+import { type CharacterSummary, firstClassKey, listSummaries, useSummariesVersion } from "../storage/characters.ts";
 
 /** A seed of autofill: a 32-bit integer. */
 const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
@@ -87,3 +88,6 @@ export function useSummaries() {
 export function raceAndClasses(summary: CharacterSummary) {
   return [summary.race, summary.classes.map((c) => `${c.name} ${c.level}`).join(" / ")].filter(Boolean).join(" · ");
 }
+
+/** The style of a character row. A summary from before ORC-652 has none, and gives the default of its first class until refreshSummaries writes it. */
+export const summaryStyle = (summary: CharacterSummary): SheetStyle => summary.style ?? classStyle(firstClassKey(summary));

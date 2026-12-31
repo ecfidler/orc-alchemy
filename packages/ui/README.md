@@ -526,7 +526,8 @@ bun run test       # vitest
       `ui-cut-box`, and the framed box then makes room for it. `at` is its
       middle in percent of the box, `turn` its angle in degrees, `up` the
       space above the edge in px, and `width` its width in px. With `flat`
-      it lies in the flow with no turn, for a picture of the tape. It takes no clicks, and a screen
+      it lies in the flow with no turn, for a picture of the tape. With `side` it goes
+      down the left edge of a `relative` box, 20px wide (ORC-652). It takes no clicks, and a screen
       reader does not see it. `tapeStyle(pattern, color)` gives the CSS
       variables of a tape, for the `style` of the box or of an element
       around it. The names of the patterns are in `TAPE_PATTERNS`, and
@@ -551,7 +552,9 @@ bun run test       # vitest
     - `Photo`: an instant photo, 128px wide, with a `caption` of one line
       (ORC-650). It shows after its `image` loads, so an image that does
       not load gives no empty frame. `taped` puts a strip of tape over its
-      top edge, and `style` takes the variables of `tapeStyle`. It has
+      top edge, and `style` takes the variables of `tapeStyle`. `size="small"`
+      is 66px wide with no caption, and `fallback` shows in place of an image
+      that does not load (ORC-652). It has
       `aria-hidden`. Styles: `src/photo.css`.
     - `Label`: a label in the label style (Inter caps, 10.5px, muted).
     - `FramedBox`: content in a box, with the label under it on a

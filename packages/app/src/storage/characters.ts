@@ -16,6 +16,7 @@ import { hasCustomItems } from "../engine/custom.ts";
 import type { StoredPlugin } from "../engine/engine-2014.ts";
 import type { FILE_VERSION } from "../engine/import.ts";
 import type { Sheet } from "../engine/sheet.ts";
+import type { SheetStyle } from "../engine/sheet-style.ts";
 
 /** The dmv-character envelope, without the version and the character. */
 interface Envelope {
@@ -58,6 +59,8 @@ export interface CharacterSummary {
   race: string | null;
   classes: { key: string; name: string; level: number }[];
   portrait: string | null;
+  /** The style of its sheet. A summary written before ORC-652 has none (summaryStyle). */
+  style?: SheetStyle;
   updatedAt: string;
   /**
    * The fingerprint of the homebrew the summary was built with (homebrew.ts).
@@ -112,6 +115,9 @@ export function summaryFingerprint(homebrewFingerprint: string, hash: string | u
   return hash === undefined ? homebrewFingerprint : `${homebrewFingerprint}+custom:${hash}`;
 }
 
+/** The key of the first class of a summary, without its edition. */
+export const firstClassKey = ({ rules, classes }: CharacterSummary): string | undefined => classes[0]?.key.slice(`${rules}/`.length);
+
 /** The summary of a record; fingerprint is the homebrew fingerprint, and the record's custom content is added to it. */
 function toSummary(record: Omit<StoredRecord, "entity">, sheet: Sheet, fingerprint: string): CharacterSummary {
   const hash = customHash(record.custom);
@@ -122,6 +128,7 @@ function toSummary(record: Omit<StoredRecord, "entity">, sheet: Sheet, fingerpri
     race: sheet.race,
     classes: sheet.classes.map((c) => ({ key: `${record.rules}/${c.key}`, name: c.name, level: c.level })),
     portrait: sheet.portrait,
+    style: sheet.style,
     updatedAt: record.updatedAt,
     fingerprint: summaryFingerprint(fingerprint, hash),
     ...(hash === undefined ? {} : { customHash: hash }),

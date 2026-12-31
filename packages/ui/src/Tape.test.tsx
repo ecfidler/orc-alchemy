@@ -6,7 +6,7 @@ import { ACCENT_COLORS, type AccentColor, TAPE_PATTERNS, type TapePattern, tapeS
 afterEach(cleanup);
 
 const patterns = Object.keys(TAPE_PATTERNS) as TapePattern[];
-const vars = (pattern: TapePattern, color: AccentColor) => tapeStyle(pattern, color) as Record<"--tape" | "--tape-line", string>;
+const vars = (pattern: TapePattern, color: AccentColor) => tapeStyle(pattern, color) as Record<"--tape" | "--tape-side" | "--tape-line", string>;
 const svgOf = (background: string) => decodeURIComponent(/url\("data:image\/svg\+xml,([^"]+)"\)/.exec(background)![1]);
 
 test("a strip is decoration: a screen reader does not see it", () => {
@@ -35,4 +35,14 @@ test("the light and the dark row of pixels are on a strip, and not on the line u
   const { "--tape": tape, "--tape-line": line } = vars("stars", "blue");
   expect(svgOf(tape)).toContain("fill='#fff'");
   expect(svgOf(line)).not.toContain("fill='#fff'");
+});
+
+test("a strip down an edge is the drawing of the strip mirrored at its diagonal", () => {
+  const { "--tape": tape, "--tape-side": side } = vars("leaves", "green");
+  const [across, down] = [svgOf(tape), svgOf(side)];
+  expect(across).toContain("width='24' height='20'");
+  expect(down).toContain("width='20' height='24'");
+  expect(side).toContain("repeat-y");
+  const pixels = (svg: string) => [...svg.matchAll(/<path[^>]+>/g)].map(([path]) => path);
+  expect(pixels(down)).toEqual(pixels(across));
 });

@@ -22,7 +22,19 @@ test("an image that does not load gives no photo, also in place of one that did"
   rerender(<Photo image="two.png" />);
   expect(photo(container).hidden).toBe(true);
   fireEvent.error(image(container));
-  expect(photo(container).hidden).toBe(true);
+  expect(container.innerHTML).toBe("");
+  // Another image gets its own try.
+  rerender(<Photo image="three.png" />);
+  fireEvent.load(image(container));
+  expect(photo(container).hidden).toBe(false);
+});
+
+test("the fallback shows only when the image does not load, and a small photo has no caption", () => {
+  const { container } = render(<Photo image="one.png" size="small" fallback={<b>No image</b>} />);
+  expect(container.querySelector("figcaption")).toBeNull();
+  expect(container.textContent).toBe("");
+  fireEvent.error(image(container));
+  expect(container.innerHTML).toBe("<b>No image</b>");
 });
 
 test("only a taped photo has a strip of tape", () => {

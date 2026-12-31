@@ -71,6 +71,7 @@ test("create, update, delete and list characters and their summaries", async () 
         { key: "2014/wizard", name: "Wizard", level: 2 },
       ],
       portrait: null,
+      style: { pattern: "stripes", color: "gray", icon: "helmet" },
       updatedAt: "2026-10-03T00:00:00.000Z",
       fingerprint: "",
     },

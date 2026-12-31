@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-31T07:23:46Z",
+  "generatedAt": "2026-12-31T07:55:00Z",
   "title": "Design System: Alchemy 5e",
   "extensions": {
     "colorMeta": {
@@ -859,6 +859,14 @@
       "css": ".ds-fields { display: grid; gap: 12px; } .ds-field { display: grid; justify-items: start; gap: 3px; } .ds-field-label { font-family: var(--font-sans, 'Inter Variable', system-ui, sans-serif); font-size: 10.5px; font-weight: 500; line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); } .ds-input { font: inherit; color: var(--ink); background: var(--paper-raised); border: 1px solid var(--ink); border-radius: 0; padding: 3px 8px; width: 100%; max-width: 26rem; } .ds-input:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; } .ds-input::placeholder { color: var(--ink-muted); opacity: 1; } .ds-input[aria-invalid='true'] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); } .ds-field-error { font-size: 15px; color: var(--danger); }"
     },
     {
+      "name": "Picture select",
+      "kind": "input",
+      "refersTo": "",
+      "description": "A select whose options are pictures. The button has the picture and the name of the pick. In the small popup, the default is on a row of its own, and the other options are in an even grid. The picked option has an ink ring inside it.",
+      "html": "<div class=\"ds-pictures\"><span class=\"ds-pictures-label\">Accent color</span><button class=\"ds-pictures-button\"><span class=\"ds-pictures-dot\" style=\"--dot: #f786b9; --line: #ad2f6b\"></span>Pink</button><div class=\"ds-pictures-popup\" role=\"radiogroup\" aria-label=\"Accent color\"><button class=\"ds-pictures-option\" role=\"radio\" aria-checked=\"false\"><span class=\"ds-pictures-dot\" style=\"--dot: #8ea2fa; --line: #3a4bad\"></span>Default</button><div class=\"ds-pictures-grid\"><button class=\"ds-pictures-option\" role=\"radio\" aria-checked=\"false\" aria-label=\"Orange\"><span class=\"ds-pictures-dot\" style=\"--dot: #f58f4f; --line: #a1430f\"></span></button><button class=\"ds-pictures-option\" role=\"radio\" aria-checked=\"false\" aria-label=\"Green\"><span class=\"ds-pictures-dot\" style=\"--dot: #7ccf77; --line: #2a7032\"></span></button><button class=\"ds-pictures-option\" role=\"radio\" aria-checked=\"true\" aria-label=\"Pink\"><span class=\"ds-pictures-dot\" style=\"--dot: #f786b9; --line: #ad2f6b\"></span></button></div></div></div>",
+      "css": ".ds-pictures { display: grid; gap: 6px; width: 220px; color: var(--ink); } .ds-pictures-label { font-family: var(--font-sans, 'Inter Variable', system-ui, sans-serif); font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); } .ds-pictures-button { display: flex; align-items: center; gap: 10px; height: 40px; padding: 3px 8px; font: inherit; color: inherit; background: var(--paper-raised); border: 1px solid var(--ink); border-radius: 0; cursor: pointer; } .ds-pictures-button::after { content: ''; margin-left: auto; border: 4px solid transparent; border-top-color: var(--ink); border-bottom-width: 0; } .ds-pictures-dot { width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; background: var(--dot); border: 2px solid var(--line); } .ds-pictures-popup { display: grid; justify-items: start; gap: 10px; padding: 12px; background: var(--paper-raised); border: 1px solid var(--ink); box-shadow: 4px 4px 0 var(--note-shadow); } .ds-pictures-grid { display: grid; grid-template-columns: repeat(3, 40px); gap: 2px; } .ds-pictures-option { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 6px 8px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; } .ds-pictures-option:hover { background: var(--panel); } .ds-pictures-option[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--ink); } .ds-pictures-button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; } .ds-pictures-option:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }"
+    },
+    {
       "name": "File field",
       "kind": "input",
       "refersTo": "file-field",
@@ -918,7 +926,7 @@
       "name": "Photo",
       "kind": "custom",
       "refersTo": "",
-      "description": "An instant photo of the character in the rail of the sheet page, white with dark ink in the two themes, turned by 3 degrees and held by a strip of washi tape. A screen reader does not see it.",
+      "description": "An instant photo of the character in the rail of the sheet page, white with dark ink in the two themes, turned by 3 degrees and held by a strip of washi tape. A small size, 66px wide with no name and no tape, is in the rows of the Characters page. A screen reader does not see it.",
       "html": "<figure class=\"ds-photo\" aria-hidden=\"true\"><span class=\"ds-photo-tape\"></span><span class=\"ds-photo-image\"></span><figcaption>Mira</figcaption></figure>",
       "css": ".ds-photo { position: relative; width: 128px; box-sizing: border-box; margin: 12px 0 0; padding: 8px 8px 0; color: #222222; background: #ffffff; box-shadow: 0 1px 2px rgba(40, 30, 0, 0.35), 0 5px 10px -5px rgba(40, 30, 0, 0.4); rotate: -3deg; } .ds-photo-tape { position: absolute; top: -11px; left: 50%; width: 60px; height: 20px; transform: translateX(-50%) rotate(2deg); background: repeating-linear-gradient(135deg, #7c8894 0 3px, #c6ced6 3px 7px); } .ds-photo-image { display: block; width: 112px; height: 104px; background: linear-gradient(#a9b6c6, #6d7c8e); } .ds-photo figcaption { min-height: 30px; box-sizing: border-box; padding: 4px 0 6px; font: 500 17px/1.2 var(--font-serif, 'Newsreader Variable', Georgia, serif); text-align: center; }"
     },
