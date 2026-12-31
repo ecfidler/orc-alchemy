@@ -51,12 +51,14 @@ export interface FormView {
 export const FormContext = createContext<FormView | null>(null);
 export const useForm = () => useContext(FormContext);
 
-/** The words before the own value. */
-export const YOUR_OWN = "Your own:";
+/** The two lines of the popup at a marked number (the words of Ethan, 2026-12-31). */
+export const NORMAL_VALUE = "Normal Value:";
+export const modifiedBy = (title: string) => `Value modified by ${title}`;
 
 /** The own value in a small popup, on a hover, on the keyboard focus and on a tap. `off` hides it, for example while a menu is open. */
 export function useTip(text: string | null) {
   const id = useId();
+  const title = useForm()?.title ?? "";
   const anchor = useRef<HTMLElement | null>(null);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const show = useCallback(() => {
@@ -80,8 +82,16 @@ export function useTip(text: string | null) {
   const tip =
     text !== null && at
       ? createPortal(
-          <div id={id} role="tooltip" data-own-tip="" className="own-tip" style={{ left: Math.min(Math.max(at.x, 70), window.innerWidth - 70), top: at.y + 6 }}>
-            {YOUR_OWN} <b>{text}</b>
+          <div
+            id={id}
+            role="tooltip"
+            data-own-tip=""
+            className="own-tip"
+            style={{ left: Math.min(Math.max(at.x, 110), window.innerWidth - 110), top: at.y + 6 }}
+          >
+            {modifiedBy(title)}
+            <br />
+            {NORMAL_VALUE} <b>{text}</b>
           </div>,
           document.body,
         )
@@ -124,13 +134,14 @@ export function OwnTip({ own, className, children }: { own: string | null; class
 /** Text with a marked number, as a bare button that shows the own value. Without `own`, only the text. */
 export function OwnButton({ own, label, className = "", children }: { own: string | null; label: string; className?: string; children: ReactNode }) {
   const { anchor, tip, events } = useTip(own);
+  const title = useForm()?.title ?? "";
   if (own === null) return <span className={className}>{children}</span>;
   return (
     <>
       <button
         type="button"
         ref={anchor as React.RefObject<HTMLButtonElement>}
-        aria-label={`${label}. ${YOUR_OWN} ${own}`}
+        aria-label={`${label}. ${modifiedBy(title)}. ${NORMAL_VALUE} ${own}`}
         className={`own-button ${className}`}
         {...events}
       >

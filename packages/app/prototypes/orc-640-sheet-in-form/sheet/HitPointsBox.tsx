@@ -49,13 +49,22 @@ const UNDERLINE = "decoration-[1.5px] underline-offset-[5px]";
  * under it. The box keeps its size when a number changes or the temporary
  * hit points come or go.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: throwaway prototype
 export function HitPointsBox({ current, max, caption = null, temp, temporary, onAction, popupWidthOf, onRefusal, className }: HitPointsBoxProps) {
   const view = useForm();
   // The own hit points, small, while the box shows those of a form.
   const ownMax = view?.own.maxHitPoints ?? 0;
   const ownNow = view?.own.currentHitPoints ?? ownMax;
   const place = view?.looks.hp;
-  const ownWords = `Your own ${ownNow} / ${ownMax}`;
+  const ownWords = `Normal HP ${ownNow} / ${ownMax}`;
+  // With the third part, long numbers get a smaller size, and a caption of two causes gets two lines.
+  const third = place === "column";
+  const causes = third ? (caption ?? "").split(/\s·\s/) : [];
+  const twoLines = causes.length > 1;
+  const long = third && (max ?? 0) > 99;
+  const size = `whitespace-nowrap ${
+    twoLines ? "text-[24px] leading-[26px]" : long ? "text-[22px] leading-[37px] @max-[480px]/vitals:text-[34px]" : "text-[34px] leading-[1.1]"
+  }`;
   const id = useId();
   const temporaryId = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -104,14 +113,14 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
         action={
           place === "row" ? (
             <span className="block font-sans text-[12.5px] leading-[12.6px] whitespace-nowrap tabular-nums">
-              Own {ownNow} / {ownMax}
+              Normal HP {ownNow} / {ownMax}
             </span>
           ) : undefined
         }
         className="grid-rows-[1fr_auto] has-[[data-hp-part]:focus-visible]:shadow-[inset_0_0_0_2px_var(--ink)] has-[[data-hp-part]:hover]:shadow-[inset_0_0_0_2px_var(--ink)]"
       >
         <div
-          className={`-mx-2.5 -mt-2 grid items-stretch ${place === "column" ? "grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"}`}
+          className={`-mx-2.5 -mt-2 grid items-stretch ${place === "column" ? "grid-cols-[auto_minmax(0,1fr)_auto] [&_[data-hp-part]]:px-1.5" : "grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"}`}
         >
           <div className="mt-2 grid border-r border-rule">
             {popup(
@@ -132,28 +141,26 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
             "hit-points",
             "Hit points",
             <Button variant="bare" data-hp-part aria-label={`Hit points, ${current} of ${max}${caption ? `. ${caption}` : ""}`} className={`${part} pt-0.5`}>
-              <span className={`text-[34px] leading-[1.1] tabular-nums group-hover/part:underline group-focus-visible/part:underline ${UNDERLINE}`}>
-                {currentMax}
-              </span>
+              <span className={`${size} tabular-nums group-hover/part:underline group-focus-visible/part:underline ${UNDERLINE}`}>{currentMax}</span>
               {/* The one line of the caption is always there, so a caption that comes moves nothing. The line does not wrap: where
                 the part is narrow, it runs into the padding on both sides by the same width. In a very narrow panel, its
                 letters are closer together, so that it stays in the box. */}
               <span
                 data-hp-caption=""
-                className={`${CAPTION} flex min-h-[1lh] min-w-0 justify-center whitespace-nowrap tracking-[-0.02em] @max-[329px]/vitals:tracking-[-0.03em]`}
+                className={`${CAPTION} flex min-h-[1lh] min-w-0 justify-center whitespace-nowrap ${twoLines ? "flex-col items-center" : ""} tracking-[-0.02em] @max-[329px]/vitals:tracking-[-0.03em]`}
               >
-                {caption ??
+                {(twoLines ? causes.map((line) => <span key={line}>{line}</span>) : caption) ??
                   (place === "caption" && <span className="text-[12.5px] font-medium tracking-normal text-ink normal-case tabular-nums">{ownWords}</span>)}
               </span>
             </Button>,
             <HitPointsForm onAction={act} onRefusal={onRefusal} />,
           )}
           {place === "column" && (
-            <div className="mt-2 grid content-end border-l border-rule pb-1 text-center">
+            <div className="mt-2 grid content-end border-l border-rule px-1.5 pb-1 text-center">
               <span className="min-h-9 text-[17px] leading-[36px] whitespace-nowrap tabular-nums">
                 {ownNow} / {ownMax}
               </span>
-              <Label>Own</Label>
+              <Label>Normal HP</Label>
             </div>
           )}
         </div>

@@ -76,7 +76,7 @@ export function SpellcastingBox({
     <FramedBox
       label="Spellcasting"
       className="gap-2.5"
-      lead={reason && look === "row" ? <span className="block font-sans text-[12.5px] leading-tight font-semibold">{NO_CASTING}</span> : undefined}
+      lead={reason && look === "row" ? <span className="block font-sans text-[13px] leading-tight font-semibold text-danger">{NO_CASTING}</span> : undefined}
       action={
         onOpenSpells && (
           <Button icon="sparkles" onClick={() => onOpenSpells()}>

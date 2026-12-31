@@ -8,7 +8,7 @@
 // cast moves nothing. What a cast did shows in the status toast of the
 // sheet page (ORC-326). The rules are in engine/cast.ts; this file only
 // renders them.
-import { Button, Dialog, SplitButton } from "@orc-alchemy/ui";
+import { Button, Dialog, ReasonButton, SplitButton } from "@orc-alchemy/ui";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import {
   asksFirst,
@@ -46,15 +46,19 @@ export interface CastControlProps {
  * The Cast choices. The column has a fixed width, and the hint line keeps
  * its size, so the name block keeps its size when the play state changes.
  */
-export function CastControl({ choices: given, ...rest }: CastControlProps) {
+export function CastControl({ choices, ...rest }: CastControlProps) {
   const reason = useForm()?.noCast ?? null;
-  // In a form that cannot cast, each control is there and disabled, and the hint says why.
-  const choices = (
-    reason === null || given.kind === "unlinked"
-      ? given
-      : { ...given, hint: reason, main: undefined, disabled: true, active: true, menu: undefined, none: false }
-  ) as typeof given;
-  return <Control {...rest} choices={choices} />;
+  if (reason === null || choices.kind === "unlinked") return <Control choices={choices} {...rest} />;
+  // In a form that cannot cast, the button is there and disabled. A tooltip gives the reason, so no line takes space.
+  const { name, spell, record, concentration } = rest;
+  return (
+    <div data-cast-control className={`${COLUMN} gap-1`}>
+      <ReasonButton variant="solid" icon="sparkles" aria-label={`Cast ${name}`} reason={reason} className="max-[600px]:min-h-10">
+        Cast
+      </ReasonButton>
+      {choices.kind !== "concentrate" && needsConcentration(record) && concentration === spell.key && <ConcentratingLine />}
+    </div>
+  );
 }
 
 function Control({ spell, name, record, choices, concentration, concentrationName, onCast, phone }: CastControlProps) {

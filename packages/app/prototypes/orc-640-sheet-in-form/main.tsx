@@ -45,7 +45,7 @@ const definition: PrototypeDefinition = {
         {
           id: "mark-star",
           label: "A: asterisk",
-          note: "Druid 5 as a Wolf. The asterisk is now the small spark of the sparkles icon, in green. It is after each number that is not the own number. Hold the mouse on one, or tap it, for the own number.",
+          note: "Druid 5 as a Wolf. The asterisk is now the small spark of the sparkles icon, in green. It is after each number that is not the own number. Hold the mouse on one, or tap it, for the normal number.",
           render: () => <Stage who="druid5" looks={{ mark: "star" }} begin={wolf} />,
         },
         {
@@ -80,8 +80,9 @@ const definition: PrototypeDefinition = {
         },
         {
           id: "hp-column",
-          label: "C: own part",
-          note: "The own hit points have a third part of the box, beside those of the form.",
+          label: "C: third part",
+          note: "Your answer. The normal hit points have a third part of the box, beside those of the form. Click the numbers and deal 20 damage: the form ends, and the note stays.",
+          states: { exhausted: { ...wolf, play: { ...used(1), currentHp: 19, exhaustion: 4 } } },
           render: () => <Stage who="druid5" looks={{ hp: "column" }} begin={wolf} />,
         },
       ],
@@ -145,7 +146,7 @@ const definition: PrototypeDefinition = {
         {
           id: "cast-row",
           label: "A: label row",
-          note: "The label row of the Spellcasting box says that there is no casting. Click a spell: Cast is disabled there, with the reason.",
+          note: "The label row of the Spellcasting box says that there is no casting. Click a spell: Cast is disabled there. Hold the mouse on it, or tap it, for the reason.",
           states: { panel: { ...wolf, spells: true, "spell-at": "moonbeam" } },
           render: () => <Stage who="druid5" show="spells" looks={{ cast: "row" }} begin={wolf} />,
         },

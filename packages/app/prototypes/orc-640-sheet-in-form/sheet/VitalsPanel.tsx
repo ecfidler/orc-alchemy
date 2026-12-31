@@ -11,7 +11,7 @@ import type { Sheet } from "../../../src/engine/sheet.ts";
 import type { SheetPlay } from "../../../src/engine/sheet-play.ts";
 import { bonusStr } from "../../../src/engine/sheet-text.ts";
 import { useMarkName } from "../../../src/state/character.ts";
-import { Mark, OwnButton, OwnTip, useForm, YOUR_OWN } from "../view.tsx";
+import { Mark, OwnButton, OwnTip, useForm } from "../view.tsx";
 import { ConditionsBox } from "./ConditionsBox.tsx";
 import { HitDiceBox } from "./HitDiceBox.tsx";
 import { HitPointsBox } from "./HitPointsBox.tsx";
@@ -151,7 +151,7 @@ function armorClassMenu(sheet: Sheet, play: SheetPlay | undefined, own: number |
   const { entries, checked, pickOf } = acMenu(sheet.armorClassOptions);
   return {
     name: acBoxName(sheet.armorClass),
-    title: own === null ? AC_MENU_TITLE : `${AC_MENU_TITLE} (${YOUR_OWN.toLowerCase().replace(":", "")} ${own})`,
+    title: own === null ? AC_MENU_TITLE : `${AC_MENU_TITLE} (your normal ${own})`,
     items: entries.map((entry) => [entry.value, entry.text, entry.note] as const),
     checked,
     disabledValues: onAcPick ? undefined : entries.map((entry) => entry.value),

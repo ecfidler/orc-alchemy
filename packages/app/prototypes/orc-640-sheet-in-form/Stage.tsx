@@ -42,7 +42,7 @@ export interface StageProps {
 const WILD_SHAPE = "resource/druid/wild-shape";
 const NOTHING = () => {};
 /** What the page recommends for each question. */
-const PICKED: Looks = { mark: "star", hp: "row", place: "token", tab: "full", cast: "row" };
+const PICKED: Looks = { mark: "star", hp: "column", place: "token", tab: "full", cast: "row" };
 const SELF: Record<string, DoorId> = { polymorph: "polymorph", "true-polymorph": "true-polymorph", "animal-shapes": "animal-shapes" };
 const INCAPACITATED = new Set(["unconscious"]);
 
@@ -260,7 +260,7 @@ function Loaded({ who, looks: some, show }: StageProps) {
     setStored(form.mark && play.concentration === form.mark ? { ...play, concentration: null } : play);
     say("");
     setNote({
-      text: `${damage} damage${fromTemp}. ${monster.name} at 0 hit points: turned back${rest > 0 ? `, and ${rest} damage to your own hit points` : ""}.${down ? " 0 hit points: unconscious, make a death save." : ""}`,
+      text: `${damage} damage${fromTemp}. ${monster.name} at 0 hit points: turned back${rest > 0 ? `, and ${rest} damage to your normal hit points` : ""}.${down ? " 0 hit points: unconscious, make a death save." : ""}`,
       before,
       undone: `${damage} damage undone. Transformed: ${monster.name}.`,
     });
