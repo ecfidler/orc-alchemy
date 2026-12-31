@@ -1993,8 +1993,9 @@ Scenarios:
   save, **when** the window is 320px wide, **then** no tab of the sheet
   scrolls sideways (ORC-669).
 * **When** the sheet is 839px wide, **then** the label of the ability box
-  is "Ability". **When** the sheet is 840px wide, **then** the label is
-  "Spellcasting ability" (ORC-669).
+  is "Ability" (ORC-669).
+* **When** the sheet is 840px wide, **then** the label of the ability box
+  is "Spellcasting ability" (ORC-669).
 
 ## Phone layout
 
