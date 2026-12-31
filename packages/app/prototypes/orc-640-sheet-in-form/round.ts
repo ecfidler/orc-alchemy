@@ -152,7 +152,7 @@ export const ROUND: Round = {
       texts: [
         { id: "own-value", where: "The small popup at a marked number", text: "Your own: +2", variant: "mark-star" },
         { id: "own-hp-text", where: "The end of the label row of the Hit Points box", text: "Own 32 / 33", variant: "hp-row" },
-        { id: "ac-title", where: "The title of the menu of the Armor Class box in a form", text: "Show AC for (your own 14)", variant: "bear" },
+        { id: "ac-title", where: "The title of the menu of the Armor Class box in a form", text: "Show AC for (your own 15)", variant: "bear" },
         { id: "no-casting", where: "The label row of the Spellcasting box", text: "No casting in this form", variant: "cast-row" },
         {
           id: "reason-wild-shape",
