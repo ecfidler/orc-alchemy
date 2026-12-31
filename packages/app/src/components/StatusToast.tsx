@@ -4,7 +4,8 @@
 // screen and takes no space in the sheet, so a text that comes and goes moves
 // nothing. The route gives the text and the note in the play props. The text
 // of a cast has an Undo button (ORC-502). The note of a new level takes the
-// place of the concentration note (ORC-607).
+// place of the concentration note (ORC-607). The note of a form that ended by
+// itself is under the concentration note (ORC-663).
 
 import { Toast } from "@orc-alchemy/ui";
 import type { RefObject } from "react";
@@ -18,7 +19,7 @@ export function StatusToast({
   heading,
   onOpen,
 }: {
-  play: Pick<SheetPlay, "status" | "statusKey" | "statusRefused" | "onUndo" | "concentrationNote" | "onDismissNote" | "levelUpNote">;
+  play: Pick<SheetPlay, "status" | "statusKey" | "statusRefused" | "onUndo" | "concentrationNote" | "onDismissNote" | "levelUpNote" | "formNote">;
   /** The heading of the sheet. It gets the focus when the element that had it is gone, for example with a level that Undo removes. */
   heading: RefObject<HTMLElement | null>;
   /** The button "Open" of the add of a custom item, which opens the item in the Inventory popup (ORC-559). */
@@ -26,6 +27,7 @@ export function StatusToast({
 }) {
   const note = play.concentrationNote ?? null;
   const levelUpNote = play.levelUpNote ?? null;
+  const { formNote } = play;
   const name = useMarkName(note?.spell ?? "");
   return (
     <Toast
@@ -34,6 +36,16 @@ export function StatusToast({
       tone={play.statusRefused ? "error" : "status"}
       action={play.onUndo ? { label: "Undo", onClick: play.onUndo } : onOpen ? { label: "Open", onClick: onOpen } : null}
       fallbackFocus={heading}
+      secondNoteName="Form note"
+      secondNote={
+        formNote
+          ? {
+              text: formNote.text,
+              action: { label: "Undo", onClick: formNote.onUndo },
+              dismiss: { name: "Dismiss the form note", onClick: formNote.onDismiss },
+            }
+          : null
+      }
       noteName={levelUpNote ? LEVEL_UP_NOTE : "Concentration note"}
       note={
         levelUpNote

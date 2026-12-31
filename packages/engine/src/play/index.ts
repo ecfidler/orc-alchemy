@@ -86,5 +86,6 @@ export {
   type PlayState,
   type SlotsSpent,
   type StoredPlay,
+  withoutForm,
 } from "./state.ts";
 export { type HigherAmount, type HigherLevels, type HigherLevelsText, higherLevels, type Upcast, upcast } from "./upcast.ts";

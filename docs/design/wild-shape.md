@@ -773,6 +773,8 @@ These end a form with no question:
 * The text is the text of the cause, and then "Turned back from Wolf."
   Examples: "Unconscious added. Turned back from Wolf." and
   "Concentration on Polymorph ended. Turned back from Giant Ape."
+* A third failed death save has no text of its own, so the note starts with
+  what ended: "Turned back from Wolf."
 * A long rest that turns the character back is not in this list. Its
   dialog says it before.
 
@@ -803,6 +805,9 @@ concentration and the conditions. It is one sheet change.
 | Damage that ended the form | "10 damage undone. Transformed: Wolf." |
 | A condition that ended the form | "Unconscious removed. Transformed: Wolf." |
 | The end of a concentration | "Transformed: Giant Ape." |
+| Set HP with 0, or a third failed death save | "Transformed: Wolf." |
+| Exhaustion level 6 | "Exhaustion 6 → 5. Transformed: Wolf." |
+| A cast that ended the concentration of the form | "Cast of Web undone. Transformed: Giant Ape." |
 
 These notes follow the rules of
 [Undo a cast](sheet-interactivity.md#undo-a-cast): only the last change
@@ -835,7 +840,8 @@ A character has one form at a time.[^orc-635]
     for Animal Shapes also when somebody else cast it.
 * **Another source** replaces the form. At its end, the character has no
   form: the form before it does not come back. When the form before it
-  came from their own cast, the concentration on that spell ends.
+  came from their own cast, the concentration on that spell ends, and the
+  note of the new form adds "Concentration on Polymorph ended."
 * A new form starts with each item merged and each limited action full.
 
 Scenarios:
@@ -857,8 +863,8 @@ form.
 
 * The section for the hit dice, and the rows "Hit points" and "Hit dice",
   have the numbers of the form.
-* Each [limited action](#limited-actions-and-traits) that a short rest
-  gives back has a row.
+* Each spent [limited action](#limited-actions-and-traits) that a short rest
+  gives back has a row, with its name and "+1".
 * The resources, the uses and the slots of the character come back as
   usual, also the uses of Wild Shape.
 
@@ -888,7 +894,8 @@ start. When it is on:
   of the form, or "No change".
 * The form and the normal hit points both go to full. The Hit Dice of
   both come back by the rule of a long rest.
-* The limited actions of the form come back.
+* The limited actions of the form come back. They and the Hit Dice of the
+  form have no row in the list.
 * A True Polymorph that is not lasting ends with its concentration, which
   a long rest clears. Thus, when the player checks the box for their own
   cast, the rest makes the form a lasting one.

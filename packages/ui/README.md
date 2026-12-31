@@ -914,7 +914,7 @@ bun run test       # vitest
   - `AlertNotes` and `AlertNote`: flat notes at the top of the page column.
     `dismissName` names the dismiss button of an info note, "Dismiss" by
     default.
-  - `Toast`: one or two sticky notes at the top centre of the screen, 16px
+  - `Toast`: sticky notes at the top centre of the screen, 16px
     below the top edge and the safe area, in a portal at the end of the
     body. It takes no space in the page, so a text that comes and goes
     moves nothing. It shows one `status` text on a blue note,
@@ -938,7 +938,9 @@ bun run test       # vitest
     heading of the page with `tabIndex={-1}`. The status and the note are polite live regions
     (`role="status"` with `aria-live`, so a modal dialog does not hide
     them from a screen reader) that are always in the page; `noteName`
-    names the note region. The status has the same X ("Dismiss the message")
+    names the note region. `secondNote`, with `secondNoteName`, is a second
+    note between the first one and the status, for an action that gives two
+    notes (ORC-663). The status has the same X ("Dismiss the message")
     at the middle of its right side, out of the live region: it hides the text at once,
     and the focus goes back as after a click on the note. The status can
     have one `action` (`ToastAction`, as the note's action), for example

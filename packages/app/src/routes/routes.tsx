@@ -27,18 +27,19 @@ import { ReviewUses } from "../components/ReviewUses.tsx";
 import { SheetPhoto } from "../components/SheetPhoto.tsx";
 import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
+import { useSheetStatus } from "../components/use-sheet-status.ts";
 import { WildShapePopup } from "../components/WildShapePopup.tsx";
 import { SPELLS_STEP, type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
 import { castChange, slotCostChange } from "../engine/cast.ts";
 import { currentId, evaluationOf } from "../engine/character-2014.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
-import { type ConcentrationNote, conditionsChange } from "../engine/conditions.ts";
+import { conditionsChange } from "../engine/conditions.ts";
 import { EngineGate } from "../engine/EngineGate.tsx";
 import { formItemsChange, formSpentChange } from "../engine/form-play.ts";
 import { hitDiceChange } from "../engine/hit-dice.ts";
 import { hitPointsChange } from "../engine/hit-points.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
-import { deathSavesChange, inspirationChange, type PlayUndo, slotsChange, undoChange, usesChange } from "../engine/play-change.ts";
+import { deathSavesChange, inspirationChange, slotsChange, usesChange } from "../engine/play-change.ts";
 import { restChange } from "../engine/rest.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { formAcChange, sheetInForm, turnBackChange } from "../engine/sheet-form.ts";
@@ -174,12 +175,6 @@ function changeOrganization(next: Organization) {
   useCharacter.getState().sheetChange(({ entity }) => ({ entity: setOrganization(entity, next) }));
 }
 
-/**
- * What a toast of the sheet keeps with its text: the concentration note, the undo of a cast or of a form, the undo of a change of an
- * item (a remove, a Use, the way back to the source of the uses) as one sheet change, and the added item.
- */
-type StatusParts = { note?: ConcentrationNote; undo?: PlayUndo; itemUndo?: () => void; item?: string };
-
 function SheetPage() {
   // The closed entries and the organization of "Features & traits" are in the record (ORC-473, ORC-474).
   const entity = useCharacter((state) => state.entity);
@@ -201,29 +196,7 @@ function SheetPage() {
   // The popup that picks a form (ORC-657).
   const [transforming, setTransforming] = useState(false);
   const [formStarts, setFormStarts] = useState(0);
-  // The status toast of the sheet (ORC-326): what the last action changed, also a cast in the Spells panel. It starts
-  // empty, and it belongs to its character. Each action gives the text a new key, so that the toast shows a text that
-  // is the same as the last one again, and a screen reader reads it again. The concentration note comes with Damage;
-  // the next action, or its X, removes it (ORC-322).
-  // A refusal (ORC-486), for example an empty Amount field, shows on a red note and keeps the note of the last action.
-  // The text of a cast keeps what the cast changed, for its Undo button (ORC-502), and the text of the remove of an item
-  // keeps the item (ORC-558). Each other action takes it away.
-  const [status, setStatus] = useState<{ id: string | undefined; text: string; key: number; refused?: boolean } & StatusParts>({
-    id: undefined,
-    text: "",
-    key: 0,
-  });
-  const statusText = status.id === openId ? status.text : "";
-  const noUndo = { undo: undefined, itemUndo: undefined, item: undefined };
-  // The undo and the item of the toast stay only while the toast of this character shows its text.
-  const { undo: playUndo, itemUndo, item: statusItem } = statusText !== "" ? status : noUndo;
-  const say = (text: string, parts: StatusParts = {}) => setStatus((last) => ({ id: openId, text, key: last.key + 1, ...parts }));
-  const refuse = (text: string) => setStatus((last) => ({ ...last, ...noUndo, id: openId, text, key: last.key + 1, refused: true }));
-  // A change of the spent slots keeps the text of the toast, but it is the next action, so it takes the note and the
-  // undo away.
-  const dropNote = () => setStatus((last) => ({ ...last, ...noUndo, note: undefined }));
-  // A rest dialog covers the sheet: its status text hides, and the concentration note stays (ORC-486).
-  const hideText = () => setStatus((last) => ({ ...last, ...noUndo, id: openId, text: "", key: last.key + 1, refused: false }));
+  const { say, tell, refuse, dropNote, hideText, play: toast } = useSheetStatus(openId);
   // The sheet and the Spells panel change the spent slots with this handler, so they show the same state (ORC-286).
   const spendSlots = (group: SlotGroup, spent: number) => {
     changePlay(slotsChange(group, spent));
@@ -271,31 +244,13 @@ function SheetPage() {
             onSpendSlots={spendSlots}
             onOpenSpells={(at) => setSpells({ open: true, at })}
             play={{
-              status: statusText,
-              statusKey: status.key,
-              statusRefused: status.refused,
-              // The Undo of a change of an item has no text of its own: the item is back as it was.
-              onUndo: playUndo
-                ? () => say(changePlay(undoChange(playUndo)).status)
-                : itemUndo &&
-                  (() => {
-                    itemUndo();
-                    say("");
-                  }),
-              concentrationNote: status.id === openId ? status.note : undefined,
-              onDismissNote: dropNote,
+              ...toast,
               levelUpNote: levelUp.note,
               onRefusal: refuse,
-              onHitPoints: (action) => {
-                const { status: text, note } = changePlay(hitPointsChange(action));
-                say(text, { note });
-              },
+              onHitPoints: (action) => tell(changePlay(hitPointsChange(action))),
               onHitDice: (action) => say(changePlay(hitDiceChange(action)).status),
               // A change of the circles is the next action, so it takes the text of the last one away.
-              onDeathSaves: (saves) => {
-                changePlay(deathSavesChange(saves));
-                say("");
-              },
+              onDeathSaves: (saves) => tell(changePlay(deathSavesChange(saves))),
               onUses: changeUses,
               onTransform: () => setTransforming(true),
               // A cost button spends from the count of its resource; from an Unlimited resource it only says so (ORC-469).
@@ -305,7 +260,7 @@ function SheetPage() {
                 if (cost.spent !== null) changePlay(usesChange(cost.id, cost.spent));
                 say(cost.status);
               },
-              onConditions: (action) => say(changePlay(conditionsChange(action)).status),
+              onConditions: (action) => tell(changePlay(conditionsChange(action))),
               onInspiration: (on) => {
                 changePlay(inspirationChange(on));
                 say("");
@@ -322,11 +277,7 @@ function SheetPage() {
                 changePlay(formItemsChange(unmerged));
                 say("");
               },
-              onTurnBack: () => {
-                const { status: text, undo } = changePlay(turnBackChange);
-                say(text, { undo });
-              },
-              statusItem,
+              onTurnBack: () => tell(changePlay(turnBackChange)),
               // A chevron changes the view, not the play state, so the toast keeps its text.
               closed,
               onClosed: changeClosed,
@@ -356,10 +307,7 @@ function SheetPage() {
               onUses={changeUses}
               concentration={sheet.concentration}
               noCasting={sheet.form?.noCasting}
-              onCast={(action) => {
-                const { status: text, undo } = changePlay(castChange(action));
-                say(text, { undo });
-              }}
+              onCast={(action) => tell(changePlay(castChange(action)))}
             />
           )}
         </>

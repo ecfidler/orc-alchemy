@@ -5,6 +5,7 @@
 import { srdCatalogs } from "./catalogs.ts";
 import type { Character2014 } from "./character-2014.ts";
 import { type ActiveCondition, type ConditionKey, engine2014, type PlayCause, type PlayState } from "./engine-2014.ts";
+import { withFormEnd } from "./form-end.ts";
 import { EXHAUSTION_LIMIT } from "./play.ts";
 import type { PlayAction } from "./play-change.ts";
 import type { Ability, Sheet } from "./sheet.ts";
@@ -177,32 +178,40 @@ export type ConditionAction =
 
 /**
  * The status text after a change of the exhaustion level: "Exhaustion added.", "Exhaustion removed.", "Exhaustion 1 → 2."
- * With the hit points that level 4 took down: "Exhaustion 3 → 4, hit points 30 → 22."
+ * With the hit points that level 4 took down: "Exhaustion 3 → 4, hit points 30 → 22." They are those of the form, or the
+ * normal ones when the form is not there before and after.
  */
 function exhaustionStatus(before: PlayState, after: PlayState, character: Character2014): string {
   const [from, to] = [before.exhaustion, after.exhaustion];
-  const [hpFrom, hpTo] = [before, after].map((play) => engine2014().playValues(play, character).currentHitPoints) as [number, number];
+  const { playValues, withoutForm } = engine2014();
+  const isInForm = Boolean(before.form && after.form);
+  const [hpFrom, hpTo] = [before, after].map((play) => playValues(isInForm ? play : withoutForm(play), character).currentHitPoints) as [number, number];
   if (from === 0) return `${EXHAUSTION_NAME} added.`;
   if (to === 0) return `${EXHAUSTION_NAME} removed.`;
   return `${EXHAUSTION_NAME} ${from} → ${to}${hpTo < hpFrom ? `, hit points ${hpFrom} → ${hpTo}` : ""}.`;
 }
 
-/** An action of the box, with its text: "Poisoned added.", "Poisoned removed." An action that changes nothing gives "". */
+/**
+ * An action of the box, with its text: "Poisoned added.", "Poisoned removed." An action that changes nothing gives "". One
+ * that ends a form says so.
+ */
 export const conditionsChange =
   (action: ConditionAction): PlayAction =>
   (play, character) => {
     const engine = engine2014();
-    const changed = (next: PlayState, status: string) => (next === play ? { play, status: "" } : { play: next, status });
+    const changed = (next: PlayState, status: string, undone?: string) =>
+      next === play ? { play, status: "" } : withFormEnd(play, { play: next, status }, undone);
     switch (action.kind) {
       case "end-concentration":
         return changed(engine.endConcentration(play), endedText(action.name));
       case "exhaustion": {
         const next = engine.setExhaustion(play, action.level, character);
-        return changed(next, exhaustionStatus(play, next, character) + concentrationEnded(play, next, character));
+        return changed(next, exhaustionStatus(play, next, character) + concentrationEnded(play, next, character), exhaustionStatus(next, play, character));
       }
       case "add": {
         const next = engine.addCondition(play, action.condition);
-        return changed(next, `${conditionName(action.condition)} added.${concentrationEnded(play, next, character)}`);
+        const name = conditionName(action.condition);
+        return changed(next, `${name} added.${concentrationEnded(play, next, character)}`, `${name} removed.`);
       }
       default:
         return changed(engine.removeCondition(play, action.condition), `${conditionName(action.condition)} removed.`);

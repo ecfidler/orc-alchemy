@@ -3,8 +3,9 @@
 // of the play state in @orc-alchemy/engine. The actions with a text are in the files of their controls: conditions.ts,
 // hit-points.ts, hit-dice.ts, rest.ts and cast.ts.
 import { type Character2014, characterOf, type PlayedEntity, playToStore } from "./character-2014.ts";
-import type { ConcentrationNote } from "./conditions.ts";
+import { type ConcentrationNote, concentrationEnded } from "./conditions.ts";
 import { type Content, type DeathSaves, engine2014, type PlayState, type StoredPlay } from "./engine-2014.ts";
+import { withFormEnd } from "./form-end.ts";
 import { sameJson } from "./same-json.ts";
 import type { SlotGroup } from "./spells.ts";
 
@@ -27,6 +28,8 @@ export interface PlayChange {
   status: string;
   note?: ConcentrationNote;
   undo?: PlayUndo;
+  /** The action ended a form by itself: its text is a note that stays, with its undo, until the next change (ORC-663). */
+  stays?: boolean;
   /** The action gives back each slot, also the stored ones past the slots of the character. */
   clearsSlots?: boolean;
   /** The action sets the hit points. At the maximum they are full, also when the record has a number above it. */
@@ -36,8 +39,8 @@ export interface PlayChange {
 /** An action of the sheet: what it makes of the play state of a character. */
 export type PlayAction = (play: PlayState, character: Character2014) => PlayChange;
 
-/** What an action gives the status toast: its text, the concentration note after Damage, and the undo of a cast or of a form (ORC-502). */
-export type Said = Pick<PlayChange, "status" | "note" | "undo">;
+/** What an action gives the status toast: its text, if the text stays, the concentration note after Damage, and the undo of a cast or of a form (ORC-502). */
+export type Said = Pick<PlayChange, "status" | "note" | "undo" | "stays">;
 
 /** The stored play state after an action, with the text of the action. A play state that does not change stays the same object. */
 export function applyPlay(played: PlayedEntity, content: Content | undefined, action: PlayAction): { play: StoredPlay } & Said {
@@ -57,10 +60,13 @@ export const undoChange =
   ({ text, play: before }: PlayUndo): PlayAction =>
   () => ({ play: before, status: text });
 
-/** Sets the two counts of the death saves (ORC-315). */
+/** Sets the two counts of the death saves (ORC-315). It has a text only when the third failure ends a form. */
 export const deathSavesChange =
   (saves: DeathSaves): PlayAction =>
-  (play) => ({ play: engine2014().setDeathSaves(play, saves), status: "" });
+  (play, character) => {
+    const next = engine2014().setDeathSaves(play, saves);
+    return withFormEnd(play, { play: next, status: concentrationEnded(play, next, character).trim() });
+  };
 
 /** Sets inspiration, or removes it (ORC-324). */
 export const inspirationChange =

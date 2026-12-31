@@ -5,6 +5,7 @@
 // of a slot cost of a feature (ORC-470).
 import type { Character2014 } from "./character-2014.ts";
 import { type CastPick, type CastWay, engine2014, type PlayState } from "./engine-2014.ts";
+import { withFormEnd } from "./form-end.ts";
 import { type PlayAction, slotPickOf } from "./play-change.ts";
 import type { KnownSpell, Spellcasting, SpellUses } from "./sheet.ts";
 import { ordinal } from "./sheet-text.ts";
@@ -251,7 +252,8 @@ function pickOf(action: CastAction): CastPick {
 
 /**
  * A cast, or the Concentrate button. The caller asks first when the mark is for another spell (asksFirst). A cast that
- * the engine refuses, for example with no slot left, changes nothing, and the status is "".
+ * the engine refuses, for example with no slot left, changes nothing, and the status is "". A cast that ends the
+ * concentration of a form ends the form.
  */
 export const castChange =
   (action: CastAction): PlayAction =>
@@ -263,11 +265,9 @@ export const castChange =
     if (!result.ok) return { play, status: "" };
     const slot = action.kind === "concentrate" ? undefined : slotIn(result.play, character, groupOf(action));
     const count = action.kind === "uses" ? engine.playCounts(character).find(({ id }) => id === action.feature) : undefined;
-    return {
-      play: result.play,
-      status: castStatus(action, slot, count && engine.usesLeft(result.play, count)),
-      undo: { text: `${action.kind === "concentrate" ? "Concentration on" : "Cast of"} ${action.name} undone.`, play: result.undo },
-    };
+    const undone = `${action.kind === "concentrate" ? "Concentration on" : "Cast of"} ${action.name} undone.`;
+    const status = castStatus(action, slot, count && engine.usesLeft(result.play, count));
+    return withFormEnd(play, { play: result.play, status, undo: { text: undone, play: result.undo } }, undone);
   };
 
 /** An entry of the menu of a slot cost: the slot group, its label as in the menu of a cast, and the count left. */

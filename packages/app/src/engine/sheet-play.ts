@@ -14,8 +14,8 @@ import type { HitDiceAction } from "./hit-dice.ts";
 import type { HitPointAction } from "./hit-points.ts";
 import type { AcPick } from "./play.ts";
 
-/** The note of a new level (ORC-607): its text, its Undo and its X. */
-export interface LevelUpNote {
+/** A note that stays, with its text, its Undo and its X: that of a new level (ORC-607), and that of a form that ended by itself (ORC-663). */
+export interface UndoNote {
   text: string;
   onUndo: () => void;
   onDismiss: () => void;
@@ -123,5 +123,7 @@ export interface SheetPlay extends FeaturesRecord {
   /** Takes the concentration note away after a click on its X (ORC-326). */
   onDismissNote: () => void;
   /** The note of a new level, with its Undo and its X (ORC-607). It takes the place of the concentration note. */
-  levelUpNote?: LevelUpNote | null;
+  levelUpNote?: UndoNote | null;
+  /** The note of a form that ended by itself, with its Undo and its X (ORC-663). It is under the concentration note. */
+  formNote?: UndoNote | null;
 }

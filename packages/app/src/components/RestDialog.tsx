@@ -75,6 +75,14 @@ export function TotalLine({ label, current, max, reserve }: { label: string; cur
   );
 }
 
+/** The change of a row, or "No change" for null. */
+const Change = ({ text }: { text: string | null }) =>
+  text === null ? (
+    <span className={`${NO_CHANGE} whitespace-nowrap`}>No change</span>
+  ) : (
+    <b className="font-sans text-[15px] font-semibold whitespace-nowrap tabular-nums">{text}</b>
+  );
+
 /**
  * The list "This rest will change": a fixed set of rows, each with its
  * change or "No change", or other rows as `children`. A row with no change
@@ -89,13 +97,18 @@ export function RestChanges({ rows = [], nothing, reserve, children }: { rows?: 
       {children}
       {rows.length > 0 && (
         <ul className="grid">
-          {rows.map(({ key, label, change }) => (
+          {rows.map(({ key, label, change, other }) => (
             <li key={key} className={change === null ? `${ROW} text-ink-muted` : ROW}>
               <span>{label}</span>
-              {change === null ? (
-                <span className={`${NO_CHANGE} whitespace-nowrap`}>No change</span>
+              {other === undefined ? (
+                <Change text={change} />
               ) : (
-                <b className="font-sans text-[15px] font-semibold whitespace-nowrap tabular-nums">{change}</b>
+                <span className="grid justify-items-end [&>*]:[grid-area:1/1]">
+                  <Change text={change} />
+                  <span aria-hidden="true" className="invisible">
+                    <Change text={other} />
+                  </span>
+                </span>
               )}
             </li>
           ))}

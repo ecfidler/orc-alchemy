@@ -1,7 +1,9 @@
 // Wild Shape as a source of a form (docs/design/wild-shape.md "The limits of a druid", "The cost" and "The start of a
 // form"): its limits by druid level, its uses, and the change of a Transform with its note and its undo.
 import type { Character2014 } from "../engine/character-2014.ts";
+import { concentrationEnded } from "../engine/conditions.ts";
 import { engine2014, type MonsterRecord2014 } from "../engine/engine-2014.ts";
+import { sentences, transformedText } from "../engine/form-end.ts";
 import type { PlayAction } from "../engine/play-change.ts";
 import { isGiven } from "../engine/stat-block.ts";
 import { UNLIMITED } from "../resources/amount.ts";
@@ -75,8 +77,8 @@ export const wildShapeSource = ({ level, uses, facts }: WildShape): FormSource =
 });
 
 /**
- * A Transform with Wild Shape: one use spent, and the form with full hit points, also in place of a form that is on. It
- * changes nothing for a character with no use left or with no Wild Shape.
+ * A Transform with Wild Shape: one use spent, and the form with full hit points, also in place of a form that is on. The
+ * concentration that carried that form ends. It changes nothing for a character with no use left or with no Wild Shape.
  */
 export const wildShapeChange =
   ({ creature, unmerged }: Transform): PlayAction =>
@@ -87,9 +89,10 @@ export const wildShapeChange =
     const count = max === UNLIMITED ? null : { id: WILD_SHAPE_ID, amount: max };
     const paid = count ? spendUses(play, count) : play;
     if (paid === null) return { play, status: "" };
+    const next = startForm(paid, { source: "wild-shape", creature, unmerged });
     return {
-      play: startForm(paid, { source: "wild-shape", creature, unmerged }),
-      status: `Transformed: ${creature.name}.${count ? ` ${NAME} −1 (${usesLeft(paid, count)} left).` : ""}`,
+      play: next,
+      status: sentences(transformedText({ creature }), count ? `${NAME} −1 (${usesLeft(paid, count)} left).` : "") + concentrationEnded(play, next, character),
       undo: { text: `${NAME} undone.`, play },
     };
   };

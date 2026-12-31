@@ -3,7 +3,8 @@
 // texts of the status toast.
 import type { Character2014 } from "./character-2014.ts";
 import { concentrationEnded } from "./conditions.ts";
-import { type DamageOutcome, type DamageResult, engine2014 } from "./engine-2014.ts";
+import { type DamageOutcome, type DamageResult, engine2014, type PlayForm } from "./engine-2014.ts";
+import { formEndNote } from "./form-end.ts";
 import type { PlayAction } from "./play-change.ts";
 import type { Sheet } from "./sheet.ts";
 
@@ -35,9 +36,20 @@ const OUTCOME_TEXTS: Record<DamageOutcome, string> = {
   "instant-death": ": instant death",
 };
 
+/** "Wolf at 0 hit points: turned back", with no period. */
+const formEndText = ({ creature }: PlayForm) => `${creature.name} at 0 hit points: turned back`;
+
+/** ". Wolf at 0 hit points: turned back, and 9 damage to your normal hit points", or "" when the damage ended no form. */
+const formEndPart = ({ formEnded, leftover }: DamageResult) =>
+  formEnded ? `. ${formEndText(formEnded)}${leftover > 0 ? `, and ${leftover} damage to your normal hit points` : ""}` : "";
+
 /** "12 damage (5 from the temporary hit points)." Damage of 0 says nothing. */
-const damageStatus = (amount: number, { outcome, fromTemp }: DamageResult) =>
-  outcome === "none" ? "" : `${amount} damage${fromTemp > 0 ? ` (${fromTemp} from the temporary hit points)` : ""}${OUTCOME_TEXTS[outcome]}.`;
+function damageStatus(amount: number, result: DamageResult): string {
+  const { outcome, fromTemp } = result;
+  if (outcome === "none") return "";
+  const temp = fromTemp > 0 ? ` (${fromTemp} from the temporary hit points)` : "";
+  return `${amount} damage${temp}${formEndPart(result)}${OUTCOME_TEXTS[outcome]}.`;
+}
 
 /** An action of the two popups. Damage with a concentration mark gives the concentration note, or ends the mark at 0 hit points. */
 export const hitPointsChange =
@@ -53,16 +65,20 @@ export const hitPointsChange =
         const result = engine.damage(play, amount, character);
         const { concentrationSave: note } = result;
         const status = damageStatus(amount, result) + concentrationEnded(play, result.play, character, markName);
-        return { play: result.play, status, ...(note && { note }) };
+        const end = result.formEnded && formEndNote(play, result.formEnded, `${amount} damage undone.`);
+        return { play: result.play, status, ...(note && { note }), ...end };
       }
       case "heal":
         return { play: engine.heal(play, amount, character), status: `${amount} healed.`, setsHitPoints: amount > 0 && setsNormal };
       case "set": {
         const next = engine.setHitPoints(play, amount, character);
+        const ended = next.form ? undefined : play.form;
+        const set = ended ? `0. ${formEndText(ended)}` : engine.playValues(next, character).currentHitPoints;
         return {
           play: next,
-          status: `Hit points set to ${play.form && !next.form ? 0 : engine.playValues(next, character).currentHitPoints}.${concentrationEnded(play, next, character, markName)}`,
+          status: `Hit points set to ${set}.${concentrationEnded(play, next, character, markName)}`,
           setsHitPoints: setsNormal,
+          ...(ended && formEndNote(play, ended)),
         };
       }
       default:
