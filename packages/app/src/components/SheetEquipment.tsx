@@ -14,7 +14,8 @@ import { CoinPopup } from "./CoinPopup.tsx";
 import type { ItemControls } from "./InventoryItemControls.tsx";
 import { UseButton } from "./InventoryItemUses.tsx";
 import { NameWithQuantity } from "./NameWithQuantity.tsx";
-import { BOX_RING } from "./sheet-parts.tsx";
+import { SheetTape } from "./SheetTape.tsx";
+import { CUT_BOX_RING } from "./sheet-parts.tsx";
 import { WEIGHT, WeightMarkText, WeightPopup, weightName } from "./WeightPopup.tsx";
 
 /** The texts of the box. */
@@ -118,6 +119,7 @@ export function SheetEquipment({
       : undefined;
   return (
     <FramedBox label="Equipment" action={doors && <InventoryLink onClick={() => doors.open()} />}>
+      <SheetTape box="equipment" />
       {/*
         The list scrolls in the box with the Gold box; the footer stays in view. The height is 20 lines of 28px and the
         label Equipped, in one column and in two. On a phone the page scrolls, and the box shows all lines.
@@ -145,7 +147,7 @@ const LAYOUT_CLASSES = {
 } as const;
 
 /** The box around the Gold value. */
-const GOLD_BOX = "mb-1.5 grid min-w-16 rounded-md border-[1.5px] border-rule-strong px-2.5 pt-1 pb-[3px] text-center";
+const GOLD_BOX = "mb-1.5 ui-cut-box grid min-w-16 px-2.5 pt-1 pb-[3px] text-center";
 
 /**
  * The list: the Gold box in the top-right corner, and the lines with the group Equipped first. In one column, the
@@ -195,7 +197,7 @@ function EquipmentList({
           coins={coins}
           onCoin={onCoin}
           trigger={
-            <Button variant="bare" aria-label={`Gold, ${goldText}`} className={`${GOLD_BOX} ${BOX_RING} ${classes.gold}`}>
+            <Button variant="bare" aria-label={`Gold, ${goldText}`} className={`${GOLD_BOX} ${CUT_BOX_RING} ${classes.gold}`}>
               {goldValue}
             </Button>
           }

@@ -3,8 +3,8 @@
 import { tag } from "@orc-alchemy/engine/2014/stored";
 import { PixelIcon } from "@orc-alchemy/ui";
 import { Link, useLocation } from "react-router";
-import { classIcon } from "../components/class-icons.ts";
 import { SRD_CLASS_DESCRIPTIONS } from "../engine/class-detail.ts";
+import { classIcon } from "../engine/sheet-style.ts";
 import type { FromList } from "./Entry.tsx";
 import type { CompendiumIndex, CompendiumItem, CompendiumType } from "./index.ts";
 import { ListFrame } from "./ListFrame.tsx";

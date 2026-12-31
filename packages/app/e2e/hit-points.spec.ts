@@ -156,16 +156,20 @@ test("a hover or the keyboard focus on a part gives the box an inset ring and th
       getComputedStyle(box).boxShadow,
       ...[...box.querySelectorAll("[data-hp-part] > span:first-child")].map((number) => getComputedStyle(number).textDecorationLine),
     ]);
-  // Tailwind puts empty shadows before the ring, so the ring is the last shadow.
-  const ring = expect.stringMatching(/rgb\(.+\) 0px 0px 0px 2px inset$/);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  expect(await looks()).toEqual(["none", "none", "none"]);
+  // At rest the box has only the soft shadow of a cut-out box (ORC-644). The ring lies over that shadow.
+  const lift = (await looks())[0] ?? "";
+  expect(lift).not.toBe("none");
+  expect(lift).not.toContain("inset");
+  expect(await looks()).toEqual([lift, "none", "none"]);
+  // Tailwind puts empty shadows before the ring.
+  const ring = expect.stringContaining(`0px 0px 0px 2px inset, ${lift}`);
   await hitPoints(page).hover();
   await expect.poll(looks).toEqual([ring, "none", "underline"]);
   await temporary(page).hover();
   await expect.poll(looks).toEqual([ring, "underline", "none"]);
   await page.mouse.move(0, 0);
-  await expect.poll(looks).toEqual(["none", "none", "none"]);
+  await expect.poll(looks).toEqual([lift, "none", "none"]);
   // The keyboard focus: Tab from Temporary to the hit points.
   await temporary(page).focus();
   await page.keyboard.press("Shift+Tab");
@@ -184,9 +188,9 @@ test("a hover or the keyboard focus on a part gives the box an inset ring and th
     probe.remove();
     return color;
   });
-  expect((await looks())[0]?.endsWith(`, ${ink} 0px 0px 0px 2px inset`)).toBe(true);
+  expect((await looks())[0]?.endsWith(`, ${ink} 0px 0px 0px 2px inset, ${lift}`)).toBe(true);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await expect.poll(looks).toEqual(["none", "none", "none"]);
+  await expect.poll(looks).toEqual([lift, "none", "none"]);
 });
 
 test("a popup opens under the box; on a phone it has the width of the vitals panel", async ({ page }) => {

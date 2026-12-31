@@ -9,8 +9,8 @@ import { optionsOf } from "../engine/character-2014.ts";
 import { CLASS_TYPE, type ClassFeatureRow, classFacts, classFeatures, SUBCLASS_TYPE, subclassDescription, subclassFeatures } from "../engine/class-detail.ts";
 import type { ContentType } from "../engine/engine-2014.ts";
 import type { OptionDetail } from "../engine/origin-detail.ts";
+import { classIcon } from "../engine/sheet-style.ts";
 import { useBuilderContent } from "../state/builder-character.tsx";
-import { classIcon } from "./class-icons.ts";
 import { OptionDetailView, useOptionPack, useRecord } from "./OptionDetail.tsx";
 
 /** The help of the record of a pack option or a custom copy of the content type, or undefined for a built-in option. */

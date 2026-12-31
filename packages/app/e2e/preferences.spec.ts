@@ -31,6 +31,45 @@ test("the Preferences tab opens Preferences, and Dark applies at once, here and 
   await expect(other.getByRole("alert")).toHaveCount(0);
 });
 
+test("clearing Show dotted background removes the dots of every page, in another open tab and after a reload too", async ({ page, context }) => {
+  const dots = (tab: Page) => tab.getByRole("main").evaluate((main) => getComputedStyle(main).backgroundImage !== "none");
+  await page.goto("/preferences");
+  const other = await context.newPage();
+  await other.goto("/characters");
+  expect(await dots(page)).toBe(true);
+  expect(await dots(other)).toBe(true);
+
+  await page.getByRole("checkbox", { name: "Show dotted background" }).click();
+  await expect.poll(() => dots(page)).toBe(false);
+  await expect.poll(() => dots(other)).toBe(false);
+
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Show dotted background" })).not.toBeChecked();
+  expect(await dots(page)).toBe(false);
+});
+
+test("clearing the tape accents removes the tape of the sheet, in another open tab and after a reload too", async ({ page, context }) => {
+  await page.goto("/import");
+  await page.getByLabel("Import character file").setInputFiles(join(charactersDir, "wizard-5.strict.json"));
+  const features = page.getByRole("group", { name: "Features & traits" });
+  const openTab = features.getByRole("tab", { selected: true });
+  /** The height of the strip and of the ink line under the open tab. */
+  const lines = () => openTab.evaluate((tab) => [getComputedStyle(tab, "::after").height, getComputedStyle(tab).borderBottomWidth]);
+  const strips = page.locator(".ui-tape");
+  await expect(strips).toHaveCount(5);
+  expect(await lines()).toEqual(["10px", "0px"]);
+
+  const preferences = await context.newPage();
+  await preferences.goto("/preferences");
+  await preferences.getByRole("checkbox", { name: "Show tape accents on the character sheet" }).click();
+  await expect(strips).toHaveCount(0);
+  expect(await lines()).toEqual(["auto", "2px"]);
+
+  await page.reload();
+  await expect(openTab).toBeVisible();
+  await expect(strips).toHaveCount(0);
+});
+
 test("export everything has no preferences in it", async ({ page }) => {
   await page.goto("/preferences");
   await pickOption(page.getByRole("combobox", { name: "Theme" }), "Dark");

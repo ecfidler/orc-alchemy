@@ -4,8 +4,8 @@
 import { Button, PixelIcon, Toggle, ToggleGroup } from "@orc-alchemy/ui";
 import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { OtherClassCards, useSplitClassName } from "../components/ClassCards.tsx";
-import { classIcon } from "../components/class-icons.ts";
 import { characterClasses, classLevel, classSelection } from "../engine/class-block.ts";
+import { classIcon } from "../engine/sheet-style.ts";
 import type { LevelUpOpening } from "./run.ts";
 
 export interface ClassPageProps {

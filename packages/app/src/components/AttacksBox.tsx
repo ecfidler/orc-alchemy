@@ -4,6 +4,7 @@ import { FramedBox } from "@orc-alchemy/ui";
 import type { CantripAttack, Sheet } from "../engine/sheet.ts";
 import { beamsNote, bonusStr, weaponNotes } from "../engine/sheet-text.ts";
 import { Features } from "./EntrySection.tsx";
+import { SheetTape } from "./SheetTape.tsx";
 import { abbr, DisadvantageMark, FieldList, Table, Tag, Td } from "./sheet-parts.tsx";
 
 /** A note after the damage of an attack: on its own line and muted under 720px. */
@@ -21,6 +22,7 @@ export function AttacksBox({ sheet }: { sheet: Sheet }) {
   if (!weapons && cantrips.length === 0 && sheet.specialAttacks.length === 0) return null;
   return (
     <FramedBox label="Attacks">
+      <SheetTape box="attacks" />
       {(weapons || cantrips.length > 0) && (
         <>
           {/* A tag marks a weapon that is not proficient, and the attack shows as "+11" under "To hit" (ORC-485). Under

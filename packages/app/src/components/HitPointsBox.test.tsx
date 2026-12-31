@@ -24,6 +24,7 @@ const sheet: Sheet = {
   alignment: null,
   classes: [{ key: "fighter", name: "Fighter", level: 3, hitDie: 10, subclass: null }],
   totalLevel: 3,
+  style: { pattern: "stripes", color: "gray", icon: "helmet" },
   xp: null,
   abilities: (["str", "dex", "con", "int", "wis", "cha"] as const).map((ability) => ({ ability, score: 10, modifier: 0, save: 0, saveProficient: false })),
   proficiencyBonus: 2,

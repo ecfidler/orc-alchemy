@@ -168,7 +168,7 @@ export function HitDiceBox({ dice, onAction, popupWidthOf, random, onRefusal, cl
       <FramedBox
         label="Hit dice"
         labelId={id}
-        className="grid-rows-[1fr_auto] has-[[data-hd-button]:focus-visible]:shadow-[inset_0_0_0_2px_var(--ink)] has-[[data-hd-button]:hover]:shadow-[inset_0_0_0_2px_var(--ink)]"
+        className="grid-rows-[1fr_auto] has-[[data-hd-button]:focus-visible]:shadow-(--box-ring) has-[[data-hd-button]:hover]:shadow-(--box-ring)"
       >
         <SmallPopup
           open={open}

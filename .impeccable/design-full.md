@@ -27,6 +27,7 @@ colors:
   stain: "#8c5a2b"
   stain-wash: "#a87442"
   desk: "#ece5d8"
+  dots: "#b9cfe2"
   paper-dark: "#000000"
   paper-raised-dark: "#0a0a0a"
   ink-dark: "#ffffff"
@@ -45,6 +46,7 @@ colors:
   stain-dark: "#c8915a"
   stain-wash-dark: "#c8915a"
   desk-dark: "#141414"
+  dots-dark: "#24303b"
 typography:
   display:
     fontFamily: "Newsreader Variable, Georgia, Times New Roman, serif"
@@ -213,13 +215,13 @@ by hand: change theme.md and the code, then run `/impeccable document`.
 
 **Creative North Star: "Paper"**
 
-The app must feel like a physical character sheet, but it does not copy paper literally. The page is a slightly yellow off-white with a subtle grain. The text is graphite-dark, in a serif face. Boxes have plain borders, with the label under the value, as on a printed sheet. Color is rare and each color has one meaning: a yellow note for something the user must act on, red for a failure, blue for a limited-use feature and for focus.
+The app must feel like a physical character sheet, but it does not copy paper literally. The page is a slightly yellow off-white with a subtle grain. The text is graphite-dark, in a serif face. Boxes have plain borders, with the label under the value, as on a printed sheet. Color is rare and each color has one meaning: a yellow note for something the user must act on, red for a failure, blue for a limited-use feature and for focus. The paper is a page from a notebook: it has dots, and the boxes of the character sheet are cut out and taped on it. The tape has the accent color of the character, and it has no meaning.
 
 The app shell is a binder. A margin rail on the left holds the logo and the navigation, and a red double rule separates it from the page. Each page of the navigation has a flat flag tab that is stuck to the rule. On a wide window the binder lies on a desk: the rail and the page are one block, the shell block, and the window around it has the Desk color.
 
 The Dark theme is not dark paper. It is OLED black and white: a pure black page, white text, and accents that shift to suit black. The notes and the flag tabs stay bright in the Dark theme, with black text.
 
-The authority for each value and rule in this file is `docs/design/theme.md`. When this file and `theme.md` disagree, `theme.md` wins. The homebrew forms are in `docs/design/homebrew-forms.md`, the Spells panel is in `docs/design/spells-panel.md`, the play controls of the sheet are in `docs/design/sheet-interactivity.md`, the character builder is in `docs/design/character-builder.md`, the Compendium and My Content are in `docs/design/compendium.md`, and the Features & traits box of the sheet is in `docs/design/features-and-traits.md`. The rules that each page shares, for example what a removal does and where a text that comes and goes shows, are in `docs/design/page-rules.md`. The Equipment box of the sheet and the Inventory are in `docs/design/inventory.md`.
+The authority for each value and rule in this file is `docs/design/theme.md`. When this file and `theme.md` disagree, `theme.md` wins. The homebrew forms are in `docs/design/homebrew-forms.md`, the Spells panel is in `docs/design/spells-panel.md`, the play controls of the sheet are in `docs/design/sheet-interactivity.md`, the character builder is in `docs/design/character-builder.md`, the Compendium and My Content are in `docs/design/compendium.md`, and the Features & traits box of the sheet is in `docs/design/features-and-traits.md`. The rules that each page shares, for example what a removal does and where a text that comes and goes shows, are in `docs/design/page-rules.md`. The Equipment box of the sheet and the Inventory are in `docs/design/inventory.md`. The notebook look is in `docs/design/notebook.md`.
 
 **Key Characteristics:**
 
@@ -259,10 +261,15 @@ The palette is paper and ink, with marker accents. The frontmatter has the Light
 - **Muted Ink** (#595959, Dark #adadad): labels, secondary text, the max of a current / max pair, and the placeholder of a text field (6.84 : 1, and 9.36 : 1 in the Dark theme).
 - **Rule** (#e3dece, Dark #222222): hairlines. Decoration only.
 - **Desk** (#ece5d8, Dark #141414): the window outside the shell block on a wide screen. In the Dark theme the paper is black, so the desk is a little lighter than the paper, not darker.
+- **Dots** (#b9cfe2, Dark #24303b): the dots of the page. Decoration only.
 - **Strong Rule** (#8a8578, Dark #6b6b6b): box borders, section rules and the border of a disabled field.
 - **Panel**: 6% Ink on Paper (`color-mix`). The shaded panel that groups related boxes, and the hover fill of a button.
 - **Note Ink** (#222222, Dark #000000) and **Flag Ink** (#222222, Dark #000000): text on a note and on a flag tab.
 - **Muted Note Ink**: 72% Note Ink on Note Yellow (`color-mix`, `--note-ink-muted`). Muted text on a note, for example a skill with no proficiency in the ability highlight. Its contrast on Note Yellow is 5.60 : 1, and 8.19 : 1 in the Dark theme.
+
+### Accent Colors
+
+A character has one of 13 accent colors, from its first class or from a choice of the player: Orange, Yellow, Brown, Olive, Green, Teal, Light blue, Blue, Violet, Purple, Pink, Mauve and Gray. They are not tokens. Each one has four values, for a sticker, the tape, the pattern on the tape and the outline of a sticker, in `ACCENT_COLORS` of `@orc-alchemy/ui`. The values are the same in the two themes. No accent color is red.
 
 ### Named Rules
 
@@ -307,6 +314,7 @@ The theme spec sets these sizes only. Each component sets the other sizes that i
 
 - **Shell:** a 200px left rail holds the logo and the flag tabs. A double margin rule (1.5px, then 1px at 45%) separates the rail from the page. At 680px and less, the rail is a strip at the top, with the rule along its bottom and the tabs in a row on the rule. Each tab is as wide as its label, and the tabs share the remaining width. The row goes 8px into the page margin on each side, so the five labels fit from 360px. Below that width the row of tabs scrolls sideways in its place, and the page does not. Navigation gives the label sizes and the short labels. A beta build with a feedback form shows a "Send feedback" link after the logo: Inter 12px, weight 600, `--ink-muted`, with an underline. It opens the form in a new tab. In the rail it sits under the logo. In the strip it sits at the right end of the logo row. A build without a form has no link. The first Tab stop of each page is the Skip button (see Navigation).
 - **The shell block and the desk:** the rail and the page column are one block, the shell block. The page column is 1200px wide at most, so the shell block is 1444px wide at most (the 200px rail, then 28px and 16px of page margin). On a wider window the shell block is centred, and the window around it is the desk, in the Desk color. The paper and its grain show only in the shell block. At 1444px and narrower the shell block fills the window, and no desk shows.
+- **Dots:** the page column has dots of the Dots color, 1.1px in radius on a grid of 20px. The rail has none. On the page a ghost button has the Paper fill, so no dot shows behind its text. The user can turn the dots off in Preferences.
 - **Page widths:** each page names one width for its page block. The page block holds the alert notes and the page.
   - **Text, 720px:** forms, settings and pages of prose. Home, Import, the guide to moving from Dungeon Master's Vault, Preferences, the homebrew forms, Review interactivity, the first page of the Compendium, a Compendium entry, and Not found.
   - **Standard, 960px:** lists and the sheet. Characters, My Content, the page of a pack, the sheet, the 2024 rules preview, and a Compendium list other than spells.
@@ -323,7 +331,7 @@ The theme spec sets these sizes only. Each component sets the other sizes that i
 - **Character builder on a phone:** below 720px, Back, Sheet and Next are a bar fixed at the foot of the window, on the Paper fill with a rule above it. Its buttons are 40px tall in one row, so the bar is always 57px tall, and it keeps out of the safe areas of the phone. A place of the height of the bar keeps the last part of the step above it. A summary line of 36px stays at the top of the window, under the step rail: the class line, "HP", "AC" and the speed, with "·" between them. The line also shows from 720px to 859px, where Back and Next are at the end of the step.
 - **The bar of a form:** Save, Cancel and the problem line of a homebrew form are in a bar that stays at the foot of the window, at each width. The bar has the Paper fill and a Strong Rule line above it. At the end of the form it is in the flow, so it hides nothing. A control that gets the focus scrolls clear of the bar. The Review interactivity page has the same bar, with the count of the checked rows beside Save.
 - **Characters:** a standard-width page: the page title, one row of actions that wraps 16px under it, the note of "Export all characters and homebrew" on a line of its own, then the list, 24px under the note, with a 1.5px Strong Rule line above the first row.
-- **Preferences:** a text-width page. Each section has its title on a rule. The first section is 24px under the page title, and a later section is 32px under the section before it. A control has its label above it, in Label type. My Content has the same section titles.
+- **Preferences:** a text-width page. Each section has its title on a rule. The first section is 24px under the page title, and a later section is 32px under the section before it. A control has its label above it, in Label type. The section Appearance has the Theme select, then the checkboxes "Show dotted background" and "Show tape accents on the character sheet", both on by default. My Content has the same section titles.
 - **Not found:** the Back button, then the heading as a page title, 20px under the button, then the text, 12px under the title and 36rem wide at most. The button and the title are where a Compendium entry and a Compendium list have them. A page for a thing that is not there, for example a character or a pack, has the width of the page that the address asked for. The form of a homebrew item that is not there uses the same frame, with no text: the heading is "There is no {type} {key}", or "There is no {type} {key} in the pack {pack}" for an item of a pack, and a type that has no form gives "There is no form for this content type". The button is "Back to My Content".
 - **Page failed to load:** the page title "Page failed to load", then the ghost button "Reload this page", 12px under the title. The rail and the tabs stay. The page shows only when a page fails and the app cannot reload the tab for a newer build.
 - **Home:** one column: the title row, the tagline, the buttons, three facts, the beta note, then Recent characters.
@@ -341,10 +349,11 @@ The theme spec sets these sizes only. Each component sets the other sizes that i
 
 ## Elevation & Depth
 
-The system is flat. Depth comes from borders, from Raised Paper on Paper, and from the shaded Panel. Only things that are on top of the page cast a shadow: the notes, the current flag tab, a modal, the side panel, a small popup or the menu of a split button, and the toast. The backdrop of a Dialog and of a ListModal is a 40% Ink wash. The paper itself has one soft edge: the edge of the shell block, where it lies on the desk.
+The system is flat. Depth comes from borders, from Raised Paper on Paper, and from the shaded Panel. Only things that are on top of the page cast a shadow: the cut-out boxes of the sheet, the notes, the current flag tab, a modal, the side panel, a small popup or the menu of a split button, and the toast. The backdrop of a Dialog and of a ListModal is a 40% Ink wash. The paper itself has one soft edge: the edge of the shell block, where it lies on the desk.
 
 ### Shadow Vocabulary
 
+- **Lift** (`--lift`: `0 1px 1px rgba(60, 45, 0, 0.1), 0 5px 10px -7px rgba(60, 45, 0, 0.4)`, and `0 0 0 1px #2e2e2e` in the Dark theme): a cut-out box of the character sheet.
 - **Tab shadow** (`0 3px 6px -4px var(--note-shadow)`): the current flag tab.
 - **Note shadow** (`0 4px 8px -5px var(--note-shadow)`, and `0 2px 3px -1px var(--note-shadow)` for an inline note): alert notes and inline notes. `--note-shadow` is `rgba(60, 45, 0, 0.2)`, and `rgba(255, 255, 255, 0.1)` in the Dark theme.
 - **Modal shadow** (`0 22px 50px -18px var(--note-shadow)`): the Dialog and the ListModal. The side panel has an offset shadow in the same `--note-shadow` color.
@@ -353,11 +362,11 @@ The system is flat. Depth comes from borders, from Raised Paper on Paper, and fr
 
 ### Named Rules
 
-**The Stuck Things Rule.** A box, a button and a field have no shadow. A shadow means that the thing is on top of the paper.
+**The Stuck Things Rule.** A box, a button and a field have no shadow. A shadow means that the thing is on top of the paper. The boxes of the character sheet are cut out and laid on the page, so they have the Lift shadow.
 
 ## Shapes
 
-Borders do the work. A framed box has a 1.5px Strong Rule border and a 6px radius. Fields and tokens are square (radius 0), with a 1px Ink border. Buttons have a 6px radius, and small buttons and the X button have 4px. A checkbox has 2px. The mixed mark of a checkbox is a bar, 8px wide and 2px high. A file field has a 1.5px dashed Strong Rule line. A text field with a problem has a 2px Danger Red border. A token for a condition that takes the character out of the fight has a 2px border. The current row of a list with the tint look has a 3px Ink bar at its left. On a touch screen, a box that opens something has a corner mark: a 7px Muted Ink triangle, 4px in from its top-right corner. Slot circles and radio marks are circles. A Pact Magic slot is a diamond: a square turned 45 degrees. The use bubble has an 18px radius. Proficiency marks are filled squares. A note has a folded bottom-right corner. A stuck note has a tilt of about 2 degrees, and an alert note has no tilt. A flag tab is a flat flag shape.
+Borders do the work. A framed box has a 1.5px Strong Rule border and a 6px radius. On the character sheet it is a cut-out box with a 2px radius (see Boxes). Fields and tokens are square (radius 0), with a 1px Ink border. Buttons have a 6px radius, and small buttons and the X button have 4px. A checkbox has 2px. The mixed mark of a checkbox is a bar, 8px wide and 2px high. A file field has a 1.5px dashed Strong Rule line. A text field with a problem has a 2px Danger Red border. A token for a condition that takes the character out of the fight has a 2px border. The current row of a list with the tint look has a 3px Ink bar at its left. On a touch screen, a box that opens something has a corner mark: a 7px Muted Ink triangle, 4px in from its top-right corner. Slot circles and radio marks are circles. A Pact Magic slot is a diamond: a square turned 45 degrees. The use bubble has an 18px radius. Proficiency marks are filled squares. A note has a folded bottom-right corner. A stuck note has a tilt of about 2 degrees, and an alert note has no tilt. A flag tab is a flat flag shape.
 
 ## Components
 
@@ -400,8 +409,10 @@ A button is a ghost button unless one of these rules makes it solid. A critique 
 ### Cards / Containers
 
 - **Framed box:** a value in a box with its label under it, in Label type. A small control can be at the end of the label row, on its rule, for example a button that opens more.
+- **Cut-out box:** the look of each box on the character sheet and on the read-only sheet of the builder: a border of 42% Strong Rule on Paper and the Lift shadow. A framed box, a small box, the details box and the Gold box have a 2px radius, and the shaded panel has 3px. The other boxes keep their shape. A box that is a button keeps its Ink ring. The class `ui-cut-out` on a part gives its boxes this look, and `ui-cut-box` gives it to a box that the app draws itself.
+- **Washi tape** (`Tape`): a strip of pixel art, 96px wide and 20px high, turned by up to 2 degrees over the top edge of a box, with torn ends. It has one of 13 patterns and one of the accent colors. A framed box with a strip has 15px of space above its content, so the strip covers no word. It takes no clicks, and a screen reader does not see it. On the sheet, Attacks, Spellcasting, Features & traits, Equipment and the details box have one. The user can turn the tape of the sheet off in Preferences.
 - **Stat box:** a large value with a hanging oval for a second value, on Raised Paper.
-- **Box button:** a small box or a stat box can be one toggle button. The box keeps its look and its size. Hover gives it an inset 2px Ink ring. A pressed stat box has the ring and an Ink label. On the sheet, each ability box is a toggle that highlights the skills of its ability, and the Inspiration box is a toggle that shows a mark. A part of a box can also be a bare button: each part of the Hit points box and the Hit dice box open a small popup, and the Armor Class box opens the menu "Armor class shows".
+- **Box button:** a small box or a stat box can be one toggle button. The box keeps its look and its size. Hover and the keyboard focus give it an inset 2px Ink ring. A pressed stat box has the ring and an Ink label. On the sheet, each ability box is a toggle that highlights the skills of its ability, and the Inspiration box is a toggle that shows a mark. A part of a box can also be a bare button: each part of the Hit points box and the Hit dice box open a small popup, and the Armor Class box opens the menu "Armor class shows".
 - **Current / max:** the pair can keep the width of its largest value, so that it does not move when the value changes.
 - **Shaded panel:** a Panel area that groups related boxes.
 - **Shadow Strategy:** none. See Elevation & Depth.
@@ -425,7 +436,7 @@ A button is a ghost button unless one of these rules makes it solid. A critique 
 - **Home** has no tab. The logo in the rail links to it.
 - **Skip button:** the first Tab stop of each page is the button "Skip to the page". It shows only while it has the focus, at the top-left corner of the window: Paper text on an Ink fill, in Button type, with a 6px radius and the Info Blue focus ring. It puts the focus on the page block, past the logo and the tabs. It is a button and not a link, so the address does not change. A step of the builder has a skip button too, "Skip to Next", after its title. It has the same look, under the start of the title row and out of the flow, so nothing moves when it shows.
 - **Step rail:** the steps of the builder, as one row of buttons on a rule, in a `<nav>` named "Steps" with a list. A button shows the step number in 11px, then the name, in Inter 500, 13.5px, Muted Ink, at least 40px high. The current step has Ink text, a 3px Ink underline on the rule and `aria-current="step"`. The weight does not change, so the row does not move. A step with picks left shows the count as a yellow inline note after its name, and a step with picks to remove a red "Remove 1". The name of the button has the mark in words: "Class, choose 2". A step with nothing to pick is faded, and it still opens. Its text is Muted Ink mixed 86 percent with Paper, so it keeps 4.5 : 1, and under the pointer it is the full Muted Ink on the Panel fill. Each step keeps the place of its mark, the width of a one-digit count, also with no mark, so a new mark moves no other step. The row does not wrap: it scrolls sideways, and the current step scrolls into view.
-- **Tab row:** the tabs inside a box, for example the Features & traits box: the names in Inter 600, 11px small caps, Muted Ink, on a 1px Strong Rule. The open tab is Ink, with a 2px Ink line under its name that covers the rule. The row is one line and does not wrap. The tabs that do not fit go in a **More** menu at the end of the row, as radio items, and when the open tab is in the menu the More button shows its name. A name is cut at 132px with three dots, and its title is the full name. Under 720px a tab and the control at the end of the row (a bare button, for example the plus) are 44px high for a finger; the room is above the name, so the name stays on the rule.
+- **Tab row:** the tabs inside a box, for example the Features & traits box: the names in Inter 600, 11px small caps, Muted Ink, on a 1px Strong Rule. The open tab is Ink, with a 2px Ink line under its name that covers the rule. With `line="tape"` it has a strip of tape in place of the line, 10px high, as on the Features & traits box. The row is one line and does not wrap. The tabs that do not fit go in a **More** menu at the end of the row, as radio items, and when the open tab is in the menu the More button shows its name. The text of a name is cut at 128px with three dots, and its title is the full name. Under 720px a tab and the control at the end of the row (a bare button, for example the plus) are 44px high for a finger; the room is above the name, so the name stays on the rule.
 - **Left mark:** the mark at the right of a selection heading, in one box 22px high and 92px wide or more: "Choose 2" as a yellow inline note, "Remove 1" as a red one, or the check icon and "Done" in Muted Ink Inter 12.5px. In a popup where the user completes the selection, for example "Add spells", "Done" is Success Green and semibold. The mark is a part of the heading text for a screen reader: "Languages, Choose 2".
 
 ### Menu and small popup

@@ -6,6 +6,7 @@ import { GroupPart } from "../../GroupPart.tsx";
 import { LetterMark } from "../../LetterMark.tsx";
 import { CostButton, ResourceGroup, ResourceOption } from "../../Resource.tsx";
 import { TabRow, type TabRowTab, tabRowOpenId } from "../../TabRow.tsx";
+import { tapeStyle } from "../../tape-style.ts";
 import { UseBubble } from "../../UseBubble.tsx";
 import { Example, Examples, type GallerySection } from "../parts.tsx";
 
@@ -30,13 +31,13 @@ const MANY = [
 ].map(tab);
 
 /** A tab row with a panel that it names, in a box of the width of a sheet column. */
-function RowExample({ label, tabs, start }: { label: string; tabs: readonly TabRowTab[]; start: string }) {
+function RowExample({ label, tabs, start, line }: { label: string; tabs: readonly TabRowTab[]; start: string; line?: "tape" }) {
   const [value, setValue] = useState(start);
   const panelId = useId();
   const open = tabs.find((t) => t.id === value);
   return (
     <Example label={label} className="w-full max-w-[640px]">
-      <TabRow label="Shelves" tabs={tabs} value={value} onChange={setValue} panelId={panelId} />
+      <TabRow label="Shelves" tabs={tabs} value={value} onChange={setValue} panelId={panelId} line={line} />
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a tab panel takes the focus after its tab, as the ARIA tabs pattern says. */}
       <div id={panelId} role="tabpanel" aria-labelledby={tabRowOpenId(panelId)} tabIndex={0} className="py-3 text-sm">
         The entries of {open?.label}.
@@ -51,6 +52,9 @@ function TabRowExamples() {
       <RowExample label="Few tabs" tabs={FEW} start="all" />
       <RowExample label="Twelve tabs and a long name: a More menu" tabs={MANY} start="recipes" />
       <RowExample label="The open tab is in the menu" tabs={MANY} start="other" />
+      <div style={tapeStyle("stars", "blue")}>
+        <RowExample label="A strip of tape under the open tab" tabs={FEW} start="all" line="tape" />
+      </div>
     </Examples>
   );
 }

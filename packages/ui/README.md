@@ -505,7 +505,19 @@ bun run test       # vitest
     that holds content is a group named by its label. In a box that shows
     a value, the value is the group named by the label, so a screen reader
     reads the label with the value, and a test finds the value by its
-    label. `className`, where a pattern takes it, is for layout.
+    label. `className`, where a pattern takes it, is for layout. In a part
+    with the class `ui-cut-out`, the boxes look cut out of paper (ORC-644).
+    `ui-cut-box` gives that look to a box that the app draws itself.
+    - `Tape`: a strip of washi tape, 96px wide, over the top edge of a box
+      (ORC-646). It is the first child of a `FramedBox` or of a
+      `ui-cut-box`, and the framed box then makes room for it. `at` is its
+      middle in percent of the box, `turn` its angle in degrees, and `up`
+      the space above the edge in px. It takes no clicks, and a screen
+      reader does not see it. `tapeStyle(pattern, color)` gives the CSS
+      variables of a tape, for the `style` of the box or of an element
+      around it. The names of the patterns are in `TAPE_PATTERNS`, and
+      those of the colors in `ACCENT_COLORS`. The keys of both are in the
+      records of characters, so they do not change. Styles: `src/tape.css`.
     - `Label`: a label in the label style (Inter caps, 10.5px, muted).
     - `FramedBox`: content in a box, with the label under it on a
       hairline. With `labelId`, the box is not a group, and the caller
@@ -522,8 +534,8 @@ bun run test       # vitest
     - `toggle` (`BoxToggleProps`) on `SmallBox` or `StatBox` makes the
       whole box one bare `Toggle`, with the props of a Toggle:
       `pressed`, `onPressedChange`, `aria-label`, and the pointer and
-      focus events. The box keeps its look and its size. Under a mouse it
-      has an inset ring. A small box is named by its label, and its value
+      focus events. The box keeps its look and its size. Under a mouse and
+      with the keyboard focus it has an inset ring. A small box is named by its label, and its value
       shows the state, so give a mark in the value `aria-hidden`. A stat
       box is named by `aria-label`, else by `name` or the label. The oval
       and the value describe it. A pressed stat box has the inset ring and
@@ -679,7 +691,8 @@ bun run test       # vitest
     page, and the children are then the full label as a string. `Shell`
     takes the `width` of the page (`PageWidth`): `"text"` (720px),
     `"standard"` (960px) or `"full"` (the page column, 1200px at most).
-    The page sits at the left of the column (ORC-428). The first Tab stop
+    The page sits at the left of the column (ORC-428). `dots` puts the dots
+    of a notebook page on the page column (ORC-644). The first Tab stop
     of the shell is the button "Skip to the page". It shows only with the
     focus, and it puts the focus on the page (ORC-489).
   - `SkipButton`: a button that shows only while it has the focus, and that
@@ -700,7 +713,8 @@ bun run test       # vitest
     keeps it current with a ResizeObserver (ORC-481). A part that sticks
     below a stuck row reads it as its `top`.
   - `TabRow` and `tabRowOpenId`: tab names in small capitals on a rule
-    (ORC-472). The open tab has an ink line below it. `TabRow` takes a
+    (ORC-472). The open tab has an ink line below it, or with
+    `line="tape"` a 10px strip of the tape of `tapeStyle` (ORC-646). `TabRow` takes a
     `label` (the name of the tab list), `tabs` (`TabRowTab[]`, each
     `{ id, label }`), the open tab's `value`, `onChange(id)`, and the
     `panelId` of the owner's panel, which each tab controls. The owner
@@ -711,8 +725,8 @@ bun run test       # vitest
     `aria-haspopup="menu"`, text and name "More tabs") with a menu of the other
     tabs in row order, as radio items. When the open tab is in the menu,
     the More tabs button is the open tab and shows its name. A long menu
-    scrolls. A name is cut at 132px with three dots; its title and its
-    accessible name are the full name. Left and Right, Home and End move
+    scrolls. The text of a name is cut at 128px with three dots; its title
+    and its accessible name are the full name. Left and Right, Home and End move
     the focus between the tabs and the More tabs button; Enter or Space opens
     a tab or the menu. With no layout (a width of 0, as in jsdom), the row
     shows all the tabs. `end` is a small control after the tabs on the

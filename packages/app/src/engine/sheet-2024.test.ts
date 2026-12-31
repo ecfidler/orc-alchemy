@@ -30,6 +30,8 @@ describe("toSheet2024, the golden Fighter at level 20", () => {
     expect(sheet.race).toBe("Dwarf");
     expect(sheet.background).toBe("Soldier");
     expect(sheet.totalLevel).toBe(20);
+    // The style of the class is the same in both editions (ORC-646).
+    expect(sheet.style).toEqual({ pattern: "stripes", color: "gray", icon: "helmet" });
   });
 
   test("has the numbers of the golden character", () => {

@@ -45,6 +45,7 @@ export const sheet: Sheet = {
   alignment: "Lawful Good",
   classes: [{ key: "fighter", name: "Fighter", level: 3, hitDie: 10, subclass: "Champion" }],
   totalLevel: 3,
+  style: { pattern: "stripes", color: "gray", icon: "helmet" },
   xp: 900,
   abilities,
   proficiencyBonus: 2,

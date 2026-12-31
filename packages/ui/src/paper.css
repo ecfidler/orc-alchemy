@@ -11,14 +11,34 @@
     color: var(--ink-muted);
   }
 
+  /*
+   * The cut-out look (docs/design/notebook.md, "Cut-out boxes"): each box in a `ui-cut-out` part looks like paper that
+   * is cut out and laid on the page. `ui-cut-box` gives the look to a box that is not one of the package.
+   */
+  .ui-cut-out,
+  .ui-cut-box {
+    --box-edge: color-mix(in srgb, var(--rule-strong) 42%, var(--paper));
+    --box-lift: var(--lift);
+    --box-radius: 2px;
+    /* The shadow of a box that is a button, while it has its ink ring. */
+    --box-ring: inset 0 0 0 2px var(--ink), var(--lift);
+  }
+  .ui-cut-box {
+    background: var(--paper-raised);
+    border: 1.5px solid var(--box-edge);
+    border-radius: var(--box-radius);
+    box-shadow: var(--box-lift);
+  }
+
   /* Boxes have 1.5px borders. A stuck note sets the top padding of the box under it to 10px. */
   .ui-framed-box {
     display: grid;
     gap: 6px;
     padding: 8px 10px 6px;
     background: var(--paper-raised);
-    border: 1.5px solid var(--rule-strong);
-    border-radius: 6px;
+    border: 1.5px solid var(--box-edge, var(--rule-strong));
+    border-radius: var(--box-radius, 6px);
+    box-shadow: var(--box-lift, none);
   }
   .ui-framed-box > .ui-label:last-child {
     padding-top: 4px;
@@ -53,8 +73,9 @@
     align-items: center;
     overflow: hidden;
     background: var(--paper-raised);
-    border: 1.5px solid var(--rule-strong);
-    border-radius: 6px;
+    border: 1.5px solid var(--box-edge, var(--rule-strong));
+    border-radius: var(--box-radius, 6px);
+    box-shadow: var(--box-lift, none);
   }
   /* An empty value keeps the box's height: one line and the padding, as the box is border-box. */
   .ui-small-box-value {
@@ -81,8 +102,9 @@
     padding: 8px 2px 14px;
     text-align: center;
     background: var(--paper-raised);
-    border: 1.5px solid var(--rule-strong);
+    border: 1.5px solid var(--box-edge, var(--rule-strong));
     border-radius: 10px;
+    box-shadow: var(--box-lift, none);
   }
   .ui-stat-box > .ui-label {
     font-size: 13px;
@@ -119,13 +141,13 @@
     font: inherit;
     color: inherit;
     background: var(--paper-raised);
-    border: 1.5px solid var(--rule-strong);
+    border: 1.5px solid var(--box-edge, var(--rule-strong));
     cursor: pointer;
   }
   .ui-button.ui-small-box {
     padding: 0;
     text-align: left;
-    border-radius: 6px;
+    border-radius: var(--box-radius, 6px);
   }
   .ui-button.ui-stat-box {
     padding: 8px 2px 14px;
@@ -133,8 +155,11 @@
     border-radius: 10px;
   }
   .ui-box-toggle:hover,
+  .ui-box-toggle:focus-visible,
   .ui-stat-box.ui-box-toggle[data-pressed] {
-    box-shadow: inset 0 0 0 2px var(--ink);
+    box-shadow:
+      inset 0 0 0 2px var(--ink),
+      var(--box-lift, 0 0 transparent);
   }
   .ui-stat-box.ui-box-toggle[data-pressed] > .ui-label {
     color: var(--ink);
@@ -146,6 +171,9 @@
     padding: 10px;
     background: var(--panel);
     border-radius: 6px;
+  }
+  .ui-cut-out .ui-panel {
+    border-radius: 3px;
   }
 
   .ui-section-rule {

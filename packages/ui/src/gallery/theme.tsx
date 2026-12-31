@@ -32,6 +32,7 @@ export const ROLE_TOKENS = [
   "stain",
   "stain-wash",
   "desk",
+  "dots",
   "panel",
   "bubble",
 ] as const;

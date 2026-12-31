@@ -43,6 +43,10 @@
     min-width: 0;
     padding: 20px max(var(--ui-shell-margin-right), env(safe-area-inset-right, 0px)) 48px var(--ui-shell-margin-left);
   }
+  /* The dots of a notebook page (docs/design/notebook.md, "The dotted background"). The rail has none. */
+  .ui-shell-main:where([data-dots]) {
+    background: radial-gradient(circle at 10px 10px, var(--dots) 1.1px, transparent 1.5px) 8px 0 / 20px 20px;
+  }
   /* The page takes the focus from the skip link, and shows no ring: the focus is then at the start of the page. */
   .ui-shell-main:focus {
     outline: none;
