@@ -487,7 +487,7 @@ function Loaded({ who, looks: some, show }: StageProps) {
               change
                 ? `${door.title} is on. You may change forms as an action with no additional cost.`
                 : byOther
-                  ? "This spends none of your spell slots."
+                  ? "This does not use a spell slot."
                   : undefined
             }
             atZero={sheet.currentHitPoints === 0}

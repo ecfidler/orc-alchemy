@@ -394,7 +394,7 @@ function Loaded({
             change
               ? `${door.title} is on. You may change forms as an action with no additional cost.`
               : byOther
-                ? "This spends none of your spell slots."
+                ? "This does not use a spell slot."
                 : doorId === "cloak"
                   ? "Spends Cloak of the Bat (1 of 1 left)."
                   : undefined

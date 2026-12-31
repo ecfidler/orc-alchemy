@@ -176,7 +176,7 @@ const definition: PrototypeDefinition = {
         {
           id: "bear",
           label: "Worn items",
-          note: "Brown Bear with the shield on. Click the Armor Class for the rows, and open “Items the form wears” in the tab to change an item. The Attacks box has Multiattack under the table.",
+          note: "Brown Bear with the shield on. Click the Armor Class for the rows, and open “Unmerged items” in the tab to change an item. The Attacks box has Multiattack under the table.",
           states: { items: { ...inForm("brown-bear", "wild-shape", { worn: ["Shield"] }, { seen: SEEN, play: used(1) }), tab: "items" } },
           render: () => <Stage who="druid5" begin={inForm("brown-bear", "wild-shape", { worn: ["Shield"] }, { seen: SEEN, play: used(1) })} />,
         },

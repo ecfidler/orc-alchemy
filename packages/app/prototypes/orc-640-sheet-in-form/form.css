@@ -11,7 +11,8 @@
   content: "";
   position: absolute;
   left: calc(100% + 1px);
-  top: 0.14em;
+  /* The top right of the number: one block of the spark is above the digits. */
+  top: calc(0.03em - var(--block));
   width: calc(3 * var(--block));
   height: calc(3 * var(--block));
   background: var(--success);

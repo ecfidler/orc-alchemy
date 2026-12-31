@@ -36,3 +36,8 @@
     z-index: 5;
   }
 }
+
+/* The section opens above its line: the open chevron points up. */
+.items-above .ui-chevron-button[data-open] > .ui-chevron {
+  transform: rotate(-90deg);
+}

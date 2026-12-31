@@ -477,7 +477,8 @@ function FormPane(props: PaneProps) {
     </div>
   );
 
-  const wornText = "Checked items work as usual. The rest merge into the form and have no effect until you turn back. Ask your DM for approval.";
+  const wornText =
+    "Items you choose here work as normal. The rest merge into your new form and have no effect until you turn back. Ask your DM for approval to make sure your new form can utilize these items properly.";
   const itemChecks = (
     <div className="flex flex-col gap-2 font-sans text-[13.5px]">
       <div className="flex flex-wrap gap-x-5 gap-y-1.5">
@@ -495,10 +496,13 @@ function FormPane(props: PaneProps) {
     </div>
   );
   const merges = "Your items merge into this form and have no effect until you turn back.";
+  // The items open above the line, so the chevron points up when they are open.
   const itemsHeading = (
-    <ChevronButton name="Items the form wears" open={itemsOpen} onOpenChange={setItemsOpen}>
-      <span className="font-sans text-[13.5px] font-semibold">Items the form wears{worn.length > 0 ? `: ${worn.join(", ")}` : ""}</span>
-    </ChevronButton>
+    <span className="items-above">
+      <ChevronButton name="Unmerged items" open={itemsOpen} onOpenChange={setItemsOpen}>
+        <span className="font-sans text-[13.5px] font-semibold">Unmerged items{worn.length > 0 ? `: ${worn.join(", ")}` : ""}</span>
+      </ChevronButton>
+    </span>
   );
 
   const nameBlock = (
@@ -524,7 +528,7 @@ function FormPane(props: PaneProps) {
         <div className="mt-3 border-y border-rule-strong py-2.5">
           {door.items ? (
             <>
-              <p className="mb-2 font-sans text-[13.5px] font-semibold">Items the form wears</p>
+              <p className="mb-2 font-sans text-[13.5px] font-semibold">Unmerged items</p>
               {itemChecks}
             </>
           ) : (
@@ -586,7 +590,7 @@ function FormPane(props: PaneProps) {
             </Button>
           }
         >
-          <p className="mb-2.5 font-semibold">Items the form wears</p>
+          <p className="mb-2.5 font-semibold">Unmerged items</p>
           {itemChecks}
           <p className="mt-4">{costLine(props, cost)}</p>
         </Dialog>

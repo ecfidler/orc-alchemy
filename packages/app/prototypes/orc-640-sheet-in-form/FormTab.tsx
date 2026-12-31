@@ -103,8 +103,8 @@ function Items({ view }: { view: FormView }) {
   const { worn } = view.form;
   return (
     <div className="grid gap-1.5 font-sans">
-      <ChevronButton name="Items the form wears" open={open} onOpenChange={setOpen}>
-        <span className="font-sans text-[13.5px] font-semibold">Items the form wears{worn.length > 0 ? `: ${worn.join(", ")}` : ""}</span>
+      <ChevronButton name="Unmerged items" open={open} onOpenChange={setOpen}>
+        <span className="font-sans text-[13.5px] font-semibold">Unmerged items{worn.length > 0 ? `: ${worn.join(", ")}` : ""}</span>
       </ChevronButton>
       {open && (
         <>
@@ -120,7 +120,8 @@ function Items({ view }: { view: FormView }) {
             ))}
           </div>
           <p className="text-[12.5px] leading-[1.45] text-ink-muted [text-wrap:pretty]">
-            Checked items work as usual. The rest merge into the form and have no effect until you turn back. Ask your DM for approval.
+            Items you choose here work as normal. The rest merge into your new form and have no effect until you turn back. Ask your DM for approval to make
+            sure your new form can utilize these items properly.
           </p>
         </>
       )}

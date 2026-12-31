@@ -72,7 +72,7 @@ const definition: PrototypeDefinition = {
         {
           id: "foot",
           label: "A: at the bottom (picked)",
-          note: "Druid 5. Transform stays in view at the bottom while the stat block scrolls. “Items the form wears” opens above it. After Transform, the sheet spends the use and the note has Undo. The sheet in a form is ORC-640, so nothing else changes on it here.",
+          note: "Druid 5. Transform stays in view at the bottom while the stat block scrolls. “Unmerged items” opens above it. After Transform, the sheet spends the use and the note has Undo. The sheet in a form is ORC-640, so nothing else changes on it here.",
           states: { items: { ...start, "items-open": true, worn: ["Shield"] } },
           render: () => <Stage who="druid5" start="wild-shape" frame="foot" begin={start} />,
         },
