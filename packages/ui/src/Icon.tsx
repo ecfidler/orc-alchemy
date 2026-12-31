@@ -1,6 +1,12 @@
 // Drawn icons (docs/design/theme.md, "Icons"). Each is an SVG in the text
 // color (currentColor), and is decoration: it has aria-hidden, so the text
 // beside it names the control or the label.
+import { ARCANA_ICONS } from "./icons-arcana.ts";
+import { CREATURE_ICONS } from "./icons-creatures.ts";
+import { THING_ICONS } from "./icons-things.ts";
+
+/** The icons that are only for stickers (ORC-645). */
+const STICKER_ICONS = { ...ARCANA_ICONS, ...CREATURE_ICONS, ...THING_ICONS } as const;
 
 // The pixel icons, from Ethan's 16px sprite sheet. Each icon is 16 rows of 16 characters, one for each pixel:
 // "#" is the shape, "+" is the edge above it, "o" is the shadow below it, and "." is empty. To change an icon, change its rows.
@@ -531,22 +537,31 @@ const PIXEL_ICONS = {
     ".......##.......",
     ".......oo.......",
   ],
+  // The icons that are only for stickers (ORC-645).
+  ...STICKER_ICONS,
 } as const;
 
 export type PixelIconName = keyof typeof PIXEL_ICONS;
 
-/** The name of each pixel icon, in the order of the sprite sheet. The gallery shows them all (ORC-417). */
+/** The name of each pixel icon: those of the sprite sheet in its order, then the sticker icons. The gallery shows them all (ORC-417). */
 export const PIXEL_ICON_NAMES = Object.keys(PIXEL_ICONS) as PixelIconName[];
 
+/** The names of the sticker icons. */
+export const STICKER_ICON_NAMES = Object.keys(STICKER_ICONS) as (keyof typeof STICKER_ICONS)[];
+
+/** The 16 rows of an icon. */
+export const iconRows = (name: PixelIconName): readonly string[] => PIXEL_ICONS[name];
+
 // The gray of the edge and of the shadow in the sprite sheet, as a part of the text color. So the icon is correct on paper, in dark mode and in a solid button.
-const TONES = [
-  [/#+/g, 1],
-  [/\++/g, 0.75],
-  [/o+/g, 0.25],
+// A sticker has a color for each tone, by its name.
+export const TONES = [
+  [/#+/g, 1, "shape"],
+  [/\++/g, 0.75, "edge"],
+  [/o+/g, 0.25, "shadow"],
 ] as const;
 
 /** One SVG path for the pixels of one tone: a rectangle for each run of pixels in a row. `runs` finds the runs of the tone. */
-function tonePath(rows: readonly string[], runs: RegExp): string {
+export function tonePath(rows: readonly string[], runs: RegExp): string {
   return rows.map((row, y) => [...row.matchAll(runs)].map((run) => `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`).join("")).join("");
 }
 

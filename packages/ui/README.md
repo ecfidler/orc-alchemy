@@ -127,7 +127,8 @@ bun run test       # vitest
     "x", "check", "download", "moon", "sparkles", "external", "left",
     "plus", "minus", "trash", "import", "dice", "save", "lock", "up",
     "down", "anger", "note", "sun", "leaf", "helmet", "figure", "shield",
-    "arrow", "dagger", "spiral", "chain" or "book" (`PixelIconName`). It has `aria-hidden`. `docs/design/theme.md`,
+    "arrow", "dagger", "spiral", "chain", "book" or one of the 67 icons
+    for stickers (`PixelIconName`). It has `aria-hidden`. `docs/design/theme.md`,
     "Icons", gives the one use of each icon. In a `Button` or a
     `ButtonLink`, use `icon`. Styles: `src/button.css`.
     `className` is for layout.
@@ -518,6 +519,12 @@ bun run test       # vitest
       around it. The names of the patterns are in `TAPE_PATTERNS`, and
       those of the colors in `ACCENT_COLORS`. The keys of both are in the
       records of characters, so they do not change. Styles: `src/tape.css`.
+    - `Sticker`: a pixel icon as a die-cut sticker, with a dark outline and
+      a white edge that follow its shape (ORC-645). `icon` is a
+      `PixelIconName`, `color` a key of `ACCENT_COLORS`, `size` 24, 48 or
+      72, and `turn` its angle in degrees. It has `aria-hidden`: put a text
+      beside it when it has a meaning. `className` is for layout. Styles:
+      `src/sticker.css`.
     - `Label`: a label in the label style (Inter caps, 10.5px, muted).
     - `FramedBox`: content in a box, with the label under it on a
       hairline. With `labelId`, the box is not a group, and the caller

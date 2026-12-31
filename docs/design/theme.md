@@ -577,7 +577,8 @@ a shadow of 1 pixel below it. `PixelIcon` in the package draws an icon at
 16px, so each pixel of the art is one CSS pixel. The shape has the text
 color, the edge has 75 percent of it, and the shadow has 25 percent of it.
 Thus one drawing is correct on paper, in dark mode, and in a solid button.
-The rows of each icon are in `packages/ui/src/Icon.tsx`. `Button` and
+The rows of each icon are in `packages/ui/src/Icon.tsx`, and those of the
+sticker icons are in the `icons-*.ts` files beside it. `Button` and
 `ButtonLink` take the name of an icon in `icon`.
 
 | Icon | Use |
@@ -616,7 +617,9 @@ class block. See the [Character builder spec](character-builder.md#the-class-ste
 In the Compendium, it is in a card of the classes list and before the
 name of the entry of a class. See the [Compendium spec](compendium.md).
 The package has no 5e words, so the name of an icon is the name of its
-drawing, and the app holds the list of the icon of each class.
+drawing, and the app holds the list of the icon of each class. A sticker is
+the exception to the rule: a rogue can have the leaf of the druid as its
+sticker.
 
 | Class | Icon | Drawing |
 | --- | --- | --- |
@@ -632,6 +635,15 @@ drawing, and the app holds the list of the icon of each class.
 | Sorcerer | `spiral` | A spiral. |
 | Warlock | `chain` | A chain link. |
 | Wizard | `book` | An open book. |
+
+**Stickers** (ORC-645). A `Sticker` is a pixel icon that is cut out around
+its shape: a dark outline, then a white edge, then a soft shadow. The shape
+has the sticker color of an accent color, with a lighter edge above it and
+a darker shadow below it. A sticker is 24px, 48px or 72px, so its pixels
+stay sharp. It is decoration, with `aria-hidden`. 67 pixel icons are only
+for stickers, and no control uses them. Their names are in
+[Notebook look § The icons](notebook.md#the-icons), and the look is in
+[Notebook look § Stickers](notebook.md#stickers).
 
 **Split button and popup.** The
 [Sheet interactivity spec](sheet-interactivity.md) adds two parts. A split

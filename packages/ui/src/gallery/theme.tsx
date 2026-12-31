@@ -1,5 +1,7 @@
 // The theme sections of the gallery (ORC-417): the role tokens, the type and the icons.
-import { LockIcon, PIXEL_ICON_NAMES, PixelIcon } from "../Icon.tsx";
+import { LockIcon, PIXEL_ICON_NAMES, PixelIcon, type PixelIconName, STICKER_ICON_NAMES } from "../Icon.tsx";
+import { Sticker } from "../Sticker.tsx";
+import { ACCENT_COLORS, type AccentColor } from "../tape-style.ts";
 import { Example, Examples, type GallerySection } from "./parts.tsx";
 
 /** The role tokens of `theme.css`, in its order. `gallery.test.tsx` keeps the list the same as the file. */
@@ -74,10 +76,13 @@ function TypeSamples() {
   );
 }
 
+const CONTROL_ICON_NAMES = PIXEL_ICON_NAMES.filter((name) => !(STICKER_ICON_NAMES as readonly PixelIconName[]).includes(name));
+const COLORS = Object.keys(ACCENT_COLORS) as AccentColor[];
+
 function Icons() {
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3">
-      {PIXEL_ICON_NAMES.map((name) => (
+      {CONTROL_ICON_NAMES.map((name) => (
         <li key={name} className="flex items-center gap-2 font-sans text-[12px]">
           <PixelIcon name={name} className="shrink-0" />
           {name}
@@ -91,8 +96,49 @@ function Icons() {
   );
 }
 
+/** Each icon in ink and as a sticker. */
+function StickerIcons() {
+  return (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-3">
+      {STICKER_ICON_NAMES.map((name, i) => (
+        <li key={name} className="flex items-center gap-2 font-sans text-[12px]">
+          <PixelIcon name={name} className="ui-icon-alone" />
+          <Sticker icon={name} color={COLORS[i % COLORS.length]} />
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Stickers() {
+  return (
+    <Examples stack>
+      <Example label="24px, 48px and 72px">
+        <div className="flex items-center gap-4">
+          {([24, 48, 72] as const).map((size) => (
+            <Sticker key={size} icon="leaf" color="green" size={size} />
+          ))}
+        </div>
+      </Example>
+      <Example label="The accent colors">
+        <div className="flex flex-wrap gap-3">
+          {COLORS.map((color) => (
+            <Sticker key={color} icon="potion" color={color} />
+          ))}
+        </div>
+      </Example>
+      <Example label="Turned by 7 degrees">
+        <Sticker icon="book" color="blue" turn={7} />
+      </Example>
+    </Examples>
+  );
+}
+
 export const THEME_SECTIONS: readonly GallerySection[] = [
   { id: "tokens", title: "Role tokens", shows: [], Body: TokenSwatches },
   { id: "type", title: "Type", shows: [], Body: TypeSamples },
   { id: "icons", title: "Icons", shows: ["PixelIcon", "LockIcon"], Body: Icons },
+  { id: "sticker-icons", title: "Sticker icons", shows: [], Body: StickerIcons },
+  { id: "sticker", title: "Sticker", shows: ["Sticker"], Body: Stickers },
 ];

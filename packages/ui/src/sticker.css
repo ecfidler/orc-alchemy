@@ -1,0 +1,33 @@
+/* Stickers (docs/design/notebook.md, "Stickers"). The Sticker gives the variables --sticker and --sticker-outline. */
+
+@layer components {
+  .ui-sticker {
+    display: block;
+    flex: none;
+    overflow: visible;
+    filter: drop-shadow(0 1px 1px rgba(40, 30, 0, 0.4));
+  }
+  /* The two lines around the shape, in pixels of the icon. Round corners make them follow the shape as a cut does. */
+  .ui-sticker-paper {
+    fill: #ffffff;
+    stroke: #ffffff;
+    stroke-width: 5.6;
+    stroke-linejoin: round;
+  }
+  /* This also fills the holes of the icon. */
+  .ui-sticker-outline {
+    fill: var(--sticker-outline);
+    stroke: var(--sticker-outline);
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+  }
+  .ui-sticker-shape {
+    fill: var(--sticker);
+  }
+  .ui-sticker-edge {
+    fill: color-mix(in srgb, var(--sticker) 45%, #ffffff);
+  }
+  .ui-sticker-shadow {
+    fill: color-mix(in srgb, var(--sticker) 58%, var(--sticker-outline));
+  }
+}
