@@ -10,13 +10,14 @@ import type { SeenForm } from "../forms/seen-forms.ts";
 import { type FormSource, type Transform, transformRefusal } from "../forms/source.ts";
 import { usePhone } from "../state/phone.ts";
 import type { useMonsters } from "../state/use-monsters.ts";
-import { FormBar, type FormItem } from "./FormBar.tsx";
+import { FormBar } from "./FormBar.tsx";
 import { FORM_ROW, FormList, NO_FORMS } from "./FormList.tsx";
 import { FormPanel, NoForm } from "./FormPanel.tsx";
 import { LIST_PANE, PANES, tabStopOf, useFocusReturn } from "./list-parts.tsx";
 import { HeaderBoxes, PopupHeader } from "./PopupHeader.tsx";
 import { PopupSaveNote } from "./SaveFailedNote.tsx";
 import { useAnnounce, useSearchMessage } from "./status-line.ts";
+import type { FormItem } from "./UnmergedItems.tsx";
 
 export interface FormPopupProps {
   open: boolean;
@@ -37,6 +38,8 @@ export interface FormPopupProps {
   items: readonly FormItem[];
   /** Starts the form. The owner closes the popup. */
   onTransform: (transform: Transform) => void;
+  /** Gives the element that gets the focus at the close, or null for the control that opened the popup. */
+  finalFocus: () => HTMLElement | null;
 }
 
 /** The attribute that marks "Back to the list" of the form view on a phone. */
@@ -50,10 +53,11 @@ const focusTarget = (panes: Element | null) =>
   null;
 
 /**
- * The popup. The X, Escape and a click outside close it, and the focus then goes back to the control that opened it, also
- * after Transform. At the open, the focus is on the selected row. The body mounts at each open, so its state is new.
+ * The popup. The X, Escape and a click outside close it, and the focus then goes back to the control that opened it.
+ * After Transform it goes to the tab of the form. At the open, the focus is on the selected row. The body mounts at each
+ * open, so its state is new.
  */
-export function FormPopup({ open, onOpenChange, accent, ...body }: FormPopupProps) {
+export function FormPopup({ open, onOpenChange, accent, finalFocus, ...body }: FormPopupProps) {
   const panes = useRef<HTMLDivElement>(null);
   const { title, line, boxes } = body.source;
   return (
@@ -71,6 +75,7 @@ export function FormPopup({ open, onOpenChange, accent, ...body }: FormPopupProp
         </PopupHeader>
       }
       initialFocus={() => focusTarget(panes.current)}
+      finalFocus={finalFocus}
     >
       <PopupSaveNote focusTarget={focusTarget} />
       <Body panes={panes} {...body} />
@@ -78,7 +83,7 @@ export function FormPopup({ open, onOpenChange, accent, ...body }: FormPopupProp
   );
 }
 
-type BodyProps = Omit<FormPopupProps, "open" | "onOpenChange" | "accent"> & { panes: RefObject<HTMLDivElement> };
+type BodyProps = Omit<FormPopupProps, "open" | "onOpenChange" | "accent" | "finalFocus"> & { panes: RefObject<HTMLDivElement> };
 
 /** The panes when the creatures are there; until then, the state of the load in the place of the list. */
 function Body({ monsters: { creatures, problem, retry }, ...props }: BodyProps) {

@@ -17,8 +17,17 @@ import { HitDiceBox } from "./HitDiceBox.tsx";
 import { HitPointsBox } from "./HitPointsBox.tsx";
 import { RowBox, type RowBoxMenu } from "./sheet-parts.tsx";
 
+interface VitalsPanelProps {
+  sheet: Sheet;
+  preview: boolean;
+  narrow: boolean;
+  play: SheetPlay | undefined;
+  /** Opens the tab of the form, after a click on the name of its token. */
+  onOpenForm?: () => void;
+}
+
 /** The vitals panel. `preview` and `play` are the props of CharacterSheet; `narrow` is a sheet under 720px. */
-export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; preview: boolean; narrow: boolean; play: SheetPlay | undefined }) {
+export function VitalsPanel({ sheet, preview, narrow, play, onOpenForm }: VitalsPanelProps) {
   const vitals = useRef<HTMLDivElement>(null);
   // The name of the spell of the concentration mark, for the status text when the hit points go to 0 and it ends (ORC-486).
   const markName = useMarkName(sheet.concentration ?? "");
@@ -86,7 +95,13 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
             />
           )}
         </div>
-        <ConditionsBox sheet={sheet} onAction={play?.onConditions} onTurnBack={play?.onTurnBack} popupWidthOf={narrow ? vitals : null} />
+        <ConditionsBox
+          sheet={sheet}
+          onAction={play?.onConditions}
+          onTurnBack={play?.onTurnBack}
+          onOpenForm={play && onOpenForm}
+          popupWidthOf={narrow ? vitals : null}
+        />
       </ShadedPanel>
     </div>
   );

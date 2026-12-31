@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T20:43:19Z }
+generated: { by: claude-code/agent, at: 2026-12-31T20:51:58Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1712,6 +1712,12 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     "1d10 Force (2 beams)". A cantrip takes the numbers of the class that
     knows it. A cantrip of a source with no caster numbers, such as a race
     cantrip, has no row.
+
+    In a form (ORC-662), the attacks of the creature are the first rows.
+    The rest of the text of an attack is in 13px `--ink-muted` under its
+    numbers, across the columns, with no line between the two. The other
+    actions are under the table in the form of the stat block. A limited
+    action has its circles after its name, 15px, in the blue of the uses.
 * **Names.** The 2014 sheet takes the name of an item and of a language
   from the content lists of the engine, from the custom magic items and
   from the languages of the loaded packs (ORC-105): "Crossbow, light",
@@ -1737,7 +1743,18 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     is off (ORC-646). The row is one line and does not wrap. The tabs that
     do not fit go in a **More** menu at the end of the row. When the open
     tab is in the menu, the More button shows its name. The text of a name
-    is cut at 128px with three dots, and its title is the full name.
+    is cut at 128px with three dots, and its title is the full name. The
+    tab of a form keeps its full name, at most the width of the row
+    (ORC-662).
+  * **The tab of a form** (ORC-662) has the name of the creature in 24px
+    semibold and its size, type and alignment in 15px italic, with "Turn
+    back" at the right. "Unmerged items" is one line in 13.5px semibold
+    Inter with a chevron. Then comes [the stat block](#the-stat-block).
+  * **An entry with no effect in a form** (ORC-662) has its text and its
+    controls in `--ink-muted`. An item that merged into the form also has
+    the box tag "Merged" after its name. In a replacing form, the line
+    "Your class features, race traits and feats have no effect in this
+    form." is at the top of the tab, in 13px muted Inter.
   * **The All tab** has six sections, each with a small caps heading on a
     rule: Resources (one bubble for each count), Items, Actions, Bonus
     Actions, Reactions, and Features, Traits, and Feats.
@@ -1907,8 +1924,8 @@ The stat block of a creature prints as lines, as the SRD does (ORC-655).
 What it shows, and in which order, is in
 [`wild-shape.md` § The stat block](wild-shape.md#the-stat-block).
 
-* **The text** is 16px. Each fact is a semibold label and its value on one
-  line. A long value wraps.
+* **The text** is 16px, and 15px in the tab of a form. Each fact is a
+  semibold label and its value on one line. A long value wraps.
 * **The groups** are the defenses, the ability scores and the other facts.
   A 1.5px rule in `--ink` is over the first group, between two groups and
   under the last one. A group with no line has no rule.

@@ -3,7 +3,8 @@
 // numbers. Only the sheet page shows them: the builder, Level up and the Characters page have the normal values of toSheet.
 import type { Character2014 } from "./character-2014.ts";
 import { concentrationEnded, speedAt, statusOf } from "./conditions.ts";
-import { engine2014, type PlayForm } from "./engine-2014.ts";
+import { engine2014, type MonsterRecord2014, type PlayForm } from "./engine-2014.ts";
+import { type FormActions, formActions } from "./form-play.ts";
 import { dieName, hitDiceOf } from "./hit-dice.ts";
 import type { AcPick } from "./play.ts";
 import type { PlayAction } from "./play-change.ts";
@@ -26,9 +27,21 @@ export interface SheetForm {
   speedText: string | null;
   /** The special senses besides Darkvision, each with its values, or the text of the senses when it has no numbers. */
   senses: [label: string, values: string[]][];
+  /** True for a form that keeps the class features, the race traits and the feats, such as Wild Shape. */
+  keeps: boolean;
+  /** The stat block of the creature. */
+  monster: MonsterRecord2014;
+  /** The attacks, the other actions and the limits of the creature. */
+  actions: FormActions;
+  /** The identities of the equipped items that the form wears. Each other one is merged. */
+  unmerged: readonly string[];
   /** The normal sheet: the values that wait until the character turns back. */
   normal: Sheet;
 }
+
+/** The identities of the equipped items that the form does not wear: they have no effect on it. None with no form. */
+export const mergedItems = (form: SheetForm | undefined, equipped: readonly { identity: string }[]): ReadonlySet<string> =>
+  new Set(form ? equipped.map(({ identity }) => identity).filter((identity) => !form.unmerged.includes(identity)) : []);
 
 /** The druid level from which a druid casts in Wild Shape (Beast Spells). */
 const BEAST_SPELLS_LEVEL = 18;
@@ -97,6 +110,7 @@ export function sheetInForm(normal: Sheet): Sheet {
   const { built } = formed;
   const source = keyToName(form.source);
   const noCasting = noCastingIn(form, character);
+  const keeps = engine2014().isKeepingForm(form);
   const isMoving = speedAt(formed, SOME_FEET) > 0;
   return {
     ...normal,
@@ -117,6 +131,10 @@ export function sheetInForm(normal: Sheet): Sheet {
       noCasting,
       speedText: isMoving ? (built.form?.speedText ?? null) : null,
       senses: sensesInForm(formed),
+      keeps,
+      monster: form.creature,
+      actions: formActions(form),
+      unmerged: keeps ? form.unmerged : [],
       normal,
     },
   };

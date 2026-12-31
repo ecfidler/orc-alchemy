@@ -34,6 +34,7 @@ import { currentId, evaluationOf } from "../engine/character-2014.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import { type ConcentrationNote, conditionsChange } from "../engine/conditions.ts";
 import { EngineGate } from "../engine/EngineGate.tsx";
+import { formItemsChange, formSpentChange } from "../engine/form-play.ts";
 import { hitDiceChange } from "../engine/hit-dice.ts";
 import { hitPointsChange } from "../engine/hit-points.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
@@ -199,6 +200,7 @@ function SheetPage() {
   const [spells, setSpells] = useState<{ open: boolean; at?: SpellRef }>({ open: false });
   // The popup that picks a form (ORC-657).
   const [transforming, setTransforming] = useState(false);
+  const [formStarts, setFormStarts] = useState(0);
   // The status toast of the sheet (ORC-326): what the last action changed, also a cast in the Spells panel. It starts
   // empty, and it belongs to its character. Each action gives the text a new key, so that the toast shows a text that
   // is the same as the last one again, and a screen reader reads it again. The concentration note comes with Damage;
@@ -311,6 +313,15 @@ function SheetPage() {
               ...itemHandlers(content, { say, refuse }),
               // In a form, the menu "Show AC for" picks the row for this form and equips nothing.
               ...(sheet.form && { onAcPick: (pick) => say(changePlay(formAcChange(pick)).status) }),
+              formStarts,
+              onFormUses: (name, spent) => {
+                changePlay(formSpentChange(name, spent));
+                say("");
+              },
+              onFormItems: (unmerged) => {
+                changePlay(formItemsChange(unmerged));
+                say("");
+              },
               onTurnBack: () => {
                 const { status: text, undo } = changePlay(turnBackChange);
                 say(text, { undo });
@@ -323,7 +334,14 @@ function SheetPage() {
               onOrganization: changeOrganization,
             }}
           />
-          <WildShapePopup open={transforming} onOpenChange={setTransforming} accent={sheet.style.color} inventory={inventory} say={say} />
+          <WildShapePopup
+            open={transforming}
+            onOpenChange={setTransforming}
+            accent={sheet.style.color}
+            inventory={inventory}
+            say={say}
+            onStart={() => setFormStarts((n) => n + 1)}
+          />
           {sheet.spellcasting && (
             <SpellsPanel
               open={spells.open}

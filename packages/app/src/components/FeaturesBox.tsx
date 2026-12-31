@@ -6,12 +6,26 @@
 // row and the footer ("The box"). The tabs have the order of the organization of the character, and the Organize mode
 // moves their items and options (ORC-474, "The Organize mode"). The row has the order, the hidden tabs and the user tabs
 // of the organization, and the mode has the controls of the tabs (ORC-475, TabControls.tsx).
-import { Button, FactLine, FramedBox, GroupPart, ResourceGroup, ResourceOption, TabRow, tabRowOpenId, UseBubble, useHeightVar } from "@orc-alchemy/ui";
-import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from "react";
+// In a form, the tab of the form is right after All (ORC-662, FormTab.tsx).
+import {
+  Button,
+  FactLine,
+  FramedBox,
+  GroupPart,
+  ResourceGroup,
+  ResourceOption,
+  TabRow,
+  type TabRowTab,
+  tabRowOpenId,
+  UseBubble,
+  useHeightVar,
+} from "@orc-alchemy/ui";
+import { type ReactNode, type RefObject, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Edition } from "../engine/edition.ts";
 import type { Organization } from "../engine/organization.ts";
 import type { Sheet, SheetFeature } from "../engine/sheet.ts";
 import { recoveryTag } from "../engine/sheet-features.ts";
+import { mergedItems, type SheetForm } from "../engine/sheet-form.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { allRowIds, type Closer, openProps, useClosed } from "../features/closing.ts";
 import { organizedTab } from "../features/organize.ts";
@@ -21,12 +35,16 @@ import { storedFeaturesTab, storeFeaturesTab } from "../state/features-tab.ts";
 import { useSheetTape } from "../state/notebook-preferences.ts";
 import { bubbleUses, EntrySection, Features, typeMark } from "./EntrySection.tsx";
 import { FooterLinks, NoEntries } from "./FeaturesParts.tsx";
+import { FormTab } from "./FormTab.tsx";
+import { FEATURES_BOX, type FormTabState, openTabElement } from "./form-tab.ts";
 import { type ItemRowControls, ItemRowView, ItemSection } from "./ItemRows.tsx";
 import { SheetText } from "./LongText.tsx";
+import { NoEffect } from "./Merged.tsx";
 import { OrganizeList, organizeHint, useOrganizeMode } from "./OrganizeList.tsx";
 import { type Costs, optionCost, ResourceSection, resourceBubbleProps } from "./ResourceEntries.tsx";
 import { SheetTape } from "./SheetTape.tsx";
 import { useTabControls } from "./TabControls.tsx";
+import type { FormItem } from "./UnmergedItems.tsx";
 
 /** The name of the box. It is also the name of its tab list. */
 const BOX = "Features & traits";
@@ -39,16 +57,22 @@ type OnUses = SheetPlay["onUses"];
  */
 const PHONE_TOP = "grid gap-2.5 scroll-mt-[var(--ui-tabs-height,0px)] [--ui-sticky-top:calc(var(--ui-tabs-height,0px)+var(--features-row-height,0px))]";
 
+/** The id of the tab of the form in the row. It is never the stored tab. */
+const FORM_TAB = "form";
+
+/** The line over the entries of a replacing form. */
+const NO_FEATURES = "Your class features, race traits and feats have no effect in this form.";
+
 /** The organization of a character with no change: the layout of the app. */
 const APP_LAYOUT: Organization = {};
 
-/** What an item of a tab needs: the spent uses, the popup of Wild Shape, the cost buttons, the open state and the stuck headings. */
-type ItemProps = { onUses?: OnUses; onTransform?: SheetPlay["onTransform"]; costs: Costs; closer: Closer; sticky?: boolean };
+/** What an item of a tab needs: the merged items, the spent uses, the popup of Wild Shape, the cost buttons, the open state and the stuck headings. */
+type ItemProps = { merged?: ReadonlySet<string>; onUses?: OnUses; onTransform?: SheetPlay["onTransform"]; costs: Costs; closer: Closer; sticky?: boolean };
 
-/** True when the box has something to show: a resource, the row of an item, or an entry. A sheet with none has no box. */
+/** True when the box has something to show: a form, a resource, the row of an item, or an entry. A sheet with none has no box. */
 export function hasFeatures(sheet: Sheet): boolean {
   const { resources, sections } = allSections(sheet);
-  return resources.length > 0 || (sheet.items?.length ?? 0) > 0 || sections.some(([, items]) => items.length > 0);
+  return sheet.form !== undefined || resources.length > 0 || (sheet.items?.length ?? 0) > 0 || sections.some(([, items]) => items.length > 0);
 }
 
 /**
@@ -70,6 +94,9 @@ export function hasFeatures(sheet: Sheet): boolean {
  * Done at the end of the footer. Each move writes `play.organization` at once.
  *
  * `onOpenItem`: opens the Inventory with an item (ORC-562). The name of an item row is then a button.
+ *
+ * `formTab`: when the tab of the form is open (form-tab.ts), and the equipped items for its checkboxes (ORC-662). In a
+ * replacing form, the entries are muted, with a line over them.
  */
 export function FeaturesBox({
   sheet,
@@ -78,6 +105,7 @@ export function FeaturesBox({
   play,
   scrolls = false,
   onOpenItem,
+  formTab,
 }: {
   sheet: Sheet;
   edition: Edition;
@@ -85,6 +113,7 @@ export function FeaturesBox({
   play?: SheetPlay;
   scrolls?: boolean;
   onOpenItem?: (identity: string) => void;
+  formTab?: FormTabState & { items: readonly FormItem[] };
 }) {
   const all = useMemo(() => allSections(sheet), [sheet]);
   // An app tab with a saved order shows it, in play and in the Organize mode (ORC-474); the All tab keeps the app order.
@@ -92,14 +121,15 @@ export function FeaturesBox({
   const tabs = useMemo(() => appTabs(sheet, edition).map((tab) => organizedTab(tab, organization)), [sheet, edition, organization]);
   // The row (ORC-475): the order of the organization, with the user tabs, without the hidden app tabs.
   const ordered = useMemo(() => orderedTabs(tabs, organization), [tabs, organization]);
-  const row = useMemo(() => ordered.filter((tab) => !tab.hidden), [ordered]);
+  const shown = useMemo(() => ordered.filter((tab) => !tab.hidden), [ordered]);
   const [chosen, setChosen] = useState(() => (characterId === undefined ? undefined : storedFeaturesTab(characterId)) ?? "all");
-  const open: SheetTab = row.find((tab) => tab.id === chosen) ?? row[0];
+  const open: SheetTab = shown.find((tab) => tab.id === chosen) ?? shown[0];
   const panelId = useId();
   const [tape] = useSheetTape();
   const panel = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const costs: Costs = { resources: sheet.resources, slots: sheet.spellcasting, onCost: play?.onCost };
+  const merged = mergedItems(sheet.form, formTab?.items ?? []);
   const { onUses, onTransform } = play ?? {};
   const itemControls: ItemRowControls = { onUses, onCost: play?.onCost, onUseItem: play?.onUseItem, onOpenItem };
 
@@ -111,6 +141,18 @@ export function FeaturesBox({
   // The Organize mode (ORC-474): local, not saved, so the sheet always opens in play. `said` is the text of the last move.
   const { organizing, said, setSaid, toggle, organizeButton, doneButton } = useOrganizeMode();
   const onOrganization = play?.onOrganization;
+  // The tab of the form is right after All, also with an order of the user. The Organize mode has no tab of the form.
+  const { form } = sheet;
+  const inPlay = organizing ? undefined : form;
+  const row = inPlay ? withFormTab(shown, inPlay) : shown;
+  const openForm = formTab?.open ? inPlay : undefined;
+  const shownTab = openForm ? FORM_TAB : open.id;
+  useFocusAfterForm(openForm !== undefined, form !== undefined, top);
+  // A change of the tab puts the list at its start, also when a form starts or ends (ORC-662).
+  useLayoutEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0;
+    if (shownTab === FORM_TAB) toStart(top.current);
+  }, [shownTab]);
   const footer = organizing ? (
     <FooterLinks>
       <Button ref={doneButton} variant="solid" size="small" onClick={toggle}>
@@ -130,16 +172,13 @@ export function FeaturesBox({
     )
   );
   const change = (id: string) => {
-    setChosen(id);
+    formTab?.setOpen(id === FORM_TAB);
     setSaid("");
-    if (characterId !== undefined) storeFeaturesTab(characterId, id);
-    // A change of the tab puts the list at its start: the top of the list, and the tab row in view.
-    if (panel.current) panel.current.scrollTop = 0;
-    // On a phone the row sticks below the flag tabs: the scroll margin of the start is their height.
-    const start = top.current;
-    if (start && start.getBoundingClientRect().top < (Number.parseFloat(getComputedStyle(start).scrollMarginTop) || 0)) {
-      start.scrollIntoView?.({ block: "start" });
+    if (id !== FORM_TAB) {
+      setChosen(id);
+      if (characterId !== undefined) storeFeaturesTab(characterId, id);
     }
+    toStart(top.current);
   };
 
   // The controls of the tabs in the mode (ORC-475): the plus, Add entries, Edit tabs and Reset, and their dialogs.
@@ -148,7 +187,14 @@ export function FeaturesBox({
   const lead =
     onOrganization && !organizing ? (
       <FooterLinks>
-        <Button ref={organizeButton} variant="link" onClick={toggle}>
+        <Button
+          ref={organizeButton}
+          variant="link"
+          onClick={() => {
+            if (openForm) change("all");
+            toggle();
+          }}
+        >
           Organize
         </Button>
       </FooterLinks>
@@ -162,7 +208,7 @@ export function FeaturesBox({
       top={top}
       lead={lead}
       footer={footer || undefined}
-      tabRow={<TabRow label={BOX} tabs={row} value={open.id} onChange={change} panelId={panelId} end={controls.plus} line={tape ? "tape" : "ink"} />}
+      tabRow={<TabRow label={BOX} tabs={row} value={shownTab} onChange={change} panelId={panelId} end={controls.plus} line={tape ? "tape" : "ink"} />}
       dialogs={controls.dialogs}
     >
       {organizing && (
@@ -183,42 +229,111 @@ export function FeaturesBox({
         aria-labelledby={tabRowOpenId(panelId)}
         className={scrolls ? "-mr-1 -ml-2 min-h-0 min-w-0 overflow-y-auto pr-1 pb-0.5 pl-2 outline-offset-0" : "min-w-0"}
       >
-        {organizing && onOrganization ? (
+        {openForm ? (
+          <FormTab form={openForm} items={formTab?.items ?? []} play={play} onTurnBack={play?.onTurnBack} />
+        ) : organizing && onOrganization ? (
           // In the mode the All tab has no rows: the status line says that it keeps the order of the app.
           open.id !== "all" && <OrganizeList tab={open} organization={organization} onChange={onOrganization} onSaid={setSaid} />
-        ) : open.id === "all" ? (
-          <div className="grid gap-4">
-            {all.resources.length > 0 && <ResourceSection entries={all.resources} controls={{ onUses, onTransform }} closer={closer} sticky />}
-            {all.items.length > 0 && <ItemSection rows={all.items} controls={itemControls} closer={closer} sticky />}
-            {all.sections.map(
-              ([section, items]) =>
-                items.length > 0 && <EntrySection key={section} section={section} items={items} onUses={onUses} closer={closer} sticky {...costs} />,
-            )}
-          </div>
-        ) : open.items.length === 0 ? (
-          <NoEntries />
         ) : (
-          <div className="grid gap-2.5 text-[14.5px]">
-            {open.items.map((item) =>
-              item.kind === "item" ? (
-                <ItemRowView key={item.id} row={item} controls={itemControls} closer={closer} sticky />
-              ) : (
-                <Item
-                  key={item.kind === "entry" ? item.feature.id : item.id}
-                  item={item}
-                  onUses={onUses}
-                  onTransform={onTransform}
-                  costs={costs}
-                  closer={closer}
-                  sticky
-                />
-              ),
-            )}
-          </div>
+          <TabEntries
+            tab={open}
+            all={all}
+            form={form}
+            merged={merged}
+            itemControls={itemControls}
+            onUses={onUses}
+            onTransform={onTransform}
+            costs={costs}
+            closer={closer}
+          />
         )}
       </div>
     </BoxFrame>
   );
+}
+
+/** The row with the tab of the form right after All. */
+const withFormTab = (row: readonly SheetTab[], { name }: SheetForm): TabRowTab[] =>
+  row.flatMap((tab) => (tab.id === "all" ? [tab, { id: FORM_TAB, label: name, full: true }] : [tab]));
+
+type TabEntriesProps = Omit<ItemProps, "sticky"> & {
+  tab: SheetTab;
+  all: ReturnType<typeof allSections>;
+  form?: SheetForm;
+  itemControls: ItemRowControls;
+};
+
+/** What a tab has in play: the sections of All, or the items of a different tab. The headings stick. */
+function TabEntries({ tab, all, form, merged, itemControls, onUses, onTransform, costs, closer }: TabEntriesProps) {
+  const noEffect = form !== undefined && !form.keeps;
+  const line = noEffect && tab.id !== "items" && <p className="mb-2.5 font-sans text-[13px] text-ink-muted">{NO_FEATURES}</p>;
+  if (tab.id === "all") {
+    return (
+      <>
+        {line}
+        <div className="grid gap-4">
+          {all.resources.length > 0 && (
+            <NoEffect on={noEffect}>
+              <ResourceSection entries={all.resources} controls={{ onUses, onTransform }} closer={closer} sticky />
+            </NoEffect>
+          )}
+          {all.items.length > 0 && <ItemSection rows={all.items} merged={merged} controls={itemControls} closer={closer} sticky />}
+          {all.sections.map(
+            ([section, items]) =>
+              items.length > 0 && (
+                <NoEffect key={section} on={noEffect}>
+                  <EntrySection section={section} items={items} merged={merged} onUses={onUses} closer={closer} sticky {...costs} />
+                </NoEffect>
+              ),
+          )}
+        </div>
+      </>
+    );
+  }
+  if (tab.items.length === 0) return <NoEntries />;
+  return (
+    <>
+      {line}
+      <div className="grid gap-2.5 text-[14.5px]">
+        {tab.items.map((item) =>
+          item.kind === "item" ? (
+            <ItemRowView key={item.id} row={item} merged={merged} controls={itemControls} closer={closer} sticky />
+          ) : (
+            <NoEffect key={item.kind === "entry" ? item.feature.id : item.id} on={noEffect}>
+              <Item item={item} merged={merged} onUses={onUses} onTransform={onTransform} costs={costs} closer={closer} sticky />
+            </NoEffect>
+          ),
+        )}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Puts the start of the box in view when it is above the window. On a phone the row sticks below the flag tabs: the
+ * scroll margin of the start is their height.
+ */
+function toStart(start: HTMLElement | null) {
+  if (start && start.getBoundingClientRect().top < (Number.parseFloat(getComputedStyle(start).scrollMarginTop) || 0)) {
+    // jsdom has no scrollIntoView.
+    start.scrollIntoView?.({ block: "start" });
+  }
+}
+
+/**
+ * When the form ends with its tab open, the focus was on the tab, on Turn back in it, or on the Undo of the toast, and
+ * they went with the form: it goes to the tab that opens, at the start of the box. A focus that is still on a control stays there.
+ */
+function useFocusAfterForm(tabOpen: boolean, inForm: boolean, start: RefObject<HTMLElement | null>) {
+  const wasOpen = useRef(tabOpen);
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (wasOpen.current && !inForm && (active === null || active === document.body)) {
+      toStart(start.current);
+      openTabElement()?.focus({ preventScroll: true });
+    }
+    wasOpen.current = tabOpen;
+  }, [tabOpen, inForm, start]);
 }
 
 /**
@@ -232,7 +347,7 @@ function BoxFrame({ scrolls, ...props }: FrameProps & { scrolls: boolean }) {
   return (
     <FramedBox label={BOX} action={footer} lead={lead} className="flex max-h-[max(100dvh,400px)] flex-col gap-1.5">
       <SheetTape box="features" />
-      <div ref={top} className="flex min-h-0 flex-col gap-2.5">
+      <div ref={top} {...{ [FEATURES_BOX]: "" }} className="flex min-h-0 flex-col gap-2.5">
         {tabRow}
         {children}
       </div>
@@ -261,7 +376,7 @@ function PhoneFrame({ top, lead, footer, tabRow, dialogs, children }: FrameProps
   return (
     <FramedBox label={BOX} className="isolate">
       <SheetTape box="features" />
-      <div ref={top} className={PHONE_TOP}>
+      <div ref={top} {...{ [FEATURES_BOX]: "" }} className={PHONE_TOP}>
         <div ref={stuckRow} className="sticky top-[var(--ui-tabs-height,0px)] z-[2] min-w-0 bg-[var(--ui-sticky-fill,var(--paper-raised))]">
           {tabRow}
         </div>
@@ -285,8 +400,8 @@ function PhoneFrame({ top, lead, footer, tabRow, dialogs, children }: FrameProps
  * full name and its type mark. A group closes by its id, and its heading sticks with `sticky`.
  */
 function Item({ item, ...props }: { item: Exclude<TabItem, { kind: "item" }> } & ItemProps) {
-  const { onUses, onTransform, costs, closer, sticky } = props;
-  if (item.kind === "entry") return <Features items={[item.feature]} onUses={onUses} marks form="tab" closer={closer} {...costs} />;
+  const { onUses, onTransform, costs, closer, sticky, merged } = props;
+  if (item.kind === "entry") return <Features items={[item.feature]} merged={merged} onUses={onUses} marks form="tab" closer={closer} {...costs} />;
   if (item.kind === "pick") {
     return (
       <GroupPart heading={item.name} sticky={sticky} {...openProps(closer, item.id)}>

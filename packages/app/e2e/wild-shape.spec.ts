@@ -173,12 +173,29 @@ test("a form moves no line of the saves and the skills, and its values stay afte
   await expect.poll(() => storedPlay(page)).toMatchObject({ form: { source: "wild-shape", creature: { key: "wolf" } } });
 });
 
-test("Undo of a Transform gives the focus back to the control that had it", async ({ page }) => {
+// Only a browser scrolls a list and measures the tab row.
+test("the tab of the form opens at the start of a scrolled list", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
   await openWithValues(page, DRUID, seen(["wolf", "Wolf"]));
-  await becomeWolf(page);
+  // By its CSS, because the popup hides the page from the roles.
+  const list = page.locator('[data-features-box] [role="tabpanel"]');
+  const toEnd = () => list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  const top = () => list.evaluate((element) => element.scrollTop);
+  await openPopup(page);
+  await toEnd();
+  expect(await top()).toBeGreaterThan(0);
+  await row(page, "Wolf").click();
+  await transform(page).click();
+  await expect(page.getByRole("tab", { name: "Wild Shape - Wolf" })).toBeFocused();
+  expect(await top()).toBe(0);
+  await toEnd();
+  expect(await top()).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Wild Shape - Wolf: show the stat block" }).click();
+  expect(await top()).toBe(0);
+  await toEnd();
   await toast(page).getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByRole("button", { name: "Hit points, 38 of 38" })).toBeVisible();
-  await expect(opener(page)).toBeFocused();
+  await expect(page.getByRole("tab", { name: "All", exact: true })).toBeFocused();
+  expect(await top()).toBe(0);
 });
 
 test("the normal value shows under a mouse and with the keyboard focus, and Escape and a scroll hide it", async ({ page }) => {
@@ -207,6 +224,7 @@ test.describe("on a phone", () => {
   test("a tap on a marked number shows its normal value, and a tap outside hides it; Turn back has a tap area of 40px", async ({ page }) => {
     await openWithValues(page, DRUID, seen(["wolf", "Wolf"]));
     await becomeWolf(page);
+    await expect(page.getByRole("tab", { name: "Wild Shape - Wolf" })).toBeFocused();
     await page.getByRole("tab", { name: "Stats", exact: true }).tap();
     const normal = page.locator(".ui-tooltip");
     await page.getByRole("button", { name: /^Stealth \+4\. / }).tap();
@@ -220,5 +238,25 @@ test.describe("on a phone", () => {
     expect(height).toBeLessThan(40);
     await page.touchscreen.tap(x + width / 2, y - 4);
     await expect(turnBack).toHaveCount(0);
+  });
+
+  test("the tab of a form with a long name fills the row, and the Undo of the Transform gives the focus to the tab that opens", async ({ page }) => {
+    const tabs = ["Combat", "Exploration", "Conversation"].map((name, i) => ({ "~:id": `user/${i + 1}`, "~:name": name }));
+    await openWithValues(page, DRUID, { ...seen(["giant-wolf-spider", "Giant Wolf Spider"]), "~:orc-alchemy.sheet/organization": { "~:user-tabs": tabs } });
+    await openPopup(page);
+    await row(page, "Giant Wolf Spider, Climbs").tap();
+    await transform(page).tap();
+    const name = "Wild Shape - Giant Wolf Spider";
+    const form = page.getByRole("tab", { name });
+    await expect(form).toBeFocused();
+    // The name is not cut.
+    expect(await form.evaluate((element) => [element, ...element.children].every((part) => part.scrollWidth <= part.clientWidth + 1))).toBe(true);
+    // The page scrolls here, and not the list.
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const listTop = async () => (await page.locator('[data-features-box] [role="tabpanel"]').boundingBox())!.y;
+    expect(await listTop()).toBeLessThan(0);
+    await toast(page).getByRole("button", { name: "Undo" }).tap();
+    await expect(page.getByRole("tab", { name: "All", exact: true })).toBeFocused();
+    expect(await listTop()).toBeGreaterThan(0);
   });
 });

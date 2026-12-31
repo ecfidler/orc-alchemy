@@ -755,7 +755,8 @@ bun run test       # vitest
     parent, which has `position: relative`, and out of the flow: "Skip to
     Next" after the title of a builder step (ORC-504).
   - `Tabs`: flag tabs that switch panels. It takes a `label` and `tabs`, each
-    `{ value, label, color, content }`. The first tab is open at first. The
+    `{ value, label, color, content }`. The first tab is open at first, or the
+    owner holds the open tab with `value` and `onValueChange` (ORC-662). The
     tab row sticks to the top of the page, and after a switch with the row
     stuck, the page scrolls back so the new panel starts under the row.
     Left and Right, Home and End move between the tabs. The root holds the
@@ -775,21 +776,22 @@ bun run test       # vitest
     gives the panel `role="tabpanel"`, `tabIndex={0}` and
     `aria-labelledby={tabRowOpenId(panelId)}`, a hidden copy of the open
     tab's name. The row is one line: a ResizeObserver measures it, and
-    when the tabs do not fit, the last place is a More tabs button (a tab with
-    `aria-haspopup="menu"`, text and name "More tabs") with a menu of the other
-    tabs in row order, as radio items. When the open tab is in the menu,
-    the More tabs button is the open tab and shows its name. A long menu
-    scrolls. The text of a name is cut at 128px with three dots; its title
-    and its accessible name are the full name. Left and Right, Home and End move
-    the focus between the tabs and the More tabs button; Enter or Space opens
-    a tab or the menu. With no layout (a width of 0, as in jsdom), the row
-    shows all the tabs. `end` is a small control after the tabs on the
-    same rule, for example a button that adds a tab (ORC-475). It is not
-    in the tab list, so it is a Tab stop of its own, and the tabs fit in
-    the room before it. A `variant="bare"` Button in `end` has the look of
-    a tab name: muted, ink on hover. For a drawing of a row with no
-    controls, use its classes with `data-open` on the open tab (ORC-651).
-    Styles: `src/tab-row.css`.
+    when the tabs do not fit, the last place is a More tabs button (a tab
+    with `aria-haspopup="menu"`, text and name "More tabs") with a menu of
+    the other tabs in row order, as radio items. When the open tab is in
+    the menu, the More tabs button is the open tab and shows its name. A
+    long menu scrolls. The text of a name is cut at 128px with three dots,
+    but a tab with `full` keeps its whole name, at most the width of the
+    row (ORC-662). The title and the accessible name are the full name.
+    Left and Right, Home and End move the focus between the tabs and the
+    More tabs button; Enter or Space opens a tab or the menu. With no
+    layout (a width of 0, as in jsdom), the row shows all the tabs. `end`
+    is a small control after the tabs on the same rule, for example a
+    button that adds a tab (ORC-475). It is not in the tab list, so it is
+    a Tab stop of its own, and the tabs fit in the room before it. A
+    `variant="bare"` Button in `end` has the look of a tab name: muted,
+    ink on hover. For a drawing of a row with no controls, use its classes
+    with `data-open` on the open tab (ORC-651). Styles: `src/tab-row.css`.
   - `GroupPart`: a `heading` in bold with its `children` below it on a
     grey line at the left (ORC-472). It is a group named by its heading,
     and shows no count. With `open` and `onOpenChange` (ORC-473) a chevron

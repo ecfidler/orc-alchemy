@@ -31,13 +31,15 @@ export interface ConditionsBoxProps {
   onAction?: (action: ConditionAction) => void;
   /** Ends the form after a click on "Turn back" of its token (ORC-659). */
   onTurnBack?: () => void;
+  /** Opens the tab of the form after a click on the name of its token (ORC-662). Without it the name is a text. */
+  onOpenForm?: () => void;
   /** On a narrow sheet, the panel that gives a rule popup its width. */
   popupWidthOf?: RefObject<HTMLElement | null> | null;
 }
 
 /**
  * The box "Conditions and statuses": the token of the form with its button
- * "Turn back" (ORC-659), the token of the concentration mark,
+ * "Turn back" (ORC-659), whose name opens the tab of the form, the token of the concentration mark,
  * the condition tokens in the order of the menu, the Unconscious token that
  * the app adds at 0 hit points, the Exhaustion token, then "+ Add
  * condition". A click on the name of a condition opens its rule text; on a
@@ -48,7 +50,7 @@ export interface ConditionsBoxProps {
  * narrow sheet the Add condition menu has the width of the panel (ORC-486).
  * On a read-only sheet the box shows only when it has a token.
  */
-export function ConditionsBox({ sheet, onAction, onTurnBack, popupWidthOf }: ConditionsBoxProps) {
+export function ConditionsBox({ sheet, onAction, onTurnBack, onOpenForm, popupWidthOf }: ConditionsBoxProps) {
   const [rule, setRule] = useState<StatusKey | null>(null);
   // What the user added last while this box is open. Its token lands with a slap, and the tokens of a sheet that opens do not.
   const [added, setAdded] = useState<StatusKey | null>(null);
@@ -86,6 +88,7 @@ export function ConditionsBox({ sheet, onAction, onTurnBack, popupWidthOf }: Con
                   label={token.name}
                   groupName={token.name}
                   marker={markerColor("form")}
+                  {...(onOpenForm ? { onOpen: onOpenForm, openName: `${token.name}: show the stat block` } : { onOpen: undefined })}
                   endAction={
                     onTurnBack && {
                       label: "Turn back",

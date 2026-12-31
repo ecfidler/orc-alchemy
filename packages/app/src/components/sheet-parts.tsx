@@ -185,6 +185,11 @@ export function Table({ caption, headers, children }: { caption: string; headers
   );
 }
 
-export function Td({ className, children }: { className?: string; children: ReactNode }) {
-  return <td className={`border-b border-rule-strong bg-panel py-[3px] pr-1.5 pl-1 ${className ?? ""}`}>{children}</td>;
+/** A cell. `joined`: the next row belongs to this one, so there is no line between the two. */
+export function Td({ className, joined = false, colSpan, children }: { className?: string; joined?: boolean; colSpan?: number; children: ReactNode }) {
+  return (
+    <td colSpan={colSpan} className={`${joined ? "pt-[3px]" : "border-b border-rule-strong py-[3px]"} bg-panel pr-1.5 pl-1 ${className ?? ""}`}>
+      {children}
+    </td>
+  );
 }

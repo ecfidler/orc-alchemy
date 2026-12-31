@@ -26,6 +26,17 @@ test("the first tab is open, each tab is a flag, and a click opens another tab",
   expect(screen.queryByText("First")).toBeNull();
 });
 
+test("the owner can hold the open tab, and an open tab that is not there shows the first one", () => {
+  const onValueChange = vi.fn();
+  const { rerender } = render(<Tabs label="Sections" tabs={tabs} value="two" onValueChange={onValueChange} />);
+  expect(screen.getByRole("tabpanel").textContent).toBe("Second");
+  fireEvent.click(screen.getByRole("tab", { name: "One" }));
+  expect(onValueChange).toHaveBeenCalledWith("one");
+  expect(screen.getByRole("tabpanel").textContent).toBe("Second");
+  rerender(<Tabs label="Sections" tabs={tabs.slice(0, 1)} value="two" onValueChange={onValueChange} />);
+  expect(screen.getByRole("tabpanel").textContent).toBe("First");
+});
+
 test("a switch with the row stuck scrolls the page back to the tabs; a switch with the row in place does not", () => {
   const scroll = vi.fn();
   Element.prototype.scrollIntoView = scroll;

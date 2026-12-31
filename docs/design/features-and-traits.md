@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T16:44:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T20:51:58Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -815,9 +815,11 @@ The other tabs have no sections. They show groups.
   tab. When the form ends, the stored tab opens: the last one that the
   user had open besides the tab of the form. A reload in a form opens the
   stored tab too.
-* The flag `Tabs` control of `packages/ui` opens its first tab. The tab
-  row of the box is a different control (see
-  [Changes to other specs](#changes-to-other-specs)).
+* The flag `Tabs` control of the phone layout opens its first tab. A
+  Transform opens the Features tab ([Wild Shape § On a
+  phone](wild-shape.md#on-a-phone)). The tab row of the box is a
+  different control (see [Changes to other
+  specs](#changes-to-other-specs)).
 
 Scenarios:
 
@@ -825,6 +827,8 @@ Scenarios:
   **then** Druid is open again.
 * **Given** a form, **when** the user opens the tab Race and the form ends,
   **then** Race stays open.
+* **Given** a list that is scrolled, **when** a form starts or ends, **then**
+  the list of the tab that opens is at its start.
 
 # Closed entries
 

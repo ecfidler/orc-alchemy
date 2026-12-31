@@ -15,6 +15,12 @@ const ATTACK = /((?:Melee or Ranged|Melee|Ranged) (?:Weapon|Spell) Attack:|\bHit
 const attackText = (draw: (text: string) => ReactNode) => (text: string) =>
   text.split(ATTACK).map((part, i) => (i % 2 === 1 ? <i key={i}>{part}</i> : <Fragment key={i}>{draw(part)}</Fragment>));
 
+/** The drawing of a text with the fixed parts of its attacks. The marks of the text come first, so an attack that a pack has in italics keeps its marks. */
+function useAttackText() {
+  const draw = useContext(DrawText);
+  return useMemo(() => attackText(draw), [draw]);
+}
+
 /** The first block of a text, on the line of the name; undefined for a block that starts under the name, such as a list. */
 function firstLine(block: Block | undefined, marked: boolean, draw: (text: string) => ReactNode): ReactNode {
   if (typeof block === "string") return marked ? <Marked text={block} /> : draw(block);
@@ -26,8 +32,14 @@ function firstLine(block: Block | undefined, marked: boolean, draw: (text: strin
   );
 }
 
-/** A text of the block: its paragraphs, lists and tables. `name` runs in at the start of the first paragraph. */
-function BlockText({ text, name }: { text: string; name?: string }) {
+/** A control after the name of an entry, such as the circles of its limit; null for none. */
+type AfterName = (entry: StatBlockEntry) => ReactNode;
+
+/** A text of a stat block with no name, such as the end of an attack in the Attacks box. */
+export const StatBlockText = ({ text }: { text: string }) => <BlockText text={text} />;
+
+/** A text of the block: its paragraphs, lists and tables. `name` runs in at the start of the first paragraph, and `after` follows it. */
+function BlockText({ text, name, after }: { text: string; name?: string; after?: ReactNode }) {
   const draw = useContext(DrawText);
   const marked = isMarkdown(text);
   const blocks: Block[] = marked ? markdownBlocks(text) : text.split("\n").filter((line) => line.trim() !== "");
@@ -37,7 +49,8 @@ function BlockText({ text, name }: { text: string; name?: string }) {
     <div className="flex flex-col gap-1 [text-wrap:pretty]">
       {(name !== undefined || first !== undefined) && (
         <p>
-          {name !== undefined && <b className="font-semibold italic">{name}</b>} {first}
+          {name !== undefined && <b className="font-semibold italic">{name}</b>} {after && <>{after} </>}
+          {first}
         </p>
       )}
       {marked && others.length > 0 ? (
@@ -49,22 +62,34 @@ function BlockText({ text, name }: { text: string; name?: string }) {
   );
 }
 
-const Entries = ({ entries }: { entries: readonly StatBlockEntry[] }) => (
+interface EntriesProps {
+  entries: readonly StatBlockEntry[];
+  afterName?: AfterName;
+}
+
+const Entries = ({ entries, afterName }: EntriesProps) => (
   <div className="flex flex-col gap-2">
     {entries.map((entry, i) => (
-      <BlockText key={i} name={entryName(entry)} text={entry.description} />
+      <BlockText key={i} name={entryName(entry)} after={afterName?.(entry)} text={entry.description} />
     ))}
   </div>
 );
 
+/** Actions with their names, as in the block: the actions of a form in the Attacks box. */
+export const StatBlockEntries = (props: EntriesProps) => (
+  <DrawText.Provider value={useAttackText()}>
+    <Entries {...props} />
+  </DrawText.Provider>
+);
+
 /** A part with a heading, or nothing without entries. The heading is one level under the name of the creature, an h3. */
-function Part({ title, text, entries }: { title: string; text?: string; entries?: readonly StatBlockEntry[] }) {
+function Part({ title, text, entries, afterName }: { title: string; text?: string } & Partial<EntriesProps>) {
   if (!entries?.length) return null;
   return (
     <section className="flex flex-col gap-2.5">
       <h4 className="border-b border-ink text-[22px] leading-[1.25]">{title}</h4>
       {text && <BlockText text={text} />}
-      <Entries entries={entries} />
+      <Entries entries={entries} afterName={afterName} />
     </section>
   );
 }
@@ -103,24 +128,27 @@ function Groups({ monster, inTab }: { monster: MonsterRecord2014; inTab: boolean
   return groups.length === 0 ? null : <div className="divide-y-[1.5px] divide-ink border-y-[1.5px] border-ink">{groups}</div>;
 }
 
+interface StatBlockProps {
+  monster: MonsterRecord2014;
+  place?: "popup" | "tab" | "compendium";
+  afterName?: AfterName;
+}
+
 /**
  * The stat block. `place` changes what it shows: the Compendium has the legendary actions, which a form cannot use, and
  * the tab of a form starts at the saving throws, because the sheet has the numbers before them. The caller leaves out
- * the trait Spellcasting of a Shapechange form. It needs the engine loaded.
+ * the trait Spellcasting of a Shapechange form. `afterName` gives the circles of a limited entry. It needs the engine loaded.
  */
-export function StatBlock({ monster, place = "popup" }: { monster: MonsterRecord2014; place?: "popup" | "tab" | "compendium" }) {
+export function StatBlock({ monster, place = "popup", afterName }: StatBlockProps) {
   const { traits, actions, reactions, legendaryActions, description } = monster;
-  // The marks of a text come first, so an attack that a pack has in italics keeps its marks.
-  const draw = useContext(DrawText);
-  const drawAttacks = useMemo(() => attackText(draw), [draw]);
   return (
-    <div className="flex flex-col gap-3.5 text-[16px] leading-[1.45]">
+    <div className={`flex flex-col gap-3.5 leading-[1.45] ${place === "tab" ? "text-[15px]" : "text-[16px]"}`}>
       <Groups monster={monster} inTab={place === "tab"} />
-      <DrawText.Provider value={drawAttacks}>
+      <DrawText.Provider value={useAttackText()}>
         <div className="flex max-w-[62ch] flex-col gap-5">
-          {traits && <Entries entries={traits} />}
-          <Part title="Actions" entries={actions} />
-          <Part title="Reactions" entries={reactions} />
+          {traits && <Entries entries={traits} afterName={afterName} />}
+          <Part title="Actions" entries={actions} afterName={afterName} />
+          <Part title="Reactions" entries={reactions} afterName={afterName} />
           {place === "compendium" && <Part title="Legendary actions" text={legendaryActions?.description} entries={legendaryActions?.actions} />}
           {description && (
             <div className="border-t border-rule pt-3 text-ink-muted italic">

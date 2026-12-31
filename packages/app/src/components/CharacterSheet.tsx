@@ -14,6 +14,7 @@ import { AbilitiesBlock, useAbilityHighlight } from "./AbilitiesBlock.tsx";
 import { AttacksBox } from "./AttacksBox.tsx";
 import { damageType } from "./DamageWords.tsx";
 import { FeaturesBox, hasFeatures } from "./FeaturesBox.tsx";
+import { FEATURES_FLAG, STATS_FLAG, useFormTab } from "./form-tab.ts";
 import { InventoryPopup } from "./InventoryPopup.tsx";
 import { SheetEquipment } from "./SheetEquipment.tsx";
 import { SheetHeader } from "./SheetHeader.tsx";
@@ -88,6 +89,8 @@ export function CharacterSheet({
   // the open popup too (ORC-559).
   // "+ Add item" of the box opens the popup in the list to add from (ORC-561).
   const [inventoryOpen, setInventoryOpen] = useState<{ open: boolean; at?: string; openKey?: number; adding?: boolean }>({ open: false });
+  const formTab = useFormTab(characterId, play?.formStarts);
+  const equipped = inventory?.items.filter((item) => item.equipped) ?? [];
   const tabbed = narrow && !preview;
   const highlight = useAbilityHighlight();
   const defenses: [string, string[]][] = [
@@ -108,8 +111,8 @@ export function CharacterSheet({
   // Ability scores, saves, skills and passive perception: the left column of layout F, and part of the Stats tab.
   // On a narrow sheet the ability boxes go in three columns above the saves and skills.
   const abilitiesSection = <AbilitiesBlock sheet={sheet} play={play} highlight={highlight} />;
-  const vitalsSection = <VitalsPanel sheet={sheet} preview={preview} narrow={narrow} play={play} />;
-  const attacksSection = <AttacksBox sheet={sheet} />;
+  const vitalsSection = <VitalsPanel sheet={sheet} preview={preview} narrow={narrow} play={play} onOpenForm={formTab.show} />;
+  const attacksSection = <AttacksBox sheet={sheet} onFormUses={play?.onFormUses} />;
   // The box "Features & traits" with its tabs (ORC-472). A new character id is a new box, so it reads its open tab. In
   // layout F its list scrolls in the height of the window (ORC-473); a narrow sheet keeps the full list (ORC-481).
   // The name of an item row opens the Inventory with the item (ORC-562).
@@ -122,6 +125,7 @@ export function CharacterSheet({
       play={play}
       scrolls={!narrow}
       onOpenItem={inventory ? (at) => setInventoryOpen({ open: true, at }) : undefined}
+      formTab={{ ...formTab, items: equipped }}
     />
   );
   const proficienciesSection = proficiencies.some(([, values]) => values.length > 0) && (
@@ -236,7 +240,7 @@ export function CharacterSheet({
   // The phone layout (ORC-173): under 720px the sections go in tabs, without the empty ones.
   const tabs: Tab[] = [
     {
-      value: "stats",
+      value: STATS_FLAG,
       label: "Stats",
       color: "yellow",
       content: (
@@ -248,7 +252,7 @@ export function CharacterSheet({
       ),
     },
     { value: "spells", label: "Spells", color: "blue", content: spellcastingSection },
-    { value: "features", label: "Features", color: "green", content: featuresSection },
+    { value: FEATURES_FLAG, label: "Features", color: "green", content: featuresSection },
     {
       value: "more",
       label: "Gear & notes",
@@ -270,7 +274,7 @@ export function CharacterSheet({
       <SheetHeader sheet={sheet} heading={heading} />
 
       {tabbed ? (
-        <Tabs label="Sheet sections" tabs={tabs.filter((tab) => tab.content)} />
+        <Tabs label="Sheet sections" tabs={tabs.filter((tab) => tab.content)} value={formTab.flag} onValueChange={formTab.setFlag} />
       ) : (
         // Each grid names its columns, with a least width of 0: a column with no name grows to its widest part, and the page
         // then scrolls sideways (ORC-669).

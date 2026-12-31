@@ -209,7 +209,7 @@ test("at 0 hit points Transform says so", async () => {
 });
 
 test("Transform closes the popup, spends a use and keeps the checked items; Undo puts it all back", async () => {
-  const { opener, popup } = await openPopup(equipped());
+  const { popup } = await openPopup(equipped());
   fireEvent.click(row(popup, "Unmerged items, closed"));
   const items = within(popup.getByRole("group", { name: "Unmerged items" }));
   expect(items.getAllByRole("checkbox").map((box) => box.getAttribute("aria-checked"))).toEqual(["false", "false"]);
@@ -220,7 +220,7 @@ test("Transform closes the popup, spends a use and keeps the checked items; Undo
   const before = playNow();
   fireEvent.click(transformButton(popup));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(opener).toHaveFocus();
+  expect(screen.getByRole("tab", { name: "Wild Shape - Wolf" })).toHaveFocus();
   expect(status()).toBe("Transformed: Wolf. Wild Shape −1 (1 left).");
   expect(playNow().spent).toEqual({ [WILD_SHAPE_ID]: 1 });
   expect(playNow().form).toMatchObject({ source: "wild-shape", creature: { key: "wolf" }, unmerged: [expect.stringContaining("shield")] });
@@ -230,12 +230,13 @@ test("Transform closes the popup, spends a use and keeps the checked items; Undo
 });
 
 test("a check takes the Undo of the last Transform away, and the popup opens at the current form", async () => {
-  const { opener, popup } = await openPopup(druid(5, CAT, WOLF));
+  const { popup } = await openPopup(druid(5, CAT, WOLF));
   fireEvent.click(row(popup, "Cat, Climbs"));
   fireEvent.click(transformButton(popup));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
-  fireEvent.click(opener);
+  fireEvent.click(screen.getByRole("tab", { name: "Druid" }));
+  fireEvent.click(screen.getByRole("button", { name: "Transform…" }));
   const again = within(await screen.findByRole("dialog", { name: "Wild Shape" }));
   expect(again.getByRole("heading", { name: "Cat" })).toBeInTheDocument();
   await waitFor(() => expect(row(again, "Cat, Climbs")).toHaveFocus());
