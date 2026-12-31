@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T20:51:58Z }
+generated: { by: claude-code/agent, at: 2026-12-31T21:41:21Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -948,7 +948,9 @@ The outline around a limited-use feature (ORC-146).
   unit. A closed resource also hides its rest type.
 * **Cost button.** A ghost button, 12.5px, with the cost and the unit: "1
   point", "3 points". When less than the cost is left, it is disabled and
-  keeps its place. A cost that the player chooses has the button "Spend ki points…", with the unit of the pool (ORC-573).
+  keeps its place. A cost with one more rule than its count, as the button
+  of an item that gives a form, shows the reason in the tooltip of the
+  Reason button (ORC-666). A cost that the player chooses has the button "Spend ki points…", with the unit of the pool (ORC-573).
   It opens a small popup with a number field (1 at first, from 1 to the
   count that is left) and Spend. The popup is on top of the page and does
   not move the layout.

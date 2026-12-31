@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T21:23:24Z }
+generated: { by: claude-code/agent, at: 2026-12-31T21:36:15Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -229,7 +229,9 @@ The Polymorph option of the Cloak of the Bat transforms at once, with no
 popup, because it has one form.[^orc-637] [^orc-639]
 
 * One click spends the use, sets the concentration to Polymorph and
-  gives the form Bat.
+  gives the form Bat. The tab of the form opens.
+* The option is in Features & traits and in the Inventory. A click there
+  also closes the Inventory, so the player sees the sheet.
 * The character keeps the normal Intelligence, Wisdom and Charisma. In
   each other way the form is one of Polymorph.
 * The question of a cast comes first when the character concentrates on
@@ -241,12 +243,19 @@ popup, because it has one form.[^orc-637] [^orc-639]
 * At 0 hit points and in a form that cannot cast, the button of the option
   is disabled, with the reason of [Transform](#why-transform-is-disabled)
   or of [Cast](#casting). The circle of the count still works.
+* The creatures load at the first click. When they do not load, nothing
+  changes, and the toast says "The creatures could not load. Try again."
 
 Scenarios:
 
 * **Given** a rogue with Wisdom 14 and the cloak, **when** the player
   clicks the Polymorph option, **then** the sheet shows the Bat with
   Wisdom 14, the mark is on Polymorph, and the note has Undo.
+* **When** the player clicks the option in the Inventory, **then** the
+  Inventory closes, and the tab of the form has the focus.
+* **Given** creatures that do not load, **when** the player clicks the
+  option, **then** no use is spent, and the toast says "The creatures
+  could not load. Try again."
 
 # Which forms a source gives
 

@@ -107,7 +107,7 @@ export const changeCost = ({ source }: Pick<PlayForm, "source">): FormCost => ({
 });
 
 /** "Concentration on Polymorph ended." when a new form replaced the one of an own cast of another spell; else "". */
-function oldFormEnded(before: PlayState, after: PlayState, character: Character2014): string {
+export function oldFormEnded(before: PlayState, after: PlayState, character: Character2014): string {
   const { form, concentration } = before;
   if (!form?.ownCast || concentration === null || concentration === after.concentration) return "";
   return concentrationEndedText(spellNameOf(character, concentration));

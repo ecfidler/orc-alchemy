@@ -30,12 +30,14 @@ export interface InventoryPopupProps {
   openKey?: number;
   /** True opens the popup in the list to add from, as "+ Add item" of the Equipment box does (ORC-561). */
   adding?: boolean;
+  /** Gives the element that gets the focus at the close; undefined for the control that opened the popup. */
+  finalFocus?: () => HTMLElement | null;
   /** The handlers of the controls of the panel (InventoryItemPanel); without one, the panel does not show its control. */
   controls?: ItemControls;
 }
 
 /** The popup. The body mounts at each open, so its state (the search, the item, the phone view) is new at each open. */
-export function InventoryPopup({ open, onOpenChange, inventory, accent, at, openKey, adding, controls }: InventoryPopupProps) {
+export function InventoryPopup({ open, onOpenChange, inventory, accent, at, openKey, adding, finalFocus, controls }: InventoryPopupProps) {
   const panes = useRef<HTMLDivElement>(null);
   // The focus at the open: the panel heading when the popup opens with an item, else the search field; in the list to
   // add from, its search field.
@@ -55,6 +57,7 @@ export function InventoryPopup({ open, onOpenChange, inventory, accent, at, open
       style={accent && accentStyle(accent)}
       header={<InventoryHeader inventory={inventory} onCoin={controls?.onCoin} />}
       initialFocus={initialFocus}
+      finalFocus={finalFocus}
     >
       <PopupSaveNote focusTarget={saveNoteFocus} />
       <ItemHeadingLevelProvider value={3}>

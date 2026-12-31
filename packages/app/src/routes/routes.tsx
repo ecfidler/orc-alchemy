@@ -13,6 +13,7 @@ import { ExportCharacter, ExportMessageLine } from "../components/Export.tsx";
 import { Home } from "../components/Home.tsx";
 import { HomebrewBuilder } from "../components/HomebrewBuilder.tsx";
 import { ImportPage } from "../components/ImportPage.tsx";
+import { useItemForm } from "../components/item-form.tsx";
 import { useAskOnBlock } from "../components/leave-guard.tsx";
 import { MyContent } from "../components/MyContent.tsx";
 import { CharacterNotFound, NotFound, PageNotFound } from "../components/NotFound.tsx";
@@ -44,6 +45,7 @@ import { restChange } from "../engine/rest.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { formAcChange, sheetInForm, turnBackChange } from "../engine/sheet-form.ts";
 import type { SlotGroup } from "../engine/spells.ts";
+import { itemFormRefusal } from "../forms/item-forms.ts";
 import { keepFormChange } from "../forms/spell-forms.ts";
 import type { Inventory } from "../items/inventory.ts";
 import { itemHandlers } from "../items/item-handlers.ts";
@@ -197,6 +199,8 @@ function SheetPage() {
   // The popup that picks a form (ORC-657).
   const { openForm, starts: formStarts, ...forms } = useSheetForm();
   const { say, tell, refuse, dropNote, hideText, play: toast } = useSheetStatus(openId);
+  const formPopup = { ...forms, inventory, say };
+  const startItemForm = useItemForm({ say, refuse, onStart: forms.onStart });
   // The sheet and the Spells panel change the spent slots with this handler, so they show the same state (ORC-286).
   const spendSlots = (group: SlotGroup, spent: number) => {
     changePlay(slotsChange(group, spent));
@@ -263,6 +267,7 @@ function SheetPage() {
                 if (cost.spent !== null) changePlay(usesChange(cost.id, cost.spent));
                 say(cost.status);
               },
+              itemForm: { refusal: itemFormRefusal(sheet), concentration: sheet.concentration, onStart: startItemForm },
               onConditions: (action) => tell(changePlay(conditionsChange(action))),
               onInspiration: (on) => {
                 changePlay(inspirationChange(on));
@@ -288,7 +293,7 @@ function SheetPage() {
               onOrganization: changeOrganization,
             }}
           />
-          {forms.way.kind !== "cast" && <SheetFormPopup {...forms} accent={sheet.style.color} classes={sheet.classes} inventory={inventory} say={say} />}
+          {forms.way.kind !== "cast" && <SheetFormPopup {...formPopup} accent={sheet.style.color} classes={sheet.classes} />}
           {sheet.spellcasting && (
             <SpellsPanel
               open={spells.open}
@@ -312,16 +317,14 @@ function SheetPage() {
               formPopup={
                 forms.way.kind === "cast" && (
                   <SheetFormPopup
-                    {...forms}
+                    {...formPopup}
+                    accent={sheet.style.color}
+                    classes={sheet.classes}
                     // The panel closes too, so that the player sees the sheet.
                     onStart={() => {
                       forms.onStart();
                       setSpells((current) => ({ ...current, open: false }));
                     }}
-                    accent={sheet.style.color}
-                    classes={sheet.classes}
-                    inventory={inventory}
-                    say={say}
                   />
                 )
               }

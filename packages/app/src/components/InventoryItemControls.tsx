@@ -22,6 +22,7 @@ export type ItemControls = Partial<
     | "onChangeCustom"
     | "onUses"
     | "onCost"
+    | "itemForm"
     | "onUseItem"
     | "onItemUses"
     | "onItemUsesBack"

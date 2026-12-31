@@ -1,6 +1,8 @@
 // Schemas for the uses and charges of a 2014 (SRD 5.1) item (ORC-527).
 
 import { z } from "zod";
+import { FORM_SOURCES } from "../play/state.ts";
+import { Ability } from "./schema.ts";
 import { ItemRecharge } from "./srd51-class-schema.ts";
 
 /** Recovery rule on recharge: `"all"`, a fixed integer, or a dice roll such as `"1d6 + 1"`. */
@@ -24,12 +26,21 @@ export const ItemOptionUses = z.strictObject({
 });
 export type ItemOptionUses = z.infer<typeof ItemOptionUses>;
 
+/** The form that an option gives the wearer of its item: the creature by its key, the spell, and the abilities that stay the normal ones (ORC-666). */
+export const ItemOptionForm = z.strictObject({
+  creature: z.string().min(1),
+  spell: z.enum(FORM_SOURCES).exclude(["wild-shape"]),
+  keeps: z.array(Ability).optional(),
+});
+export type ItemOptionForm = z.infer<typeof ItemOptionForm>;
+
 /** One named action or spell option on an item with uses. */
 export const ItemUseOption = z.strictObject({
   name: z.string().min(1),
   cost: ItemUseCost.optional(),
   uses: ItemOptionUses.optional(),
   note: z.string().min(1).optional(),
+  form: ItemOptionForm.optional(),
 });
 export type ItemUseOption = z.infer<typeof ItemUseOption>;
 

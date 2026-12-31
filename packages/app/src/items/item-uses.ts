@@ -35,6 +35,8 @@ export interface ItemOptionView {
   cost?: ItemOption["cost"];
   /** Its own uses: a count that no cost spends. */
   count?: ItemCount;
+  /** The form that its cost gives at once. */
+  form?: ItemOption["form"];
 }
 
 /** The spent id of the count of an item (inventory.md "The count", the record). */
@@ -81,7 +83,12 @@ export function countOf(
 export function optionViews(uses: ItemUses | undefined, identity: string, quantity: number, spent: SpentCounts): ItemOptionView[] {
   return (uses?.options ?? []).map((option) => {
     const own = option.uses && countOf(option.uses, quantity, spent, optionCountId(identity, option.name));
-    return { name: option.name, ...(option.cost !== undefined && { cost: option.cost }), ...(own && { count: own }) };
+    return {
+      name: option.name,
+      ...(option.cost !== undefined && { cost: option.cost }),
+      ...(own && { count: own }),
+      ...(option.form && { form: option.form }),
+    };
   });
 }
 

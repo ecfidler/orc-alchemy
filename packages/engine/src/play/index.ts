@@ -13,7 +13,7 @@ export {
   castSpell,
 } from "./cast.ts";
 export type { PlayedCharacter } from "./character.ts";
-export { concentrationSaveDc, endConcentration } from "./concentration.ts";
+export { concentrationSaveDc, endConcentration, setConcentration } from "./concentration.ts";
 export {
   type ActiveCondition,
   activeConditions,

@@ -131,7 +131,7 @@ export function FeaturesBox({
   const costs: Costs = { resources: sheet.resources, slots: sheet.spellcasting, onCost: play?.onCost };
   const merged = mergedItems(sheet.form, formTab?.items ?? []);
   const { onUses, onTransform } = play ?? {};
-  const itemControls: ItemRowControls = { onUses, onCost: play?.onCost, onUseItem: play?.onUseItem, onOpenItem };
+  const itemControls: ItemRowControls = { onUses, onCost: play?.onCost, itemForm: play?.itemForm, onUseItem: play?.onUseItem, onOpenItem };
 
   // The closed ids: in the record with play.onClosed, else in React state.
   const { closer, ids: closedList, write: writeClosed } = useClosed(play);

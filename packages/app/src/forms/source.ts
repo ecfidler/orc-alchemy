@@ -75,9 +75,12 @@ export interface FormChoice {
   seen: boolean;
 }
 
+/** Why a character with no hit points cannot transform. */
+export const AT_ZERO = "You cannot transform at 0 hit points.";
+
 /** Why Transform is disabled, or null (wild-shape.md "Why Transform is disabled"). The first reason that applies counts. */
 export function transformRefusal({ atZero, cost, inContent, seen }: FormChoice): string | null {
-  if (atZero) return "You cannot transform at 0 hit points.";
+  if (atZero) return AT_ZERO;
   if (cost.refusal !== null) return cost.refusal;
   if (!inContent) return "This creature is not in your content.";
   return seen ? null : "Check this form as seen first.";

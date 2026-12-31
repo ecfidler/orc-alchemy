@@ -16,7 +16,7 @@ import { NameWithQuantity } from "./NameWithQuantity.tsx";
  * What a row changes: the counts, the costs and the quantity, as in the item panel. Without a handler, as on a
  * read-only sheet, the row shows and takes no click. `onOpenItem` opens the Inventory with the item of the identity.
  */
-export type ItemRowControls = Pick<ItemControls, "onUses" | "onCost" | "onUseItem"> & { onOpenItem?: (identity: string) => void };
+export type ItemRowControls = Pick<ItemControls, "onUses" | "onCost" | "itemForm" | "onUseItem"> & { onOpenItem?: (identity: string) => void };
 
 /**
  * What the rows share. `sticky`: the heading of an item with options sticks at the top of the list that scrolls.

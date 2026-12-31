@@ -2,6 +2,7 @@
 // the text of the status toast. Out of sheet.ts so that the sheet file stays
 // short (ORC-486).
 
+import type { ItemFormPlay } from "../forms/item-forms.ts";
 import type { Coin } from "../items/coins.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import type { AddOption, CustomFields } from "../items/item-adds.ts";
@@ -73,6 +74,8 @@ export interface SheetPlay extends FeaturesRecord {
   onTurnBack?: () => void;
   /** Spends the cost of an option after a click on its cost button, as one sheet change, and shows its text (ORC-469). */
   onCost: (spend: CostSpend) => void;
+  /** The options of items that give a form at once, such as the Cloak of the Bat (ORC-666). Without it, their button only spends the use. */
+  itemForm?: ItemFormPlay;
   /** Applies an action of the Conditions and statuses box: add or remove a condition, or end the concentration mark (ORC-322). */
   onConditions: (action: ConditionAction) => void;
   /** Sets inspiration (true) or removes it (false) after a click on the Inspiration box, as one sheet change (ORC-324). */

@@ -713,6 +713,9 @@ bun run test       # vitest
     When less than the cost is left, it is disabled, has the description
     "Not enough {many}" (ORC-481), and keeps its place, the focus and its
     place in the Tab order; for `"unlimited"` it is never disabled.
+    `reason` is for a cost with one more rule than its count: a sentence
+    disables the button and shows in a tooltip, as with a `ReasonButton`
+    (ORC-666).
     A chosen cost shows "Spend {many}…", for example "Spend ki points…"
     (ORC-573) (name "{name}: spend {many}, 5 left",
     with no count left for `"unlimited"`). When nothing is left, it is
