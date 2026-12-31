@@ -1,5 +1,9 @@
 # Bundle update log
 
+## 2026-12-31
+
+* **Creation**: Added the [Notebook look spec](design/notebook.md), the settled design of the notebook look: the dotted background, cut-out boxes, washi tape, stickers, the marks on the sheet, the photo, the Sheet style choices of a character, and the two preferences (ORC-643).
+
 ## 2026-12-27
 
 * **Deprecation**: Removed the `plan/` directory with Plan Set 1 and Plan Set 2. Their work is done, and the git history has them at commit `2a5b6809` (ORC-629).
