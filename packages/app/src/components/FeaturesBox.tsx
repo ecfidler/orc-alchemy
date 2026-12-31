@@ -128,9 +128,9 @@ export function FeaturesBox({
   const [tape] = useSheetTape();
   const panel = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
-  const costs: Costs = { resources: sheet.resources, slots: sheet.spellcasting, onCost: play?.onCost };
   const merged = mergedItems(sheet.form, formTab?.items ?? []);
   const { onUses, onTransform } = play ?? {};
+  const costs: Costs = { resources: sheet.resources, slots: sheet.spellcasting, onCost: play?.onCost, onTransform };
   const itemControls: ItemRowControls = { onUses, onCost: play?.onCost, itemForm: play?.itemForm, onUseItem: play?.onUseItem, onOpenItem };
 
   // The closed ids: in the record with play.onClosed, else in React state.

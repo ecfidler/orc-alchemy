@@ -22,13 +22,15 @@ export interface FormPanelProps {
   name: string;
   /** Undefined for a creature that the content does not have. */
   creature: Creature | undefined;
+  /** The line of a form that a druid circle gives. */
+  circleLine?: string;
   /** The checkbox "Seen"; without it, as for a source with no seen list, there is none. */
   seenBox?: { checked: boolean; onChange: (seen: boolean) => void };
   /** "Back to the list" on a phone. */
   back: ReactNode;
 }
 
-export function FormPanel({ name, creature, seenBox, back }: FormPanelProps) {
+export function FormPanel({ name, creature, circleLine, seenBox, back }: FormPanelProps) {
   const id = useId();
   const kind = creature && kindLine(creature.record);
   return (
@@ -39,6 +41,7 @@ export function FormPanel({ name, creature, seenBox, back }: FormPanelProps) {
       </h3>
       {kind && <p className="mt-0.5 italic">{kind}</p>}
       {creature?.pack && <p className="mt-1.5 font-sans text-[12.5px] text-ink-muted">From {creature.pack}</p>}
+      {circleLine && <p className="mt-1.5 font-sans text-[12.5px] text-ink-muted">{circleLine}</p>}
       {!creature && <p className="mt-2.5">This creature is not in your content. Turn its pack on in My Content to see its stat block.</p>}
       <div className="mt-2.5 mb-3.5 font-sans text-[13.5px]">
         {seenBox && <Checkbox label="Seen" checked={seenBox.checked} onCheckedChange={seenBox.onChange} className="gap-2.5 max-[719px]:min-h-10" />}

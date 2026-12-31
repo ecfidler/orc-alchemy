@@ -256,7 +256,7 @@ function SheetPage() {
               // A change of the circles is the next action, so it takes the text of the last one away.
               onDeathSaves: (saves) => tell(changePlay(deathSavesChange(saves))),
               onUses: changeUses,
-              onTransform: () => openForm({ kind: "wild-shape" }),
+              onTransform: (creature) => openForm({ kind: "wild-shape", creature }),
               onSpellForm: () => openForm({ kind: "received" }),
               onChangeForm: () => openForm({ kind: "change" }),
               onKeepForm: () => tell(changePlay(keepFormChange)),

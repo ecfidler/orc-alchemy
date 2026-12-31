@@ -204,6 +204,11 @@ function GroupExamples() {
           Glide from a high place.
         </ResourceOption>
       </Example>
+      <Example label="A cost whose click opens a dialog: the name says what the user does there" className="w-full max-w-xl">
+        <ResourceOption name="Paint" cost={<CostButton name="Paint" cost={2} left={3} opens="choose a color" onSpend={() => {}} />}>
+          Paint a wall in one of the colors.
+        </ResourceOption>
+      </Example>
       <Example label="A name that opens something: the chevron alone closes the group" className="w-full max-w-xl">
         <NameButtonGroup />
       </Example>

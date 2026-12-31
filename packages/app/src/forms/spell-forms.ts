@@ -81,7 +81,7 @@ export function spellSource(spell: FormSpell, characterLevel: number, { title, l
     gives,
     unmet: (creature) => (isPastChallenge(creature, max) ? [challengeLine(creature, max)] : []),
     allowedLater: (creature) => !isPastChallenge(creature, maxAt(MAX_LEVEL)),
-    cost,
+    cost: () => cost,
     usesSeen: isShapechange,
     manyTypes,
     keepsItems: engine2014().isKeepingForm({ source: spell }),

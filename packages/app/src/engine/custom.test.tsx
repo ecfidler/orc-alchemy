@@ -52,15 +52,15 @@ test("copyKey of a feat is the key of the name without a dash at either end", ()
 });
 
 test("optionOrigin tells a custom copy, a pack item and a built-in apart", () => {
-  const custom = { [FEATS]: { "~:skill-expert": { "~:name": "Mine" } } };
-  expect(optionOrigin(PACKS, custom, FEAT_TYPE, "skill-expert")).toEqual({ from: "custom", item: { "~:name": "Mine" } });
+  const custom = { [FEATS]: { "~:skill-expert": { "~:key": "~:skill-expert", "~:name": "Mine" } } };
+  expect(optionOrigin(PACKS, custom, FEAT_TYPE, "skill-expert")).toEqual({ from: "custom", item: { "~:key": "~:skill-expert", "~:name": "Mine" } });
   expect(optionOrigin(PACKS, undefined, FEAT_TYPE, "skill-expert")).toEqual({ from: "pack", pack: FEAT_PACK, item: SKILL_EXPERT });
   expect(optionOrigin(PACKS, undefined, FEAT_TYPE, "grappler")).toEqual({ from: "built-in" });
   expect(optionOrigin(undefined, undefined, FEAT_TYPE, "skill-expert")).toEqual({ from: "built-in" });
   // The last pack with the key wins; an item with the old app's off flag is not there.
-  const two = { ...PACKS, Later: { [FEATS]: { "~:skill-expert": { "~:name": "Later" } } } };
+  const two = { ...PACKS, Later: { [FEATS]: { "~:skill-expert": { "~:key": "~:skill-expert", "~:name": "Later" } } } };
   expect(optionOrigin(two, undefined, FEAT_TYPE, "skill-expert")).toMatchObject({ pack: "Later" });
-  const off = { ...PACKS, Later: { [FEATS]: { "~:skill-expert": { "~:name": "Later", "~:disabled?": true } } } };
+  const off = { ...PACKS, Later: { [FEATS]: { "~:skill-expert": { "~:key": "~:skill-expert", "~:name": "Later", "~:disabled?": true } } } };
   expect(optionOrigin(off, undefined, FEAT_TYPE, "skill-expert")).toMatchObject({ pack: FEAT_PACK });
   expect(formRecord(SKILL_EXPERT)).toEqual({
     "~:name": "Skill Expert",

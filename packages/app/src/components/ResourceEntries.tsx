@@ -6,7 +6,7 @@ import { slotCostEntries } from "../engine/cast.ts";
 import type { SheetFeature, Spellcasting } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { type Closer, openProps } from "../features/closing.ts";
-import { WILD_SHAPE_ID } from "../forms/wild-shape.ts";
+import { WILD_SHAPE_ID } from "../forms/circle.ts";
 import { UNLIMITED } from "../resources/amount.ts";
 import { costStatus, hasUnitName, optionResource, type ResourceEntry, restTag, type SheetResources } from "../resources/sheet-resources.ts";
 import { SectionHeading } from "./EntrySection.tsx";
@@ -43,7 +43,7 @@ export const resourceBubbleProps = (entry: ResourceEntry, { onUses, onTransform 
     // A closed resource hides its rest tag; a closed entry keeps it (features-and-traits.md, "Closed entries").
     closedHidesTag: true,
     action: transforms ? (
-      <Button className="ui-cost-button ui-tap-area" aria-haspopup="dialog" onClick={onTransform}>
+      <Button className="ui-cost-button ui-tap-area" aria-haspopup="dialog" onClick={() => onTransform()}>
         Transform…
       </Button>
     ) : undefined,
@@ -81,10 +81,13 @@ export function ResourceSection({
 }
 
 /**
- * What the cost buttons need: the resources of the sheet, the spell slots of the sheet for a slot cost, and the write
- * of a cost. Without `onCost`, as in the builder preview, an option has no cost button.
+ * What the cost buttons need: the resources of the sheet, the spell slots of the sheet for a slot cost, the write of a
+ * cost, and the popup that picks a form for a feature that gives forms. Without `onCost`, as in the builder preview, an option has no cost button.
  */
-export type Costs = { resources?: SheetResources; slots?: Pick<Spellcasting, "slots" | "pact"> | null; onCost?: SheetPlay["onCost"] };
+export type Costs = { resources?: SheetResources; slots?: Pick<Spellcasting, "slots" | "pact"> | null; onCost?: SheetPlay["onCost"] } & Pick<
+  ResourceControls,
+  "onTransform"
+>;
 
 /**
  * The form of a cost button (features-and-traits.md, "A cost button" and "The All tab"). "all": in the All tab the
@@ -101,9 +104,10 @@ const USE = { one: "use", many: "uses" };
  * "1 ki point" or "1 use", and also "Spend ki points…" for a chosen cost (ORC-573). It is disabled when the count left is below the cost. A
  * click spends the cost from the count of the resource, once for a shared count; from an Unlimited resource it
  * changes no count. A slot cost has the button "Spend a slot" (SlotCost). An option with no cost, an option whose
- * resource the character does not have, and a sheet with no play have no button.
+ * resource the character does not have, and a sheet with no play have no button. A feature that gives forms of Wild
+ * Shape spends nothing: its button opens the popup that picks a form (wild-shape.md, "The cost buttons of a circle").
  */
-export function optionCost(feature: SheetFeature, { resources, slots, onCost }: Costs, form: CostForm = "all") {
+export function optionCost(feature: SheetFeature, { resources, slots, onCost, onTransform }: Costs, form: CostForm = "all") {
   const cost = feature.cost;
   if (!onCost || !cost) return null;
   if (cost.kind === "slot") return <SlotCost name={feature.name} slots={slots ?? null} onCost={onCost} />;
@@ -120,7 +124,19 @@ export function optionCost(feature: SheetFeature, { resources, slots, onCost }: 
         ? { id: count.id, spent: null, status: costStatus(feature.name, amount, resource.unit, UNLIMITED) }
         : { id: count.id, spent: spent + amount, status: costStatus(feature.name, amount, resource.unit, left - amount) },
     );
-  return <CostButton name={feature.name} cost={cost.kind === "chosen" ? "choose" : cost.amount} left={left} unit={unit} onSpend={spend} />;
+  // The popup of the forms opens at one click, so a chosen cost has no field for its number then.
+  const forms = onTransform && feature.forms;
+  const amount = cost.kind === "fixed" ? cost.amount : (forms?.uses ?? "choose");
+  return (
+    <CostButton
+      name={feature.name}
+      cost={amount}
+      left={left}
+      unit={unit}
+      opens={forms ? "choose a form" : undefined}
+      onSpend={forms ? () => onTransform(forms.creature) : spend}
+    />
+  );
 }
 
 /** The text of the button of a slot cost. It is also the title of its menu. */

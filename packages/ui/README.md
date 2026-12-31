@@ -716,6 +716,10 @@ bun run test       # vitest
     `reason` is for a cost with one more rule than its count: a sentence
     disables the button and shows in a tooltip, as with a `ReasonButton`
     (ORC-666).
+    `opens` is for a fixed cost whose click opens a dialog and spends
+    nothing yet (ORC-660): with "choose a color" the name is "{name}:
+    choose a color, 3 points, 5 left", and the button has
+    `aria-haspopup="dialog"`. The visible text stays.
     A chosen cost shows "Spend {many}…", for example "Spend ki points…"
     (ORC-573) (name "{name}: spend {many}, 5 left",
     with no count left for `"unlimited"`). When nothing is left, it is

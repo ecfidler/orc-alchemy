@@ -259,6 +259,15 @@ test("a cost button is disabled when less than the cost is left, keeps its place
   expect(onSpend).toHaveBeenLastCalledWith(1);
 });
 
+test("a cost button that opens a dialog says so, and its text stays", () => {
+  const onSpend = vi.fn();
+  render(<CostButton name="Paint" cost={2} left={3} opens="choose a color" onSpend={onSpend} />);
+  const button = screen.getByRole("button", { name: "Paint: choose a color, 2 uses, 3 left" });
+  expect([button.textContent, button.getAttribute("aria-haspopup")]).toEqual(["2 uses", "dialog"]);
+  fireEvent.click(button);
+  expect(onSpend).toHaveBeenLastCalledWith(2);
+});
+
 test("a cost button that spends the last use keeps the focus and its place in the Tab order", () => {
   for (const cost of [1, "choose"] as const) {
     const { rerender, unmount } = render(<CostButton name="Vent" cost={cost} left={1} onSpend={() => {}} />);
