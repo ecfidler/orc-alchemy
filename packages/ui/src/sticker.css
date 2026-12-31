@@ -30,6 +30,17 @@
   .ui-sticker-shadow {
     fill: color-mix(in srgb, var(--sticker) 58%, var(--sticker-outline));
   }
+  /* AccentSwatch: a dot in the two colors of a sticker. Forced colors keep them, because the color is what the user picks. */
+  .ui-accent-swatch {
+    display: block;
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    background: var(--sticker);
+    border: 2px solid var(--sticker-outline);
+    border-radius: 50%;
+    forced-color-adjust: none;
+  }
   /* A sticker in a small box can be larger than its part, and goes over the edges of the box. */
   .ui-small-box:has(.ui-sticker) {
     overflow: visible;

@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-26T21:25:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:45:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -1448,13 +1448,14 @@ Scenarios:
   and one on a narrower step, as on a phone. The width of the step
   counts, not the width of the page. A text area and a URL field have the
   full width.[^orc-352] This rule applies in each group.[^orc-504]
-* The fields are in four groups, each with a heading, in this
-  order:[^orc-504]
+* The fields are in five groups, each with a heading, in this
+  order:[^orc-504][^orc-651]
 
   | Group | Fields, in order |
   |---|---|
   | Alignment and player | Alignment, Player Name, Experience Points |
   | Appearance | Age, Sex, Height, Weight, Hair Color, Eye Color, Skin Color, Image URL |
+  | Sheet style | Tape pattern, Accent color, Sticker icon, and a sample of the sheet ([Notebook look spec](notebook.md#sheet-style-in-the-builder)) |
   | Personality | Personality Trait 1, Personality Trait 2, Ideals, Bonds, Flaws |
   | Backstory | Description/Backstory, Faction Name, Faction Image URL |
 
@@ -1466,7 +1467,8 @@ Scenarios:
 Scenarios of the groups:[^orc-504]
 
 * **When** the step opens, **then** it shows the headings "Alignment and
-  player", "Appearance", "Personality" and "Backstory", in this order.
+  player", "Appearance", "Sheet style", "Personality" and "Backstory", in
+  this order.
   The first group was "Details" before ORC-573.[^orc-573]
 * **When** the step opens, **then** the group "Alignment and player" holds
   "Alignment", "Player Name" and "Experience Points", in this order, and
@@ -1643,5 +1645,6 @@ one depends only on parts of the frame.
 [^orc-585]: Where the Level up button is, and how it works beside the plus button of the builder, <https://linear.app/orc-alchemy/issue/ORC-585>
 [^orc-572]: Builder: make the count labels specific ("Choose 2", "15 options"), <https://linear.app/orc-alchemy/issue/ORC-572>
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
+[^orc-651]: Sheet style in the Description step: tape pattern, accent color and sticker icon, <https://linear.app/orc-alchemy/issue/ORC-651>
 [^orc-623]: Let a homebrew race offer an ability score choice, and read ##NaN in a pack file, <https://linear.app/orc-alchemy/issue/ORC-623>
 [^orc-595]: The step rail of the builder shows a vertical scrollbar when the browser shows scrollbars, <https://linear.app/orc-alchemy/issue/ORC-595>

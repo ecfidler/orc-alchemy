@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { Tape } from "./Tape.tsx";
 
 export interface PhotoProps {
@@ -10,19 +10,25 @@ export interface PhotoProps {
   taped?: boolean;
   /** The variables of `tapeStyle`. */
   style?: CSSProperties;
+  /** "small" is 66px wide and 73px high, for a row of a list. It has no caption. */
+  size?: "normal" | "small";
+  /** What shows in place of the photo when its image does not load. Nothing shows while the image loads. */
+  fallback?: ReactNode;
 }
 
 /**
  * An instant photo, 128px wide and turned by 3 degrees. It shows after its image loads: an image that loads slowly or
  * not at all gives no empty frame. It is decoration, so a screen reader does not see it.
  */
-export function Photo({ image, caption, taped = false, style }: PhotoProps) {
+export function Photo({ image, caption, taped = false, style, size = "normal", fallback = null }: PhotoProps) {
   const [loaded, setLoaded] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  if (failed === image) return fallback;
   return (
-    <figure aria-hidden hidden={loaded !== image} className="ui-photo" style={style}>
+    <figure aria-hidden hidden={loaded !== image} className="ui-photo" data-size={size === "small" ? size : undefined} style={style}>
       {taped && <Tape width={60} turn={2} up={11} />}
-      <img src={image} alt="" onLoad={() => setLoaded(image)} onError={() => setLoaded(null)} />
-      <figcaption>{caption}</figcaption>
+      <img src={image} alt="" onLoad={() => setLoaded(image)} onError={() => setFailed(image)} />
+      {size === "normal" && <figcaption>{caption}</figcaption>}
     </figure>
   );
 }

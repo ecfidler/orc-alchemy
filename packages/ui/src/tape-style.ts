@@ -124,14 +124,19 @@ export const TAPE_PATTERNS: Record<TapePattern, string> = {
 const pathOf = (rows: readonly string[], mark: RegExp) =>
   rows.map((row, y) => [...row.matchAll(mark)].map((run) => `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`).join("")).join("");
 
-/** One repeat of a pattern as a CSS image. With `edges`, the top row of pixels is lighter and the bottom row is darker, as in the app icons. */
-function repeatOf(grid: Grid, color: string, edges: boolean): string {
+/**
+ * One repeat of a pattern as a CSS image. With `edges`, the top row of pixels is lighter and the bottom row is darker, as in
+ * the app icons. With `down`, the strip goes down in place of across: the drawing is mirrored at its diagonal.
+ */
+function repeatOf(grid: Grid, color: string, { edges = false, down = false }: { edges?: boolean; down?: boolean }): string {
   const isRule = "width" in grid;
   const width = isRule ? grid.width : grid[0].length;
   const rows = isRule ? Array.from({ length: ROWS }, (_, y) => Array.from({ length: width }, (_, x) => grid.at(x, y)).join("")) : grid;
   const edge = edges ? `<path d='M0 0h${width}v1H0z' fill='#fff' opacity='.4'/><path d='M0 ${ROWS - 1}h${width}v1H0z' fill='${color}' opacity='.35'/>` : "";
   const pixels = `<path d='${pathOf(rows, /#+/g)}' fill='${color}'/><path d='${pathOf(rows, /\++/g)}' fill='${color}' opacity='.45'/>`;
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width * 2}' height='${ROWS * 2}' viewBox='0 0 ${width} ${ROWS}'><g shape-rendering='crispEdges'>${pixels}${edge}</g></svg>`;
+  const [w, h] = down ? [ROWS, width] : [width, ROWS];
+  const turn = down ? " transform='matrix(0 1 1 0 0 0)'" : "";
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w * 2}' height='${h * 2}' viewBox='0 0 ${w} ${h}'><g shape-rendering='crispEdges'${turn}>${pixels}${edge}</g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
@@ -142,9 +147,9 @@ function repeatOf(grid: Grid, color: string, edges: boolean): string {
 export const accentStyle = (color: AccentColor) => ({ "--accent": ACCENT_COLORS[color].tape, "--accent-dark": ACCENT_COLORS[color].outline }) as CSSProperties;
 
 /**
- * The CSS variables of a tape, for the element that holds the parts: `--tape` is the background of a strip (Tape), and
- * `--tape-line` that of the 10px line under the open tab (TabRow). The line is the first of the two equal halves of a line
- * pattern, or the middle of a motif.
+ * The CSS variables of a tape, for the element that holds the parts: `--tape` is the background of a strip (Tape),
+ * `--tape-side` that of a strip down an edge (Tape with `side`), and `--tape-line` that of the 10px line under the open tab
+ * (TabRow). The line is the first of the two equal halves of a line pattern, or the middle of a motif.
  */
 export function tapeStyle(pattern: TapePattern, color: AccentColor): CSSProperties {
   const grid: Grid = GRIDS[pattern];
@@ -152,7 +157,8 @@ export function tapeStyle(pattern: TapePattern, color: AccentColor): CSSProperti
   const middle = "width" in grid ? "0" : "50%";
   return {
     ...accentStyle(color),
-    "--tape": `${repeatOf(grid, accent.pattern, true)} 0 0 repeat-x, ${accent.tape}`,
-    "--tape-line": `${repeatOf(grid, accent.pattern, false)} 0 ${middle} repeat-x, ${accent.tape}`,
+    "--tape": `${repeatOf(grid, accent.pattern, { edges: true })} 0 0 repeat-x, ${accent.tape}`,
+    "--tape-side": `${repeatOf(grid, accent.pattern, { edges: true, down: true })} 0 0 repeat-y, ${accent.tape}`,
+    "--tape-line": `${repeatOf(grid, accent.pattern, {})} 0 ${middle} repeat-x, ${accent.tape}`,
   } as CSSProperties;
 }

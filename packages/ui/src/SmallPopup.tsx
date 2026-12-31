@@ -56,8 +56,13 @@ export function widthAnchor(anchor: () => HTMLElement | null | undefined, widthO
   };
 }
 
-/** The first field of the popup, else its first control. */
-const FIRST = ["input:not([type='hidden']):not([disabled])", "textarea:not([disabled])", "select:not([disabled])", "button:not([disabled])"];
+/** The first field of the popup, else its first control. In a radio group, only the Tab stop counts. */
+const FIRST = [
+  "input:not([type='hidden']):not([disabled])",
+  "textarea:not([disabled])",
+  "select:not([disabled])",
+  "button:not([disabled]):not([tabindex='-1'])",
+];
 
 /**
  * A small popup under a box, with Base UI Popover inside: a title and its

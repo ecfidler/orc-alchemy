@@ -1,4 +1,4 @@
-/* Washi tape (docs/design/notebook.md, "The tape"). `tapeStyle` gives the variables --tape and --tape-line. */
+/* Washi tape (docs/design/notebook.md, "The tape"). `tapeStyle` gives the variables --tape, --tape-side and --tape-line. */
 
 @layer components {
   /* The two ends are torn in steps of one pixel of the tape, which is 2px. */
@@ -54,6 +54,20 @@
     opacity: 0.94;
     translate: -50% 0;
     rotate: var(--tape-turn);
+    pointer-events: none;
+  }
+  .ui-tape:where([data-flat]) {
+    position: static;
+    display: block;
+    translate: none;
+    rotate: none;
+  }
+
+  .ui-tape-side {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 20px;
+    background: var(--tape-side);
     pointer-events: none;
   }
 

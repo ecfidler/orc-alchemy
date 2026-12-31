@@ -40,7 +40,7 @@
   .ui-tab-row-tab:hover {
     color: var(--ink);
   }
-  .ui-tab-row-tab:where([aria-selected="true"]) {
+  .ui-tab-row-tab:where([aria-selected="true"], [data-open]) {
     color: var(--ink);
     border-bottom-color: var(--ink);
   }
@@ -131,10 +131,11 @@
   .ui-tab-row[data-line="tape"] .ui-tab-row-more {
     max-width: none;
   }
-  .ui-tab-row[data-line="tape"] .ui-tab-row-tab[aria-selected="true"] {
+  /* `data-open` is the open tab in a drawing of a row, which has no controls. */
+  .ui-tab-row[data-line="tape"] .ui-tab-row-tab:is([aria-selected="true"], [data-open]) {
     position: relative;
   }
-  .ui-tab-row[data-line="tape"] .ui-tab-row-tab[aria-selected="true"]::after {
+  .ui-tab-row[data-line="tape"] .ui-tab-row-tab:is([aria-selected="true"], [data-open])::after {
     content: "";
     position: absolute;
     inset: auto 0 0;

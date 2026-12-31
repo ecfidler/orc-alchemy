@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:17:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:55:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -477,6 +477,16 @@ homebrew forms. They have no game words: the app gives the lists.
   the menu the width of another part, for example the vitals panel on a
   phone; the menu is then at least that wide and as tall as the screen
   lets it be. Narrower than 720px, each item is 40px tall.
+* **PictureSelect** (ORC-651): a select whose options are pictures. It is
+  a button 40px high with the look of a Select, and it shows the picture
+  and the name of the pick. It opens a small popup. The option for the
+  default is on a row of its own there, with its name beside its picture.
+  The other options are in an even grid under it, in groups that can have
+  a heading. An option is 40px high or more, has the panel fill under a
+  mouse, and a 2px ink ring inside it while it is picked. The name of an
+  option shows in the tooltip of the ReasonButton, above the option, under
+  a mouse and on keyboard focus. The arrow keys move the focus and pick
+  nothing. A list higher than 420px scrolls in the popup.
 * **SplitButton** (ORC-320): a Button and an arrow part that touch, in a
   group. The main part does the usual action and can show a pixel icon.
   The arrow part has a down mark, a 1px line of the paper color on its
@@ -743,7 +753,9 @@ These patterns are in the package. They have no game meaning.
   has one of 13 patterns and one of the accent colors. A framed box with a
   strip has 15px of space above its content, so the strip covers no word.
   It takes no clicks, and a screen reader does not see it. The boxes that have
-  one are in [Notebook look § The tape](notebook.md#the-tape).
+  one are in [Notebook look § The tape](notebook.md#the-tape). A row of the
+  Characters page has the tape down its left edge, 20px wide, with straight
+  ends (ORC-652).
 * **Square marks:** filled squares for "has it" (proficiency), drawn by the
   Checkbox. A box that stands for a group that is partly checked has
   the mixed mark, a bar of the same width, 2px high.[^orc-427]
@@ -950,7 +962,8 @@ for the logo, the navigation and the content. The app fills the slots.
   rail is the top strip, that part does not show. The character sheet puts
   [the photo](notebook.md#the-photo) there. `Photo` of `@orc-alchemy/ui`
   is an instant photo, white with dark ink in both modes. It shows only
-  after its image loads.
+  after its image loads. Its small size, 66px with no name, is for the rows
+  of the [Characters page](#characters-page) (ORC-652).
 * **Storage alerts** become alert notes at the top of the page block. Each
   one has a link button as its action (ORC-172):
   * "Not saving" has "Export them now", which starts Export all characters and homebrew. A
@@ -1178,9 +1191,13 @@ page has the Standard width.
   padding above and below. The name is a link to the sheet, Newsreader
   19px, weight 500, with an underline. Under it, the race and the
   classes are 14.5px in `--ink-muted`. A character with no race and no
-  class has only its name. A portrait is a 48px square before the name.
-  A portrait that does not load does not show, and leaves no empty box.
-  Home shows this row with no portrait and no actions.
+  class has only its name. Home shows this row with no actions, no tape,
+  no photo and no sticker, and with no fill.
+* **The style of the character on its row** (ORC-652): the tape, and the
+  photo or the sticker, by the rules in
+  [Notebook look § The Characters page](notebook.md#the-characters-page).
+  Narrower than 375px, the gaps in the row are 8px in place of 14px, so the
+  name has more width.
 * **The actions of a row:** Export and Delete, link buttons at the end of
   the row. On a page narrower than 600px they stand one over the other,
   Export first, so the name has the width.

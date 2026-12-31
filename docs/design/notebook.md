@@ -4,7 +4,7 @@ title: Notebook look spec
 description: The settled design of the notebook look of Alchemy 5e - the dotted background, cut-out boxes, washi tape, the accent color, stickers, the highlighter, crossed-out slots, damage types in color, conditions as page markers and the photo of the character, with the Sheet style choices of the Description step, the two preferences, the record, and the run order of the build tickets.
 tags: [design, theme, sheet, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:17:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T07:55:00Z }
 resource: https://linear.app/orc-alchemy/project/notebook-theme-9d8f77111d5c
 sources:
   - id: orc-643
@@ -431,12 +431,16 @@ The player changes the three choices in the
   only. A click, Enter or Space picks, so a player can look at each option
   with the keyboard before the popup closes.
 * The name of an option is its accessible name, and it shows as a tooltip on
-  hover and on keyboard focus: "Leaves", "Pink", "Paw".
+  hover and on keyboard focus: "Leaves", "Pink", "Paw". "Default" has its
+  name beside its picture, so it has no tooltip.
 * These popups show pictures, so they are an exception to the picker from 7
   options in [One form for one job](page-rules.md#one-form-for-one-job).
 * **The sample.** Under the buttons is a small part of a sheet, with the
-  name box, its sticker, a strip of tape, a highlighted skill, an open tab
-  and the photo. It shows each pick at once.
+  name box, its sticker, a strip of tape, a highlighted skill and an open
+  tab, and the photo when the character has an image link. It shows each
+  pick at once. It has its tape also while the tape is turned off in
+  [Preferences](#the-two-preferences). It is only a picture, so a screen
+  reader does not get it: the buttons have the names of the picks.
 
 The names of the patterns are in [The tape](#the-tape), and those of the
 colors are in [The colors](#the-colors).
@@ -449,9 +453,13 @@ Scenarios:
   the popup closes, the button says "Leaves", and the sample has tape with
   leaves.
 * **Given** the open popup "Accent color", **when** the player presses an
-  arrow key, **then** the focus moves and the color does not change.
+  arrow key, **then** the focus moves, the color does not change, and the
+  tooltip has the name of the option with the focus. On "Default" there is
+  no tooltip.
 * **Given** the tape pattern Leaves, **when** the player picks "Default",
   **then** the tape follows the class again.
+* **Given** the tape is turned off in Preferences, **when** the step opens,
+  **then** the sample has its tape.
 
 ## The icons
 
@@ -513,7 +521,10 @@ style of its character.
   or else its sticker at 48px. It takes the place of the 48px portrait of
   today. An image that does not load gives the sticker.
 * Both stand in the middle of a place that is 66px wide, so the names line
-  up and do not move when an image fails.
+  up. For a character with an image link the place is 73px high, the height
+  of the photo, so nothing moves when the image loads or fails.
+* The sticker is turned by 5 degrees to the right or 6 to the left, by the
+  length of the name, so the stickers do not stand in line.
 * The row has the fill `--paper-raised`. The name, the race and the
   classes, and the actions stay as they are.
 * The checkbox for the tape in [Preferences](#the-two-preferences) has no
@@ -613,7 +624,7 @@ Each change comes with the code, in the pull request of its build ticket.
   the highlighter.
 * § Derived tokens: the ability highlight is no longer the example of
   `--note-ink-muted`, and `--marker-rim` is new.
-* § Controls: the sticker, the new icons, the exception to the rule for
+* § Controls: the picture select, the sticker, the new icons, the exception to the rule for
   class icons, the `check` icon that no longer marks Inspiration, and the
   look of a small Token on the sheet.
 * § Paper patterns: the cut-out box, the tape, and the scribble of the

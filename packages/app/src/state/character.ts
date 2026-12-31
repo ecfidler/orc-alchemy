@@ -274,7 +274,7 @@ export async function remapStoredCharacter(id: string, path: string[], newKey: s
 
 /**
  * Rebuilds, with the loaded homebrew, the summaries built with other
- * homebrew (ORC-115), and writes them together. A summary of a character
+ * homebrew (ORC-115) or before a summary had a style (ORC-652), and writes them together. A summary of a character
  * with custom content is compared, and rebuilt, with that content too. A
  * pack change does not rebuild them, since each build takes tens of
  * milliseconds; the list page calls this instead. Restores the packs first, and loads the engine only if
@@ -285,7 +285,7 @@ export async function remapStoredCharacter(id: string, path: string[], newKey: s
 export async function refreshSummaries(summaries: CharacterSummary[], isCurrent: () => boolean): Promise<void> {
   await restorePacks();
   const { content, fingerprint } = useHomebrew.getState();
-  const stale = summaries.filter((s) => s.fingerprint !== summaryFingerprint(fingerprint, s.customHash));
+  const stale = summaries.filter((s) => s.style === undefined || s.fingerprint !== summaryFingerprint(fingerprint, s.customHash));
   if (stale.length === 0) return;
   await loadEngine2014();
   // A pending autosave would write its own summary; saving it now keeps a rebuild from replacing that one.

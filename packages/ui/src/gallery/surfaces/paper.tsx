@@ -197,6 +197,16 @@ function TapeExamples() {
           </div>
         </Example>
       ))}
+      <Example label="Down the edge of a row">
+        <div style={tapeStyle("leaves", "green")} className="relative w-52 border border-rule bg-paper-raised py-5 pl-8">
+          <Tape side />A row of a list
+        </div>
+      </Example>
+      <Example label="Flat, for a picture of the tape">
+        <div style={tapeStyle("waves", "teal")}>
+          <Tape flat width={68} />
+        </div>
+      </Example>
     </Examples>
   );
 }
@@ -214,6 +224,9 @@ function PhotoExamples() {
       </Example>
       <Example label="No tape, no caption">
         <Photo image={LANDSCAPE} />
+      </Example>
+      <Example label="Small">
+        <Photo image={LANDSCAPE} size="small" />
       </Example>
     </Examples>
   );
