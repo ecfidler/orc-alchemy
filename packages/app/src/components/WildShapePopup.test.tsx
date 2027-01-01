@@ -261,10 +261,16 @@ test("a pack creature has its pack in the panel; with the pack off its row stays
   const { dialog, popup } = await openPopup(druid(8, MOTH, WOLF));
   fireEvent.click(row(popup, "Lantern Moth"));
   expect(popup.getByText("From Marsh Beasts")).toBeInTheDocument();
+  const link = () => popup.queryByRole("link", { name: "Open in the Compendium" });
+  expect(link()).toHaveAttribute("href", "/compendium/monsters/pack/Marsh%20Beasts/lantern-moth");
+  fireEvent.click(row(popup, "Wolf"));
+  expect(link()).toHaveAttribute("href", "/compendium/monsters/srd/wolf");
+  fireEvent.click(row(popup, "Lantern Moth"));
   expect(popup.getByRole("group", { name: "No challenge rating" })).toBeInTheDocument();
   await useHomebrew.getState().setPackEnabled("Marsh Beasts", false);
   const muted = await popup.findByRole("button", { name: "Lantern Moth (not in your content)" });
   expect(popup.getByText("This creature is not in your content. Turn its pack on in My Content to see its stat block.")).toBeInTheDocument();
+  expect(link()).toBeNull();
   expect(transformButton(popup)).toBeDisabled();
   expect(hint(popup)).toBe("This creature is not in your content.");
   // In check mode Space unchecks it: the row goes, the form stays in the panel, and its checkbox gets the focus.
@@ -297,6 +303,23 @@ test("a sheet in a form does not load the monsters; a load that fails has Try ag
   const heading = await popup.findByRole("button", { name: "Forms available at higher levels (1), closed" });
   expect(popup.getByText("Select a form to read its stat block.")).toBeInTheDocument();
   expect(heading).toHaveFocus();
+});
+
+test("creatures that come while the menu Which spell is open leave the focus in the menu", async () => {
+  await loadMonsters();
+  await openSheet(druid(5));
+  const { promise, resolve } = Promise.withResolvers<void>();
+  vi.mocked(loadMonsters).mockReturnValueOnce(promise);
+  fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Transformed by a spell" }));
+  const popup = within(await screen.findByRole("dialog", { name: "Transformed by a spell" }));
+  expect(popup.getByRole("status").textContent).toBe("Loading creatures…");
+  fireEvent.click(popup.getByRole("combobox", { name: "Which spell" }));
+  const menu = await screen.findByRole("listbox");
+  await waitFor(() => expect(menu).toContainElement(document.activeElement as HTMLElement));
+  resolve();
+  await popup.findByRole("textbox", { name: "Search forms", hidden: true });
+  expect(menu).toContainElement(document.activeElement as HTMLElement);
 });
 
 test("on a phone the list and the form are two views, and the focus goes with the view", async () => {

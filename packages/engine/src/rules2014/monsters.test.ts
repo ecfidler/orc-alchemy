@@ -233,6 +233,12 @@ describe("The corrections of the monsters from the SRD 5.1 text (ORC-642)", () =
     expect(wrong).toEqual([]);
   });
 
+  it('has no broken hyphen, such as "90- foot" (ORC-87)', () => {
+    const text = JSON.stringify(monsters);
+    expect(text).not.toMatch(/-\u2011|\d- foot/);
+    expect(text).toContain("in a 5- to 20-foot radius");
+  });
+
   it("has no text that stops in the middle of a sentence or has an open bracket", () => {
     const open = monsters.flatMap((m) =>
       entriesOf(m)

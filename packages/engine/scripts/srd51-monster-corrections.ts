@@ -272,7 +272,21 @@ const NAMES: MonsterCorrection[] = [
   { monster: "vampire", kind: "notes", list: "actions", entry: "Children of the Night", from: "(1/Day)", to: "1/Day" },
 ];
 
-export const MONSTER_CORRECTIONS: MonsterCorrection[] = [...VALUES, ...CUT_TEXTS, ...DAMAGED_TEXTS, ...SPLITS, ...ENTRIES, ...NAMES];
+/** The lines of the spell lists that run on in the line before (ORC-87): each frequency and each spell level starts a line. */
+const SPELL_LINES: MonsterCorrection[] = [
+  ["planetar", "Innate Spellcasting", "(self only) 3/day each:"],
+  ["glabrezu", "Innate Spellcasting", "dispel magic 1/day each:"],
+  ["unicorn", "Innate Spellcasting", "pass without trace 1/day each:"],
+  ["mummy-lord", "Spellcasting", "dispel magic 4th level"],
+  ["mummy-lord", "Spellcasting", "guardian of faith 5th level"],
+  ["androsphinx", "Spellcasting", "freedom of movement 5th level"],
+  ["androsphinx", "Spellcasting", "greater restoration 6th level"],
+  ["archmage", "Spellcasting", "stoneskin* 5th level"],
+  ["archmage", "Spellcasting", "wall of force 6th level"],
+  ["archmage", "Spellcasting", "mind blank* 9th level"],
+].map(([monster, entry, from]) => ({ monster, kind: "text", list: "traits", entry, from, to: from.replace(/ (?=\d)/, "\n") }));
+
+export const MONSTER_CORRECTIONS: MonsterCorrection[] = [...VALUES, ...CUT_TEXTS, ...DAMAGED_TEXTS, ...SPELL_LINES, ...SPLITS, ...ENTRIES, ...NAMES];
 
 function fail(correction: MonsterCorrection, reason: string): never {
   throw new Error(`srd51-monster-corrections: ${correction.monster} (${correction.kind}): ${reason}`);

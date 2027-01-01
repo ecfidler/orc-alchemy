@@ -1,8 +1,9 @@
 // The stat block of a creature (docs/design/wild-shape.md "The stat block", docs/design/theme.md "The stat block"): in
 // the popup of the forms, in the tab of a form and in the Compendium. It draws neither the name nor the line with the
 // size, the type and the alignment (kindLine): each place has lines of its own between them and the block.
-import { Fragment, type ReactNode, useContext, useMemo } from "react";
+import { createContext, Fragment, type ReactNode, useContext, useMemo } from "react";
 import { DrawText, EntryText, Marked } from "../compendium/EntryText.tsx";
+import type { CompendiumIndex } from "../compendium/index.ts";
 import { type Block, isMarkdown, leadText, markdownBlocks } from "../compendium/markdown-blocks.ts";
 import type { MonsterRecord2014 } from "../engine/engine-2014.ts";
 import { abilityTexts, defenseFacts, entryName, otherFacts, type StatBlockEntry, type StatBlockFact } from "../engine/stat-block.ts";
@@ -21,13 +22,16 @@ function useAttackText() {
   return useMemo(() => attackText(draw), [draw]);
 }
 
+/** The index of the Compendium, for the links in the texts; without it, the marks of a text are plain text. */
+const LinkIndex = createContext<CompendiumIndex | undefined>(undefined);
+
 /** The first block of a text, on the line of the name; undefined for a block that starts under the name, such as a list. */
-function firstLine(block: Block | undefined, marked: boolean, draw: (text: string) => ReactNode): ReactNode {
-  if (typeof block === "string") return marked ? <Marked text={block} /> : draw(block);
+function firstLine(block: Block | undefined, marked: boolean, draw: (text: string) => ReactNode, index?: CompendiumIndex): ReactNode {
+  if (typeof block === "string") return marked ? <Marked text={block} index={index} /> : draw(block);
   if (block === undefined || !("lead" in block)) return undefined;
   return (
     <>
-      <b className="font-semibold">{leadText(block.lead)}</b> <Marked text={block.text} />
+      <b className="font-semibold">{leadText(block.lead)}</b> <Marked text={block.text} index={index} />
     </>
   );
 }
@@ -38,12 +42,17 @@ type AfterName = (entry: StatBlockEntry) => ReactNode;
 /** A text of a stat block with no name, such as the end of an attack in the Attacks box. */
 export const StatBlockText = ({ text }: { text: string }) => <BlockText text={text} />;
 
+/** The level of the headings of the parts: one under the name of the creature, which is an h3, or the h1 of a Compendium entry. */
+const PartLevel = createContext<2 | 4>(4);
+
 /** A text of the block: its paragraphs, lists and tables. `name` runs in at the start of the first paragraph, and `after` follows it. */
 function BlockText({ text, name, after }: { text: string; name?: string; after?: ReactNode }) {
   const draw = useContext(DrawText);
+  const index = useContext(LinkIndex);
+  const partLevel = useContext(PartLevel);
   const marked = isMarkdown(text);
   const blocks: Block[] = marked ? markdownBlocks(text) : text.split("\n").filter((line) => line.trim() !== "");
-  const first = firstLine(blocks[0], marked, draw);
+  const first = firstLine(blocks[0], marked, draw, index);
   const others = first === undefined ? blocks : blocks.slice(1);
   return (
     <div className="flex flex-col gap-1 [text-wrap:pretty]">
@@ -54,7 +63,7 @@ function BlockText({ text, name, after }: { text: string; name?: string; after?:
         </p>
       )}
       {marked && others.length > 0 ? (
-        <EntryText blocks={others} headingLevel={5} />
+        <EntryText blocks={others} index={index} headingLevel={partLevel === 2 ? 3 : 5} />
       ) : (
         others.map((line, i) => <p key={i}>{typeof line === "string" && draw(line)}</p>)
       )}
@@ -82,12 +91,13 @@ export const StatBlockEntries = (props: EntriesProps) => (
   </DrawText.Provider>
 );
 
-/** A part with a heading, or nothing without entries. The heading is one level under the name of the creature, an h3. */
+/** A part with a heading, or nothing without entries. */
 function Part({ title, text, entries, afterName }: { title: string; text?: string } & Partial<EntriesProps>) {
+  const Heading = `h${useContext(PartLevel)}` as const;
   if (!entries?.length) return null;
   return (
     <section className="flex flex-col gap-2.5">
-      <h4 className="border-b border-ink text-[22px] leading-[1.25]">{title}</h4>
+      <Heading className="border-b border-ink text-[22px] leading-[1.25]">{title}</Heading>
       {text && <BlockText text={text} />}
       <Entries entries={entries} afterName={afterName} />
     </section>
@@ -132,6 +142,8 @@ interface StatBlockProps {
   monster: MonsterRecord2014;
   place?: "popup" | "tab" | "compendium";
   afterName?: AfterName;
+  /** The index of the Compendium, for the links on the spells of an SRD monster. */
+  index?: CompendiumIndex;
 }
 
 /**
@@ -139,24 +151,28 @@ interface StatBlockProps {
  * the tab of a form starts at the saving throws, because the sheet has the numbers before them. The caller leaves out
  * the trait Spellcasting of a Shapechange form. `afterName` gives the circles of a limited entry. It needs the engine loaded.
  */
-export function StatBlock({ monster, place = "popup", afterName }: StatBlockProps) {
+export function StatBlock({ monster, place = "popup", afterName, index }: StatBlockProps) {
   const { traits, actions, reactions, legendaryActions, description } = monster;
   return (
-    <div className={`flex flex-col gap-3.5 leading-[1.45] ${place === "tab" ? "text-[15px]" : "text-[16px]"}`}>
-      <Groups monster={monster} inTab={place === "tab"} />
-      <DrawText.Provider value={useAttackText()}>
-        <div className="flex max-w-[62ch] flex-col gap-5">
-          {traits && <Entries entries={traits} afterName={afterName} />}
-          <Part title="Actions" entries={actions} afterName={afterName} />
-          <Part title="Reactions" entries={reactions} afterName={afterName} />
-          {place === "compendium" && <Part title="Legendary actions" text={legendaryActions?.description} entries={legendaryActions?.actions} />}
-          {description && (
-            <div className="border-t border-rule pt-3 text-ink-muted italic">
-              <BlockText text={description} />
+    <LinkIndex.Provider value={index}>
+      <PartLevel.Provider value={place === "compendium" ? 2 : 4}>
+        <div className={`flex flex-col gap-3.5 leading-[1.45] ${place === "tab" ? "text-[15px]" : "text-[16px]"}`}>
+          <Groups monster={monster} inTab={place === "tab"} />
+          <DrawText.Provider value={useAttackText()}>
+            <div className={`flex flex-col gap-5 ${place === "compendium" ? "" : "max-w-[62ch]"}`}>
+              {traits && <Entries entries={traits} afterName={afterName} />}
+              <Part title="Actions" entries={actions} afterName={afterName} />
+              <Part title="Reactions" entries={reactions} afterName={afterName} />
+              {place === "compendium" && <Part title="Legendary actions" text={legendaryActions?.description} entries={legendaryActions?.actions} />}
+              {description && (
+                <div className="border-t border-rule pt-3 text-ink-muted italic">
+                  <BlockText text={description} />
+                </div>
+              )}
             </div>
-          )}
+          </DrawText.Provider>
         </div>
-      </DrawText.Provider>
-    </div>
+      </PartLevel.Provider>
+    </LinkIndex.Provider>
   );
 }

@@ -3,7 +3,7 @@
 // at the right. At 600px and less they are two views. The source of the forms (forms/source.ts) gives the texts and the
 // limits, so the popup has no rule of Wild Shape or of a spell (ORC-665).
 import { type AccentColor, accentStyle, Button, Dialog, Label, Select, type SelectOption } from "@orc-alchemy/ui";
-import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type MutableRefObject, type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Creature } from "../engine/monsters.ts";
 import type { SlotGroup } from "../engine/spells.ts";
 import { type FormGroup, type FormQuery, formGroups, hasNoSeen, isSearching, NO_QUERY, rowsIn, startOfList, typeOptions } from "../forms/form-groups.ts";
@@ -103,7 +103,7 @@ type BodyProps = Omit<FormPopupProps, "open" | "onOpenChange" | "accent" | "fina
 
 /** The panes when the creatures are there; until then, the state of the load in the place of the list. */
 function Body({ monsters: { creatures, problem, retry }, which, ...props }: BodyProps) {
-  const [late] = useState(creatures === undefined);
+  const late = useRef(creatures === undefined);
   const spellBar = which && <SpellBar {...which} />;
   if (creatures && problem === null)
     return (
@@ -182,8 +182,8 @@ function usePhoneView(panes: RefObject<HTMLDivElement>, list: RefObject<HTMLDivE
 
 interface BrowserProps extends Omit<BodyProps, "monsters" | "which"> {
   creatures: readonly Creature[];
-  /** True when the creatures came after the open: the dialog had no row to give the focus to. */
-  late: boolean;
+  /** True when the creatures came after the open: the dialog had no row to give the focus to. The first list sets it to false. */
+  late: MutableRefObject<boolean>;
 }
 
 /** The list and the panel. A form that the user checks or unchecks stays selected, also when it leaves the list. */
@@ -209,11 +209,13 @@ function Browser({ source, creatures, late, seen, onSeen, current, openAt, atZer
   const matches = shown.length === 0 ? NO_FORMS : shown.length === 1 ? "1 form matches." : `${shown.length} forms match.`;
   useSearchMessage(JSON.stringify(query), searching ? matches : null, say);
 
-  // The creatures can come after the open: the selected row then takes the focus, unless a control of the body has it.
+  // The creatures can come after the open: the selected row then takes the focus, unless a control of the body has it, or
+  // an option of the menu "Which spell", which is open outside the dialog.
   // biome-ignore lint/correctness/useExhaustiveDependencies: this runs one time, when the list shows.
   useLayoutEffect(() => {
-    const body = panes.current?.parentElement;
-    if (late && !body?.contains(document.activeElement)) focusTarget(panes.current)?.focus();
+    const [has, body] = [document.activeElement, panes.current?.parentElement];
+    if (late.current && !body?.contains(has) && !has?.closest("[role=listbox]")) focusTarget(panes.current)?.focus();
+    late.current = false;
   }, []);
   // Space unchecks a creature that is not in the content, and its row goes with the focus on it. The form stays in the
   // panel, so its checkbox gets the focus. On a phone the panel does not show, and a row gets it.

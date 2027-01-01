@@ -1,5 +1,7 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { DRUID, openPopup } from "./form-helpers.ts";
+import { openWithValues, toast } from "./play-helpers.ts";
 
 const orcbrewDir = join(import.meta.dirname, "../../../fixtures/orcbrew");
 const charactersDir = join(import.meta.dirname, "../../../fixtures/characters");
@@ -92,6 +94,28 @@ const pages: [string, (page: Page) => Promise<void>][] = [
       await expect(page).toHaveURL(/\/sheet\//);
     },
   ],
+  [
+    "Popup of Wild Shape",
+    async (page) => {
+      await openWithValues(page, DRUID);
+      await openPopup(page);
+    },
+  ],
+  [
+    // The entries of the character are muted (docs/design/wild-shape.md "Keyboard and screen reader").
+    "Character sheet, in the form of a spell",
+    async (page) => {
+      await openWithValues(page, join(import.meta.dirname, "wizard-7.strict.json"));
+      await page.getByRole("button", { name: "Add condition" }).click();
+      await page.getByRole("menuitem", { name: "Transformed by a spell" }).click();
+      await page.getByRole("button", { name: "Transform into Giant Ape" }).click();
+      await page.getByRole("tab", { name: "All", exact: true }).click();
+      await expect(page.getByText("Your class features, race traits and feats have no effect in this form.")).toBeVisible();
+      // The toast has its color from an image, which lowContrastText does not read.
+      await toast(page).getByRole("button", { name: "Dismiss the message" }).click();
+    },
+  ],
+  ["Compendium monster", async (page) => void (await page.goto("/compendium/monsters/srd/mage"))],
   ["My Content", async (page) => void (await page.goto("/content"))],
   ["Compendium", async (page) => void (await page.goto("/compendium"))],
   ["Homebrew monster form", async (page) => void (await page.goto("/content/new/monster"))],
@@ -105,7 +129,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     test(`${name}: all text passes AA in ${colorScheme} mode`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await open(page);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // A dialog hides the page behind it from the roles.
+      await expect(page.locator("h1").first()).toBeVisible();
       expect(await lowContrastText(page)).toEqual([]);
     });
   }

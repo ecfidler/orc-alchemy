@@ -1,12 +1,14 @@
 // The parts of a spell entry (ORC-399, docs/design/compendium.md "The spell entry" and "The spells of a class"): the
-// level line, the facts, the text and the classes. The facts and the text are the parts of the spell view of the sheet.
-// The text of an SRD spell is in the engine package, so it has no marked links.
+// level line, the facts, the text, the classes and the link to the forms. The facts and the text are the parts of the spell
+// view of the sheet. The text of an SRD spell is in the engine package, so it has no marked links.
 
 import { Fragment } from "react";
 import { SpellFacts, SpellText } from "../components/SpellView.tsx";
 import { levelLine } from "../engine/spell-text.ts";
 import { Part, Relation } from "./entry-parts.tsx";
 import type { CompendiumIndex, CompendiumItem } from "./index.ts";
+import { FormsLink } from "./MonsterEntry.tsx";
+import { spellForms } from "./monster-list.ts";
 import { schoolText, spellLevel } from "./spell-list.ts";
 
 /**
@@ -26,6 +28,7 @@ function levelOf(item: CompendiumItem): string | undefined {
 export function SpellParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
   const line = levelOf(item);
   const classes = index.spellClasses(item);
+  const forms = spellForms(index, item.key);
   return (
     <>
       {line && <p className="italic">{line}</p>}
@@ -46,6 +49,11 @@ export function SpellParts({ item, index }: { item: CompendiumItem; index: Compe
               </Fragment>
             ))}
           </p>
+        </Part>
+      )}
+      {forms && (
+        <Part heading="Forms">
+          <FormsLink {...forms} />
         </Part>
       )}
     </>

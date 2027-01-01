@@ -80,9 +80,14 @@ test("the name box finds the text anywhere in the name, in any case", () => {
 
 test("the search of the first page: the names of each type that have the text, the names that start with it first (ORC-411)", () => {
   const found = (q: string) => searchNames(index(), q).map(({ type, items }) => `${type.word}: ${items.map(label).join(", ")}`);
-  expect(found("ELF")).toEqual(["spells: Alter Self SRD, Disguise Self SRD", "races: Elf SRD, Elf Reef, Half-Elf SRD", "subraces: High Elf SRD"]);
+  expect(found("ELF")).toEqual([
+    "spells: Alter Self SRD, Disguise Self SRD",
+    "races: Elf SRD, Elf Reef, Half-Elf SRD",
+    "subraces: High Elf SRD",
+    "monsters: Elf, Drow SRD",
+  ]);
   // A type with no list (the subraces) and the packs are in the search.
-  expect(found(" gnoll ")).toEqual(["races: Gnoll Tome", "subraces: Ash Gnoll Tome"]);
+  expect(found(" gnoll ")).toEqual(["races: Gnoll Tome", "subraces: Ash Gnoll Tome", "monsters: Gnoll SRD"]);
   expect(found("fireb")).toEqual(["spells: Fireball SRD, Delayed Blast Fireball SRD", "magic-items: Necklace of Fireballs SRD, Wand of Fireballs SRD"]);
   expect(found("pact of the")).toEqual(["boons: Pact of the Blade SRD, Pact of the Chain SRD, Pact of the Tome SRD"]);
   expect(found("zzz")).toEqual([]);

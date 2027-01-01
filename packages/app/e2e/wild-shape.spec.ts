@@ -2,28 +2,15 @@
 // and screen reader" and "On a phone"): the load of the creatures, the check of a creature and a Transform in the storage
 // of the browser, the keys, and the two views of a phone.
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { toEdn } from "../src/engine/test-edn.ts";
+import { circlePlugin } from "../src/forms/test-circle.ts";
+import { DRUID, opener, openPopup, popup, row, SEEN_FORMS, seen, transform, WILD_SHAPE } from "./form-helpers.ts";
 import { layoutOf, openWithValues, showFeatures, statusLine, storedPlay, storedValues, toast } from "./play-helpers.ts";
 
-/** Druid 5 with a quarterstaff and a shield. */
-const DRUID = join(import.meta.dirname, "druid-5.strict.json");
-const SEEN_FORMS = "orc-alchemy.sheet/seen-forms";
-const seen = (...forms: [key: string, name: string][]) => ({ [`~:${SEEN_FORMS}`]: forms.map(([key, name]) => ({ "~:key": key, "~:name": name })) });
-const WILD_SHAPE = "resource/druid/wild-shape";
 /** The file of the SRD monsters. */
 const MONSTERS = /\/assets\/[^/]*monsters[^/]*\.js$/;
 const MONSTERS_ANY = /\/assets\/[^/]*monsters[^/]*\.js(on)?$/;
-
-const popup = (page: Page) => page.getByRole("dialog", { name: "Wild Shape" });
-const opener = (page: Page) => page.getByRole("button", { name: "Transform…" }).first();
-const row = (page: Page, name: string) => popup(page).getByRole("button", { name, exact: true });
-const transform = (page: Page) => popup(page).getByRole("button", { name: /^Transform into / });
-
-async function openPopup(page: Page) {
-  await showFeatures(page);
-  await opener(page).click();
-  await expect(popup(page).getByRole("textbox", { name: "Search forms" })).toBeVisible();
-}
 
 test("the first open loads the creatures in check mode; a check and a Transform stay after a reload", async ({ page }) => {
   const requests: string[] = [];
@@ -241,6 +228,30 @@ test.describe("on a phone", () => {
     await expect(turnBack).toHaveCount(0);
   });
 
+  test("the cost button of a circle has a tap area of 40px and opens the popup at its creature; Transform is in the second view", async ({ page }) => {
+    const limits = { "~:limits": [{ "~:from": 6, "~:value": 2 }] };
+    await page.goto("/import");
+    await page
+      .getByLabel("Load homebrew file")
+      .setInputFiles({ name: "Weather Pack.orcbrew", mimeType: "text/plain", buffer: Buffer.from(toEdn(circlePlugin(limits))) });
+    await expect(page.getByRole("region", { name: "Import log" })).toBeVisible();
+    await openWithValues(page, join(import.meta.dirname, "druid-17-weathervane.strict.json"), seen(["wolf", "Wolf"]));
+    await showFeatures(page);
+    const cost = page.getByRole("button", { name: "Storm Forms: choose a form, 2 Wild Shape, 2 left" });
+    // At the center of the screen, so that no sticky part is over the tap.
+    await cost.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const { x, y, width, height } = (await cost.boundingBox())!;
+    expect(height).toBeLessThan(40);
+    await page.touchscreen.tap(x + width / 2, y - 4);
+    await expect(row(page, "Air Elemental, Flies")).toBeFocused();
+    await expect(transform(page)).toBeHidden();
+    await row(page, "Air Elemental, Flies").tap();
+    await expect(transform(page)).toHaveAccessibleDescription("Spends 2 uses of Wild Shape (2 of 2 left).");
+    await transform(page).tap();
+    await expect(page.getByRole("tab", { name: "Wild Shape - Air Elemental" })).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  });
+
   test("the tab of a form with a long name fills the row, and the Undo of the Transform gives the focus to the tab that opens", async ({ page }) => {
     const tabs = ["Combat", "Exploration", "Conversation"].map((name, i) => ({ "~:id": `user/${i + 1}`, "~:name": name }));
     await openWithValues(page, DRUID, { ...seen(["giant-wolf-spider", "Giant Wolf Spider"]), "~:orc-alchemy.sheet/organization": { "~:user-tabs": tabs } });
@@ -284,4 +295,45 @@ test("the popup of a cast on yourself opens over the Spells panel: Escape closes
   await expect(statusLine(page)).toHaveText("Transformed: Giant Ape. 6th-level slots −1 (0 left).");
   await expect(page.getByRole("tab", { name: "Polymorph - Giant Ape" })).toBeFocused();
   await expect.poll(() => storedPlay(page)).toMatchObject({ concentration: "polymorph", form: { source: "polymorph", ownCast: true } });
+});
+
+/** Presses Tab until the control has the focus. */
+async function tabTo(page: Page, control: Locator) {
+  for (let i = 0; i < 40 && !(await control.evaluate((element) => element === document.activeElement)); i++) await page.keyboard.press("Tab");
+  await expect(control).toBeFocused();
+}
+
+// ORC-667: a popup that opens with nothing selected has its headings for the keys.
+test("with the keys alone: a spell of somebody else, a closed heading, a creature, Transform and Turn back", async ({ page }) => {
+  await openWithValues(page, join(import.meta.dirname, "wizard-7.strict.json"));
+  await page.getByRole("button", { name: "Add condition" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("End");
+  await expect(page.getByRole("menuitem", { name: "Transformed by a spell" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  const forms = page.getByRole("dialog", { name: "Transformed by a spell" });
+  const spell = forms.getByRole("combobox", { name: "Which spell" });
+  await tabTo(page, spell);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "Polymorph", exact: true })).toBeFocused();
+  // A letter goes to the option that starts with it.
+  await page.keyboard.press("t");
+  await expect(page.getByRole("option", { name: "True Polymorph" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(spell).toBeFocused();
+  await tabTo(page, forms.getByRole("button", { name: /^CR 7 .*closed$/ }));
+  await page.keyboard.press("Enter");
+  await expect(forms.getByRole("button", { name: /^CR 7 .*open$/ })).toBeFocused();
+  await page.keyboard.press("Tab");
+  const creature = forms.locator("[data-form-row]:focus");
+  await expect(creature).toBeVisible();
+  const name = (await creature.getAttribute("data-form-name"))!;
+  await tabTo(page, forms.getByRole("button", { name: `Transform into ${name}` }));
+  await page.keyboard.press("Enter");
+  const tab = page.getByRole("tab", { name: `True Polymorph - ${name}` });
+  await expect(tab).toBeFocused();
+  await tabTo(page, page.getByRole("tabpanel").getByRole("button", { name: "Turn back" }));
+  await page.keyboard.press("Enter");
+  await expect(tab).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "All", exact: true })).toBeFocused();
 });

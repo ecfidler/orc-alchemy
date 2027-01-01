@@ -12,7 +12,7 @@ afterEach(cleanup);
 const srd = (key: string) => engine2014().getRecord("monsters", key) as MonsterRecord2014;
 /** The text of each paragraph, in the order of the page. */
 const lines = () => [...document.querySelectorAll("p")].map((p) => p.textContent?.trim());
-const headings = () => screen.queryAllByRole("heading", { level: 4 }).map((heading) => heading.textContent);
+const headings = (level = 4) => screen.queryAllByRole("heading", { level }).map((heading) => heading.textContent);
 
 test("a Wolf has its challenge with the XP, six scores, and the name in front of each trait and action", () => {
   render(<StatBlock monster={srd("wolf")} />);
@@ -36,7 +36,8 @@ test("only the Compendium has the legendary actions; Legendary Resistance is a t
   expect(lines()).toContainEqual(expect.stringMatching(/^Legendary Resistance \(3\/Day\)\. If the dragon/));
   expect(headings()).toEqual(["Actions"]);
   rerender(<StatBlock monster={srd("adult-red-dragon")} place="compendium" />);
-  expect(headings()).toEqual(["Actions", "Legendary actions"]);
+  // The parts of an entry are headings of level 2.
+  expect(headings(2)).toEqual(["Actions", "Legendary actions"]);
   expect(lines()).toContainEqual(expect.stringMatching(/^The dragon can take 3 legendary actions/));
   expect(lines()).toContainEqual(expect.stringMatching(/^Wing Attack \(Costs 2 Actions\)\. /));
 });

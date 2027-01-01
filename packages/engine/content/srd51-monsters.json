@@ -169,7 +169,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The deva's spellcasting ability is Charisma (spell save DC 17). \nThe deva can innately cast the following spells, requiring only verbal components:\nAt will: detect evil and good\n1/day each: commune, raise dead"
+          "description": "The deva's spellcasting ability is Charisma (spell save DC 17). \nThe deva can innately cast the following spells, requiring only verbal components:\nAt will: [[spells:detect-evil-and-good|detect evil and good]]\n1/day each: [[spells:commune|commune]], [[spells:raise-dead|raise dead]]"
         },
         {
           "name": "Magic Resistance",
@@ -243,7 +243,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The planetar's spellcasting ability is Charisma (spell save DC 20). \nThe planetar can innately cast the following spells, requiring no material components:\nAt will: detect evil and good, invisibility (self only) 3/day each: blade barrier, dispel evil and good, flame strike, raise dead\n1/day each: commune, control weather, insect plague"
+          "description": "The planetar's spellcasting ability is Charisma (spell save DC 20). \nThe planetar can innately cast the following spells, requiring no material components:\nAt will: [[spells:detect-evil-and-good|detect evil and good]], [[spells:invisibility|invisibility]] (self only)\n3/day each: [[spells:blade-barrier|blade barrier]], [[spells:dispel-evil-and-good|dispel evil and good]], [[spells:flame-strike|flame strike]], [[spells:raise-dead|raise dead]]\n1/day each: [[spells:commune|commune]], [[spells:control-weather|control weather]], [[spells:insect-plague|insect plague]]"
         },
         {
           "name": "Magic Resistance",
@@ -314,7 +314,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The solar's spellcasting ability is Charisma (spell save DC 25). \nIt can innately cast the following spells, requiring no material components:\nAt will: detect evil and good, invisibility (self only) \n3/day each: blade barrier, dispel evil and good, resurrection\n1/day each: commune, control weather"
+          "description": "The solar's spellcasting ability is Charisma (spell save DC 25). \nIt can innately cast the following spells, requiring no material components:\nAt will: [[spells:detect-evil-and-good|detect evil and good]], [[spells:invisibility|invisibility]] (self only) \n3/day each: [[spells:blade-barrier|blade barrier]], [[spells:dispel-evil-and-good|dispel evil and good]], [[spells:resurrection|resurrection]]\n1/day each: [[spells:commune|commune]], [[spells:control-weather|control weather]]"
         },
         {
           "name": "Magic Resistance",
@@ -358,7 +358,7 @@
           },
           {
             "name": "Blinding Gaze",
-            "description": "The solar targets one creature it can see within 30 feet of it. If the target can see it, the target must succeed on a DC 15 Constitution saving throw or be blinded until magic such as the lesser restoration spell removes the blindness.",
+            "description": "The solar targets one creature it can see within 30 feet of it. If the target can see it, the target must succeed on a DC 15 Constitution saving throw or be blinded until magic such as the [[spells:lesser-restoration|lesser restoration]] spell removes the blindness.",
             "notes": "Costs 3 Actions"
           }
         ]
@@ -1083,7 +1083,7 @@
       "traits": [
         {
           "name": "Innate Spellcasting",
-          "description": "The couatl's spellcasting ability is Charisma (spell save DC 14). \nIt can innately cast the following spells, requiring only verbal components:\nAt will: detect evil and good, detect magic, detect thoughts\n3/day each: bless, create food and water, cure wounds, lesser restoration, protection from poison, sanctuary, shield\n1/day each: dream, greater restoration, scrying"
+          "description": "The couatl's spellcasting ability is Charisma (spell save DC 14). \nIt can innately cast the following spells, requiring only verbal components:\nAt will: [[spells:detect-evil-and-good|detect evil and good]], [[spells:detect-magic|detect magic]], [[spells:detect-thoughts|detect thoughts]]\n3/day each: [[spells:bless|bless]], [[spells:create-food-and-water|create food and water]], [[spells:cure-wounds|cure wounds]], [[spells:lesser-restoration|lesser restoration]], [[spells:protection-from-poison|protection from poison]], [[spells:sanctuary|sanctuary]], [[spells:shield|shield]]\n1/day each: [[spells:dream|dream]], [[spells:greater-restoration|greater restoration]], [[spells:scrying|scrying]]"
         },
         {
           "name": "Magic Weapons",
@@ -1091,7 +1091,7 @@
         },
         {
           "name": "Shielded Mind",
-          "description": "The couatl is immune to scrying and to any effect that would sense its emotions, read its thoughts, or detect its location."
+          "description": "The couatl is immune to [[spells:scrying|scrying]] and to any effect that would sense its emotions, read its thoughts, or detect its location."
         }
       ],
       "actions": [
@@ -1326,7 +1326,7 @@
       "traits": [
         {
           "name": "Innate Spellcasting",
-          "description": "The glabrezu's spellcasting ability is Intelligence (spell save DC 16). \nThe glabrezu can innately cast the following spells, requiring no material components:\nAt will: darkness, detect magic, dispel magic 1/day each: confusion, fly, power word stun"
+          "description": "The glabrezu's spellcasting ability is Intelligence (spell save DC 16). \nThe glabrezu can innately cast the following spells, requiring no material components:\nAt will: [[spells:darkness|darkness]], [[spells:detect-magic|detect magic]], [[spells:dispel-magic|dispel magic]]\n1/day each: [[spells:confusion|confusion]], [[spells:fly|fly]], [[spells:power-word-stun|power word stun]]"
         },
         {
           "name": "Magic Resistance",
@@ -2332,7 +2332,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The pit fiend's spellcasting ability is Charisma (spell save DC 21). \nThe pit fiend can innately cast the following spells, requiring no material components:\nAt will: detect magic, fireball\n3/day each: hold monster, wall of fire"
+          "description": "The pit fiend's spellcasting ability is Charisma (spell save DC 21). \nThe pit fiend can innately cast the following spells, requiring no material components:\nAt will: [[spells:detect-magic|detect magic]], [[spells:fireball|fireball]]\n3/day each: [[spells:hold-monster|hold monster]], [[spells:wall-of-fire|wall of fire]]"
         }
       ],
       "actions": [
@@ -4553,7 +4553,7 @@
         },
         {
           "name": "Lightning Breath",
-          "description": "The dragon exhales lightning in a 90- foot line that is 5 feet wide. Each creature in that line must make a DC 19 Dexterity saving throw, taking 66 (12d10) lightning damage on a failed save, or half as much damage on a successful one."
+          "description": "The dragon exhales lightning in a 90-foot line that is 5 feet wide. Each creature in that line must make a DC 19 Dexterity saving throw, taking 66 (12d10) lightning damage on a failed save, or half as much damage on a successful one."
         },
         {
           "name": "Repulsion Breath",
@@ -4647,7 +4647,7 @@
         },
         {
           "name": "Lightning Breath",
-          "description": "The dragon exhales lightning in a 60- foot line that is 5 feet wide. Each creature in that line must make a DC 15 Dexterity saving throw, taking 55 (10d10) lightning damage on a failed save, or half as much damage on a successful one."
+          "description": "The dragon exhales lightning in a 60-foot line that is 5 feet wide. Each creature in that line must make a DC 15 Dexterity saving throw, taking 55 (10d10) lightning damage on a failed save, or half as much damage on a successful one."
         },
         {
           "name": "Repulsion Breath",
@@ -4710,7 +4710,7 @@
         },
         {
           "name": "Lightning Breath",
-          "description": "The dragon exhales lightning in a 40- foot line that is 5 feet wide. Each creature in that line must make a DC 12 Dexterity saving throw, taking 16 (3d10) lightning damage on a failed save, or half as much damage on a successful one."
+          "description": "The dragon exhales lightning in a 40-foot line that is 5 feet wide. Each creature in that line must make a DC 12 Dexterity saving throw, taking 16 (3d10) lightning damage on a failed save, or half as much damage on a successful one."
         },
         {
           "name": "Repulsion Breath",
@@ -5469,7 +5469,7 @@
         },
         {
           "name": "Cold Breath",
-          "description": "The dragon exhales an icy blast in a 90- foot cone. Each creature in that area must make a DC 24 Constitution saving throw, taking 67 (15d8) cold damage on a failed save, or half as much damage on a successful one."
+          "description": "The dragon exhales an icy blast in a 90-foot cone. Each creature in that area must make a DC 24 Constitution saving throw, taking 67 (15d8) cold damage on a failed save, or half as much damage on a successful one."
         },
         {
           "name": "Paralyzing Breath",
@@ -5573,7 +5573,7 @@
         },
         {
           "name": "Cold Breath",
-          "description": "The dragon exhales an icy blast in a 60- foot cone. Each creature in that area must make a DC 20 Constitution saving throw, taking 58 (13d8) cold damage on a failed save, or half as much damage on a successful one."
+          "description": "The dragon exhales an icy blast in a 60-foot cone. Each creature in that area must make a DC 20 Constitution saving throw, taking 58 (13d8) cold damage on a failed save, or half as much damage on a successful one."
         },
         {
           "name": "Paralyzing Breath",
@@ -5662,7 +5662,7 @@
         },
         {
           "name": "Cold Breath",
-          "description": "The dragon exhales an icy blast in a 30- foot cone. Each creature in that area must make a DC 17 Constitution saving throw, taking 54 (12d8) cold damage on a failed save, or half as much damage on a successful one."
+          "description": "The dragon exhales an icy blast in a 30-foot cone. Each creature in that area must make a DC 17 Constitution saving throw, taking 54 (12d8) cold damage on a failed save, or half as much damage on a successful one."
         },
         {
           "name": "Paralyzing Breath",
@@ -5719,7 +5719,7 @@
         },
         {
           "name": "Cold Breath",
-          "description": "The dragon exhales an icy blast in a 15- foot cone. Each creature in that area must make a DC 13 Constitution saving throw, taking 18 (4d8) cold damage on a failed save, or half as much damage on a successful one."
+          "description": "The dragon exhales an icy blast in a 15-foot cone. Each creature in that area must make a DC 13 Constitution saving throw, taking 18 (4d8) cold damage on a failed save, or half as much damage on a successful one."
         },
         {
           "name": "Paralyzing Breath",
@@ -5826,7 +5826,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The drider's innate spellcasting ability is Wisdom (spell save DC 13). \nThe drider can innately cast the following spells, requiring no material components:\nAt will: dancing lights\n1/day each: darkness, faerie fire"
+          "description": "The drider's innate spellcasting ability is Wisdom (spell save DC 13). \nThe drider can innately cast the following spells, requiring no material components:\nAt will: [[spells:dancing-lights|dancing lights]]\n1/day each: [[spells:darkness|darkness]], [[spells:faerie-fire|faerie fire]]"
         },
         {
           "name": "Spider Climb",
@@ -5892,7 +5892,7 @@
       "traits": [
         {
           "name": "Innate Spellcasting",
-          "description": "The dryad's innate spellcasting ability is Charisma (spell save DC 14). \nThe dryad can innately cast the following spells, requiring no material components:\nAt will: druidcraft\n3/day each: entangle, goodberry\n1/day each: barkskin, pass without trace, shillelagh"
+          "description": "The dryad's innate spellcasting ability is Charisma (spell save DC 14). \nThe dryad can innately cast the following spells, requiring no material components:\nAt will: [[spells:druidcraft|druidcraft]]\n3/day each: [[spells:entangle|entangle]], [[spells:goodberry|goodberry]]\n1/day each: [[spells:barkskin|barkskin]], [[spells:pass-without-trace|pass without trace]], [[spells:shillelagh|shillelagh]]"
         },
         {
           "name": "Magic Resistance",
@@ -5910,7 +5910,7 @@
       "actions": [
         {
           "name": "Club",
-          "description": "Melee Weapon Attack: +2 to hit (+6 to hit with shillelagh), reach 5 ft., one target. Hit: 2 (1d4) bludgeoning damage, or 8 (1d8 + 4) bludgeoning damage with shillelagh."
+          "description": "Melee Weapon Attack: +2 to hit (+6 to hit with [[spells:shillelagh|shillelagh]]), reach 5 ft., one target. Hit: 2 (1d4) bludgeoning damage, or 8 (1d8 + 4) bludgeoning damage with [[spells:shillelagh|shillelagh]]."
         },
         {
           "name": "Fey Charm",
@@ -6115,7 +6115,7 @@
         },
         {
           "name": "Illumination",
-          "description": "The elemental sheds bright light in a 30- foot radius and dim light in an additional 30 feet."
+          "description": "The elemental sheds bright light in a 30-foot radius and dim light in an additional 30 feet."
         },
         {
           "name": "Water Susceptibility",
@@ -6227,7 +6227,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The drow's spellcasting ability is Charisma (spell save DC 11). \nIt can innately cast the following spells, requiring no material components:\nAt will: dancing lights\n1/day each: darkness, faerie fire"
+          "description": "The drow's spellcasting ability is Charisma (spell save DC 11). \nIt can innately cast the following spells, requiring no material components:\nAt will: [[spells:dancing-lights|dancing lights]]\n1/day each: [[spells:darkness|darkness]], [[spells:faerie-fire|faerie fire]]"
         },
         {
           "name": "Sunlight Sensitivity",
@@ -6530,7 +6530,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The djinni's innate spellcasting ability is Charisma (spell save DC 17, +9 to hit with spell attacks).\nIt can innately cast the following spells, requiring no material components:\nAt will: detect evil and good, detect magic, thunderwave\n3/day each: create food and water (can create wine instead of water), tongues, wind walk\n1/day each: conjure elemental (air elemental only), creation, gaseous form, invisibility, major image, plane shift"
+          "description": "The djinni's innate spellcasting ability is Charisma (spell save DC 17, +9 to hit with spell attacks).\nIt can innately cast the following spells, requiring no material components:\nAt will: [[spells:detect-evil-and-good|detect evil and good]], [[spells:detect-magic|detect magic]], [[spells:thunderwave|thunderwave]]\n3/day each: [[spells:create-food-and-water|create food and water]] (can create wine instead of water), [[spells:tongues|tongues]], [[spells:wind-walk|wind walk]]\n1/day each: [[spells:conjure-elemental|conjure elemental]] (air elemental only), [[spells:creation|creation]], [[spells:gaseous-form|gaseous form]], [[spells:invisibility|invisibility]], [[spells:major-image|major image]], [[spells:plane-shift|plane shift]]"
         }
       ],
       "actions": [
@@ -6587,7 +6587,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The efreeti's innate spellcasting ability is Charisma (spell save DC 15, +7 to hit with spell attacks).\nIt can innately cast the following spells, requiring no material components:\nAt will: detect magic\n3/day:  enlarge/reduce, tongues\n1/day each: conjure elemental (fire elemental only), gaseous form, invisibility, major image, plane shift, wall of fire"
+          "description": "The efreeti's innate spellcasting ability is Charisma (spell save DC 15, +7 to hit with spell attacks).\nIt can innately cast the following spells, requiring no material components:\nAt will: [[spells:detect-magic|detect magic]]\n3/day:  [[spells:enlarge-reduce|enlarge/reduce]], [[spells:tongues|tongues]]\n1/day each: [[spells:conjure-elemental|conjure elemental]] (fire elemental only), [[spells:gaseous-form|gaseous form]], [[spells:invisibility|invisibility]], [[spells:major-image|major image]], [[spells:plane-shift|plane shift]], [[spells:wall-of-fire|wall of fire]]"
         }
       ],
       "actions": [
@@ -6789,7 +6789,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The giant's innate spellcasting ability is Charisma. \nIt can innately cast the following spells, requiring no material components:\nAt will: detect magic, fog cloud, light\n3/day each: feather fall, fly, misty step, telekinesis\n1/day each: control weather, gaseous form"
+          "description": "The giant's innate spellcasting ability is Charisma. \nIt can innately cast the following spells, requiring no material components:\nAt will: [[spells:detect-magic|detect magic]], [[spells:fog-cloud|fog cloud]], [[spells:light|light]]\n3/day each: [[spells:feather-fall|feather fall]], [[spells:fly|fly]], [[spells:misty-step|misty step]], [[spells:telekinesis|telekinesis]]\n1/day each: [[spells:control-weather|control weather]], [[spells:gaseous-form|gaseous form]]"
         }
       ],
       "actions": [
@@ -7062,7 +7062,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The giant's innate spellcasting ability is Charisma (spell save DC 17). \nIt can innately cast the following spells, requiring no material components:\nAt will: detect magic, feather fall, levitate, light\n3/day each: control weather, water breathing"
+          "description": "The giant's innate spellcasting ability is Charisma (spell save DC 17). \nIt can innately cast the following spells, requiring no material components:\nAt will: [[spells:detect-magic|detect magic]], [[spells:feather-fall|feather fall]], [[spells:levitate|levitate]], [[spells:light|light]]\n3/day each: [[spells:control-weather|control weather]], [[spells:water-breathing|water breathing]]"
         }
       ],
       "actions": [
@@ -7230,7 +7230,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The gnome's innate spellcasting ability is Intelligence (spell save DC 11). \nIt can innately cast the following spells, requiring no material components:\nAt will: nondetection (self only)\n1/day each: blindness/deafness, blur, disguise self"
+          "description": "The gnome's innate spellcasting ability is Intelligence (spell save DC 11). \nIt can innately cast the following spells, requiring no material components:\nAt will: [[spells:nondetection|nondetection]] (self only)\n1/day each: [[spells:blindness-deafness|blindness/deafness]], [[spells:blur|blur]], [[spells:disguise-self|disguise self]]"
         }
       ],
       "actions": [
@@ -7785,7 +7785,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The hag's innate spellcasting ability is Charisma (spell save DC 12). \nShe can innately cast the following spells, requiring no material components:\nAt will: dancing lights, minor illusion, vicious mockery"
+          "description": "The hag's innate spellcasting ability is Charisma (spell save DC 12). \nShe can innately cast the following spells, requiring no material components:\nAt will: [[spells:dancing-lights|dancing lights]], [[spells:minor-illusion|minor illusion]], [[spells:vicious-mockery|vicious mockery]]"
         },
         {
           "name": "Mimicry",
@@ -7844,7 +7844,7 @@
       "traits": [
         {
           "name": "Innate Spellcasting",
-          "description": "The hag's innate spellcasting ability is Charisma (spell save DC 14, +6 to hit with spell attacks). \nShe can innately cast the following spells, requiring no material components:\nAt will: detect magic, magic missile\n2/day each: plane shift (self only), ray of enfeeblement, sleep"
+          "description": "The hag's innate spellcasting ability is Charisma (spell save DC 14, +6 to hit with spell attacks). \nShe can innately cast the following spells, requiring no material components:\nAt will: [[spells:detect-magic|detect magic]], [[spells:magic-missile|magic missile]]\n2/day each: [[spells:plane-shift|plane shift]] (self only), [[spells:ray-of-enfeeblement|ray of enfeeblement]], [[spells:sleep|sleep]]"
         },
         {
           "name": "Magic Resistance",
@@ -7867,7 +7867,7 @@
         },
         {
           "name": "Nightmare Haunting",
-          "description": "While on the Ethereal Plane, the hag magically touches a sleeping humanoid on the Material Plane. A protection from evil and good spell cast on the target prevents this contact, as does a magic circle. As long as the contact persists, the target has dreadful visions. If these visions last for at least 1 hour, the target gains no benefit from its rest, and its hit point maximum is reduced by 5 (1d10). If this effect reduces the target's hit point maximum to 0, the target dies, and if the target was evil, its soul is trapped in the hag's soul bag. The reduction to the target's hit point maximum lasts until removed by the greater restoration spell or similar magic.",
+          "description": "While on the Ethereal Plane, the hag magically touches a sleeping humanoid on the Material Plane. A [[spells:protection-from-evil-and-good|protection from evil and good]] spell cast on the target prevents this contact, as does a [[spells:magic-circle|magic circle]]. As long as the contact persists, the target has dreadful visions. If these visions last for at least 1 hour, the target gains no benefit from its rest, and its hit point maximum is reduced by 5 (1d10). If this effect reduces the target's hit point maximum to 0, the target dies, and if the target was evil, its soul is trapped in the hag's soul bag. The reduction to the target's hit point maximum lasts until removed by the [[spells:greater-restoration|greater restoration]] spell or similar magic.",
           "notes": "1/Day"
         }
       ]
@@ -8498,7 +8498,7 @@
       "traits": [
         {
           "name": "Innate Spellcasting",
-          "description": "The lamia's innate spellcasting ability is Charisma (spell save DC 13). \nIt can innately cast the following spells, requiring no material components.\nAt will: disguise self (any humanoid form), major image\n3/day each: charm person, mirror image, scrying, suggestion\n1/day: geas"
+          "description": "The lamia's innate spellcasting ability is Charisma (spell save DC 13). \nIt can innately cast the following spells, requiring no material components.\nAt will: [[spells:disguise-self|disguise self]] (any humanoid form), [[spells:major-image|major image]]\n3/day each: [[spells:charm-person|charm person]], [[spells:mirror-image|mirror image]], [[spells:scrying|scrying]], [[spells:suggestion|suggestion]]\n1/day: [[spells:geas|geas]]"
         }
       ],
       "actions": [
@@ -8572,7 +8572,7 @@
         },
         {
           "name": "Spellcasting",
-          "description": "The lich is an 18th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 20, +12 to hit with spell attacks). \nThe lich has the following wizard spells prepared:\nCantrips (at will): mage hand, prestidigitation, ray of frost\n1st level (4 slots): detect magic, magic missile, shield, thunderwave\n2nd level (3 slots): acid arrow, detect thoughts, invisibility, mirror image\n3rd level (3 slots): animate dead, counterspell, dispel magic, fireball\n4th level (3 slots): blight, dimension door\n5th level (3 slots): cloudkill, scrying\n6th level (1 slot): disintegrate, globe of invulnerability\n7th level (1 slot): finger of death, plane shift\n8th level (1 slot): dominate monster, power word stun\n9th level (1 slot): power word kill"
+          "description": "The lich is an 18th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 20, +12 to hit with spell attacks). \nThe lich has the following wizard spells prepared:\nCantrips (at will): [[spells:mage-hand|mage hand]], [[spells:prestidigitation|prestidigitation]], [[spells:ray-of-frost|ray of frost]]\n1st level (4 slots): [[spells:detect-magic|detect magic]], [[spells:magic-missile|magic missile]], [[spells:shield|shield]], [[spells:thunderwave|thunderwave]]\n2nd level (3 slots): [[spells:acid-arrow|acid arrow]], [[spells:detect-thoughts|detect thoughts]], [[spells:invisibility|invisibility]], [[spells:mirror-image|mirror image]]\n3rd level (3 slots): [[spells:animate-dead|animate dead]], [[spells:counterspell|counterspell]], [[spells:dispel-magic|dispel magic]], [[spells:fireball|fireball]]\n4th level (3 slots): [[spells:blight|blight]], [[spells:dimension-door|dimension door]]\n5th level (3 slots): [[spells:cloudkill|cloudkill]], [[spells:scrying|scrying]]\n6th level (1 slot): [[spells:disintegrate|disintegrate]], [[spells:globe-of-invulnerability|globe of invulnerability]]\n7th level (1 slot): [[spells:finger-of-death|finger of death]], [[spells:plane-shift|plane shift]]\n8th level (1 slot): [[spells:dominate-monster|dominate monster]], [[spells:power-word-stun|power word stun]]\n9th level (1 slot): [[spells:power-word-kill|power word kill]]"
         },
         {
           "name": "Turn Resistance",
@@ -9210,7 +9210,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The mephit can innately cast sleep, requiring no material components. Its innate spellcasting ability is Charisma.",
+          "description": "The mephit can innately cast [[spells:sleep|sleep]], requiring no material components. Its innate spellcasting ability is Charisma.",
           "notes": "1/Day"
         }
       ],
@@ -9221,7 +9221,7 @@
         },
         {
           "name": "Blinding Breath",
-          "description": "The mephit exhales a 15- foot cone of blinding dust. Each creature in that area must succeed on a DC 10 Dexterity saving throw or be blinded for 1 minute. A creature can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success.",
+          "description": "The mephit exhales a 15-foot cone of blinding dust. Each creature in that area must succeed on a DC 10 Dexterity saving throw or be blinded for 1 minute. A creature can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success.",
           "notes": "Recharge 6"
         }
       ]
@@ -9268,7 +9268,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The mephit can innately cast fog cloud, requiring no material components. Its innate spellcasting ability is Charisma.",
+          "description": "The mephit can innately cast [[spells:fog-cloud|fog cloud]], requiring no material components. Its innate spellcasting ability is Charisma.",
           "notes": "1/Day"
         }
       ],
@@ -9279,7 +9279,7 @@
         },
         {
           "name": "Frost Breath",
-          "description": "The mephit exhales a 15- foot cone of cold air. Each creature in that area must succeed on a DC 10 Dexterity saving throw, taking 5 (2d4) cold damage on a failed save, or half as much damage on a successful one.",
+          "description": "The mephit exhales a 15-foot cone of cold air. Each creature in that area must succeed on a DC 10 Dexterity saving throw, taking 5 (2d4) cold damage on a failed save, or half as much damage on a successful one.",
           "notes": "Recharge 6"
         }
       ]
@@ -9326,7 +9326,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The mephit can innately cast heat metal (spell save DC 10), requiring no material components. Its innate spellcasting ability is Charisma.",
+          "description": "The mephit can innately cast [[spells:heat-metal|heat metal]] (spell save DC 10), requiring no material components. Its innate spellcasting ability is Charisma.",
           "notes": "1/Day"
         }
       ],
@@ -9375,7 +9375,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The mephit can innately cast blur, requiring no material components. Its innate spellcasting ability is Charisma.",
+          "description": "The mephit can innately cast [[spells:blur|blur]], requiring no material components. Its innate spellcasting ability is Charisma.",
           "notes": "1/Day"
         }
       ],
@@ -9386,7 +9386,7 @@
         },
         {
           "name": "Steam Breath",
-          "description": "The mephit exhales a 15- foot cone of scalding steam. Each creature in that area must succeed on a DC 10 Dexterity saving throw, taking 4 (1d8) fire damage on a failed save, or half as much damage on a successful one.",
+          "description": "The mephit exhales a 15-foot cone of scalding steam. Each creature in that area must succeed on a DC 10 Dexterity saving throw, taking 4 (1d8) fire damage on a failed save, or half as much damage on a successful one.",
           "notes": "Recharge 6"
         }
       ]
@@ -9702,7 +9702,7 @@
         },
         {
           "name": "Spellcasting",
-          "description": "The mummy lord is a 10th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 17, +9 to hit with spell attacks). \nThe mummy lord has the following cleric spells prepared:\nCantrips (at will): sacred flame, thaumaturgy\n1st level (4 slots): command, guiding bolt, shield of faith\n2nd level (3 slots): hold person, silence, spiritual weapon\n3rd level (3 slots): animate dead, dispel magic 4th level (3 slots): divination, guardian of faith 5th level (2 slots): contagion, insect plague\n6th level (1 slot): harm"
+          "description": "The mummy lord is a 10th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 17, +9 to hit with spell attacks). \nThe mummy lord has the following cleric spells prepared:\nCantrips (at will): [[spells:sacred-flame|sacred flame]], [[spells:thaumaturgy|thaumaturgy]]\n1st level (4 slots): [[spells:command|command]], [[spells:guiding-bolt|guiding bolt]], [[spells:shield-of-faith|shield of faith]]\n2nd level (3 slots): [[spells:hold-person|hold person]], [[spells:silence|silence]], [[spells:spiritual-weapon|spiritual weapon]]\n3rd level (3 slots): [[spells:animate-dead|animate dead]], [[spells:dispel-magic|dispel magic]]\n4th level (3 slots): [[spells:divination|divination]], [[spells:guardian-of-faith|guardian of faith]]\n5th level (2 slots): [[spells:contagion|contagion]], [[spells:insect-plague|insect plague]]\n6th level (1 slot): [[spells:harm|harm]]"
         }
       ],
       "actions": [
@@ -9712,7 +9712,7 @@
         },
         {
           "name": "Rotting Fist",
-          "description": "Melee Weapon Attack: +9 to hit, reach 5 ft., one target. Hit: 14 (3d6 + 4) bludgeoning damage plus 21 (6d6) necrotic damage. If the target is a creature, it must succeed on a DC 16 Constitution saving throw or be cursed with mummy rot. The cursed target can't regain hit points, and its hit point maximum decreases by 10 (3d6) for every 24 hours that elapse. If the curse reduces the target's hit point maximum to 0, the target dies, and its body turns to dust. The curse lasts until removed by the remove curse spell or other magic."
+          "description": "Melee Weapon Attack: +9 to hit, reach 5 ft., one target. Hit: 14 (3d6 + 4) bludgeoning damage plus 21 (6d6) necrotic damage. If the target is a creature, it must succeed on a DC 16 Constitution saving throw or be cursed with mummy rot. The cursed target can't regain hit points, and its hit point maximum decreases by 10 (3d6) for every 24 hours that elapse. If the curse reduces the target's hit point maximum to 0, the target dies, and its body turns to dust. The curse lasts until removed by the [[spells:remove-curse|remove curse]] spell or other magic."
         },
         {
           "name": "Dreadful Glare",
@@ -9786,11 +9786,11 @@
       "traits": [
         {
           "name": "Rejuvenation",
-          "description": "If it dies, the naga returns to life in 1d6 days and regains all its hit points. Only a wish spell can prevent this trait from functioning."
+          "description": "If it dies, the naga returns to life in 1d6 days and regains all its hit points. Only a [[spells:wish|wish]] spell can prevent this trait from functioning."
         },
         {
           "name": "Spellcasting",
-          "description": "The naga is an 11th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 16, +8 to hit with spell attacks), and it needs only verbal components to cast its spells.\nIt has the following cleric spells prepared:\nCantrips (at will): mending, sacred flame, thaumaturgy\n1st level (4 slots): command, cure wounds, shield of faith\n2nd level (3 slots): calm emotions, hold person\n3rd level (3 slots): bestow curse, clairvoyance\n4th level (3 slots): banishment, freedom of movement\n5th level (2 slots): flame strike, geas\n6th level (1 slot): true seeing"
+          "description": "The naga is an 11th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 16, +8 to hit with spell attacks), and it needs only verbal components to cast its spells.\nIt has the following cleric spells prepared:\nCantrips (at will): [[spells:mending|mending]], [[spells:sacred-flame|sacred flame]], [[spells:thaumaturgy|thaumaturgy]]\n1st level (4 slots): [[spells:command|command]], [[spells:cure-wounds|cure wounds]], [[spells:shield-of-faith|shield of faith]]\n2nd level (3 slots): [[spells:calm-emotions|calm emotions]], [[spells:hold-person|hold person]]\n3rd level (3 slots): [[spells:bestow-curse|bestow curse]], [[spells:clairvoyance|clairvoyance]]\n4th level (3 slots): [[spells:banishment|banishment]], [[spells:freedom-of-movement|freedom of movement]]\n5th level (2 slots): [[spells:flame-strike|flame strike]], [[spells:geas|geas]]\n6th level (1 slot): [[spells:true-seeing|true seeing]]"
         }
       ],
       "actions": [
@@ -9841,11 +9841,11 @@
       "traits": [
         {
           "name": "Rejuvenation",
-          "description": "If it dies, the naga returns to life in 1d6 days and regains all its hit points. Only a wish spell can prevent this trait from functioning."
+          "description": "If it dies, the naga returns to life in 1d6 days and regains all its hit points. Only a [[spells:wish|wish]] spell can prevent this trait from functioning."
         },
         {
           "name": "Spellcasting",
-          "description": "The naga is a 10th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 14, +6 to hit with spell attacks), and it needs only verbal components to cast its spells. \nIt has the following wizard spells prepared:\nCantrips (at will): mage hand, minor illusion, ray of frost\n1st level (4 slots): charm person, detect magic, sleep\n2nd level (3 slots): detect thoughts, hold person\n3rd level (3 slots): lightning bolt, water breathing\n4th level (3 slots): blight, dimension door\n5th level (2 slots): dominate person"
+          "description": "The naga is a 10th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 14, +6 to hit with spell attacks), and it needs only verbal components to cast its spells. \nIt has the following wizard spells prepared:\nCantrips (at will): [[spells:mage-hand|mage hand]], [[spells:minor-illusion|minor illusion]], [[spells:ray-of-frost|ray of frost]]\n1st level (4 slots): [[spells:charm-person|charm person]], [[spells:detect-magic|detect magic]], [[spells:sleep|sleep]]\n2nd level (3 slots): [[spells:detect-thoughts|detect thoughts]], [[spells:hold-person|hold person]]\n3rd level (3 slots): [[spells:lightning-bolt|lightning bolt]], [[spells:water-breathing|water breathing]]\n4th level (3 slots): [[spells:blight|blight]], [[spells:dimension-door|dimension door]]\n5th level (2 slots): [[spells:dominate-person|dominate person]]"
         }
       ],
       "actions": [
@@ -9889,7 +9889,7 @@
         },
         {
           "name": "Illumination",
-          "description": "The nightmare sheds bright light in a 10- foot radius and dim light for an additional 10 feet."
+          "description": "The nightmare sheds bright light in a 10-foot radius and dim light for an additional 10 feet."
         }
       ],
       "actions": [
@@ -9980,7 +9980,7 @@
       "traits": [
         {
           "name": "Innate Spellcasting",
-          "description": "The oni's innate spellcasting ability is Charisma (spell save DC 13). \nThe oni can innately cast the following spells, requiring no material components:\nAt will: darkness, invisibility\n1/day each: charm person, cone of cold, gaseous form, sleep"
+          "description": "The oni's innate spellcasting ability is Charisma (spell save DC 13). \nThe oni can innately cast the following spells, requiring no material components:\nAt will: [[spells:darkness|darkness]], [[spells:invisibility|invisibility]]\n1/day each: [[spells:charm-person|charm person]], [[spells:cone-of-cold|cone of cold]], [[spells:gaseous-form|gaseous form]], [[spells:sleep|sleep]]"
         },
         {
           "name": "Magic Weapons",
@@ -10546,7 +10546,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The rakshasa's innate spellcasting ability is Charisma (spell save DC 18, +10 to hit with spell attacks). \nThe rakshasa can innately cast the following spells, requiring no material components:\nAt will: detect thoughts, disguise self, mage hand, minor illusion\n3/day each: charm person, detect magic, invisibility, major image, suggestion\n1/day each: dominate person, fly, plane shift, true seeing"
+          "description": "The rakshasa's innate spellcasting ability is Charisma (spell save DC 18, +10 to hit with spell attacks). \nThe rakshasa can innately cast the following spells, requiring no material components:\nAt will: [[spells:detect-thoughts|detect thoughts]], [[spells:disguise-self|disguise self]], [[spells:mage-hand|mage hand]], [[spells:minor-illusion|minor illusion]]\n3/day each: [[spells:charm-person|charm person]], [[spells:detect-magic|detect magic]], [[spells:invisibility|invisibility]], [[spells:major-image|major image]], [[spells:suggestion|suggestion]]\n1/day each: [[spells:dominate-person|dominate person]], [[spells:fly|fly]], [[spells:plane-shift|plane shift]], [[spells:true-seeing|true seeing]]"
         }
       ],
       "actions": [
@@ -10556,7 +10556,7 @@
         },
         {
           "name": "Claw",
-          "description": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 9 (2d6 + 2) slashing damage, and the target is cursed if it is a creature. The magical curse takes effect whenever the target takes a short or long rest, filling the target's thoughts with horrible images and dreams. The cursed target gains no benefit from finishing a short or long rest. The curse lasts until it is lifted by a remove curse spell or similar magic."
+          "description": "Melee Weapon Attack: +7 to hit, reach 5 ft., one target. Hit: 9 (2d6 + 2) slashing damage, and the target is cursed if it is a creature. The magical curse takes effect whenever the target takes a short or long rest, filling the target's thoughts with horrible images and dreams. The cursed target gains no benefit from finishing a short or long rest. The curse lasts until it is lifted by a [[spells:remove-curse|remove curse]] spell or similar magic."
         }
       ]
     },
@@ -11314,7 +11314,7 @@
         },
         {
           "name": "Spellcasting",
-          "description": "The sphinx is a 12th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 18, +10 to hit with spell attacks). It requires no material components to cast its spells.\nThe sphinx has the following cleric spells prepared:\nCantrips (at will): sacred flame, spare the dying, thaumaturgy\n1st level (4 slots): command, detect evil and good, detect magic\n2nd level (3 slots): lesser restoration, zone of truth\n3rd level (3 slots): dispel magic, tongues\n4th level (3 slots): banishment, freedom of movement 5th level (2 slots): flame strike, greater restoration 6th level (1 slot): heroes' feast"
+          "description": "The sphinx is a 12th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 18, +10 to hit with spell attacks). It requires no material components to cast its spells.\nThe sphinx has the following cleric spells prepared:\nCantrips (at will): [[spells:sacred-flame|sacred flame]], [[spells:spare-the-dying|spare the dying]], [[spells:thaumaturgy|thaumaturgy]]\n1st level (4 slots): [[spells:command|command]], [[spells:detect-evil-and-good|detect evil and good]], [[spells:detect-magic|detect magic]]\n2nd level (3 slots): [[spells:lesser-restoration|lesser restoration]], [[spells:zone-of-truth|zone of truth]]\n3rd level (3 slots): [[spells:dispel-magic|dispel magic]], [[spells:tongues|tongues]]\n4th level (3 slots): [[spells:banishment|banishment]], [[spells:freedom-of-movement|freedom of movement]]\n5th level (2 slots): [[spells:flame-strike|flame strike]], [[spells:greater-restoration|greater restoration]]\n6th level (1 slot): [[spells:heroes-feast|heroes' feast]]"
         }
       ],
       "actions": [
@@ -11410,7 +11410,7 @@
         },
         {
           "name": "Spellcasting",
-          "description": "The sphinx is a 9th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 16, +8 to hit with spell attacks). It requires no material components to cast its spells. \nThe sphinx has the following wizard spells prepared:\nCantrips (at will): mage hand, minor illusion, prestidigitation\n1st level (4 slots): detect magic, identify, shield\n2nd level (3 slots): darkness, locate object, suggestion\n3rd level (3 slots): dispel magic, remove curse, tongues \n4th level (3 slots): banishment, greater invisibility\n5th level (1 slot): legend lore"
+          "description": "The sphinx is a 9th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 16, +8 to hit with spell attacks). It requires no material components to cast its spells. \nThe sphinx has the following wizard spells prepared:\nCantrips (at will): [[spells:mage-hand|mage hand]], [[spells:minor-illusion|minor illusion]], [[spells:prestidigitation|prestidigitation]]\n1st level (4 slots): [[spells:detect-magic|detect magic]], [[spells:identify|identify]], [[spells:shield|shield]]\n2nd level (3 slots): [[spells:darkness|darkness]], [[spells:locate-object|locate object]], [[spells:suggestion|suggestion]]\n3rd level (3 slots): [[spells:dispel-magic|dispel magic]], [[spells:remove-curse|remove curse]], [[spells:tongues|tongues]] \n4th level (3 slots): [[spells:banishment|banishment]], [[spells:greater-invisibility|greater invisibility]]\n5th level (1 slot): [[spells:legend-lore|legend lore]]"
         }
       ],
       "actions": [
@@ -11838,7 +11838,7 @@
         },
         {
           "name": "Innate Spellcasting",
-          "description": "The unicorn's innate spellcasting ability is Charisma (spell save DC 14). \nThe unicorn can innately cast the following spells, requiring no components:\nAt will: detect evil and good, druidcraft, pass without trace 1/day each: calm emotions, dispel evil and good, entangle"
+          "description": "The unicorn's innate spellcasting ability is Charisma (spell save DC 14). \nThe unicorn can innately cast the following spells, requiring no components:\nAt will: [[spells:detect-evil-and-good|detect evil and good]], [[spells:druidcraft|druidcraft]], [[spells:pass-without-trace|pass without trace]]\n1/day each: [[spells:calm-emotions|calm emotions]], [[spells:dispel-evil-and-good|dispel evil and good]], [[spells:entangle|entangle]]"
         },
         {
           "name": "Magic Resistance",
@@ -14142,7 +14142,7 @@
         },
         {
           "name": "Ink Cloud",
-          "description": "A 20- foot-radius cloud of ink extends all around the octopus if it is underwater. The area is heavily obscured for 1 minute, although a significant current can disperse the ink. After releasing the ink, the octopus can use the Dash action as a bonus action.",
+          "description": "A 20-foot-radius cloud of ink extends all around the octopus if it is underwater. The area is heavily obscured for 1 minute, although a significant current can disperse the ink. After releasing the ink, the octopus can use the Dash action as a bonus action.",
           "notes": "Recharges after a Short or Long Rest"
         }
       ]
@@ -15187,7 +15187,7 @@
         },
         {
           "name": "Ink Cloud",
-          "description": "A 5- foot-radius cloud of ink extends all around the octopus if it is underwater. The area is heavily obscured for 1 minute, although a significant current can disperse the ink. After releasing the ink, the octopus can use the Dash action as a bonus action.",
+          "description": "A 5-foot-radius cloud of ink extends all around the octopus if it is underwater. The area is heavily obscured for 1 minute, although a significant current can disperse the ink. After releasing the ink, the octopus can use the Dash action as a bonus action.",
           "notes": "Recharges after a Short or Long Rest"
         }
       ]
@@ -16447,7 +16447,7 @@
       "traits": [
         {
           "name": "Spellcasting",
-          "description": "The acolyte is a 1st-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 12, +4 to hit with spell attacks). \nThe acolyte has following cleric spells prepared:\nCantrips (at will): light, sacred flame, thaumaturgy\n1st level (3 slots): bless, cure wounds, sanctuary"
+          "description": "The acolyte is a 1st-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 12, +4 to hit with spell attacks). \nThe acolyte has following cleric spells prepared:\nCantrips (at will): [[spells:light|light]], [[spells:sacred-flame|sacred flame]], [[spells:thaumaturgy|thaumaturgy]]\n1st level (3 slots): [[spells:bless|bless]], [[spells:cure-wounds|cure wounds]], [[spells:sanctuary|sanctuary]]"
         }
       ],
       "actions": [
@@ -16503,7 +16503,7 @@
         },
         {
           "name": "Spellcasting",
-          "description": "The archmage is an 18th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 17, +9 to hit with spell attacks). \nThe archmage can cast disguise self and invisibility at will and has the following wizard spells prepared:\nCantrips (at will): fire bolt, light, mage hand, prestidigitation,  shocking grasp\n1st level (4 slots): detect magic, identify, mage armor,* magic missile\n2nd level (3 slots): detect thoughts, mirror image, misty step\n3rd level (3 slots): counterspell, fly, lightning bolt\n4th level (3 slots): banishment, fire shield, stoneskin* 5th level (3 slots): cone of cold, scrying, wall of force 6th level (1 slot): globe of invulnerability\n7th level (1 slot): teleport\n8th level (1 slot): mind blank* 9th level (1 slot): time stop\n*The archmage casts these spells on itself before combat."
+          "description": "The archmage is an 18th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 17, +9 to hit with spell attacks). \nThe archmage can cast [[spells:disguise-self|disguise self]] and [[spells:invisibility|invisibility]] at will and has the following wizard spells prepared:\nCantrips (at will): [[spells:fire-bolt|fire bolt]], [[spells:light|light]], [[spells:mage-hand|mage hand]], [[spells:prestidigitation|prestidigitation]],  [[spells:shocking-grasp|shocking grasp]]\n1st level (4 slots): [[spells:detect-magic|detect magic]], [[spells:identify|identify]], [[spells:mage-armor|mage armor]],* [[spells:magic-missile|magic missile]]\n2nd level (3 slots): [[spells:detect-thoughts|detect thoughts]], [[spells:mirror-image|mirror image]], [[spells:misty-step|misty step]]\n3rd level (3 slots): [[spells:counterspell|counterspell]], [[spells:fly|fly]], [[spells:lightning-bolt|lightning bolt]]\n4th level (3 slots): [[spells:banishment|banishment]], [[spells:fire-shield|fire shield]], [[spells:stoneskin|stoneskin]]*\n5th level (3 slots): [[spells:cone-of-cold|cone of cold]], [[spells:scrying|scrying]], [[spells:wall-of-force|wall of force]]\n6th level (1 slot): [[spells:globe-of-invulnerability|globe of invulnerability]]\n7th level (1 slot): [[spells:teleport|teleport]]\n8th level (1 slot): [[spells:mind-blank|mind blank]]*\n9th level (1 slot): [[spells:time-stop|time stop]]\n*The archmage casts these spells on itself before combat."
         }
       ],
       "actions": [
@@ -16850,7 +16850,7 @@
         },
         {
           "name": "Spellcasting",
-          "description": "The fanatic is a 4th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 11, +3 to hit with spell attacks). \nThe fanatic has the following cleric spells prepared:\nCantrips (at will): light, sacred flame, thaumaturgy\n1st level (4 slots): command, inflict wounds, shield of faith\n2nd level (3 slots): hold person, spiritual weapon"
+          "description": "The fanatic is a 4th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 11, +3 to hit with spell attacks). \nThe fanatic has the following cleric spells prepared:\nCantrips (at will): [[spells:light|light]], [[spells:sacred-flame|sacred flame]], [[spells:thaumaturgy|thaumaturgy]]\n1st level (4 slots): [[spells:command|command]], [[spells:inflict-wounds|inflict wounds]], [[spells:shield-of-faith|shield of faith]]\n2nd level (3 slots): [[spells:hold-person|hold person]], [[spells:spiritual-weapon|spiritual weapon]]"
         }
       ],
       "actions": [
@@ -16902,13 +16902,13 @@
       "traits": [
         {
           "name": "Spellcasting",
-          "description": "The druid is a 4th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 12, +4 to hit with spell attacks). \nIt has the following druid spells prepared:\nCantrips (at will): druidcraft, produce flame, shillelagh\n1st level (4 slots): entangle, longstrider, speak with animals, thunderwave\n2nd level (3 slots): animal messenger, barkskin"
+          "description": "The druid is a 4th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 12, +4 to hit with spell attacks). \nIt has the following druid spells prepared:\nCantrips (at will): [[spells:druidcraft|druidcraft]], [[spells:produce-flame|produce flame]], [[spells:shillelagh|shillelagh]]\n1st level (4 slots): [[spells:entangle|entangle]], [[spells:longstrider|longstrider]], [[spells:speak-with-animals|speak with animals]], [[spells:thunderwave|thunderwave]]\n2nd level (3 slots): [[spells:animal-messenger|animal messenger]], [[spells:barkskin|barkskin]]"
         }
       ],
       "actions": [
         {
           "name": "Quarterstaff",
-          "description": "Melee Weapon Attack: +2 to hit (+4 to hit with shillelagh), reach 5 ft., one target. Hit: 3 (1d6) bludgeoning damage, 4 (1d8) bludgeoning damage if wielded with two hands, or 6 (1d8 + 2) bludgeoning damage with shillelagh."
+          "description": "Melee Weapon Attack: +2 to hit (+4 to hit with [[spells:shillelagh|shillelagh]]), reach 5 ft., one target. Hit: 3 (1d6) bludgeoning damage, 4 (1d8) bludgeoning damage if wielded with two hands, or 6 (1d8 + 2) bludgeoning damage with [[spells:shillelagh|shillelagh]]."
         }
       ]
     },
@@ -16950,7 +16950,7 @@
       "senses": "passive Perception 11",
       "languages": "any one language (usually Common)",
       "challenge": 5,
-      "description": "Gladiators battle for the entertainment of raucous crowds. Some gladiators are brutal pit fighters who treat each match as a life-‑or-‑death struggle, while others are professional duelists who command huge fees but rarely fight to the death.",
+      "description": "Gladiators battle for the entertainment of raucous crowds. Some gladiators are brutal pit fighters who treat each match as a life-or-death struggle, while others are professional duelists who command huge fees but rarely fight to the death.",
       "traits": [
         {
           "name": "Brave",
@@ -17124,11 +17124,11 @@
       "senses": "passive Perception 11",
       "languages": "any four languages",
       "challenge": 6,
-      "description": "Mages spend their lives in the study and practice of magic. Good-‑aligned mages offer counsel to nobles and others in power, while evil mages dwell in isolated sites to perform unspeakable experiments without interference.",
+      "description": "Mages spend their lives in the study and practice of magic. Good-aligned mages offer counsel to nobles and others in power, while evil mages dwell in isolated sites to perform unspeakable experiments without interference.",
       "traits": [
         {
           "name": "Spellcasting",
-          "description": "The mage is a 9th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 14, +6 to hit with spell attacks). \nThe mage has the following wizard spells prepared:\nCantrips (at will): fire bolt, light, mage hand, prestidigitation\n1st level (4 slots): detect magic, mage armor, magic missile, shield\n2nd level (3 slots): misty step, suggestion\n3rd level (3 slots): counterspell, fireball, fly\n4th level (3 slots): greater invisibility, ice storm\n5th level (1 slot): cone of cold"
+          "description": "The mage is a 9th-level spellcaster. Its spellcasting ability is Intelligence (spell save DC 14, +6 to hit with spell attacks). \nThe mage has the following wizard spells prepared:\nCantrips (at will): [[spells:fire-bolt|fire bolt]], [[spells:light|light]], [[spells:mage-hand|mage hand]], [[spells:prestidigitation|prestidigitation]]\n1st level (4 slots): [[spells:detect-magic|detect magic]], [[spells:mage-armor|mage armor]], [[spells:magic-missile|magic missile]], [[spells:shield|shield]]\n2nd level (3 slots): [[spells:misty-step|misty step]], [[spells:suggestion|suggestion]]\n3rd level (3 slots): [[spells:counterspell|counterspell]], [[spells:fireball|fireball]], [[spells:fly|fly]]\n4th level (3 slots): [[spells:greater-invisibility|greater invisibility]], [[spells:ice-storm|ice storm]]\n5th level (1 slot): [[spells:cone-of-cold|cone of cold]]"
         }
       ],
       "actions": [
@@ -17227,7 +17227,7 @@
         },
         {
           "name": "Spellcasting",
-          "description": "The priest is a 5th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 13, +5 to hit with spell attacks). \nThe priest has the following cleric spells prepared:\nCantrips (at will): light, sacred flame, thaumaturgy\n1st level (4 slots): cure wounds, guiding bolt, sanctuary\n2nd level (3 slots): lesser restoration, spiritual weapon\n3rd level (2 slots): dispel magic, spirit guardians"
+          "description": "The priest is a 5th-level spellcaster. Its spellcasting ability is Wisdom (spell save DC 13, +5 to hit with spell attacks). \nThe priest has the following cleric spells prepared:\nCantrips (at will): [[spells:light|light]], [[spells:sacred-flame|sacred flame]], [[spells:thaumaturgy|thaumaturgy]]\n1st level (4 slots): [[spells:cure-wounds|cure wounds]], [[spells:guiding-bolt|guiding bolt]], [[spells:sanctuary|sanctuary]]\n2nd level (3 slots): [[spells:lesser-restoration|lesser restoration]], [[spells:spiritual-weapon|spiritual weapon]]\n3rd level (2 slots): [[spells:dispel-magic|dispel magic]], [[spells:spirit-guardians|spirit guardians]]"
         }
       ],
       "actions": [

@@ -13,12 +13,12 @@ import {
   type ContentType,
   engine2014,
   type Homebrew,
-  loadEngine2014,
   type RaceRecord2014,
   type StoredMap,
   type StoredPlugin,
   type SubraceRecord2014,
 } from "../engine/engine-2014.ts";
+import { loadMonsters } from "../engine/monsters.ts";
 import { shortIncreaseChoice } from "../engine/origin-detail.ts";
 import { ABILITIES, abilityOfKey, capitalized, featPrereqText } from "../engine/sheet-text.ts";
 import { packSpellRecord, type SpellRecord } from "../engine/spells.ts";
@@ -26,13 +26,15 @@ import { ITEM_WORDS, type ItemWord } from "../items/compendium-items.ts";
 import { given, homebrewMagicItems, ITEM_TYPES, type ItemColumns, type ItemFields, isItemType, type SrdTypeItem, srdTypeItems } from "./item-types.ts";
 import { unmarked } from "./markdown-blocks.ts";
 
+const CHARACTER_WORDS = ["classes", "subclasses", "spells", "races", "subraces", "backgrounds", "feats", "invocations", "boons"] as const;
+
 /** The types whose items a pack can hold, by the word of each in an address, in the order of the Scope table of the spec. */
-const PACK_TYPE_WORDS = ["classes", "subclasses", "spells", "races", "subraces", "backgrounds", "feats", "invocations", "boons"] as const;
+const PACK_TYPE_WORDS = [...CHARACTER_WORDS, "monsters"] as const;
 
 type PackTypeWord = (typeof PACK_TYPE_WORDS)[number];
 
-/** All types, in the order of the Scope table: the types of the packs, then the item types. */
-const TYPE_WORDS = [...PACK_TYPE_WORDS, ...ITEM_WORDS] as const;
+/** All types, in the order of the Scope table: the monsters come after the item types. */
+const TYPE_WORDS = [...CHARACTER_WORDS, ...ITEM_WORDS, "monsters"] as const;
 
 /** A type of the Compendium, as the word in its address. */
 export type TypeWord = (typeof TYPE_WORDS)[number];
@@ -105,9 +107,9 @@ export interface ListFields extends ItemColumns {
   race?: string;
   /** A race or a subrace: short text, such as "Dex +2, Int +1". */
   abilityScores?: string;
-  /** A race, such as "Medium". */
+  /** A race or a monster, such as "Medium". */
   size?: string;
-  /** A race, such as "30 ft." */
+  /** A race, such as "30 ft.", or the text of a monster, such as "30 ft., climb 30 ft." */
   speed?: string;
   /** A race with darkvision, such as "60 ft." */
   darkvision?: string;
@@ -115,6 +117,10 @@ export interface ListFields extends ItemColumns {
   skills?: string;
   /** A feat or an eldritch invocation, as text. */
   prerequisite?: string;
+  /** A monster: its challenge rating as a number, such as 0.25. */
+  challenge?: number;
+  /** A monster: the key of its creature type, such as "swarm-of-tiny-beasts". */
+  creatureType?: string;
 }
 
 /** An SRD item of a type that a pack can hold too. */
@@ -187,6 +193,14 @@ function srdContent(): SrdContent {
     feats: withPrerequisite("feats"),
     invocations: withPrerequisite("invocations"),
     boons: plain("boons"),
+    monsters: listRecords("monsters").map(({ record: { key, name, challenge, type, size, speed } }) => ({
+      key,
+      name,
+      challenge,
+      creatureType: type,
+      size: capitalized(size),
+      speed,
+    })),
     ...srdTypeItems(),
   };
 }
@@ -194,11 +208,11 @@ function srdContent(): SrdContent {
 let loading: Promise<SrdContent> | undefined;
 
 /**
- * Loads the 2014 engine with its SRD content, which has a chunk of its own, and makes the SRD items of the index one time.
+ * Loads the 2014 engine with its SRD content and the monsters, which have chunks of their own, and makes the SRD items of the index one time.
  * A load that fails is not kept, so the next call tries again.
  */
 export function loadSrd(): Promise<SrdContent> {
-  loading ??= loadEngine2014()
+  loading ??= loadMonsters()
     .then(srdContent)
     .catch((error) => {
       loading = undefined;
@@ -233,7 +247,7 @@ function skillText(profs: unknown): string | undefined {
 /** A distance of a pack record, such as "30 ft.", or undefined for a value that is not a number above 0. */
 export const feetText = (value: unknown) => (typeof value === "number" && value > 0 ? `${value} ft.` : undefined);
 
-/** The size of a pack race or subrace, such as "Medium", or undefined. */
+/** The size of a pack race, subrace or monster, such as "Medium", or undefined. */
 export function sizeText(record: StoredMap): string | undefined {
   const size = record[tag("size")];
   return typeof size === "string" && size !== "" ? capitalized(untag(size)) : undefined;
@@ -253,6 +267,13 @@ function packFields(type: TypeWord, record: StoredMap, raceName: (key: string) =
     fields.darkvision = feetText(field("darkvision"));
   }
   if (type === "backgrounds") fields.skills = skillText(field("profs"));
+  if (type === "monsters") {
+    const challenge = field("challenge");
+    fields.challenge = typeof challenge === "number" && challenge >= 0 ? challenge : undefined;
+    fields.creatureType = keyword("type");
+    fields.size = sizeText(record);
+    fields.speed = plainText(field("speed")) || undefined;
+  }
   if (type === "feats") fields.prerequisite = featPrereqText(record, raceName);
   return given(fields);
 }

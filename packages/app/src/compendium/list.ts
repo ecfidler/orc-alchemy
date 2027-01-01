@@ -152,18 +152,25 @@ export function searchNames(index: CompendiumIndex, q: string): { type: Compendi
 
 const compare = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
 
+/** The text or the number of the sorted column in a row. A row with no value, undefined, is last in the two orders. */
+type SortValue = (item: CompendiumItem) => string | number | undefined;
+
 /**
- * The items in the order of the sort. `value` gives the text of the sorted column in a row, as the cell shows it. Rows
- * with the same value are in the order by name, A to Z; rows with the same name keep the order of `items` (the index
- * gives the SRD item first, then the packs in their order).
+ * The items in the order of the sort. Rows with the same value are in the order by name, A to Z; rows with the same name
+ * keep the order of `items` (the index gives the SRD item first, then the packs in their order).
  */
-export function sortItems(items: readonly CompendiumItem[], sort: ListSort, value: (item: CompendiumItem) => string): CompendiumItem[] {
+export function sortItems(items: readonly CompendiumItem[], sort: ListSort, value: SortValue): CompendiumItem[] {
   const direction = sort.reverse ? -1 : 1;
-  return [...items].sort((a, b) => direction * compare(value(a), value(b)) || compare(a.name, b.name));
+  const inOrder = (a: string | number | undefined, b: string | number | undefined) => {
+    if (a === undefined || b === undefined) return Number(a === undefined) - Number(b === undefined);
+    return direction * (typeof a === "number" && typeof b === "number" ? a - b : compare(String(a), String(b)));
+  };
+  return [...items].sort((a, b) => inOrder(value(a), value(b)) || compare(a.name, b.name));
 }
 
-/** The text of a column that sorts, for the tables of TypeTable: the name, the source, or the place in the first order. */
-export function sortValue(column: string): (item: CompendiumItem) => string {
+/** The value of a column that sorts, for the tables of TypeTable: the name, the source, the challenge rating, or the place in the first order. */
+export function sortValue(column: string): SortValue {
+  if (column === "cr") return ({ challenge }) => challenge;
   if (column === "source") return (item) => sourceName(item.source);
   if (column === FIRST_ORDER) return (item) => String(item.order ?? "");
   return (item) => item.name;
@@ -195,7 +202,7 @@ export function withParents(items: readonly CompendiumItem[], agreed: readonly C
  * The rows of a list of families in the order of the sort: the parents as sortItems orders them, and under each parent
  * its children by name, A to Z. A child whose parent is not in the rows comes after all families, by name.
  */
-export function sortFamilies(rows: readonly CompendiumItem[], sort: ListSort, value: (item: CompendiumItem) => string, families: Families): CompendiumItem[] {
+export function sortFamilies(rows: readonly CompendiumItem[], sort: ListSort, value: SortValue, families: Families): CompendiumItem[] {
   const children = new Map<CompendiumItem | undefined, CompendiumItem[]>();
   for (const row of rows.filter(families.isChild)) {
     const parent = families.parentOf(row);

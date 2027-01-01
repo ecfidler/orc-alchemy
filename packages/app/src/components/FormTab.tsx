@@ -1,11 +1,13 @@
 // The tab of a form in the box Features & traits (ORC-662, docs/design/wild-shape.md "The tab of the form"): the creature,
-// Change form, Turn back, "Keep the form without concentration", the items that the form wears, and the stat block without the numbers that the sheet shows.
+// Change form, Turn back, "Keep the form without concentration", the items that the form wears, the stat block without the
+// numbers that the sheet shows, and the link to the Compendium.
 import { Button } from "@orc-alchemy/ui";
 import { useId, useRef, useState } from "react";
 import { DrawText } from "../compendium/EntryText.tsx";
 import type { SheetForm } from "../engine/sheet-form.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { kindLine } from "../engine/stat-block.ts";
+import { CreatureLink } from "./CreatureLink.tsx";
 import { damageWords } from "./DamageWords.tsx";
 import { limitCircles } from "./FormLimit.tsx";
 import { useFocusReturn } from "./list-parts.tsx";
@@ -52,6 +54,7 @@ export function FormTab({ form, items, play }: FormTabProps) {
       <DrawText.Provider value={damageWords}>
         <StatBlock monster={monster} place="tab" afterName={limitCircles(actions.limits, play?.onFormUses)} />
       </DrawText.Provider>
+      <CreatureLink creatureKey={monster.key} packId={form.packId} />
     </section>
   );
 }

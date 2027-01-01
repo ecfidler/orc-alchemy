@@ -2,8 +2,8 @@
 // types"), in the list frame. The spells table is ORC-393. The subclasses and the pact boons have no list, and the races
 // list shows the subraces under their races (ORC-404).
 
-import { Label, Table, type TableColumn } from "@orc-alchemy/ui";
-import { Fragment, type ReactNode, useMemo } from "react";
+import { FieldLabel, Label, Select, Table, type TableColumn } from "@orc-alchemy/ui";
+import { Fragment, type ReactNode, useId, useMemo } from "react";
 import { Link, useLocation } from "react-router";
 import { NO_VALUE } from "../items/weight-cost.ts";
 import type { FromList } from "./Entry.tsx";
@@ -28,6 +28,7 @@ import {
   wordsPart,
 } from "./list.ts";
 import { ChipFilter, FilterMenu, YesNo } from "./list-filters.tsx";
+import { challengeText, creatureTypes, MOVEMENT_OPTIONS, monsterAddressParts, monsterAgrees, ratingOptions, SIZE_OPTIONS, typeText } from "./monster-list.ts";
 
 /** The types that this module draws. */
 type TableType = Exclude<TypeWord, "classes" | "spells" | "subclasses" | "subraces" | "boons">;
@@ -113,6 +114,14 @@ const COLUMNS: Record<TableType, Column[]> = {
   gear: [name, itemText("category", "Category", true), weight, cost(), source(true)],
   // A homebrew item can have no type and no rarity: the cell is empty, as for a field that a pack does not give.
   "magic-items": [name, text("subtype", "Type", true), text("rarity", "Rarity"), text("attunement", "Attunement", true), source(true)],
+  // A homebrew monster can have no challenge rating, no type and no size.
+  monsters: [
+    name,
+    { key: "cr", heading: "Challenge rating", sortable: true, cell: challengeText },
+    { key: "type", heading: "Type", hideNarrow: true, cell: typeText },
+    text("size", "Size", true),
+    source(true),
+  ],
 };
 
 /** The types whose first order is not the order by name: the items have a place in the order of the SRD table. */
@@ -164,7 +173,53 @@ const FILTERS: Partial<Record<TableType, (items: readonly CompendiumItem[]) => F
       ),
     });
   },
+  monsters(items) {
+    const [ratings, types] = [ratingOptions(items), creatureTypes(items)];
+    return filtersOf({
+      parts: monsterAddressParts(items),
+      agrees: monsterAgrees,
+      row: (address, set) => (
+        // At 390 the ratings, the two menus, and the movement each have a line, so that the count of a menu moves nothing.
+        <div className={FILTER_ROW}>
+          <RatingFilter options={ratings} from={address["cr-from"]} to={address["cr-to"]} onChange={set} />
+          <div className="flex w-full gap-4 sm:w-auto">
+            <FilterMenu name="Type" items={types} values={address.type} onValuesChange={(type) => set({ type })} className="min-w-34" />
+            <FilterMenu name="Size" items={SIZE_OPTIONS} values={address.size} onValuesChange={(size) => set({ size })} className="min-w-32" />
+          </div>
+          <ChipFilter name="Movement" items={MOVEMENT_OPTIONS} values={address.movement} onValuesChange={(movement) => set({ movement })} />
+        </div>
+      ),
+    });
+  },
 };
+
+/** The menus From and To of the monsters list, under one name. */
+function RatingFilter({
+  options,
+  from,
+  to,
+  onChange,
+}: {
+  options: Option[];
+  from: string;
+  to: string;
+  onChange: (change: { "cr-from"?: string; "cr-to"?: string }) => void;
+}) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 sm:w-auto">
+      <span id={id} className="w-full sm:w-auto">
+        <Label>Challenge rating</Label>
+      </span>
+      <FieldLabel label="From" className="flex items-center gap-1.5">
+        <Select value={from} options={options} onValueChange={(value) => onChange({ "cr-from": value })} className="w-20" />
+      </FieldLabel>
+      <FieldLabel label="To" className="flex items-center gap-1.5">
+        <Select value={to} options={options} onValueChange={(value) => onChange({ "cr-to": value })} className="w-20" />
+      </FieldLabel>
+    </div>
+  );
+}
 
 /** The count line of the races list: the races, then the subraces, such as "9 races, 4 subraces". */
 function raceCount(rows: readonly CompendiumItem[]) {
@@ -175,8 +230,8 @@ function raceCount(rows: readonly CompendiumItem[]) {
 /**
  * The list of a type that is a table, not the classes or the spells: the frame, and the table of the items that agree
  * with the filters, in the order of the sort. The races list has the subraces also: each one is the row under the race
- * that a character gets for its key, and a filter or a sort does not put the two apart. The gear list and the
- * magic items list have a filter row.
+ * that a character gets for its key, and a filter or a sort does not put the two apart. The gear list, the
+ * magic items list and the monsters list have a filter row.
  */
 export function TypeTable({ type, index }: { type: CompendiumType; index: CompendiumIndex | undefined }) {
   const word = type.word as TableType;
@@ -191,7 +246,16 @@ export function TypeTable({ type, index }: { type: CompendiumType; index: Compen
   }, [word, index]);
   const filters = useMemo(() => FILTERS[word]?.(index?.items(word) ?? []), [word, index]);
   // The frame asks for parts that stay the same between renders.
-  const parts = useMemo(() => ({ sort: sortPart(["name", "source"], SRD_ORDER.has(word) ? FIRST_ORDER : "name"), ...filters?.parts }), [word, filters]);
+  const parts = useMemo(
+    () => ({
+      sort: sortPart(
+        COLUMNS[word].filter(({ sortable }) => sortable).map(({ key }) => key),
+        SRD_ORDER.has(word) ? FIRST_ORDER : "name",
+      ),
+      ...filters?.parts,
+    }),
+    [word, filters],
+  );
   return (
     <ListFrame type={type} index={index} parts={parts} filter={filters?.agrees} filterRow={filters?.row} {...family?.frame}>
       {(rows, { sort }, set) => (

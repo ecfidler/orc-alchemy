@@ -4,7 +4,7 @@ title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of fourteen types of content (with weapons, armor, gear, magic items and monsters), the spells table and its filters, the class entry and its level table, the SRD text in the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T06:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T23:25:51Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -840,8 +840,10 @@ the legendary actions. A limit such as "Recharge 5–6" is text. The Edit
 button of a homebrew monster opens the Monster form.
 
 * Each spell in the text of the 36 SRD monsters that cast spells is a
-  marked link. The popup of Wild Shape and the sheet show the same text
-  with no links.
+  marked link. The import script marks each spell name in the traits
+  Spellcasting and Innate Spellcasting, and those of a list made by hand
+  in the other traits and actions. The popup of Wild Shape and the sheet
+  show the same text with no links.
 * The names of creatures in other SRD texts are not marked, but the table of
   Wild Shape is an exception, see below.
 
@@ -1209,7 +1211,8 @@ The SRD texts mark each name that is a link.[^orc-385]
 * A name is not marked in the text of its own entry.
 * The text of a subclass does not mark the name of its class. The link
   back of the subclass entry is that link.[^orc-396]
-* The marks are made by hand, in `packages/engine/scripts/`.
+* The marks are made by hand, in `packages/engine/scripts/`. The spell
+  lists of the monsters are the exception: a script marks them.
 * The sheet and the builder show these texts with no links. The engine
   leaves out the marks of a text for a built character
   (`withoutLinks2014`).

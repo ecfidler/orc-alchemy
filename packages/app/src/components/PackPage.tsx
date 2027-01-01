@@ -54,6 +54,7 @@ const NO_SRD: SrdContent = {
   armor: [],
   gear: [],
   "magic-items": [],
+  monsters: [],
 };
 
 /**

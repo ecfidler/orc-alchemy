@@ -35,6 +35,7 @@ test("the types, in the order of the spec, with their words and content types", 
     ["armor", "Armor", "armor item", "armor items"],
     ["gear", "Gear", "gear item", "gear items"],
     ["magic-items", "Magic items", "magic item", "magic items"],
+    ["monsters", "Monsters", "monster", "monsters"],
   ]);
   // No pack holds an item of an item type, so it has no content type.
   expect(TYPES.filter((t) => t.contentType === undefined).map((t) => t.word)).toEqual(["weapons", "armor", "gear", "magic-items"]);
@@ -46,7 +47,7 @@ test("the types, in the order of the spec, with their words and content types", 
     ["invocations", "list"],
     ["boons", "none"],
   ]);
-  expect(CARD_TYPES.map((t) => t.word)).toEqual(["classes", "spells", "races", "backgrounds", "feats", "weapons", "armor", "gear", "magic-items"]);
+  expect(CARD_TYPES.map((t) => t.word)).toEqual(["classes", "spells", "races", "backgrounds", "feats", "weapons", "armor", "gear", "magic-items", "monsters"]);
   expect(LIST_TYPES.map((t) => t.word)).toEqual([
     "classes",
     "spells",
@@ -58,6 +59,7 @@ test("the types, in the order of the spec, with their words and content types", 
     "armor",
     "gear",
     "magic-items",
+    "monsters",
   ]);
 });
 
@@ -77,6 +79,7 @@ test("with no homebrew, each type has the SRD items of the spec and no homebrew 
     armor: { srd: 13, homebrew: 0 },
     gear: { srd: 156, homebrew: 0 },
     "magic-items": { srd: 327, homebrew: 0 },
+    monsters: { srd: 317, homebrew: 0 },
   });
   expect(index.item("races", "SRD", "dwarf")).toEqual({
     type: "races",
@@ -257,6 +260,7 @@ const PROBES: Record<Exclude<TypeWord, ItemWord>, { srd: [key: string, name: str
   feats: { srd: ["grappler", "Grappler"], fresh: ["tide-touched", "Tide-Touched"] },
   invocations: { srd: ["agonizing-blast", "Agonizing Blast"], fresh: ["tide-sight", "Tide Sight"] },
   boons: { srd: ["pact-of-the-tome", "Pact of the Tome"], fresh: ["pact-of-the-tide", "Pact of the Tide"] },
+  monsters: { srd: ["wolf", "Wolf"], fresh: ["reef-wolf", "Reef Wolf"] },
 };
 /** The types that the engine keys by the name: the stored key of a pack item is not its key. */
 const BY_NAME: readonly TypeWord[] = ["subclasses", "subraces", "backgrounds", "invocations", "boons"];

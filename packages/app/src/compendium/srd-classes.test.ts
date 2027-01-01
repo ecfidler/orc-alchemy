@@ -71,6 +71,7 @@ test("each marked link of an SRD text has a type word and a key that is in the i
     "armor",
     "weapons",
     "equipment",
+    "monsters",
   ] as const;
   // The strings one at a time: the start of the rows of a table in JSON, `[["`, is not the start of a mark.
   const strings = (value: unknown): string[] =>

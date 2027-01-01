@@ -36,6 +36,8 @@ export interface SheetForm {
   canKeep: boolean;
   /** The stat block of the creature. */
   monster: MonsterRecord2014;
+  /** The stored name of the pack that has the creature now; undefined for a creature of the SRD. */
+  packId?: string;
   /** The attacks, the other actions and the limits of the creature. */
   actions: FormActions;
   /** The identities of the equipped items that the form wears. Each other one is merged. */
@@ -140,6 +142,7 @@ export function sheetInForm(normal: Sheet): Sheet {
       canChange: form.source === "animal-shapes" || (form.source === "shapechange" && form.ownCast === true),
       canKeep: engine2014().formMayLast(form),
       monster: form.creature,
+      packId: engine2014().layerOf(character.content, form.creature.key, "monsters").packId,
       actions: formActions(form),
       unmerged: keeps ? form.unmerged : [],
       normal,
