@@ -71,7 +71,8 @@ export function LabelledSelect<T>({
  * adds a row after the last one, with its value. With `lockFirst`, the first row has the level of its owner, such as
  * the level of a resource, as a text. name names the rows, such as "Feature 2", in the names of their controls. The X
  * of a row removes it at once, with the Undo note of a row list (ORC-512). Undo keeps the rows in the order of the
- * levels. A changed From level or an added row takes the note away.
+ * levels. A changed From level or an added row takes the note away. With `first`, the list can be empty: the first row
+ * has an X too, and "Add a level" in an empty list adds `first` (the Wild Shape limits, ORC-658).
  */
 export function LevelRows<T>({
   name,
@@ -79,6 +80,7 @@ export function LevelRows<T>({
   steps,
   onChange,
   lockFirst = false,
+  first,
   value,
 }: {
   name: string;
@@ -86,6 +88,8 @@ export function LevelRows<T>({
   steps: readonly LevelStep<T>[];
   onChange: (steps: LevelStep<T>[]) => void;
   lockFirst?: boolean;
+  /** The first row of a list that can be empty. */
+  first?: LevelStep<T>;
   /** The control of the value of a row, named `label`. */
   value: (step: LevelStep<T>, set: (value: T) => void, label: string) => ReactNode;
 }) {
@@ -120,18 +124,19 @@ export function LevelRows<T>({
               />
             )}
             {value(step, (v) => set(i, { ...step, value: v }), `${name} row ${n} ${valueLabel.toLowerCase()}`)}
-            {i > 0 && <XButton aria-label={`Delete ${name} row ${n}`} onClick={() => undo.remove(i, `Removed level row ${n}.`)} />}
+            {(i > 0 || first) && <XButton aria-label={`Delete ${name} row ${n}`} onClick={() => undo.remove(i, `Removed level row ${n}.`)} />}
           </div>
         );
       })}
       {undo.note}
       <AddButton
         label="Add a level"
-        blocked={!last || last.from >= 20 ? "Level 20 has a row." : undefined}
+        blocked={(last ? last.from >= 20 : !first) ? "Level 20 has a row." : undefined}
         onClick={() => {
-          if (!last) return;
+          const next = last ? { from: last.from + 1, value: last.value } : first;
+          if (!next) return;
           undo.clear();
-          onChange([...steps, { from: last.from + 1, value: last.value }]);
+          onChange([...steps, next]);
         }}
       />
     </div>

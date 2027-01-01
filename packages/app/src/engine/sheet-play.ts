@@ -56,8 +56,11 @@ export interface SheetPlay extends FeaturesRecord {
    * ORC-467). Each feature has its own count, also when another feature has the same name and unit.
    */
   onUses: (id: string, spent: number) => void;
-  /** Opens the popup that picks a form after a click on "Transform…" of Wild Shape (ORC-657). */
-  onTransform?: () => void;
+  /**
+   * Opens the popup that picks a form after a click on "Transform…" of Wild Shape (ORC-657), or on the cost button of a
+   * feature of a druid circle that gives forms (ORC-660), then at the first creature of the feature.
+   */
+  onTransform?: (creature?: string) => void;
   /** Opens the popup of the forms from a spell of somebody else, after a pick of "Transformed by a spell" in the Add condition menu (ORC-665). */
   onSpellForm?: () => void;
   /** Opens the popup that picks another form for Shapechange or Animal Shapes, after a click on "Change form" (ORC-665). */

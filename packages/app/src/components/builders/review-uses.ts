@@ -3,7 +3,8 @@
 // text gives suggested uses or a hint. The features are the :traits of a
 // race, subrace, background, class, subclass, feat and monster, as the forms
 // have them, and a feat's own entry, from its :description. pageRows adds the
-// rows of a resource and its options (review-resource-rows.ts, ORC-480), and
+// rows of a resource and its options and of the Wild Shape limits of a circle
+// (review-resource-rows.ts, ORC-480, ORC-658), and
 // suggestedOffer gives what the offer of the import log writes. This module
 // only reads a pack and makes the changed items; the page shows the rows, and
 // the store saves the items (useHomebrew saveItems).
@@ -12,6 +13,7 @@ import { CONTENT_TYPES, isStoredMap, itemAt, tag, untag } from "@orc-alchemy/eng
 import type { Choice } from "../../engine/builder-choices.ts";
 import { trimmedString } from "../../engine/content.ts";
 import type { ContentType, StoredMap, StoredPlugin } from "../../engine/engine-2014.ts";
+import type { CreatureName } from "../../engine/monsters.ts";
 import { AMOUNT_FIELD } from "../../resources/pack-keys.ts";
 import type { ItemChange } from "../../state/homebrew.ts";
 import { FEATURE_LIST } from "./feature-fields.tsx";
@@ -186,7 +188,7 @@ export function usesRows(plugin: StoredPlugin): UsesRow[] {
   return rows;
 }
 
-/** A row of the page: plain uses, or a resource, an option or a selection (review-resource-rows.ts). */
+/** A row of the page: plain uses, or a resource, an option, a selection or Wild Shape limits (review-resource-rows.ts). */
 export type PageRow = UsesRow | ResourcePageRow;
 
 const HOLDER_ORDER = FEATURE_HOLDERS.map(({ type }) => tag(type));
@@ -195,24 +197,37 @@ const placeOf = (row: PageRow) => (row.kind === "uses" ? (row.path.length === 0 
 const compare = (a: PageRow, b: PageRow) =>
   HOLDER_ORDER.indexOf(a.contentType) - HOLDER_ORDER.indexOf(b.contentType) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) || placeOf(a) - placeOf(b);
 
-const pageCache = new WeakMap<object, PageRow[]>();
+/** The rows of each plugin object, for the creatures that they were worked out with. */
+const pageCache = new WeakMap<object, { creatures: readonly CreatureName[]; rows: PageRow[] }>();
 
 /**
  * All the rows of the Review uses page of a stored pack: the rows of plain uses (usesRows) and the rows of a resource
  * and its options (resourceRows), in the order of usesRows, each item in the order of its features. A row of plain
- * uses comes before a row of a resource or an option of the same feature. The rows of a plugin object are worked out
- * once.
+ * uses comes before a row of a resource or an option of the same feature. `creatures` are those of the
+ * content (use-creature-names.ts), for the Wild Shape limits of a circle. The rows of a plugin object are worked
+ * out once for a list of creatures.
  */
-export function pageRows(plugin: StoredPlugin): PageRow[] {
+export function pageRows(plugin: StoredPlugin, creatures: readonly CreatureName[]): PageRow[] {
   const known = pageCache.get(plugin);
-  if (known) return known;
-  const rows = [...usesRows(plugin), ...resourceRows(plugin)].sort(compare);
-  pageCache.set(plugin, rows);
+  if (known?.creatures === creatures) return known.rows;
+  const rows = [...usesRows(plugin), ...resourceRows(plugin, creatures)].sort(compare);
+  pageCache.set(plugin, { creatures, rows });
   return rows;
 }
 
+/** The rows that a count of features counts: Wild Shape limits do not count a feature again that has a different row. */
+function countedRows(rows: readonly PageRow[]): PageRow[] {
+  const placeId = (row: PageRow) => JSON.stringify([row.contentType, row.key, placeOf(row)]);
+  const others = new Set(rows.filter((row) => row.kind !== "wild-shape").map(placeId));
+  return rows.filter((row) => row.kind !== "wild-shape" || !others.has(placeId(row)));
+}
+
+/** The number of rows of a feature: all but the selection rows. */
+export const countFeatures = (rows: readonly PageRow[]) => countedRows(rows).filter((row) => row.kind !== "selection").length;
+
 /** The number of rows of the pack that are not skipped: the "N features may have uses" of the import log and My Content. */
-export const usesCount = (plugin: StoredPlugin, skipped: readonly string[]) => pageRows(plugin).filter((row) => !skipped.includes(row.id)).length;
+export const usesCount = (plugin: StoredPlugin, skipped: readonly string[], creatures: readonly CreatureName[]) =>
+  countedRows(pageRows(plugin, creatures).filter((row) => !skipped.includes(row.id))).length;
 
 /** What the user set in a row: checked or not, and the choice of uses and type, or the resource or the cost. */
 export type PageDraft = { checked: boolean; kind: "uses"; choice: RowChoice } | ResourceDraft;
@@ -239,7 +254,7 @@ export function rowsToSave(rows: readonly PageRow[], draftOf: (id: string) => Pa
   };
   return rows.flatMap((row) => {
     if (!stores(row)) return [];
-    if (row.kind !== "uses" && row.kind !== "resource" && row.needs !== undefined) {
+    if ((row.kind === "option" || row.kind === "selection") && row.needs !== undefined) {
       const resource = rows.find((r) => r.id === row.needs);
       if (!resource || !stores(resource)) return [];
     }
@@ -276,10 +291,10 @@ export interface SuggestedOffer {
   changes: ItemChange[];
   /**
    * The number of rows of each kind: plain uses, resources (also a resource in place of a plain use), and options (a
-   * feature or a selection, also a selection with no row whose costs a resource writes). features counts the rows of a
-   * feature: all but the selection rows.
+   * feature or a selection, also a selection with no row whose costs a resource writes), and Wild Shape limits. features
+   * counts the rows of a feature: all but the selection rows, and no Wild Shape limits of a feature with a different row.
    */
-  counts: { uses: number; resources: number; options: number; features: number };
+  counts: { uses: number; resources: number; options: number; wildShape: number; features: number };
 }
 
 /**
@@ -287,8 +302,8 @@ export interface SuggestedOffer {
  * suggestion that is not skipped, as it starts, without an option whose resource row is skipped. These are the items
  * that Save on the Review uses page writes when the user changes no row. A hint row is not one of them.
  */
-export function suggestedOffer(plugin: StoredPlugin, skipped: readonly string[]): SuggestedOffer {
-  const rows = pageRows(plugin).filter((row) => hasSuggestion(row) && !skipped.includes(row.id));
+export function suggestedOffer(plugin: StoredPlugin, skipped: readonly string[], creatures: readonly CreatureName[]): SuggestedOffer {
+  const rows = pageRows(plugin, creatures).filter((row) => hasSuggestion(row) && !skipped.includes(row.id));
   const saved = rowsToSave(rows, (id) => {
     const row = rows.find((r) => r.id === id);
     return row && startDraft(row, false);
@@ -302,7 +317,8 @@ export function suggestedOffer(plugin: StoredPlugin, skipped: readonly string[])
       uses: kinds.filter((k) => k === "uses").length,
       resources: kinds.filter((k) => k === "resource").length,
       options: kinds.filter((k) => k === "option" || k === "selection").length + rowless,
-      features: kinds.filter((k) => k !== "selection").length,
+      wildShape: kinds.filter((k) => k === "wild-shape").length,
+      features: countFeatures(saved.map(({ row }) => row)),
     },
   };
 }

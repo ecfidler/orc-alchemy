@@ -32,7 +32,8 @@ export interface SelfCast {
 }
 
 export type FormWay =
-  | { kind: "wild-shape" }
+  /** With a creature, the popup opens at it: the cost button of a feature of a druid circle (ORC-660). */
+  | { kind: "wild-shape"; creature?: string }
   | { kind: "cast"; cast: SelfCast }
   /** "Transformed by a spell". */
   | { kind: "received" }

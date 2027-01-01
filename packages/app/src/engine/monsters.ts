@@ -9,6 +9,25 @@ export interface Creature {
   pack?: string;
 }
 
+/** The key and the name of a creature. The suggested Wild Shape limits of a circle need no more (ORC-658). */
+export interface CreatureName {
+  key: string;
+  name: string;
+}
+export const NO_CREATURES: readonly CreatureName[] = [];
+
+const nameLists = new WeakMap<Creature[], CreatureName[]>();
+
+/** The keys and the names of the creatures: the same list for the same creatures, because the rows of a pack are kept by it. */
+export function creatureNames(creatures: Creature[] | undefined): readonly CreatureName[] {
+  if (!creatures) return NO_CREATURES;
+  const known = nameLists.get(creatures);
+  if (known) return known;
+  const names = creatures.map(({ record: { key, name } }) => ({ key, name }));
+  nameLists.set(creatures, names);
+  return names;
+}
+
 /** Loads the engine and the SRD monsters one time. After a load that fails, the next call tries again. */
 export const loadMonsters = async (): Promise<void> => {
   await (await loadEngine2014()).loadMonsters();

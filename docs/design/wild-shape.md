@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T21:36:15Z }
+generated: { by: claude-code/agent, at: 2026-12-31T22:53:41Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -148,8 +148,8 @@ text at the time of play:
 * A subclass with no Wild Shape limits has no such feature, so each of
   its buttons spends as today.
 
-The popup opens at the first creature of Other forms that comes from the
-feature. For a feature that gives only the limit, it opens as the
+The popup opens at the first creature of the feature in Other forms whose
+level is reached, or else at the first one of the feature. For a feature that gives only the limit, it opens as the
 Transform button opens it.
 
 Scenarios:
@@ -331,8 +331,10 @@ Scenarios:
 | Challenge rating | "You do not meet the requirements for CR 2. Your highest is CR 1." |
 | Flying speed | "You do not meet the requirements for flying speed. Allowed from druid level 8." |
 | Swimming speed | "You do not meet the requirements for swimming speed. Allowed from druid level 4." |
+| Level of a circle's form | "From Circle of the Weathervane, at druid level 10." |
 
-A form can have two of the lines.
+A form can have two of the lines. The line of a circle is alone: it takes
+the place of the other three.
 
 Scenarios:
 
@@ -403,8 +405,18 @@ In the popup, the other forms are at the top, under the name of the
 circle. Under the name of such a creature, the panel says "From Circle of
 the Weathervane. You do not need to have seen it." It shows from the
 druid level that its row gives. Below that level, it is under "Forms
-available at higher levels", and the panel says "From Circle of the
-Weathervane, at druid level 10."
+available at higher levels", and the bar has the line "From Circle of the
+Weathervane, at druid level 10." with
+[the requirements](#a-form-that-the-character-cannot-take-yet).
+
+* A creature of the circle shows one time, in the group of the circle.
+* Below the level of its row, a beast that the normal rules allow at any
+  level before the row follows them: it has the checkbox "Seen", costs one
+  use, and has the line of its challenge rating or speed until they allow
+  it.
+* A creature that is not in the content is a muted row in the group, as
+  [a seen form](#seen-forms) is. Below the level of its row, it does not
+  show, unless it is checked as seen.
 
 Scenarios:
 
@@ -414,6 +426,16 @@ Scenarios:
 * **Given** one use left, **when** the player selects it, **then**
   Transform is disabled, with "This form requires 2 uses of Wild Shape.
   You have 1 left."
+* **Given** a level 5 druid whose circle adds the Wolf at level 10 for 2
+  uses, **when** the player selects the Wolf, **then** the panel has the
+  checkbox "Seen", and the cost is "Spends Wild Shape (2 of 2 left)."
+* **Given** a level 2 druid whose circle adds the Brown Bear at level 10 for
+  2 uses, **when** the player selects the Brown Bear, **then** the panel says
+  "You do not meet the requirements for CR 1. Your highest is CR 1/4." and
+  the cost is "Spends Wild Shape (2 of 2 left)."
+* **Given** a circle that adds the Fog Stag of a pack that is off, **when**
+  the popup opens at the level of its row, **then** its row is muted at
+  the top, and Transform is disabled.
 
 ## Pack features that change a form
 
@@ -463,6 +485,8 @@ selected form at the right, and two views on a phone.[^orc-639]
   because the list is empty or its headings are closed, nothing is
   selected. The right side then says "Select a form to read its stat
   block."
+* A [cost button of a circle](#the-cost-buttons-of-a-circle) opens it at the
+  creature of its feature, also when a form is on.
 * The popup never stays open after Transform.
 
 Scenarios:
@@ -1842,6 +1866,15 @@ New in this document:
     of the Monster form.
 28. The unarmed strike of a monk stays in the Attacks box in a keeping
     form.
+29. The popup from a cost button opens at the first creature of the
+    feature that the druid level reaches, also while a form is on.
+30. Before the level of its row, a beast that the druid's normal limit
+    allows is a normal form: it needs to be seen and costs one use.
+31. "Use this" on one feature of a circle keeps the suggestions of its
+    other features until the form closes. A new limit row starts at CR 1.
+32. These texts: "Add a creature", "Its text says which forms Wild Shape
+    gives.", "1 sets the Wild Shape limits of a circle.", and for a screen
+    reader "Storm Forms: choose a form, 2 uses, 2 left".
 
 # Out of scope
 

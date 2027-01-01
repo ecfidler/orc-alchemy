@@ -137,7 +137,7 @@ test("the monster form adds Armor notes as a section with a Remove link", async 
   await page.goto("/content/new/monster");
   await expect(page.getByRole("textbox", { name: "Armor notes" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add a modifier" })).toHaveAccessibleDescription(
-    "Armor notes, Damage vulnerabilities, Senses and 2 other modifiers",
+    "Armor notes, Damage vulnerabilities, Special traits and 1 other modifier",
   );
   await addModifier(page, "Armor notes");
   const notes = page.getByRole("textbox", { name: "Armor notes" });

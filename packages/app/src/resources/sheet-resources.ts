@@ -7,6 +7,8 @@ import type { Sheet, SheetFeature } from "../engine/sheet.ts";
 import { DAWN } from "../engine/sheet-features.ts";
 import { classKeyOf, featureTypeOf } from "../engine/sheet-features-2014.ts";
 import type { SlotGroup } from "../engine/spells.ts";
+import { type Circle, formsOfFeature, WILD_SHAPE_ID, wildShapeFacts } from "../forms/circle.ts";
+import { DRUID } from "../forms/circle-limits.ts";
 import { type Rest, type RestRule, UNLIMITED } from "./amount.ts";
 import { type CharacterResource, type CharacterResources, DEFAULT_RESOURCE_UNIT, type ResourceCount, type ResourceUnit } from "./resources.ts";
 
@@ -29,13 +31,14 @@ const partsOf = (id: string) => id.split("/").slice(1) as [classKey: string, key
  * The resource of each class that spends from a count of the engine. The engine has one resource for a shared count, such
  * as Channel Divinity, with the features of each class.
  */
-function classResources({ built, play }: ResourceCharacter, resource: Resource2014): { resources: CharacterResource[]; spent: number } {
+function classResources({ built, play }: ResourceCharacter, resource: Resource2014, circle: Circle | null): { resources: CharacterResource[]; spent: number } {
   const count: ResourceCount = {
     id: resource.id,
     amount: resource.max,
     ...(resource.sharedKey === undefined ? {} : { shared: resource.sharedKey }),
     resources: [...resource.memberIds],
   };
+  const facts = resource.id === WILD_SHAPE_ID ? wildShapeFacts(resource.facts, built.classLevels.druid ?? 0, circle) : resource.facts;
   const resources = resource.memberIds.map((id): CharacterResource => {
     const [classKey, key] = partsOf(id);
     const replaces = resource.replaces.find((feature) => classKeyOf(feature) === classKey);
@@ -55,28 +58,45 @@ function classResources({ built, play }: ResourceCharacter, resource: Resource20
       count,
       rest: [...resource.rest],
       ...(resource.die === undefined ? {} : { die: resource.die }),
-      facts: [...resource.facts],
+      facts: [...facts],
       options: resource.options.map(({ featureId }) => featureId).filter((option) => classKeyOf(option) === classKey),
     };
   });
   return { resources, spent: resource.max === UNLIMITED ? 0 : Math.min(resource.max, play.spent[resource.id] ?? 0) };
 }
 
-/** The features of a sheet, with the resource group and the cost of each option. A pick that a resource has is in the group of the resource. */
-function withCosts(features: Sheet["features"], resources: readonly CharacterResource[], costs: ReadonlyMap<string, FeatureCost>): Sheet["features"] {
+/** The forms that the cost button of a feature opens: those of a feature of the druid circle that spends Wild Shape. */
+function formsOf({ name, source, group }: SheetFeature, level: number, circle: Circle | null): SheetFeature["forms"] | null {
+  const isOfCircle = source.kind === "class" && source.key === DRUID && source.subclass !== undefined;
+  return circle && isOfCircle && group?.id === WILD_SHAPE_ID ? formsOfFeature(circle, name, level) : null;
+}
+
+/** The features of a sheet, with the resource group and the cost of each option, and the forms of the options of a circle. A pick that a resource has is in the group of the resource. */
+function withCosts(
+  features: Sheet["features"],
+  resources: readonly CharacterResource[],
+  costs: ReadonlyMap<string, FeatureCost>,
+  formsFor: (feature: SheetFeature) => SheetFeature["forms"] | null,
+): Sheet["features"] {
   const groups = new Map(resources.flatMap(({ group, options }) => options.map((option) => [option, group] as const)));
   const patch = (feature: SheetFeature): SheetFeature => {
     const [group, cost] = [groups.get(feature.id) ?? feature.group, costs.get(feature.id)];
-    return { ...feature, ...(group && { group }), ...(cost && { cost }) };
+    const next = { ...feature, ...(group && { group }), ...(cost && { cost }) };
+    const forms = cost ? formsFor(next) : null;
+    return forms ? { ...next, forms } : next;
   };
   const { actions, bonusActions, reactions, traits } = features;
   return { actions: actions.map(patch), bonusActions: bonusActions.map(patch), reactions: reactions.map(patch), traits: traits.map(patch) };
 }
 
-/** The resources of a 2014 character, and its sheet features (sheet-features-2014.ts) with the group and the cost of each option. */
-export function sheetResources(character: ResourceCharacter, features: Sheet["features"]): SheetResources {
+/**
+ * The resources of a 2014 character, and its sheet features (sheet-features-2014.ts) with the group and the cost of each
+ * option. The Wild Shape limits of the druid circle (`circle`) change the fact "Max CR" and the cost buttons that open the
+ * popup of the forms.
+ */
+export function sheetResources(character: ResourceCharacter, features: Sheet["features"], circle: Circle | null = null): SheetResources {
   const { built } = character;
-  const entries = built.resources.map((resource) => ({ id: resource.id, ...classResources(character, resource) }));
+  const entries = built.resources.map((resource) => ({ id: resource.id, ...classResources(character, resource, circle) }));
   const resources = entries.flatMap((entry) => entry.resources);
   const costs = new Map([
     ...built.features.flatMap(({ id, cost }) => (cost ? [[id, cost] as const] : [])),
@@ -85,7 +105,7 @@ export function sheetResources(character: ResourceCharacter, features: Sheet["fe
   return {
     resources,
     counts: [...new Set(resources.map(({ count }) => count))],
-    features: withCosts(features, resources, costs),
+    features: withCosts(features, resources, costs, (feature) => formsOf(feature, built.classLevels.druid ?? 0, circle)),
     replaced: built.resources.flatMap(({ replaces }) => replaces),
     spent: Object.fromEntries(entries.map(({ id, spent }) => [id, spent])),
   };

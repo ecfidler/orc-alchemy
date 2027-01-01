@@ -4,7 +4,7 @@
 // with `custom` as the content of the character (characterContent). Other
 // characters never see it.
 
-import { disabledInFile, isStoredMap, itemAt, itemsAt, nameToKey, optionKeyOf, tag, withItem, withoutItem } from "@orc-alchemy/engine/2014/stored";
+import { disabledInFile, isStoredMap, itemsAt, nameToKey, optionKeyOf, tag, withItem, withoutItem } from "@orc-alchemy/engine/2014/stored";
 import { optionsOf } from "./character-2014.ts";
 import { closedIds, setClosedIds } from "./closed.ts";
 import { BACKGROUND_TYPE, OPTION_PACK } from "./content.ts";
@@ -83,14 +83,24 @@ export function copyKeyOf(contentType: ContentType, item: StoredMap): string {
 }
 
 /**
- * The item of the plugin's content type that gives the option with the
- * key: the item at the key, or for a background the last item with that
- * option key (optionKeyOf), as the engine finds it.
+ * The item that gives the option with the key, and the place of its plugin in the list, as the engine finds it: the last
+ * enabled item with that option key (optionKeyOf) of the last enabled plugin that has one. `accepts` leaves out more items.
  */
-function itemFor(plugin: StoredPlugin, contentType: ContentType, key: string): unknown {
-  const type = tag(contentType);
-  if (contentType !== BACKGROUND_TYPE) return itemAt(plugin, type, tag(key));
-  return Object.entries(itemsAt(plugin, type) ?? {}).findLast(([tagged, item]) => isStoredMap(item) && optionKeyOf(contentType, item, tagged) === key)?.[1];
+export function findOptionItem(
+  plugins: readonly unknown[],
+  contentType: ContentType,
+  key: string,
+  accepts: (item: StoredMap) => boolean = () => true,
+): { at: number; item: StoredMap } | undefined {
+  for (let at = plugins.length - 1; at >= 0; at--) {
+    const plugin = plugins[at];
+    if (!isStoredMap(plugin) || disabledInFile(plugin)) continue;
+    const item = Object.entries(itemsAt(plugin, tag(contentType)) ?? {}).findLast(
+      ([tagged, item]) => isStoredMap(item) && !disabledInFile(item) && accepts(item) && optionKeyOf(contentType, item, tagged) === key,
+    )?.[1];
+    if (isStoredMap(item)) return { at, item };
+  }
+  return undefined;
 }
 
 /**
@@ -98,7 +108,6 @@ function itemFor(plugin: StoredPlugin, contentType: ContentType, key: string): u
  * - "custom": the character's custom content has an item with the key. The
  *   character builds with custom as the last pack, so its item is the one
  *   that the character has, even when a loaded pack has the key too.
- *   A background's item is found by the key of its name (optionKeyOf).
  * - "pack": an enabled loaded pack has an enabled item with the key. With
  *   several, the last pack in the homebrew's order, which the engine merges
  *   last.
@@ -109,15 +118,16 @@ function itemFor(plugin: StoredPlugin, contentType: ContentType, key: string): u
 export type OptionOrigin = { from: "custom"; item: StoredMap } | { from: "pack"; pack: string; item: StoredMap } | { from: "built-in" };
 
 export function optionOrigin(homebrew: Content["homebrew"], custom: StoredPlugin | undefined, contentType: ContentType, key: string): OptionOrigin {
-  const own = custom && itemFor(custom, contentType, key);
-  if (isStoredMap(own)) return { from: "custom", item: own };
+  const own = findOptionItem([custom], contentType, key);
+  if (own) return { from: "custom", item: own.item };
   // The app's content always holds a multi-plugin map (characterContent).
-  if (isStoredMap(homebrew)) {
-    for (const [pack, plugin] of Object.entries(homebrew).reverse()) {
-      const item = isStoredMap(plugin) && !disabledInFile(plugin) ? itemFor(plugin, contentType, key) : undefined;
-      if (isStoredMap(item) && !disabledInFile(item)) return { from: "pack", pack, item };
-    }
-  }
+  const packs = isStoredMap(homebrew) ? Object.entries(homebrew) : [];
+  const found = findOptionItem(
+    packs.map(([, plugin]) => plugin),
+    contentType,
+    key,
+  );
+  if (found) return { from: "pack", pack: packs[found.at][0], item: found.item };
   return { from: "built-in" };
 }
 

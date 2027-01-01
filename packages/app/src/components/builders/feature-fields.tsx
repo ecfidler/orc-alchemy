@@ -3,7 +3,7 @@
 
 import { tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { FieldLabel, Fieldset, TextArea, TextInput, useConfirm } from "@orc-alchemy/ui";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AMOUNT_FIELD, COST_KEY } from "../../resources/pack-keys.ts";
 import { movedText, useAnnounce } from "../status-line.ts";
@@ -26,6 +26,7 @@ import {
 } from "./fields.tsx";
 import { copyItem, moveItem, useListKeys } from "./list-order.ts";
 import { costLines, formItemContext } from "./resource-suggestion-form.ts";
+import { type SheetLine, SheetLineText } from "./SheetLine.tsx";
 import { SuggestionLines } from "./SuggestionLines.tsx";
 import { type OptionSuggestion, suggestItemResources } from "./suggested-resources.ts";
 import { UsesControl } from "./UsesControl.tsx";
@@ -53,6 +54,8 @@ export interface FeatureList {
   types: Options;
   legend: string;
   add: string;
+  /** The line under the description of a feature that says what the sheet gets from it, or undefined for a feature with no line and no space for one. */
+  sheetLine?: (feature: ItemRecord) => SheetLine | undefined;
 }
 
 /** The feature list of the race, subrace, background, class, subclass and feat forms (docs/design/homebrew-forms.md, "Features"). */
@@ -193,6 +196,7 @@ export function Traits({
   // A key for each card that goes with its feature when it moves, so the state of the card goes with it too
   // (ORC-511). The keys are not in the record. A record from outside with a different length gets new keys.
   const keys = useListKeys(traits.length);
+  const id = useId();
   // The status line, which a screen reader reads: the place of a feature after a move, as the Organize mode says it.
   const status = useAnnounce();
   const remove = async (i: number) => {
@@ -239,6 +243,8 @@ export function Traits({
       <div ref={cards}>
         {traits.map((trait, i) => {
           const n = i + 1;
+          const sheetLine = list.sheetLine?.(trait);
+          const lineId = `${id}-line-${keys.ids[i]}`;
           return (
             <Card
               key={keys.ids[i]}
@@ -276,11 +282,13 @@ export function Traits({
               <FieldLabel label="Description">
                 <TextArea
                   aria-label={`Feature ${n} description`}
+                  aria-describedby={sheetLine?.text === undefined ? undefined : lineId}
                   value={String(trait[tag("description")] ?? "")}
                   onValueChange={(text) => edit.set(["traits", i, "description"], text)}
                   rows={3}
                 />
               </FieldLabel>
+              {sheetLine && <SheetLineText id={lineId} line={sheetLine} />}
               <FeatureUses
                 edit={edit}
                 path={["traits", i]}

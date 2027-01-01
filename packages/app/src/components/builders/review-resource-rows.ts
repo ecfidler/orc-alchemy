@@ -1,13 +1,16 @@
 // The rows of the Review uses page for a resource and its options (ORC-480; docs/design/homebrew-forms.md, "Review
 // uses page"): a resource row for each feature of a class or subclass whose text gives a resource (also a feature
 // with a stored plain use, which the resource replaces), an option row for each feature whose text gives a cost, and
-// one selection row for each selection whose picks all give the same cost. The rules are those of the forms
+// one selection row for each selection whose picks all give the same cost. A feature of a druid circle whose text gives
+// Wild Shape limits has a row too (ORC-658). The rules are those of the forms
 // (suggested-resources.ts), with the context that the pack gives. The page computes the rows from the text each
 // time, so a pack stored before this change gets them too. This module only reads a pack and makes the changed
 // items; the page shows the rows (ReviewResourceRow.tsx), and review-uses.ts adds the plain uses.
 import { isStoredMap, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { maps, trimmedString } from "../../engine/content.ts";
 import type { ContentType, StoredMap, StoredPlugin } from "../../engine/engine-2014.ts";
+import type { CreatureName } from "../../engine/monsters.ts";
+import { DRUID } from "../../forms/circle-limits.ts";
 import { readResource } from "../../resources/pack-resources.ts";
 import {
   type CostResource,
@@ -24,7 +27,10 @@ import { classResources } from "./ResourcesSection.tsx";
 import { packResourceKeys } from "./resource-form.ts";
 import { featureName, formItemContext, type ResourceLine, resourceLines, withResourcesOfFeatures } from "./resource-suggestion-form.ts";
 import { type OptionSuggestion, type SelectionSuggestion, suggestItemResources, toResourceRecord } from "./suggested-resources.ts";
+import { suggestWildShape, type WildShapeSuggestion, withFormSources } from "./suggested-wild-shape.ts";
 import { RECHARGES, unitName, usesKind } from "./uses.ts";
+import { withWildShape } from "./wild-shape-form.ts";
+import { withPackCreatures } from "./wild-shape-pack.ts";
 
 type Rec = StoredMap;
 
@@ -74,7 +80,14 @@ export interface SelectionRow extends RowBase {
   resources: CostResource[];
 }
 
-export type ResourcePageRow = ResourceRow | OptionRow | SelectionRow;
+/** A feature of a druid circle whose text gives Wild Shape limits (ORC-658). It has no fields: Save adds its rows to the part of the subclass. */
+export interface WildShapeRow extends RowBase {
+  kind: "wild-shape";
+  suggestion: WildShapeSuggestion;
+  feature: Rec;
+}
+
+export type ResourcePageRow = ResourceRow | OptionRow | SelectionRow | WildShapeRow;
 
 /** The content types whose items store a resource, in the order of My Content. */
 export const RESOURCE_HOLDERS: { type: ContentType; one: string }[] = [
@@ -97,13 +110,13 @@ export interface RowIdParts {
 
 /**
  * The id of a row: its parts as a JSON array, 4 parts for a row of plain uses and 5 for a row of a resource, an
- * option or a selection. The skipped rows (state/skipped-uses.ts) keep these ids, so the format must not change.
+ * option, a selection or Wild Shape limits. The skipped rows (state/skipped-uses.ts) keep these ids, so the format must not change.
  */
 export function rowId({ type, key, at, name, kind }: RowIdParts): string {
   return JSON.stringify(kind === undefined ? [type, key, at, name] : [type, key, at, name, kind]);
 }
 
-const ROW_KINDS: readonly string[] = ["resource", "option", "selection"] satisfies ResourcePageRow["kind"][];
+const ROW_KINDS: readonly string[] = ["resource", "option", "selection", "wild-shape"] satisfies ResourcePageRow["kind"][];
 
 /** The parts of a row id (rowId), or undefined for a text that is not a row id. */
 export function parseRowId(id: string): RowIdParts | undefined {
@@ -130,7 +143,7 @@ function classNameOf(plugin: Rec, classKey: string): string {
 }
 
 /** The rows of one item, in the order of its features, then its selections. */
-function itemRows(plugin: Rec, holder: (typeof RESOURCE_HOLDERS)[number], key: string, item: Rec): ResourcePageRow[] {
+function itemRows(plugin: Rec, holder: (typeof RESOURCE_HOLDERS)[number], key: string, item: Rec, creatures: () => readonly CreatureName[]): ResourcePageRow[] {
   const homebrew = { pack: plugin };
   const isClass = holder.type === "orcpub.dnd.e5/classes";
   const own = untag(item[tag("key")]) || untag(key);
@@ -192,30 +205,35 @@ function itemRows(plugin: Rec, holder: (typeof RESOURCE_HOLDERS)[number], key: s
       resources,
     });
   }
-  // The rows of one feature, a resource before an option, keep their order: the sort is stable.
+  if (subclass !== undefined && classKey === DRUID)
+    for (const suggestion of suggestWildShape(item, creatures())) {
+      const i = suggestion.feature;
+      rows.push({ ...base("wild-shape", i, nameOf(i), `traits/${i}`), kind: "wild-shape", suggestion, feature: traits[i] });
+    }
+  // The rows of one feature, a resource before an option before Wild Shape limits, keep their order: the sort is stable.
   return rows.sort((a, b) => a.place - b.place);
 }
 
-const cache = new WeakMap<object, ResourcePageRow[]>();
-
 /**
- * The resource, option and selection rows of a stored pack (its plugin, Transit-encoded): the classes, then the
- * subclasses, by item key, each item in the order of its features, then its selections. The rows of a plugin object
- * are worked out once.
+ * The resource, option, selection and Wild Shape rows of a stored pack (its plugin, Transit-encoded): the classes, then the
+ * subclasses, by item key, each item in the order of its features, then its selections. `creatures` are those of the
+ * content, for the other forms of a circle; the creatures of the pack itself count too.
  */
-export function resourceRows(plugin: StoredPlugin): ResourcePageRow[] {
-  const known = cache.get(plugin);
-  if (known) return known;
+export function resourceRows(plugin: StoredPlugin, creatures: readonly CreatureName[]): ResourcePageRow[] {
+  let all: readonly CreatureName[] | undefined;
+  const allCreatures = () => {
+    all ??= withPackCreatures(plugin as Rec, creatures);
+    return all;
+  };
   const rows: ResourcePageRow[] = [];
   for (const holder of RESOURCE_HOLDERS) {
     const items = (plugin as Rec)[tag(holder.type)];
     if (!isStoredMap(items)) continue;
     for (const key of Object.keys(items).sort()) {
       const item = items[key];
-      if (isStoredMap(item)) rows.push(...itemRows(plugin as Rec, holder, key, item));
+      if (isStoredMap(item)) rows.push(...itemRows(plugin as Rec, holder, key, item, allCreatures));
     }
   }
-  cache.set(plugin, rows);
   return rows;
 }
 
@@ -223,19 +241,21 @@ export function resourceRows(plugin: StoredPlugin): ResourcePageRow[] {
 export type ResourceDraft =
   | { checked: boolean; kind: "resource"; resource: Rec }
   | { checked: boolean; kind: "option"; cost: FeatureCostValue }
-  | { checked: boolean; kind: "selection"; cost: PickCostValue | undefined };
+  | { checked: boolean; kind: "selection"; cost: PickCostValue | undefined }
+  | { checked: boolean; kind: "wild-shape" };
 
 /** The draft that a row starts with: the suggestion, checked unless the row is skipped. */
 export function startResourceDraft(row: ResourcePageRow, skipped: boolean): ResourceDraft {
   const checked = !skipped;
   if (row.kind === "resource") return { checked, kind: "resource", resource: toResourceRecord(row.line.resource) };
   if (row.kind === "option") return { checked, kind: "option", cost: row.option.cost };
+  if (row.kind === "wild-shape") return { checked, kind: "wild-shape" };
   return { checked, kind: "selection", cost: row.selection.cost };
 }
 
 /** True when a draft stores something: a cost of None, and picks with no resource, store nothing. */
 export const draftStores = (draft: ResourceDraft) =>
-  draft.kind === "resource" || (draft.kind === "option" ? draft.cost.kind !== "none" : draft.cost !== undefined);
+  draft.kind === "resource" || draft.kind === "wild-shape" || (draft.kind === "option" ? draft.cost.kind !== "none" : draft.cost !== undefined);
 
 /**
  * The item with the drafts of its rows of a resource and an option, as the class forms write them: the cost of each
@@ -243,7 +263,8 @@ export const draftStores = (draft: ResourceDraft) =>
  * the Resources, with its feature out of :traits, as "Use this" on a resource line does (withSuggestedResource). A
  * stored plain use of the feature goes with it. A resource also writes the costs of the picks of each of its selections
  * whose picks have different costs, which have no row, as the resource line of the form does. The item may have the
- * plain uses of its rows already: the features leave :traits last, so the paths of the other rows hold.
+ * plain uses of its rows already: the features leave :traits last, so the paths of the other rows hold. The rows of the
+ * Wild Shape limits go to the part of the subclass together, with the names of the features that the form's save writes.
  */
 export function withResourceDrafts(item: StoredMap, drafts: readonly { row: ResourcePageRow; draft: ResourceDraft }[]): StoredMap {
   let next = item as ItemRecord;
@@ -255,13 +276,16 @@ export function withResourceDrafts(item: StoredMap, drafts: readonly { row: Reso
     if (row.kind === "selection" && draft.kind === "selection") next = withPickCost(next, row.selection.selection, draft.cost);
     if (row.kind === "resource") for (const s of rowlessSelections(row)) next = withPickCost(next, s.selection, s.cost);
   }
+  const limits = drafts.flatMap(({ row }) => (row.kind === "wild-shape" ? [row.suggestion] : []));
+  if (limits.length > 0) next = withWildShape(next, limits);
   const added = drafts.flatMap(({ row, draft }) => (row.kind === "resource" && draft.kind === "resource" ? [{ row, resource: draft.resource }] : []));
-  if (added.length === 0) return next;
-  return withResourcesOfFeatures(
-    next,
-    added.map(({ row }) => row.line.resource.feature),
-    added.map(({ resource }) => resource),
-  );
+  if (added.length > 0)
+    next = withResourcesOfFeatures(
+      next,
+      added.map(({ row }) => row.line.resource.feature),
+      added.map(({ resource }) => resource),
+    );
+  return withFormSources(next);
 }
 
 /** The selections of the resource of a row whose picks have different costs: they have no row, and the resource row writes their costs. */

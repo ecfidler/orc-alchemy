@@ -115,6 +115,7 @@ const rulesOf = (rules: typeof Rules) => ({
   // The monsters are in a file of their own: listRecords and getRecord read them after this load only.
   loadMonsters: rules.loadMonsters2014,
   readCreatureAttack: rules.readCreatureAttack2014,
+  readCreatureSpeed: rules.readCreatureSpeed2014,
   classTextFeatures: rules.classTextFeatures2014,
   // A character and its choices.
   evaluate: rules.evaluate2014,

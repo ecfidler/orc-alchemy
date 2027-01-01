@@ -10,11 +10,12 @@
 // foot of the window. What a Save did shows in the status toast.
 
 import { Checkbox, Toast } from "@orc-alchemy/ui";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Choice } from "../engine/builder-choices.ts";
 import { sameRecord } from "../engine/content.ts";
 import type { StoredPlugin } from "../engine/engine-2014.ts";
+import type { CreatureName } from "../engine/monsters.ts";
 import { AMOUNT_KEY } from "../resources/pack-keys.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { replaceSkipped, skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
@@ -35,6 +36,7 @@ import {
   usesCountText,
 } from "./builders/review-uses.ts";
 import { UsesControl } from "./builders/UsesControl.tsx";
+import { useCreatureNames } from "./builders/use-creature-names.ts";
 import { MyContentNotFound, PackNotFound } from "./content-parts.tsx";
 import { useLeaveGuard } from "./leave-guard.tsx";
 import { usePageTitle } from "./page-title.ts";
@@ -90,8 +92,14 @@ export function ReviewUses() {
   return <Review pack={pack} plugin={record.plugin} />;
 }
 
+/** The rows, when the creatures that they need are there. */
 function Review({ pack, plugin }: { pack: string; plugin: StoredPlugin }) {
-  const rows = pageRows(plugin);
+  const { creatures, ready } = useCreatureNames(useMemo(() => [plugin], [plugin]));
+  return ready ? <ReviewRows pack={pack} plugin={plugin} creatures={creatures} /> : <p role="status">Loading creatures…</p>;
+}
+
+function ReviewRows({ pack, plugin, creatures }: { pack: string; plugin: StoredPlugin; creatures: readonly CreatureName[] }) {
+  const rows = pageRows(plugin, creatures);
   const skipped = useSkippedUses((state) => skippedOf(state, pack));
   const [showSkipped, setShowSkipped] = useState(false);
   // A new round of rows after each Save, so the rows that stay start again from the stored pack.
@@ -179,7 +187,7 @@ function Rows({
   const saved = new Set(savedRows.map(({ row }) => row.id));
   // An option row waits for the row of its new resource: why, while that row stores nothing.
   const needsOf = (row: PageRow) => {
-    if (row.kind === "uses" || row.kind === "resource" || row.needs === undefined) return undefined;
+    if ((row.kind !== "option" && row.kind !== "selection") || row.needs === undefined) return undefined;
     const resource = rows.find((r) => r.id === row.needs);
     if (resource && saved.has(resource.id)) return undefined;
     return resource

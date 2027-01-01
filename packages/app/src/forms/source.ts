@@ -3,6 +3,7 @@
 import type { SlotChoices } from "../engine/cast.ts";
 import type { MonsterRecord2014 } from "../engine/engine-2014.ts";
 import { challengeLabel, isGiven } from "../engine/stat-block.ts";
+import type { SeenForm } from "./seen-forms.ts";
 
 /** What a form costs. */
 export interface FormCost {
@@ -12,6 +13,21 @@ export interface FormCost {
   refusal: string | null;
   /** For a form from an own cast with a spell slot, what Cast can spend: Transform then has its menu. */
   slots?: SlotChoices;
+}
+
+/** The creatures that a druid circle adds to Wild Shape, which the player does not check as seen. */
+export interface CircleSource {
+  /** The name of the circle: the heading of its group. */
+  name: string;
+  /** The line of the panel for a form that the character can take now. */
+  line: string;
+  /** Each creature that the circle adds. */
+  forms: readonly SeenForm[];
+  /**
+   * "now" for a form of the circle whose level is reached, and "later" for one of a higher level. Null for each other
+   * creature, and below its level also for a form that the normal rules give now or that the content does not have.
+   */
+  statusOf: (key: string, creature: MonsterRecord2014 | undefined) => "now" | "later" | null;
 }
 
 /** A source of a form: Wild Shape, or a spell. */
@@ -28,10 +44,12 @@ export interface FormSource {
   unmet: (creature: MonsterRecord2014) => string[];
   /** True when the limits of the highest level allow the creature. The list leaves out the others. */
   allowedLater: (creature: MonsterRecord2014) => boolean;
-  /** The cost of a form. */
-  cost: FormCost;
+  /** The cost of a form. The creature is undefined when the content does not have it. */
+  cost: (key: string, creature: MonsterRecord2014 | undefined) => FormCost;
   /** True for Wild Shape and Shapechange: the list has the seen forms, and the popup has the check mode. */
   usesSeen: boolean;
+  /** The other forms of a druid circle. */
+  circle?: CircleSource;
   /** True for a source that gives more than beasts: the list has the menu of the creature types, and its headings close. */
   manyTypes: boolean;
   /** True for a form that can wear items. In the other forms each item merges. */

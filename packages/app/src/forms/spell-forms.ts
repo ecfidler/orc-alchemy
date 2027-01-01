@@ -1,6 +1,7 @@
 // The forms from a spell (ORC-665, docs/design/wild-shape.md "Cast on yourself", "Transformed by a spell", "A new form in a
 // form" and "A True Polymorph that lasts"): what each spell gives and limits, and the play changes that start, change and
 // keep such a form.
+
 import { type CastAction, type CastControlChoices, makeCast } from "../engine/cast.ts";
 import type { Character2014 } from "../engine/character-2014.ts";
 import { concentrationEnded, concentrationEndedText } from "../engine/conditions.ts";
@@ -10,6 +11,7 @@ import type { PlayAction } from "../engine/play-change.ts";
 import { spellNameOf } from "../engine/sheet-records.ts";
 import { keyToName, ordinal } from "../engine/sheet-text.ts";
 import { challengeLabel, isGiven } from "../engine/stat-block.ts";
+import { MAX_LEVEL } from "../resources/amount.ts";
 import { challengeLine, type FormCost, type FormSource, isBeast, isPastChallenge, type Transform } from "./source.ts";
 
 /** The spells that give a character a form, by the key of the spell. */
@@ -19,7 +21,6 @@ export type FormSpell = Exclude<PlayForm["source"], "wild-shape">;
 export const RECEIVED_SPELLS = ["polymorph", "true-polymorph", "animal-shapes"] as const satisfies readonly FormSpell[];
 export type ReceivedSpell = (typeof RECEIVED_SPELLS)[number];
 
-const MAX_LEVEL = 20;
 const ANIMAL_SHAPES_CHALLENGE = 4;
 const TOO_LARGE: readonly string[] = ["huge", "gargantuan"];
 const NOT_SHAPECHANGE: readonly string[] = ["construct", "undead"];
@@ -80,7 +81,7 @@ export function spellSource(spell: FormSpell, characterLevel: number, { title, l
     gives,
     unmet: (creature) => (isPastChallenge(creature, max) ? [challengeLine(creature, max)] : []),
     allowedLater: (creature) => !isPastChallenge(creature, maxAt(MAX_LEVEL)),
-    cost,
+    cost: () => cost,
     usesSeen: isShapechange,
     manyTypes,
     keepsItems: engine2014().isKeepingForm({ source: spell }),

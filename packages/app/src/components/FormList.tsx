@@ -36,6 +36,8 @@ interface RowProps {
 
 export interface FormListProps extends RowProps {
   groups: readonly FormGroup[];
+  /** True outside check mode when no form of the list is a seen one: a text then says what to do. */
+  noSeen: boolean;
   query: FormQuery;
   onQueryChange: (query: FormQuery) => void;
   /** The options of the menu "Creature type"; without them there is no menu. */
@@ -45,7 +47,7 @@ export interface FormListProps extends RowProps {
   onOpenedChange: (opened: readonly string[]) => void;
 }
 
-export function FormList({ groups, query, onQueryChange, types, opened, onOpenedChange, ...rows }: FormListProps) {
+export function FormList({ groups, noSeen, query, onQueryChange, types, opened, onOpenedChange, ...rows }: FormListProps) {
   const rowsBox = useRef<HTMLDivElement>(null);
   const searching = isSearching(query);
   return (
@@ -68,8 +70,10 @@ export function FormList({ groups, query, onQueryChange, types, opened, onOpened
         />
       )}
       <MovementButtons query={query} onQueryChange={onQueryChange} />
-      {groups.length === 0 && <p className="py-3 [text-wrap:pretty]">{searching ? NO_FORMS : NO_SEEN_FORMS}</p>}
+      {searching && groups.length === 0 && <p className="py-3 [text-wrap:pretty]">{NO_FORMS}</p>}
       <Groups box={rowsBox} groups={groups} searching={searching} opened={opened} onOpenedChange={onOpenedChange} {...rows} />
+      {/* Under the forms of a circle, which show with no seen form. */}
+      {noSeen && <p className="py-3 [text-wrap:pretty]">{NO_SEEN_FORMS}</p>}
     </>
   );
 }
@@ -176,11 +180,11 @@ function Part({ part, ...rows }: RowProps & { part: FormPart }) {
 
 /**
  * A row: the name, then a tag for each way to move. The name for a screen reader has the tags, and in check mode the state
- * of the box: "Giant Eagle, Flies, not seen". A creature that is not in the content has a muted name that says so.
+ * of the box: "Giant Eagle, Flies, not seen". A form of a druid circle has no box. A creature that is not in the content has a muted name that says so.
  */
 function Row({ row, selected, tabStop, onPick, onFocusRow, boxOf }: RowProps & { row: FormRow }) {
-  const { key, name, creature } = row;
-  const box = boxOf?.(row);
+  const { key, name, creature, ofCircle } = row;
+  const box = ofCircle ? undefined : boxOf?.(row);
   const current = key === selected;
   const text = creature ? name : `${name} (not in your content)`;
   const tags = creature ? movementsOf(creature.record) : [];

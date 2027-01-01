@@ -12,7 +12,7 @@ beforeAll(async () => {
   srd = creaturesOf({ homebrew: undefined }, {});
 });
 
-const sourceAt = (level: number) => wildShapeSource({ level, uses: { left: 2, max: 2 }, facts: {} });
+const sourceAt = (level: number) => wildShapeSource({ level, uses: { left: 2, max: 2 }, facts: {}, circle: null });
 const seenOf = (...names: string[]): SeenForm[] => names.map((name) => ({ key: name.toLowerCase().replaceAll(" ", "-"), name }));
 /** The groups of the check mode at a druid level. */
 const all = (level: number, query: FormQuery = NO_QUERY, creatures = srd) =>

@@ -119,6 +119,7 @@ function Popup({ character, way, open, onClose, onStart, finalFocus, accent, cla
       seen={seenForms(character.entity)}
       onSeen={onSeen}
       current={form?.creature.key}
+      openAt={way.kind === "wild-shape" ? way.creature : undefined}
       atZero={!form && currentHp === 0}
       items={(inventory?.items ?? []).filter(({ equipped }) => equipped)}
       onTransform={(transform, slot) => {

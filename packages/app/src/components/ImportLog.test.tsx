@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import { loadEngine2014 } from "../engine/engine-2014.ts";
+import { NO_CREATURES } from "../engine/monsters.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { reloadSkipped, setSkipped, skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import { pageRows, suggestedOffer } from "./builders/review-uses.ts";
@@ -46,7 +47,7 @@ function renderLog() {
 }
 /** Skips each row of the pack but the rows that keep returns true for. */
 function skipAllBut(keep: (row: ReturnType<typeof pageRows>[number], i: number) => boolean) {
-  const rows = pageRows(stored().plugin);
+  const rows = pageRows(stored().plugin, NO_CREATURES);
   setSkipped(
     RESOURCE_REVIEW_PACK,
     rows.filter((row, i) => !keep(row, i)).map((row) => row.id),
@@ -57,7 +58,7 @@ function skipAllBut(keep: (row: ReturnType<typeof pageRows>[number], i: number) 
 test("the offer counts the rows it writes, and the three kinds when a suggestion is a resource or an option", async () => {
   await importPack();
   // 16 rows: 15 features and the selection Gadgets. The options are 10 features, Gadgets, and Tricks, whose picks have different costs: it has no row, and its resource writes them.
-  expect(suggestedOffer(stored().plugin, []).counts).toEqual({ uses: 1, resources: 4, options: 12, features: 15 });
+  expect(suggestedOffer(stored().plugin, [], NO_CREATURES).counts).toEqual({ uses: 1, resources: 4, options: 12, wildShape: 0, features: 15 });
   renderLog();
   const offer = await screen.findByRole("region", { name: OFFER });
   expect(within(offer).getByRole("heading").textContent).toBe("15 features have suggested interactivity");
@@ -67,7 +68,7 @@ test("the offer counts the rows it writes, and the three kinds when a suggestion
 
 test("the kinds sentence leaves out a kind with no rows, and is not there with only plain uses", async () => {
   await importPack();
-  const firstResource = pageRows(stored().plugin).findIndex((row) => row.kind === "resource");
+  const firstResource = pageRows(stored().plugin, NO_CREATURES).findIndex((row) => row.kind === "resource");
   // One resource and no option row: no use bubble. Its selection Tricks, with no row, is the one option.
   skipAllBut((_row, i) => i === firstResource);
   renderLog();
@@ -92,9 +93,9 @@ test("Add writes the uses, the resources and the options; Undo stores the items 
   await importPack();
   const before = stored().plugin;
   // Overdrive, skipped, comes after the resource features Steam Engine and Focus Reserve, which the add takes out of :traits.
-  const overdrive = [pageRows(before).find((row) => row.name === "Tinker Overdrive")!.id];
+  const overdrive = [pageRows(before, NO_CREATURES).find((row) => row.name === "Tinker Overdrive")!.id];
   setSkipped(RESOURCE_REVIEW_PACK, overdrive, []);
-  const { changes } = suggestedOffer(before, overdrive);
+  const { changes } = suggestedOffer(before, overdrive, NO_CREATURES);
   const router = renderLog();
   fireEvent.click(within(await screen.findByRole("region", { name: OFFER })).getByRole("button", { name: "Add interactivity to the 14 features" }));
   expect((await screen.findByText(/^Added interactivity to/, {}, { timeout: 10_000 })).textContent).toBe("Added interactivity to 14 features.");
@@ -107,9 +108,9 @@ test("Add writes the uses, the resources and the options; Undo stores the items 
   expect(after).not.toEqual(before);
   // Overdrive moved down two places and stays skipped.
   const skippedAfter = skippedOf(useSkippedUses.getState(), RESOURCE_REVIEW_PACK);
-  expect(skippedAfter).toEqual([pageRows(after).find((row) => row.name === "Tinker Overdrive")!.id]);
+  expect(skippedAfter).toEqual([pageRows(after, NO_CREATURES).find((row) => row.name === "Tinker Overdrive")!.id]);
   expect(skippedAfter).not.toEqual(overdrive);
-  expect(suggestedOffer(after, skippedAfter).rows).toEqual([]);
+  expect(suggestedOffer(after, skippedAfter, NO_CREATURES).rows).toEqual([]);
 
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   await screen.findByRole("region", { name: OFFER }, { timeout: 10_000 });

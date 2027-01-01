@@ -3,6 +3,8 @@
 // adapter from the 2014 engine, and sheet-2024.ts the one from the 2024
 // engine. Numbers stay numbers and components format them; only the
 // ready-to-print attack text is formatted here.
+
+import { circleOf } from "../forms/circle.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import type { Unlimited } from "../resources/amount.ts";
 import { type SheetResources, sheetResources } from "../resources/sheet-resources.ts";
@@ -115,6 +117,12 @@ export interface SheetFeature {
   group?: SheetFeatureGroup;
   /** What the feature spends, when it is an option with a cost (resources/sheet-resources.ts). */
   cost?: FeatureCost;
+  /**
+   * Set for a feature of a druid circle that gives forms of Wild Shape (forms/circle.ts): its cost button opens the popup
+   * that picks a form, at this creature, and spends nothing. `uses` is the cost of the button when the feature has a cost
+   * that the player chooses.
+   */
+  forms?: { creature?: string; uses: number };
   name: string;
   /** The text. 2014: Markdown, with the marks `[[type:key|text]]` of the content for a link. */
   text: string;
@@ -520,7 +528,7 @@ export function toSheet(given: Character2014): Sheet {
 
     spellcasting: toSpellcasting(character),
     features,
-    resources: sheetResources(character, features),
+    resources: sheetResources(character, features, circleOf(character)),
     character: given,
     equipment: equipmentOf(character),
   };

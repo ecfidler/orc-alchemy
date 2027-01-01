@@ -8,8 +8,9 @@ import { undoChange } from "../engine/play-change.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
 import { inForm } from "../engine/test-form.ts";
 import { applied, withPlay, withSpent } from "../engine/test-play.ts";
+import { WILD_SHAPE_ID } from "./circle.ts";
 import { transformRefusal } from "./source.ts";
-import { WILD_SHAPE_ID, wildShapeChange, wildShapeOf, wildShapeSource } from "./wild-shape.ts";
+import { wildShapeChange, wildShapeOf, wildShapeSource } from "./wild-shape.ts";
 
 beforeAll(() => loadMonsters());
 
@@ -78,9 +79,11 @@ test("each limit that a creature is past has its line, and a creature with no ch
 });
 
 test("the cost names the uses that are left, and a druid 20 has unlimited uses", () => {
-  expect(sourceOf(druid(5)).cost).toEqual({ line: "Spends Wild Shape (2 of 2 left).", refusal: null });
-  expect(sourceOf(withSpent(druid(5), [WILD_SHAPE_ID, 2])).cost.refusal).toBe("No uses of Wild Shape left. They come back after a short or long rest.");
-  expect(sourceOf(druid(20)).cost).toEqual({ line: "Your uses of Wild Shape are unlimited.", refusal: null });
+  expect(sourceOf(druid(5)).cost("wolf", srd("wolf"))).toEqual({ line: "Spends Wild Shape (2 of 2 left).", refusal: null });
+  expect(sourceOf(withSpent(druid(5), [WILD_SHAPE_ID, 2])).cost("wolf", srd("wolf")).refusal).toBe(
+    "No uses of Wild Shape left. They come back after a short or long rest.",
+  );
+  expect(sourceOf(druid(20)).cost("wolf", srd("wolf"))).toEqual({ line: "Your uses of Wild Shape are unlimited.", refusal: null });
 });
 
 test("the first reason that applies says why Transform is disabled", () => {

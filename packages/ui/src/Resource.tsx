@@ -97,6 +97,11 @@ export type CostButtonProps = {
    * reason shows in a tooltip, as with a ReasonButton. Undefined for a cost with no such rule.
    */
   reason?: string | null;
+  /**
+   * For a fixed cost whose click opens a dialog and spends nothing yet: what the user does there, such as "choose a
+   * color" (ORC-660). The accessible name is then "{name}: choose a color, 2 points, 5 left". The visible text stays.
+   */
+  opens?: string;
 };
 
 /**
@@ -106,17 +111,19 @@ export type CostButtonProps = {
  * count left) and Spend. When the resource has less than the cost, the
  * button is disabled and keeps its place.
  */
-export function CostButton({ name, cost, left, unit = USE, onSpend, reason: rule }: CostButtonProps) {
+export function CostButton({ name, cost, left, unit = USE, onSpend, reason: rule, opens }: CostButtonProps) {
   const disabled = cost !== "choose" && left !== "unlimited" && left < cost;
   const reason = useNotEnough(disabled, unit);
   if (cost === "choose") return <ChosenCost name={name} left={left} unit={unit} onSpend={onSpend} />;
   const text = `${cost} ${cost === 1 ? unit.one : unit.many}`;
-  const label = `${name}: spend ${text}${leftText(left)}`;
+  const label = `${name}: ${opens === undefined ? "spend " : `${opens}, `}${text}${leftText(left)}`;
+  const popup = opens === undefined ? undefined : "dialog";
   if (rule !== undefined) {
     return (
       <ReasonButton
         className="ui-cost-button ui-tap-area"
         aria-label={label}
+        aria-haspopup={popup}
         reason={rule ?? (disabled ? `${notEnoughText(unit)}.` : null)}
         onClick={() => onSpend(cost)}
       >
@@ -129,6 +136,7 @@ export function CostButton({ name, cost, left, unit = USE, onSpend, reason: rule
       <Button
         className="ui-cost-button ui-tap-area"
         aria-label={label}
+        aria-haspopup={popup}
         aria-describedby={reason.describedBy}
         disabled={disabled}
         focusableWhenDisabled

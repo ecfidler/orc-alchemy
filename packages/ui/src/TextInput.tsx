@@ -7,6 +7,8 @@ type TextProps = {
   onValueChange: (value: string) => void;
   /** The name, when the control is not in a label, or when the label is not the right name. */
   "aria-label"?: string;
+  /** The id of a text that describes the field, for example a hint under it. In a Field, it is added to the errors. */
+  "aria-describedby"?: string;
   /** Layout classes, for example a width. */
   className?: string;
 };
@@ -33,6 +35,7 @@ export function TextInput({
   value,
   onValueChange,
   "aria-label": ariaLabel,
+  "aria-describedby": describedBy,
   width = "normal",
   className,
   onBlur,
@@ -50,6 +53,7 @@ export function TextInput({
       onKeyDown={onKeyDown}
       autoFocus={autoFocus}
       aria-label={ariaLabel}
+      aria-describedby={describedBy}
       data-width={width}
       className={className ? `ui-input ${className}` : "ui-input"}
     />
@@ -64,13 +68,14 @@ export type TextAreaProps = TextProps & {
 };
 
 /** A boxed text area of the full width, as TextInput. It stays a native textarea. */
-export function TextArea({ value, onValueChange, "aria-label": ariaLabel, rows = 4, className, onBlur }: TextAreaProps) {
+export function TextArea({ value, onValueChange, "aria-label": ariaLabel, "aria-describedby": describedBy, rows = 4, className, onBlur }: TextAreaProps) {
   return (
     <textarea
       value={value}
       onChange={(e) => onValueChange(e.target.value)}
       onBlur={onBlur}
       aria-label={ariaLabel}
+      aria-describedby={describedBy}
       rows={rows}
       className={className ? `ui-textarea ${className}` : "ui-textarea"}
     />

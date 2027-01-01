@@ -1,6 +1,7 @@
 // My Content (ORC-72, ORC-73, ORC-423): the stored packs in a table, each with what it holds and a link to its page
 // (PackPage.tsx); the .orcbrew export of all of them; and the stored custom magic items (ORC-77).
 import { Button, ButtonLink, Checkbox, Menu, SectionRule, Table } from "@orc-alchemy/ui";
+import { useMemo } from "react";
 import { Link, useNavigate } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { entryPath } from "../compendium/list.ts";
@@ -11,6 +12,8 @@ import { packOn } from "../state/item-on.ts";
 import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import { type MagicItemRecord, type PackRecord, packName } from "../storage/packs.ts";
 import { reviewUsesPath, usesCount } from "./builders/review-uses.ts";
+import { useCreatureNames } from "./builders/use-creature-names.ts";
+import { needsCreatures } from "./builders/wild-shape-pack.ts";
 import {
   ASIDE,
   type AskDelete,
@@ -100,6 +103,7 @@ export function MyContent() {
  */
 function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
   const skipped = useSkippedUses();
+  const { creatures, ready } = useCreatureNames(useMemo(() => packs.map((pack) => pack.plugin), [packs]));
   return (
     <section aria-labelledby="my-content-packs" className="mt-6">
       <SectionRule id="my-content-packs">Packs</SectionRule>
@@ -128,7 +132,14 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
             heading: "Interactivity",
             fit: true,
             cell: (pack) => {
-              const count = usesCount(pack.plugin, skippedOf(skipped, pack.id));
+              // The count of a pack with a circle waits for the creatures. Its text keeps the width of the column.
+              if (!ready && needsCreatures(pack.plugin))
+                return (
+                  <span aria-hidden="true" className="invisible">
+                    Review 1 feature
+                  </span>
+                );
+              const count = usesCount(pack.plugin, skippedOf(skipped, pack.id), creatures);
               return (
                 count > 0 && (
                   <Link

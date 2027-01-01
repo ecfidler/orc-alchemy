@@ -6,7 +6,7 @@ import { type AccentColor, accentStyle, Button, Dialog, Label, Select, type Sele
 import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Creature } from "../engine/monsters.ts";
 import type { SlotGroup } from "../engine/spells.ts";
-import { type FormGroup, type FormQuery, formGroups, isSearching, NO_QUERY, rowsIn, startOfList, typeOptions } from "../forms/form-groups.ts";
+import { type FormGroup, type FormQuery, formGroups, hasNoSeen, isSearching, NO_QUERY, rowsIn, startOfList, typeOptions } from "../forms/form-groups.ts";
 import type { SeenForm } from "../forms/seen-forms.ts";
 import { type FormSource, type Transform, transformRefusal } from "../forms/source.ts";
 import { usePhone } from "../state/phone.ts";
@@ -14,6 +14,7 @@ import type { useMonsters } from "../state/use-monsters.ts";
 import { FormBar } from "./FormBar.tsx";
 import { FORM_ROW, FormList, NO_FORMS } from "./FormList.tsx";
 import { FormPanel, type FormPanelProps, NoForm } from "./FormPanel.tsx";
+import { LoadFailure } from "./LoadFailure.tsx";
 import { LIST_PANE, PANES, tabStopOf, useFocusReturn } from "./list-parts.tsx";
 import { HeaderBoxes, PopupHeader } from "./PopupHeader.tsx";
 import { PopupSaveNote } from "./SaveFailedNote.tsx";
@@ -40,6 +41,8 @@ export interface FormPopupProps {
   onSeen: (form: SeenForm, seen: boolean) => void;
   /** The key of the creature whose form the character has now. */
   current?: string;
+  /** The key of the creature that the popup opens at, in place of the current form. */
+  openAt?: string;
   /** True when the character has 0 hit points. */
   atZero: boolean;
   /** The equipped items. */
@@ -116,16 +119,7 @@ function Body({ monsters: { creatures, problem, retry }, which, ...props }: Body
       {props.source.usesSeen && <CheckBar />}
       <div className={`${PANES} grid-rows-[minmax(0,1fr)]`}>
         <div className={`${LIST_PANE} pt-3`}>
-          {problem === null ? (
-            <p role="status">Loading creatures…</p>
-          ) : (
-            <div className="grid justify-items-start gap-2.5">
-              <p role="alert">{problem}</p>
-              <Button className="max-[719px]:min-h-10" onClick={retry}>
-                Try again
-              </Button>
-            </div>
-          )}
+          {problem === null ? <p role="status">Loading creatures…</p> : <LoadFailure problem={problem} onRetry={retry} />}
         </div>
       </div>
     </>
@@ -193,8 +187,8 @@ interface BrowserProps extends Omit<BodyProps, "monsters" | "which"> {
 }
 
 /** The list and the panel. A form that the user checks or unchecks stays selected, also when it leaves the list. */
-function Browser({ source, creatures, late, seen, onSeen, current, atZero, items, onTransform, panes }: BrowserProps) {
-  const [start] = useState(() => startOfList({ source, creatures, seen }, current));
+function Browser({ source, creatures, late, seen, onSeen, current, openAt, atZero, items, onTransform, panes }: BrowserProps) {
+  const [start] = useState(() => startOfList({ source, creatures, seen }, openAt, current));
   const [checking, setChecking] = useState(start.checking);
   const [selected, setSelected] = useState<SeenForm | null>(start.selected ?? null);
   const [opened, setOpened] = useState<readonly string[]>(start.opened);
@@ -265,6 +259,8 @@ function Browser({ source, creatures, late, seen, onSeen, current, atZero, items
   const isSeen = (key: string) => seen.some((form) => form.key === key);
   const boxOf = (form: SeenForm) => ({ checked: isSeen(form.key), name: `Seen: ${form.name}`, onChange: (on: boolean) => onSeen(form, on) });
 
+  const creature = creatures.find(({ record }) => record.key === selected?.key);
+  const ofCircle = selected && source.circle?.statusOf(selected.key, creature?.record);
   const back = inForm && (
     <Button variant="link" icon="left" {...{ [BACK]: "" }} className="mb-3 self-start font-sans text-[13px] max-[719px]:min-h-10" onClick={showList}>
       Back to the list
@@ -277,6 +273,7 @@ function Browser({ source, creatures, late, seen, onSeen, current, atZero, items
         <div ref={list} data-pane="list" hidden={inForm} className={LIST_PANE}>
           <FormList
             groups={groups}
+            noSeen={source.usesSeen && !checking && !searching && hasNoSeen(groups, seen)}
             query={query}
             onQueryChange={setQuery}
             types={types}
@@ -293,10 +290,11 @@ function Browser({ source, creatures, late, seen, onSeen, current, atZero, items
           {selected ? (
             <Form
               form={selected}
-              creature={creatures.find(({ record }) => record.key === selected.key)}
+              creature={creature}
               source={source}
               atZero={atZero}
-              seenBox={source.usesSeen ? { checked: isSeen(selected.key), onChange: (on) => onSeen(selected, on) } : undefined}
+              circleLine={ofCircle === "now" ? source.circle?.line : undefined}
+              seenBox={source.usesSeen && !ofCircle ? { checked: isSeen(selected.key), onChange: (on) => onSeen(selected, on) } : undefined}
               items={items}
               unmerged={unmerged}
               onUnmergedChange={setUnmerged}
@@ -319,7 +317,8 @@ function Browser({ source, creatures, late, seen, onSeen, current, atZero, items
 interface FormProps extends Pick<BrowserProps, "source" | "atZero" | "items" | "onTransform"> {
   form: SeenForm;
   creature: Creature | undefined;
-  /** The checkbox "Seen", for a source with a seen list. */
+  circleLine?: string;
+  /** The checkbox "Seen", for a source with a seen list. A form of a circle has none. */
   seenBox?: FormPanelProps["seenBox"];
   unmerged: readonly string[];
   onUnmergedChange: (unmerged: readonly string[]) => void;
@@ -327,21 +326,22 @@ interface FormProps extends Pick<BrowserProps, "source" | "atZero" | "items" | "
 }
 
 /** The panel of the selected form, and its bar. */
-function Form({ form, creature, source, atZero, seenBox, items, unmerged, onUnmergedChange, onTransform, back }: FormProps) {
+function Form({ form, creature, source, atZero, circleLine, seenBox, items, unmerged, onUnmergedChange, onTransform, back }: FormProps) {
   // The panel shows the stat block that the form has.
   const shown = useMemo(() => creature && { ...creature, record: source.formOf(creature.record) }, [creature, source]);
+  const cost = source.cost(form.key, creature?.record);
   return (
     <>
       {/* A new form has a new panel, so it starts at its top. */}
-      <FormPanel key={form.key} name={form.name} creature={shown} seenBox={seenBox} back={back} />
+      <FormPanel key={form.key} name={form.name} creature={shown} circleLine={circleLine} seenBox={seenBox} back={back} />
       <FormBar
         name={form.name}
         items={source.keepsItems ? items : null}
         unmerged={unmerged}
         onUnmergedChange={onUnmergedChange}
         unmet={creature ? source.unmet(creature.record) : []}
-        cost={source.cost}
-        refusal={transformRefusal({ atZero, cost: source.cost, inContent: creature !== undefined, seen: seenBox?.checked ?? true })}
+        cost={cost}
+        refusal={transformRefusal({ atZero, cost, inContent: creature !== undefined, seen: seenBox?.checked ?? true })}
         onTransform={(slot) => creature && onTransform({ creature: creature.record, unmerged }, slot)}
       />
     </>

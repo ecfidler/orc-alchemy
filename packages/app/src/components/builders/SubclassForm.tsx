@@ -12,7 +12,8 @@
 // class form, with the resources of the class as cards that the user cannot
 // change (ResourcesSection.tsx), each with the text of the SRD feature. The Cost
 // control of a feature lists the resources of the subclass and of its class,
-// with the SRD resource of an SRD class, such as Ki of the monk (ORC-478).
+// with the SRD resource of an SRD class, such as Ki of the monk (ORC-478). A subclass of the druid has the Wild Shape
+// limits after the Resources (WildShapeSection.tsx, ORC-658).
 
 import { intKey, tag, untag } from "@orc-alchemy/engine/2014/stored";
 import { AddChip, Field, Fieldset, Label, type ListItem, ListModal, Token, useRefocus } from "@orc-alchemy/ui";
@@ -22,6 +23,7 @@ import type { BuilderChoices } from "../../engine/builder-choices.ts";
 import { mapOf, packType } from "../../engine/content.ts";
 import { engine2014 } from "../../engine/engine-2014.ts";
 import { ordinal } from "../../engine/sheet-text.ts";
+import { DRUID } from "../../forms/circle-limits.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { LevelModifiers, LevelSelections } from "./ClassForm.tsx";
 import { costResources, packSelections, withoutUnusedPickCosts } from "./cost-form.ts";
@@ -50,6 +52,8 @@ import { choiceModifier } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers } from "./modifiers.tsx";
 import { classResources, ResourcesSection } from "./ResourcesSection.tsx";
 import { SelectionCosts } from "./SelectionCosts.tsx";
+import { withFormSources } from "./suggested-wild-shape.ts";
+import { useWildShapeSuggestions, WILD_SHAPE_LIMITS, WildShapeSection } from "./WildShapeSection.tsx";
 
 /**
  * The parent classes whose subclasses add spells: the field, its title, and
@@ -215,7 +219,12 @@ function KeptSpells({ record, parent, choices }: { record: ItemRecord; parent: s
  * The subclass's modifiers in form order (docs/design/homebrew-forms.md, "Subclass"). The Resources section is a common
  * entry between the level modifiers and the selections, so that it keeps its place in the form order.
  */
-function subclassModifiers(edit: Edit, problems: Problem[], choices: BuilderChoices, parts: { resources: ReactNode; costs: ReactNode }): Modifier[] {
+function subclassModifiers(
+  edit: Edit,
+  problems: Problem[],
+  choices: BuilderChoices,
+  parts: { resources: ReactNode; wildShape: ReactNode; costs: ReactNode },
+): Modifier[] {
   return [
     choiceModifier(edit, "skill-options", "Skill Proficiency Choice", "Choose n skills from a list", skills(), { add: "Add a skill option" }),
     choiceModifier(edit, "skill-expertise-options", "Skill Expertise Choice", "Choose n skills for expertise", skills(), { add: "Add a skill option" }),
@@ -226,6 +235,7 @@ function subclassModifiers(edit: Edit, problems: Problem[], choices: BuilderChoi
       render: ({ name }) => <LevelModifiers edit={edit} problems={problems} choices={choices} legend={name} />,
     },
     { id: "resources", name: "Resources", common: true, render: () => parts.resources },
+    ...(parts.wildShape ? [{ id: "wild-shape", name: WILD_SHAPE_LIMITS, common: true as const, render: () => parts.wildShape }] : []),
     {
       id: "level-selections",
       name: "Selections",
@@ -248,6 +258,7 @@ function SubclassForm({ record, onChange, problems }: FormProps) {
   const subclass = untag(edit.get("key")) || nameToKey(String(edit.get("name") ?? "")) || "subclass";
   // The class key of the resources and the costs: the parent class, or "class" before the user chooses one.
   const classKey = parent || "class";
+  const suggestions = useWildShapeSuggestions(record);
   // The texts of the SRD class features, for the SRD resources of the class.
   const srdClass = srdClassText(parent);
   const ofClass = parent ? classResources(parent, homebrew, srdClass) : [];
@@ -269,6 +280,7 @@ function SubclassForm({ record, onChange, problems }: FormProps) {
             selections={selections}
           />
         );
+        const wildShape = parent === DRUID && <WildShapeSection record={record} onChange={onChange} suggestions={suggestions} />;
         return (
           <FormColumn>
             <TextField edit={edit} problems={problems} field="name" label="Name" />
@@ -291,7 +303,7 @@ function SubclassForm({ record, onChange, problems }: FormProps) {
               />
             )}
             {Object.hasOwn(CLASS_SPELLS, parent) && <SpellsTable key={parent} edit={edit} parent={parent} choices={choices} />}
-            <Modifiers record={record} onChange={onChange} modifiers={subclassModifiers(edit, problems, choices, { resources, costs })} />
+            <Modifiers record={record} onChange={onChange} modifiers={subclassModifiers(edit, problems, choices, { resources, wildShape, costs })} />
             <Traits edit={edit} problems={problems} levelName={className} cost={cost} />
           </FormColumn>
         );
@@ -306,5 +318,5 @@ export const subclassBuilder: BuilderType = {
   empty: { [tag("class")]: tag("barbarian"), [tag("traits")]: [], [tag("level-modifiers")]: [] },
   fields: ["name", "class", "level-modifiers", "level-selections", "traits"],
   Form: SubclassForm,
-  toStore: withoutUnusedPickCosts,
+  toStore: (record) => withFormSources(withoutUnusedPickCosts(record)),
 };

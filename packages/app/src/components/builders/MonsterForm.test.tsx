@@ -1,7 +1,7 @@
 import { validateForExport } from "@orc-alchemy/engine/2014/orcbrew";
 import "fake-indexeddb/auto";
 import { itemAt } from "@orc-alchemy/engine/2014/stored";
-import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
+import { answerConfirmDialog, optionNames } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
@@ -38,7 +38,7 @@ const type = (label: string, value: string) =>
   fireEvent.change(screen.queryByRole("textbox", { name: label }) ?? screen.getByRole("combobox", { name: label }), { target: { value } });
 const problems = (label: string) => screen.queryByRole("list", { name: `Problems: ${label}` })?.textContent ?? null;
 /** The groups of the add list, in form order. */
-const ADDED = ["Armor notes", "Damage vulnerabilities", "Senses", "Special traits", "Legendary actions"];
+const ADDED = ["Armor notes", "Damage vulnerabilities", "Special traits", "Legendary actions"];
 const COMMON = ["Hit points", "Abilities", "Saving throws", "Skills", "Damage resistances", "Damage immunities", "Condition immunities", "Languages"];
 const stored = (key = "mud-imp") => {
   const pack = useHomebrew.getState().packs.find((p) => p.id === DEFAULT);
@@ -184,7 +184,7 @@ test("an imported monster opens with each group that holds a value; Remove clear
     "~:option-pack": DEFAULT,
     "~:hit-points": { "~:die-count": 3, "~:die": 6 },
     "~:armor-notes": "natural armor",
-    "~:senses": "",
+    "~:senses": "blindsight 10 ft.",
     "~:props": { "~:damage-vulnerability": { "~:fire": false } },
     "~:legendary-actions": { "~:description": "" },
   };
@@ -192,6 +192,11 @@ test("an imported monster opens with each group that holds a value; Remove clear
   const router = renderAt(`/content/edit/monster/${encodeURIComponent(DEFAULT)}/mud-imp`);
   await screen.findByRole("button", { name: "Add a language" });
   expect(groups()).toEqual(["Armor notes", ...COMMON, "Other modifiers", "Actions / features"]);
+  // Senses always shows, with its stored value and no Remove link (ORC-638).
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Senses" }).value).toBe("blindsight 10 ft.");
+  expect(screen.queryByRole("button", { name: "Remove Senses" })).toBeNull();
+  // With no stored challenge rating, the field asks for one, and the save below stores none.
+  expect(shown("Challenge rating")).toBe("Pick a challenge rating");
   fireEvent.click(screen.getByRole("button", { name: "Remove Armor notes" }));
   expect(screen.queryByRole("textbox", { name: "Armor notes" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
@@ -310,4 +315,75 @@ test("in each picker a pick then a remove stores what the old double click store
       "~:language": { "~:mudspeak": false, "~:elvish": false },
     },
   });
+});
+
+/** The text that describes a field, or null for none. */
+const description = (label: string) => {
+  const id = screen.getByRole("textbox", { name: label }).getAttribute("aria-describedby");
+  return id === null ? null : document.getElementById(id)!.textContent;
+};
+const ATTACK_EXAMPLE =
+  "The sheet shows this attack as text only. For a row in the Attacks box, write it like this: Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 7 (2d4 + 2) piercing damage.";
+
+test("the line under Speed says what the sheet gets, and an empty field has none (ORC-638)", async () => {
+  renderAt("/content/new/monster");
+  await screen.findByRole("form", { name: "New monster" });
+  expect(description("Speed")).toBeNull();
+  type("Speed", "40 ft., climb 30 ft.");
+  expect(description("Speed")).toBe("On the sheet: 40 ft., climb 30 ft.");
+  type("Speed", "40 feet");
+  expect(description("Speed")).toBe("Write the speed like this: 40 ft., climb 30 ft., swim 30 ft.");
+  type("Speed", "");
+  expect(description("Speed")).toBeNull();
+});
+
+test("the line under the text of an action says what the sheet gets; the other types have no line (ORC-638)", async () => {
+  renderAt("/content/new/monster");
+  await screen.findByRole("form", { name: "New monster" });
+  fireEvent.click(screen.getByRole("button", { name: "Add action / feature" }));
+  const line = () => description("Feature 1 description");
+  type("Feature 1 description", "Claws. +5, 2d6 damage on a hit");
+  expect(line()).toBeNull();
+  await choose("Feature 1 type", "Action");
+  expect(line()).toBe(ATTACK_EXAMPLE);
+  type("Feature 1 description", "Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 7 (2d4 + 2) piercing damage.");
+  expect(line()).toBe("On the sheet: +4 to hit, reach 5 ft., 7 (2d4 + 2) piercing.");
+  type("Feature 1 description", "The frog makes one bite attack against a target it is grappling");
+  expect(line()).toBeNull();
+  type("Feature 1 description", "Claws. +5, 2d6 damage on a hit");
+  for (const other of ["Reaction", "Legendary Action", "Other"]) {
+    await choose("Feature 1 type", other);
+    expect(line()).toBeNull();
+  }
+});
+
+test("the types of a feature are Other, Action, Reaction and Legendary Action; a text with a reaction suggests Reaction (ORC-638)", async () => {
+  renderAt("/content/new/monster");
+  await screen.findByRole("form", { name: "New monster" });
+  fireEvent.click(screen.getByRole("button", { name: "Add action / feature" }));
+  expect(await optionNames(screen.getByRole("combobox", { name: "Feature 1 type" }))).toEqual(["Other", "Action", "Reaction", "Legendary Action"]);
+  type("Feature 1 description", "The imp can use your reaction to hide.");
+  fireEvent.click(screen.getByRole("button", { name: "Feature 1 type: Use this" }));
+  expect(shown("Feature 1 type")).toBe("Reaction");
+});
+
+test("Challenge rating: a pick is stored, the placeholder removes it again, and a stored number that is no option shows the first one", async () => {
+  const item = {
+    "~:name": "Mud Imp",
+    "~:key": "~:mud-imp",
+    "~:option-pack": DEFAULT,
+    "~:hit-points": { "~:die-count": 3, "~:die": 6 },
+    "~:challenge": 0.3,
+  };
+  await useHomebrew.getState().saveItem(DEFAULT, "~:orcpub.dnd.e5/monsters", item);
+  const router = renderAt(`/content/edit/monster/${encodeURIComponent(DEFAULT)}/mud-imp`);
+  await screen.findByRole("form", { name: "Edit monster" });
+  expect(shown("Challenge rating")).toBe("0");
+  await choose("Challenge rating", "1/4");
+  expect(shown("Challenge rating")).toBe("1/4");
+  await choose("Challenge rating", "Pick a challenge rating");
+  fireEvent.click(save());
+  await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
+  const { "~:challenge": _, ...none } = item;
+  expect(stored()).toEqual(none);
 });

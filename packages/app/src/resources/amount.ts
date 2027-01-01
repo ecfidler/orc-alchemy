@@ -6,6 +6,11 @@ import type { LevelStep2014, RestRule2014, ScaledAmount2014 } from "../engine/en
 /** A value from a level: the value of the last step whose `from` is the level or lower. */
 export type LevelStep<T> = LevelStep2014<T>;
 
+/** The highest level of a character, and of a class. */
+export const MAX_LEVEL = 20;
+/** True for a level: a whole number from 1 to 20. */
+export const isLevel = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_LEVEL;
+
 /** The value of an amount that has no count: the use bubble shows the word "Unlimited". */
 export const UNLIMITED = "unlimited";
 export type Unlimited = typeof UNLIMITED;

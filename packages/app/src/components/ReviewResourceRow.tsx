@@ -2,7 +2,8 @@
 // uses page"), as in row 6 of the ORC-460 prototype. A resource row says what the resource is in one sentence, and
 // "Change" opens the fields of the resource card below it. A row whose resource replaces a stored plain use shows that
 // use with a line through it. An option row has the Cost control, and a selection row the cost block of the picks;
-// both are disabled until the row of their new resource is checked. The rows come from review-resource-rows.ts.
+// both are disabled until the row of their new resource is checked. A row of Wild Shape limits says what Save adds, and has
+// no fields. The rows come from review-resource-rows.ts.
 
 import { Button, Checkbox } from "@orc-alchemy/ui";
 import { memo, type ReactNode, useState } from "react";
@@ -17,14 +18,16 @@ import { storedUsesText } from "./builders/review-resource-rows.ts";
 import type { PageDraft } from "./builders/review-uses.ts";
 import { SelectionCost } from "./builders/SelectionCosts.tsx";
 import type { Span, TextMatch } from "./builders/suggestion-text.ts";
+import { WILD_SHAPE_LIMITS } from "./builders/WildShapeSection.tsx";
+import { wildShapeText } from "./builders/wild-shape-form.ts";
 
 /** The tag of a row, in Inter caps: "Option", "Skipped", "No suggestion". Each row of the Review uses page has this one form. */
 export const ROW_TAG = "font-sans text-xs uppercase tracking-wide text-ink-muted";
 
-const TAGS: Record<ResourcePageRow["kind"], string> = { resource: "Resource", option: "Option", selection: "Options" };
+const TAGS: Record<ResourcePageRow["kind"], string> = { resource: "Resource", option: "Option", selection: "Options", "wild-shape": WILD_SHAPE_LIMITS };
 
 /**
- * One row of a resource, an option or a selection: its checkbox, its tag, the text that the rules matched, and its
+ * One row of a resource, an option, a selection or Wild Shape limits: its checkbox, its tag, the text that the rules matched, and its
  * fields. needs says which row of a new resource the option waits for, while that row stores nothing; the row is then
  * disabled.
  */
@@ -96,6 +99,12 @@ export const ReviewResourceRow = memo(function ReviewResourceRow({
             disabled={blocked}
           />
         </div>
+      )}
+      {row.kind === "wild-shape" && (
+        <>
+          <Quotes text={String(row.feature["~:description"] ?? "")} matches={row.suggestion.matches} />
+          <p>{wildShapeText(row.suggestion)}.</p>
+        </>
       )}
       {needs !== undefined && <Help>{needs}</Help>}
     </Card>
