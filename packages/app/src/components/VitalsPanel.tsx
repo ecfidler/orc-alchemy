@@ -99,6 +99,7 @@ export function VitalsPanel({ sheet, preview, narrow, play, onOpenForm }: Vitals
           sheet={sheet}
           onAction={play?.onConditions}
           onTurnBack={play?.onTurnBack}
+          onSpellForm={play?.onSpellForm}
           onOpenForm={play && onOpenForm}
           popupWidthOf={narrow ? vitals : null}
         />

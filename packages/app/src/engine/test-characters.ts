@@ -2,9 +2,10 @@
 // come through the conversion of an old record.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { optionsOf, type PlayedEntity, type SavedCharacter, type UnbuiltCharacter } from "./character-2014.ts";
+import { evaluationOf, optionsOf, type PlayedEntity, type SavedCharacter, type UnbuiltCharacter } from "./character-2014.ts";
 import { type Content, engine2014 } from "./engine-2014.ts";
 import { convertOldCharacter, OLD_VALUES } from "./import.ts";
+import { setPrepared } from "./spells.ts";
 
 const root = join(import.meta.dirname, "../../../..");
 const FOLDERS = ["fixtures/characters", "fixtures/legacy", "packages/app/e2e", "packages/app/src/engine"].map((folder) => join(root, folder));
@@ -92,3 +93,9 @@ export function srdSubclass(classKey: string) {
   const { record } = listRecords("subclasses").find((entry) => entry.record.classKey === classKey)!;
   return { level, key, path: ["class", classKey, "levels", `level-${level}`, key], subclass: record.key };
 }
+
+/** The character with these spells of a class prepared. */
+export const withPrepared = <T extends UnbuiltCharacter>(character: T, className: string, ...keys: string[]): T => ({
+  ...character,
+  entity: keys.reduce((entity, key) => setPrepared(evaluationOf(entity), className, key, true), character.entity),
+});

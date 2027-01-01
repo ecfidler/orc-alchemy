@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T16:44:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T21:45:02Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -162,7 +162,10 @@ of a resource option
 * A refusal shows on a red sticky note.[^orc-372] On the sheet, a refusal is the note of a field in a popup or
   a rest dialog: an Amount with no number, or a roll that is not valid.
   The popup or the dialog stays open, and it has no note line of its own
-  (ORC-486). An action with nothing to do says nothing. The builder uses
+  (ORC-486). The other refusal is a file of the app that does not load
+  after a click, for example the creatures of the [Cloak of the
+  Bat](wild-shape.md#the-cloak-of-the-bat). An action with nothing to do
+  says nothing. The builder uses
   the same toast for its refusals.
 * Only the X of each note and the Undo button take a tap. A tap or a click on the
   text or on the note goes through to the page under it, so the toast
@@ -189,7 +192,7 @@ of a resource option
   is about the popup that is open.
 * When a rest dialog or the Level up popup opens, the toast hides its text. The text is about
   the sheet, and the dialog covers the sheet (ORC-486). The concentration
-  note stays.
+  note and the note of a form that ended stay.
 * It fades in and out. With `prefers-reduced-motion: reduce` it does
   not move or fade.
 * The text is a polite live region that is always in the page.

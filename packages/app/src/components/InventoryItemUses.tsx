@@ -6,6 +6,7 @@
 // The item rows of "Features & traits" (ItemRows.tsx, ORC-562) draw the count and the options with the same parts.
 import { Button, CostButton, MAX_CIRCLES, ResourceGroup, ResourceOption, UseBubble } from "@orc-alchemy/ui";
 import { capitalized } from "../engine/sheet-text.ts";
+import { itemFormOf } from "../forms/item-forms.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import {
   ADD_INTERACTIVITY,
@@ -20,6 +21,7 @@ import {
   unitOf,
 } from "../items/item-uses.ts";
 import type { ItemControls } from "./InventoryItemControls.tsx";
+import { ItemFormButton } from "./item-form.tsx";
 
 /**
  * The UseBubble props of a count: circles for MAX_CIRCLES or fewer, else a pool with Spend, Regain and Set and the unit
@@ -34,9 +36,13 @@ export function itemBubbleProps(name: string | undefined, count: ItemCount, onUs
   return { title, tag: count.comesBack ?? undefined, unit: unit.many, ...(pool ? { pool: count.count } : { uses: count.count }), ...change };
 }
 
+type CostControls = Pick<ItemControls, "onCost" | "itemForm">;
+
 /** The cost button of an option: "3 charges", or "Spend…" for a chosen cost. Disabled, in its place, with too few uses. */
-function optionCost(item: InventoryItem, option: ItemOptionView, count: ItemCount, onCost: ItemControls["onCost"]) {
+function optionCost(item: InventoryItem, option: ItemOptionView, count: ItemCount, { onCost, itemForm }: CostControls) {
   if (option.cost === undefined || !onCost) return undefined;
+  const form = itemForm && itemFormOf(item, option);
+  if (form) return <ItemFormButton name={option.name} option={form} count={count} play={itemForm} />;
   return (
     <CostButton
       name={option.name}
@@ -54,12 +60,12 @@ const OwnCount = ({ option, count, onUses }: { option: ItemOptionView; count: It
 );
 
 /** The options of an item, in the order of `options`: an own count in its own bubble, else the name with its cost button. */
-export const itemOptionParts = (item: InventoryItem, options: readonly ItemOptionView[], { onUses, onCost }: Pick<ItemControls, "onUses" | "onCost">) =>
+export const itemOptionParts = (item: InventoryItem, options: readonly ItemOptionView[], { onUses, ...costs }: Pick<ItemControls, "onUses"> & CostControls) =>
   options.map((option) =>
     option.count ? (
       <OwnCount key={option.name} option={option} count={option.count} onUses={onUses} />
     ) : (
-      <ResourceOption key={option.name} name={option.name} cost={item.count && optionCost(item, option, item.count, onCost)} />
+      <ResourceOption key={option.name} name={option.name} cost={item.count && optionCost(item, option, item.count, costs)} />
     ),
   );
 

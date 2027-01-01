@@ -1,23 +1,31 @@
 // The popup that picks a form (ORC-657, docs/design/wild-shape.md "The popup"): the frame of the Spells panel, with the
 // list of forms at the left (FormList.tsx), and the panel of the selected form (FormPanel.tsx) with its bar (FormBar.tsx)
 // at the right. At 600px and less they are two views. The source of the forms (forms/source.ts) gives the texts and the
-// limits, so the popup has no rule of Wild Shape.
-import { type AccentColor, accentStyle, Button, Dialog } from "@orc-alchemy/ui";
-import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
+// limits, so the popup has no rule of Wild Shape or of a spell (ORC-665).
+import { type AccentColor, accentStyle, Button, Dialog, Label, Select, type SelectOption } from "@orc-alchemy/ui";
+import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Creature } from "../engine/monsters.ts";
-import { type FormGroup, type FormQuery, formGroups, isSearching, NO_QUERY, rowsIn, startOfList } from "../forms/form-groups.ts";
+import type { SlotGroup } from "../engine/spells.ts";
+import { type FormGroup, type FormQuery, formGroups, isSearching, NO_QUERY, rowsIn, startOfList, typeOptions } from "../forms/form-groups.ts";
 import type { SeenForm } from "../forms/seen-forms.ts";
 import { type FormSource, type Transform, transformRefusal } from "../forms/source.ts";
 import { usePhone } from "../state/phone.ts";
 import type { useMonsters } from "../state/use-monsters.ts";
 import { FormBar } from "./FormBar.tsx";
 import { FORM_ROW, FormList, NO_FORMS } from "./FormList.tsx";
-import { FormPanel, NoForm } from "./FormPanel.tsx";
+import { FormPanel, type FormPanelProps, NoForm } from "./FormPanel.tsx";
 import { LIST_PANE, PANES, tabStopOf, useFocusReturn } from "./list-parts.tsx";
 import { HeaderBoxes, PopupHeader } from "./PopupHeader.tsx";
 import { PopupSaveNote } from "./SaveFailedNote.tsx";
 import { useAnnounce, useSearchMessage } from "./status-line.ts";
 import type { FormItem } from "./UnmergedItems.tsx";
+
+/** The menu "Which spell" of a form from a spell of somebody else. */
+export interface WhichSpell {
+  value: string;
+  options: readonly SelectOption<string>[];
+  onChange: (value: string) => void;
+}
 
 export interface FormPopupProps {
   open: boolean;
@@ -36,8 +44,12 @@ export interface FormPopupProps {
   atZero: boolean;
   /** The equipped items. */
   items: readonly FormItem[];
-  /** Starts the form. The owner closes the popup. */
-  onTransform: (transform: Transform) => void;
+  /** Starts the form. The owner closes the popup. `slot` is the pick of the menu "Cast at a higher level". */
+  onTransform: (transform: Transform, slot?: SlotGroup) => void;
+  /** The menu "Which spell". A new pick makes the list new. */
+  which?: WhichSpell;
+  /** A dialog over the popup, for example the question of a cast. */
+  children?: ReactNode;
   /** Gives the element that gets the focus at the close, or null for the control that opened the popup. */
   finalFocus: () => HTMLElement | null;
 }
@@ -57,7 +69,7 @@ const focusTarget = (panes: Element | null) =>
  * After Transform it goes to the tab of the form. At the open, the focus is on the selected row. The body mounts at each
  * open, so its state is new.
  */
-export function FormPopup({ open, onOpenChange, accent, finalFocus, ...body }: FormPopupProps) {
+export function FormPopup({ open, onOpenChange, accent, finalFocus, children, ...body }: FormPopupProps) {
   const panes = useRef<HTMLDivElement>(null);
   const { title, line, boxes } = body.source;
   return (
@@ -79,19 +91,29 @@ export function FormPopup({ open, onOpenChange, accent, finalFocus, ...body }: F
     >
       <PopupSaveNote focusTarget={focusTarget} />
       <Body panes={panes} {...body} />
+      {children}
     </Dialog>
   );
 }
 
-type BodyProps = Omit<FormPopupProps, "open" | "onOpenChange" | "accent" | "finalFocus"> & { panes: RefObject<HTMLDivElement> };
+type BodyProps = Omit<FormPopupProps, "open" | "onOpenChange" | "accent" | "finalFocus" | "children"> & { panes: RefObject<HTMLDivElement> };
 
 /** The panes when the creatures are there; until then, the state of the load in the place of the list. */
-function Body({ monsters: { creatures, problem, retry }, ...props }: BodyProps) {
+function Body({ monsters: { creatures, problem, retry }, which, ...props }: BodyProps) {
   const [late] = useState(creatures === undefined);
-  if (creatures && problem === null) return <Browser creatures={creatures} late={late} {...props} />;
+  const spellBar = which && <SpellBar {...which} />;
+  if (creatures && problem === null)
+    return (
+      <>
+        {spellBar}
+        {/* The forms of another spell have a new list, with the state of an open. */}
+        <Browser key={which?.value} creatures={creatures} late={late} {...props} />
+      </>
+    );
   return (
     <>
-      <CheckBar />
+      {spellBar}
+      {props.source.usesSeen && <CheckBar />}
       <div className={`${PANES} grid-rows-[minmax(0,1fr)]`}>
         <div className={`${LIST_PANE} pt-3`}>
           {problem === null ? (
@@ -110,9 +132,23 @@ function Body({ monsters: { creatures, problem, retry }, ...props }: BodyProps) 
   );
 }
 
+/** The look of a bar over the panes. */
+const BAR =
+  "flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-panel px-[18px] py-2 font-sans text-[13px] max-[600px]:px-4 max-[600px]:py-1";
+
+/** The bar with the menu "Which spell". */
+const SpellBar = ({ value, options, onChange }: WhichSpell) => (
+  <div className={BAR}>
+    <label className="grid gap-1">
+      <Label>Which spell</Label>
+      <Select value={value} options={options} onValueChange={onChange} className="min-w-[170px] max-[719px]:min-h-10" />
+    </label>
+  </div>
+);
+
 /** The bar over the panes, with the button that starts and ends the check mode. Without `onChange`, as before the creatures load, it only keeps its height. */
 const CheckBar = ({ checking = false, onChange }: { checking?: boolean; onChange?: () => void }) => (
-  <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-panel px-[18px] py-2 font-sans text-[13px] max-[600px]:px-4 max-[600px]:py-1">
+  <div className={BAR}>
     <Button
       size="small"
       icon={checking ? "check" : "pencil"}
@@ -150,7 +186,7 @@ function usePhoneView(panes: RefObject<HTMLDivElement>, list: RefObject<HTMLDivE
   return { phone, inForm, showForm, showList: () => setView("list") };
 }
 
-interface BrowserProps extends Omit<BodyProps, "monsters"> {
+interface BrowserProps extends Omit<BodyProps, "monsters" | "which"> {
   creatures: readonly Creature[];
   /** True when the creatures came after the open: the dialog had no row to give the focus to. */
   late: boolean;
@@ -172,6 +208,7 @@ function Browser({ source, creatures, late, seen, onSeen, current, atZero, items
   const content = { source, creatures, seen };
   const groups = formGroups({ ...content, checking }, query);
   const searching = isSearching(query);
+  const types = useMemo(() => (source.manyTypes ? typeOptions(source, creatures) : undefined), [source, creatures]);
   const rowsShown = (of: readonly FormGroup[]) => of.filter(({ id, closes }) => !closes || searching || opened.includes(id)).flatMap(rowsIn);
   const shown = rowsShown(groups).map(({ key }) => key);
   const tabStop = tabStopOf(shown, focused, selected?.key ?? null);
@@ -235,13 +272,14 @@ function Browser({ source, creatures, late, seen, onSeen, current, atZero, items
   );
   return (
     <>
-      <CheckBar checking={checking} onChange={toggleChecking} />
+      {source.usesSeen && <CheckBar checking={checking} onChange={toggleChecking} />}
       <div ref={panes} className={`${PANES} grid-rows-[minmax(0,1fr)]`}>
         <div ref={list} data-pane="list" hidden={inForm} className={LIST_PANE}>
           <FormList
             groups={groups}
             query={query}
             onQueryChange={setQuery}
+            types={types}
             opened={opened}
             onOpenedChange={setOpened}
             selected={selected?.key ?? null}
@@ -258,8 +296,7 @@ function Browser({ source, creatures, late, seen, onSeen, current, atZero, items
               creature={creatures.find(({ record }) => record.key === selected.key)}
               source={source}
               atZero={atZero}
-              seen={isSeen(selected.key)}
-              onSeen={(on) => onSeen(selected, on)}
+              seenBox={source.usesSeen ? { checked: isSeen(selected.key), onChange: (on) => onSeen(selected, on) } : undefined}
               items={items}
               unmerged={unmerged}
               onUnmergedChange={setUnmerged}
@@ -282,28 +319,30 @@ function Browser({ source, creatures, late, seen, onSeen, current, atZero, items
 interface FormProps extends Pick<BrowserProps, "source" | "atZero" | "items" | "onTransform"> {
   form: SeenForm;
   creature: Creature | undefined;
-  seen: boolean;
-  onSeen: (seen: boolean) => void;
+  /** The checkbox "Seen", for a source with a seen list. */
+  seenBox?: FormPanelProps["seenBox"];
   unmerged: readonly string[];
   onUnmergedChange: (unmerged: readonly string[]) => void;
   back: ReactNode;
 }
 
 /** The panel of the selected form, and its bar. */
-function Form({ form, creature, source, atZero, seen, onSeen, items, unmerged, onUnmergedChange, onTransform, back }: FormProps) {
+function Form({ form, creature, source, atZero, seenBox, items, unmerged, onUnmergedChange, onTransform, back }: FormProps) {
+  // The panel shows the stat block that the form has.
+  const shown = useMemo(() => creature && { ...creature, record: source.formOf(creature.record) }, [creature, source]);
   return (
     <>
       {/* A new form has a new panel, so it starts at its top. */}
-      <FormPanel key={form.key} name={form.name} creature={creature} seen={seen} onSeen={onSeen} back={back} />
+      <FormPanel key={form.key} name={form.name} creature={shown} seenBox={seenBox} back={back} />
       <FormBar
         name={form.name}
-        items={items}
+        items={source.keepsItems ? items : null}
         unmerged={unmerged}
         onUnmergedChange={onUnmergedChange}
         unmet={creature ? source.unmet(creature.record) : []}
-        cost={source.cost.line}
-        refusal={transformRefusal({ atZero, cost: source.cost, inContent: creature !== undefined, seen })}
-        onTransform={() => creature && onTransform({ creature: creature.record, unmerged })}
+        cost={source.cost}
+        refusal={transformRefusal({ atZero, cost: source.cost, inContent: creature !== undefined, seen: seenBox?.checked ?? true })}
+        onTransform={(slot) => creature && onTransform({ creature: creature.record, unmerged }, slot)}
       />
     </>
   );

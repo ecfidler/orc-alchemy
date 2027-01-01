@@ -30,6 +30,7 @@ export type {
   ClassTableColumn2014,
   FeatRecord2014,
   InvocationRecord2014,
+  ItemOptionForm as ItemOptionForm2014,
   LevelStep2014,
   MonsterRecord2014,
   ProseBlock2014,

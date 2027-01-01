@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T20:51:58Z }
+generated: { by: claude-code/agent, at: 2026-12-31T21:41:21Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -293,7 +293,7 @@ The homebrew forms (ORC-195) add these parts. The
   stays on the title row.
 * **Flash (`ui-flash`):** a part that the user just added flashes once in
   the note yellow (`--note`), 10px past its edges, with rounded corners.
-* **Toast** (ORC-326): one or two sticky notes at the top centre of the
+* **Toast** (ORC-326): sticky notes at the top centre of the
   screen, 16px below the top edge and the safe area (ORC-578). They take
   no space in the page. A note has a flat color, `--note-ink` text (Inter
   18px, weight 500), a 24px folded corner at the bottom right and a soft
@@ -302,8 +302,10 @@ The homebrew forms (ORC-195) add these parts. The
   wraps.
   * The colors are the colors of the [alert note](#alert-note): blue
     (`--note-blue`) for the status text, red (`--note-red`) for an error
-    (a refusal), and yellow (`--note`) for the one note above the status.
-    They stay light in dark mode.
+    (a refusal), and yellow (`--note`) for a note above the status. There
+    are at most two yellow notes, one under the other. On the sheet, the
+    note of a form that ended is under the concentration note (ORC-663).
+    The colors stay light in dark mode.
   * Each text that the user can close has the same X, the `x` pixel icon
     at the middle of its right side. There is no "Dismiss" button. One
     action button can come before the X, for example "Undo". A note that
@@ -946,7 +948,9 @@ The outline around a limited-use feature (ORC-146).
   unit. A closed resource also hides its rest type.
 * **Cost button.** A ghost button, 12.5px, with the cost and the unit: "1
   point", "3 points". When less than the cost is left, it is disabled and
-  keeps its place. A cost that the player chooses has the button "Spend ki points…", with the unit of the pool (ORC-573).
+  keeps its place. A cost with one more rule than its count, as the button
+  of an item that gives a form, shows the reason in the tooltip of the
+  Reason button (ORC-666). A cost that the player chooses has the button "Spend ki points…", with the unit of the pool (ORC-573).
   It opens a small popup with a number field (1 at first, from 1 to the
   count that is left) and Spend. The popup is on top of the page and does
   not move the layout.

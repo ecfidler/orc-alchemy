@@ -61,8 +61,8 @@ test("add and remove a condition; the menu lists only the conditions that are no
   await expect.poll(() => tokenNames(page)).toEqual([]);
   await addButton(page).click();
   const entries = menu(page).getByRole("menuitem");
-  // The 14 conditions, then Exhaustion (ORC-323).
-  await expect(entries).toHaveCount(15);
+  // The 14 conditions, Exhaustion (ORC-323), then "Transformed by a spell" (ORC-665).
+  await expect(entries).toHaveCount(16);
   await expect(entries.filter({ hasText: "speed 0" })).toHaveText([/^Grappled/, /^Paralyzed/, /^Petrified/, /^Restrained/, /^Stunned/, /^Unconscious/]);
   await page.keyboard.press("Escape");
   await add(page, "Poisoned");
@@ -70,7 +70,7 @@ test("add and remove a condition; the menu lists only the conditions that are no
   await add(page, "Blinded");
   await expect.poll(() => tokenNames(page)).toEqual(["Blinded", "Poisoned"]);
   await addButton(page).click();
-  await expect(entries).toHaveCount(13);
+  await expect(entries).toHaveCount(14);
   await expect(menu(page).getByRole("menuitem", { name: /^(Blinded|Poisoned)/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect.poll(async () => (await storedPlay(page)).conditions).toEqual(["blinded", "poisoned"]);

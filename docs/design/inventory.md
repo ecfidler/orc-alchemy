@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T16:44:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T21:36:15Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -410,6 +410,8 @@ record by list and key.
   Polymorph option of the Cloak of the Bat has it. Its button transforms
   the character at once
   ([Wild Shape § The Cloak of the Bat](wild-shape.md#the-cloak-of-the-bat)).
+  Uses that the user sets by hand have no such field, so the button of
+  their option only spends the use.
 * The port owns the four tests of this data (ORC-527): each record names
   an item, each number and option name is in the SRD text, each of the
   167 SRD items with uses has a record or is on the list "text only",
@@ -426,6 +428,9 @@ Scenarios:
   charges, its tag is "DAWN (1D6 + 4)", and its options are Burning
   Hands (1 charge), Fireball (3 charges) and Wall of Fire (4 charges).
 * **When** a character adds a Shield, **then** its weight is 6 lb.
+* **Given** a Cloak of the Bat with uses set by hand, **when** the player
+  clicks the button of its option, **then** one use is spent, and no form
+  starts.
 
 ## Consumable
 

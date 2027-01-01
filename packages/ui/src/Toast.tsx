@@ -43,6 +43,8 @@ export interface ToastProps {
   statusKey: number;
   /** The note above the status, or null. It stays until the owner takes it away, for example after a click on its X. */
   note?: ToastNote | null;
+  /** A second note under the first one, or null: for an action that gives two. It stays as the first one does. */
+  secondNote?: ToastNote | null;
   /**
    * Gets the focus after a click on a button of the note or the status, when the element that had the focus before is
    * gone, for example because the action removed it. The page does not scroll to it.
@@ -50,6 +52,8 @@ export interface ToastProps {
   fallbackFocus?: RefObject<HTMLElement | null>;
   /** The name of the status region of the note, for example "Concentration note". */
   noteName?: string;
+  /** The name of the status region of the second note. */
+  secondNoteName?: string;
   /** The time in ms that the status shows. */
   duration?: number;
   /**
@@ -61,10 +65,27 @@ export interface ToastProps {
 
 type Phase = "open" | "leaving" | "closed";
 
+/** The line of a note: its live region, which is always there, then its buttons. `press` takes the click on one of them. */
+function NoteLine({ note, name, press }: { note: ToastNote | null; name: string; press: (act: () => void) => () => void }) {
+  return (
+    <div className="ui-toast-line">
+      <div role="status" aria-live="polite" aria-label={name} data-toast-note="" className="ui-toast-region">
+        {note && <p className="ui-toast-paper ui-toast-note">{note.text}</p>}
+      </div>
+      {note?.action && (
+        <Button onClick={press(note.action.onClick)} aria-label={note.action.name} className="ui-toast-action">
+          {note.action.label}
+        </Button>
+      )}
+      {note?.dismiss && <XButton onClick={press(note.dismiss.onClick)} icon aria-label={note.dismiss.name} className="ui-toast-x" />}
+    </div>
+  );
+}
+
 /**
  * A toast at the top centre of the screen, below the safe area. Its status text and its note are two sticky notes with a
  * folded corner (ORC-578). It takes no space in the page, so a text that comes and goes moves nothing. It shows one
- * status text, which hides after `duration`, and one note above it, which stays. Only its buttons take taps: a tap on
+ * status text, which hides after `duration`, and one note above it, which stays, with room for a second one between them. Only its buttons take taps: a tap on
  * the text or the note goes to the page under it (ORC-486). The status does not hide while the pointer is on a button
  * of the toast or the focus is in it; the time starts again when they leave. A refusal (tone "error") shows above the
  * popups and menus. A new `statusKey` replaces the text and starts the time again. The X that closes the status or the
@@ -79,6 +100,8 @@ export function Toast({
   action = null,
   note = null,
   noteName = "Note",
+  secondNote = null,
+  secondNoteName = "Second note",
   fallbackFocus,
   duration = TOAST_DURATION,
   tone = "status",
@@ -106,12 +129,13 @@ export function Toast({
   // hides the status, the focus goes back to it, so it does not fall to the body. `restore` is the
   // part whose button took the click; for the status, with the key of that status, because its action replaces it.
   const cameFrom = useRef<HTMLElement | null>(null);
-  const restore = useRef<{ from: "note" } | { from: "status"; key: number } | null>(null);
+  const restore = useRef<{ from: "note" | "secondNote" } | { from: "status"; key: number } | null>(null);
   useLayoutEffect(() => {
     const clicked = restore.current;
     if (clicked === null) return;
     // Wait until the button that took the click is gone.
-    if (clicked.from === "note" ? note !== null && phase !== "closed" : phase !== "closed" && statusKey === clicked.key) return;
+    const isThere = clicked.from === "status" ? statusKey === clicked.key : (clicked.from === "note" ? note : secondNote) !== null;
+    if (isThere && phase !== "closed") return;
     restore.current = null;
     const active = document.activeElement;
     if ((active === null || active === document.body) && cameFrom.current) {
@@ -119,20 +143,20 @@ export function Toast({
       else fallbackFocus?.current?.focus({ preventScroll: true });
     }
     if (!root.current?.contains(document.activeElement)) setFocus(false);
-  }, [note, phase, statusKey, fallbackFocus]);
+  }, [note, secondNote, phase, statusKey, fallbackFocus]);
   // A click on the X or the action of the note or the status takes away the element under the pointer,
-  // and the browser can then send no pointerleave. When the note or the status goes away, or the action replaces the
+  // and the browser can then send no pointerleave. When a note or the status goes away, or the action replaces the
   // status, the toast is held only if the pointer is still on it. The test is a hit test at the last point of the
   // pointer, because `:hover` can stay on the parent of the removed element.
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const statusShown = phase === "closed" ? null : statusKey;
   useLayoutEffect(() => {
-    if (note !== null && statusShown !== null) return;
+    if (note !== null && secondNote !== null && statusShown !== null) return;
     const at = pointer.current;
     // jsdom has no elementFromPoint.
     const under = at && document.elementFromPoint?.(at.x, at.y);
     if (!(under && root.current?.contains(under))) setHover(false);
-  }, [note, statusShown]);
+  }, [note, secondNote, statusShown]);
 
   // The point of the last click on a button of the toast. After the note goes, the status moves up and its X comes under a
   // pointer that did not move, so the pointer holds the status again only when it leaves this point (ORC-578).
@@ -177,17 +201,8 @@ export function Toast({
       onBlur={onBlur}
     >
       {/* aria-live too: a modal dialog hides the rest of the page from a screen reader, but not a live region. */}
-      <div className="ui-toast-line">
-        <div role="status" aria-live="polite" aria-label={noteName} data-toast-note="" className="ui-toast-region">
-          {note && <p className="ui-toast-paper ui-toast-note">{note.text}</p>}
-        </div>
-        {note?.action && (
-          <Button onClick={press({ from: "note" }, note.action.onClick)} aria-label={note.action.name} className="ui-toast-action">
-            {note.action.label}
-          </Button>
-        )}
-        {note?.dismiss && <XButton onClick={press({ from: "note" }, note.dismiss.onClick)} icon aria-label={note.dismiss.name} className="ui-toast-x" />}
-      </div>
+      <NoteLine note={note} name={noteName} press={(act) => press({ from: "note" }, act)} />
+      <NoteLine note={secondNote} name={secondNoteName} press={(act) => press({ from: "secondNote" }, act)} />
       <div className="ui-toast-line">
         <div role="status" aria-live="polite" data-toast-status="" data-tone={tone === "error" ? "error" : undefined} className="ui-toast-region">
           {phase !== "closed" && (

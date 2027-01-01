@@ -472,6 +472,7 @@ type ToastState = { status: string; statusKey: number; tone: ToastTone; duration
 function ToastExamples() {
   const [state, setState] = useState<ToastState>({ status: "", statusKey: 0, tone: "status" });
   const [note, setNote] = useState<ToastNote | null>(null);
+  const [secondNote, setSecondNote] = useState<ToastNote | null>(null);
   const show = (status: string, tone: ToastTone = "status", duration?: number, undo = false) =>
     setState((now) => ({ status, statusKey: now.statusKey + 1, tone, duration, undo }));
   return (
@@ -511,6 +512,11 @@ function ToastExamples() {
           Show a note with Undo and an X
         </Button>
       </Example>
+      <Example label="A second note, under the first one">
+        <Button onClick={() => setSecondNote({ text: "The timer is off.", dismiss: { name: "Dismiss the timer note", onClick: () => setSecondNote(null) } })}>
+          Show the second note
+        </Button>
+      </Example>
       <Toast
         status={state.status}
         statusKey={state.statusKey}
@@ -519,6 +525,8 @@ function ToastExamples() {
         action={state.undo ? { label: "Undo", name: "Undo the delete", onClick: () => show("The row is back.") } : null}
         note={note}
         noteName="Oven note"
+        secondNote={secondNote}
+        secondNoteName="Timer note"
       />
     </Examples>
   );

@@ -289,3 +289,27 @@ test("the action of the status shows with it, out of the live region; a click ac
   wait(200);
   expect([status().textContent, screen.queryByRole("button", { name: "Undo the delete" })]).toEqual(["", null]);
 });
+
+test("a second note is under the first one, and each X closes its own note and gives the focus back", () => {
+  function TwoNotes() {
+    const [notes, setNotes] = useState({ first: true, second: true });
+    const note = (key: "first" | "second") =>
+      notes[key] ? { text: `The ${key} note.`, dismiss: { name: `Dismiss the ${key}`, onClick: () => setNotes((last) => ({ ...last, [key]: false })) } } : null;
+    return (
+      <>
+        <button type="button">Page</button>
+        <Toast status="" statusKey={0} noteName="First" note={note("first")} secondNoteName="Second" secondNote={note("second")} />
+      </>
+    );
+  }
+  render(<TwoNotes />);
+  const region = (name: string) => screen.getByRole("status", { name });
+  expect(region("First").compareDocumentPosition(region("Second"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  const page = screen.getByRole("button", { name: "Page" });
+  page.focus();
+  const close = screen.getByRole("button", { name: "Dismiss the second" });
+  close.focus();
+  fireEvent.click(close);
+  expect([region("First").textContent, region("Second").textContent]).toEqual(["The first note.", ""]);
+  expect(document.activeElement).toBe(page);
+});

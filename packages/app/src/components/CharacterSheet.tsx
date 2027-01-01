@@ -14,7 +14,7 @@ import { AbilitiesBlock, useAbilityHighlight } from "./AbilitiesBlock.tsx";
 import { AttacksBox } from "./AttacksBox.tsx";
 import { damageType } from "./DamageWords.tsx";
 import { FeaturesBox, hasFeatures } from "./FeaturesBox.tsx";
-import { FEATURES_FLAG, STATS_FLAG, useFormTab } from "./form-tab.ts";
+import { FEATURES_FLAG, openTabElement, STATS_FLAG, useFormTab } from "./form-tab.ts";
 import { InventoryPopup } from "./InventoryPopup.tsx";
 import { SheetEquipment } from "./SheetEquipment.tsx";
 import { SheetHeader } from "./SheetHeader.tsx";
@@ -88,7 +88,13 @@ export function CharacterSheet({
   // popup does not change during its close. The button "Open" of a toast gives a new `openKey`, which shows the item in
   // the open popup too (ORC-559).
   // "+ Add item" of the box opens the popup in the list to add from (ORC-561).
-  const [inventoryOpen, setInventoryOpen] = useState<{ open: boolean; at?: string; openKey?: number; adding?: boolean }>({ open: false });
+  const [inventoryOpen, setInventoryOpen] = useState<{ open: boolean; at?: string; openKey?: number; adding?: boolean; toForm?: boolean }>({ open: false });
+  // A form that starts in the popup closes it, and the tab of the form gets the focus (ORC-666).
+  const [formStarts, setFormStarts] = useState(play?.formStarts);
+  if (formStarts !== play?.formStarts) {
+    setFormStarts(play?.formStarts);
+    if (inventoryOpen.open) setInventoryOpen({ ...inventoryOpen, open: false, toForm: true });
+  }
   const formTab = useFormTab(characterId, play?.formStarts);
   const equipped = inventory?.items.filter((item) => item.equipped) ?? [];
   const tabbed = narrow && !preview;
@@ -307,6 +313,7 @@ export function CharacterSheet({
           at={inventoryOpen.at}
           openKey={inventoryOpen.openKey}
           adding={inventoryOpen.adding}
+          finalFocus={inventoryOpen.toForm ? openTabElement : undefined}
           controls={play}
         />
       )}

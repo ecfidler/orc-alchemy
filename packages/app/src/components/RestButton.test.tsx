@@ -2,9 +2,12 @@ import { pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { loadEngine2014 } from "../engine/engine-2014.ts";
+import { loadMonsters } from "../engine/monsters.ts";
 import { slotsChange } from "../engine/play-change.ts";
 import { sheetOf } from "../engine/sheet.ts";
-import { strictCharacter, withItem } from "../engine/test-characters.ts";
+import { sheetInForm } from "../engine/sheet-form.ts";
+import { buildCharacter, strictCharacter, withItem } from "../engine/test-characters.ts";
+import { inForm } from "../engine/test-form.ts";
 import { afterActions, withPlay, withSpent } from "../engine/test-play.ts";
 import { wizardDruid } from "../resources/test-characters.ts";
 import { RestButton } from "./RestButton.tsx";
@@ -217,4 +220,30 @@ test("an item that replaces an engine entry has one Dawn row (ORC-563)", async (
   const dialog = await openRest("Dawn recharge");
   expect(within(dialog).getAllByRole("listitem")).toHaveLength(1);
   expect(within(dialog).getByRole("listitem").textContent).toBe("Cape of the Mountebank (1 spent)Regain");
+});
+
+test("the Long rest of a druid 16 in a form asks to stay in it, and the checkbox changes only the row of the form", async () => {
+  await loadMonsters();
+  const onRest = vi.fn();
+  render(<RestButton sheet={sheetInForm(sheetOf(inForm(buildCharacter([["druid", 16]]), "wolf", { currentHp: 5 })))} onRest={onRest} />);
+  const dialog = await openRest("Long rest");
+  const row = () => within(dialog).getAllByRole("listitem")[0];
+  expect(within(row()!).getByText("turn back").closest("[aria-hidden]")).toBeNull();
+  const stay = within(dialog).getByRole("checkbox", { name: "Stay in the form of the Wolf" });
+  expect(stay.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(stay);
+  expect(within(row()!).getByText("5 → 11 / 11").closest("[aria-hidden]")).toBeNull();
+  expect(within(row()!).getByText("turn back").closest("[aria-hidden]")).not.toBeNull();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
+  expect(onRest).toHaveBeenCalledWith(expect.objectContaining({ kind: "long", stay: true }));
+});
+
+test("the Long rest of a lasting True Polymorph starts with the checkbox on", async () => {
+  await loadMonsters();
+  const lasting = inForm(buildCharacter([["wizard", 17]]), "giant-ape", { source: "true-polymorph", lasting: true, currentHp: 5 });
+  render(<RestButton sheet={sheetInForm(sheetOf(lasting))} onRest={vi.fn()} />);
+  const dialog = await openRest("Long rest");
+  expect(within(dialog).getByRole("checkbox", { name: "Stay in the form of the Giant Ape" })).toBeChecked();
+  const [form] = within(dialog).getAllByRole("listitem");
+  expect(within(form!).getByText("5 → 157 / 157").closest("[aria-hidden]")).toBeNull();
 });

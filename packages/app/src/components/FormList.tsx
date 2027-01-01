@@ -1,9 +1,10 @@
 // The list of the popup that picks a form (ORC-657, docs/design/wild-shape.md "The list of forms" and "Choose forms"): the
-// search field, the three movement buttons, then a group for each challenge rating.
+// search field, the menu of the creature types of a source that gives more than beasts, the three movement buttons, then a
+// group for each challenge rating.
 //
 // As the list of the Spells panel (SpellList.tsx), it is a list of buttons with a roving tabindex, under real headings. In
 // check mode a row has the checkbox "Seen" at its left, beside the button and not in it, and Space on the row changes it.
-import { ChevronButton, Label, ListRow, Toggle } from "@orc-alchemy/ui";
+import { ChevronButton, Label, ListRow, Select, type SelectOption, Toggle } from "@orc-alchemy/ui";
 import { type RefObject, useId, useRef } from "react";
 import { type FormGroup, type FormHeading, type FormPart, type FormQuery, type FormRow, isSearching, MOVEMENTS, movementsOf } from "../forms/form-groups.ts";
 import type { SeenForm } from "../forms/seen-forms.ts";
@@ -37,12 +38,14 @@ export interface FormListProps extends RowProps {
   groups: readonly FormGroup[];
   query: FormQuery;
   onQueryChange: (query: FormQuery) => void;
+  /** The options of the menu "Creature type"; without them there is no menu. */
+  types?: readonly SelectOption<string | null>[];
   /** The ids of the open groups, of those that close. */
   opened: readonly string[];
   onOpenedChange: (opened: readonly string[]) => void;
 }
 
-export function FormList({ groups, query, onQueryChange, opened, onOpenedChange, ...rows }: FormListProps) {
+export function FormList({ groups, query, onQueryChange, types, opened, onOpenedChange, ...rows }: FormListProps) {
   const rowsBox = useRef<HTMLDivElement>(null);
   const searching = isSearching(query);
   return (
@@ -55,6 +58,15 @@ export function FormList({ groups, query, onQueryChange, opened, onOpenedChange,
         rows={rowsBox}
         rowAttribute={FORM_ROW}
       />
+      {types && (
+        <Select
+          aria-label="Creature type"
+          value={query.type}
+          options={types}
+          onValueChange={(type) => onQueryChange({ ...query, type })}
+          className="mt-1.5 w-full max-[719px]:min-h-10"
+        />
+      )}
       <MovementButtons query={query} onQueryChange={onQueryChange} />
       {groups.length === 0 && <p className="py-3 [text-wrap:pretty]">{searching ? NO_FORMS : NO_SEEN_FORMS}</p>}
       <Groups box={rowsBox} groups={groups} searching={searching} opened={opened} onOpenedChange={onOpenedChange} {...rows} />
@@ -126,7 +138,7 @@ function Group({ group, open, onOpenChange, ...rows }: RowProps & { group: FormG
     <div role="group" aria-labelledby={id}>
       <h3 id={id} className="sticky top-0 z-[2] border-b-[1.5px] border-ink bg-paper pt-3.5 pb-[5px] max-[719px]:[&_.ui-chevron-button]:min-h-10">
         {onOpenChange ? (
-          <ChevronButton name={group.heading.text} open={open} onOpenChange={onOpenChange}>
+          <ChevronButton name={group.heading.name ?? group.heading.text} open={open} onOpenChange={onOpenChange}>
             {heading}
           </ChevronButton>
         ) : (

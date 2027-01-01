@@ -6,6 +6,7 @@ import { engine2014, type MonsterRecord2014 } from "../engine/engine-2014.ts";
 import { loadMonsters } from "../engine/monsters.ts";
 import { undoChange } from "../engine/play-change.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
+import { inForm } from "../engine/test-form.ts";
 import { applied, withPlay, withSpent } from "../engine/test-play.ts";
 import { transformRefusal } from "./source.ts";
 import { WILD_SHAPE_ID, wildShapeChange, wildShapeOf, wildShapeSource } from "./wild-shape.ts";
@@ -112,6 +113,13 @@ test("Wild Shape again spends a use and gives full hit points, and with no use l
   // The undo gives the old form its hit points back.
   expect(applied(second.character, undoChange(second.undo!)).character).toEqual(hurt);
   expect(transform(second.character, "cat")).toEqual({ character: second.character, status: "" });
+});
+
+test("Wild Shape in the form of an own spell ends the concentration on that spell", () => {
+  const own = withPlay(inForm(druid(5), "giant-ape", { source: "polymorph", ownCast: true }), { concentration: "polymorph" });
+  const { status, character } = transform(own, "wolf");
+  expect(status).toBe("Transformed: Wolf. Wild Shape −1 (1 left). Concentration on Polymorph ended.");
+  expect(character.play).toMatchObject({ concentration: null, form: { source: "wild-shape" } });
 });
 
 test("a druid 20 spends nothing", () => {

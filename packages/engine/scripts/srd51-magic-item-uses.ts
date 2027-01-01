@@ -178,7 +178,17 @@ const MAGIC_ITEM_USES_PART1: Readonly<Record<string, ItemUses>> = {
   "chime-of-opening": { unit: "use", amount: 10, recharge: "none", recover: "all" },
   "circlet-of-blasting": { ...ONE_DAWN, options: [{ name: "Scorching Ray", cost: 1, note: "+5 spell attack bonus" }] },
   "cloak-of-arachnida": { ...ONE_DAWN, options: [{ name: "Web", cost: 1, note: "Save DC 13, twice normal area" }] },
-  "cloak-of-the-bat": { ...ONE_DAWN, options: [{ name: "Polymorph", cost: 1, note: "Transform into a bat" }] },
+  "cloak-of-the-bat": {
+    ...ONE_DAWN,
+    options: [
+      {
+        name: "Polymorph",
+        cost: 1,
+        note: "Transform into a bat",
+        form: { creature: "bat", spell: "polymorph", keeps: ["int", "wis", "cha"] },
+      },
+    ],
+  },
   "crystal-ball-of-telepathy": { ...ONE_DAWN, options: [{ name: "Suggestion", cost: 1, note: "Save DC 17" }] },
   "cube-of-force": {
     unit: "charge",

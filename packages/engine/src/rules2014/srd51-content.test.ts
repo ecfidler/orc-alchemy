@@ -266,6 +266,12 @@ describe("ORC-527 magic-item and gear uses data checks", () => {
     expect(errors).toEqual([]);
   });
 
+  it("gives a form only with the Cloak of the Bat, of a creature that the monsters have (ORC-666)", () => {
+    const forms = SRD51.magicItems.flatMap(({ key, uses }) => (uses?.options ?? []).flatMap(({ form }) => (form ? [{ key, form }] : [])));
+    expect(forms).toEqual([{ key: "cloak-of-the-bat", form: { creature: "bat", spell: "polymorph", keeps: ["int", "wis", "cha"] } }]);
+    expect(getRecord("monsters", "bat")?.name).toBe("Bat");
+  });
+
   it("Check 3: every SRD magic item indicating uses, charges, or consumption is accounted for", () => {
     const signal =
       /\bcharges\b|until the next dawn|days? have passed|once per turn|once per hour|can be used ten times|for 1d\d+ hours|for 24 hours|crumbles|turns to dust|becomes a nonmagical|becomes nonmagical|no longer magical|single-?use|enough of it for one use|consumed in eldritch|loses its magic|regains? it in a century|total of 10 minutes|up to 4 hours|burn time|levels? of spells?|levels? of energy|1d\d+\s*\+\s*\d+\s*(?:beads|pinches|doses|ounces|charges)|3d4 dry beans|1d4 pots|4d4 other patches|1d10 diamonds/i;

@@ -1,7 +1,7 @@
 // The facts that the user added to the items of a character (ORC-551, docs/design/inventory.md "The record"), in the
 // shape that the item controls show, the size for the carrying capacity and the switch of the variant encumbrance. The
 // engine reads and writes them (`itemFacts` of the values of the entity).
-import { type Entity2014, engine2014, type ItemUsesFacts2014, type Size2014 } from "../engine/engine-2014.ts";
+import { type Entity2014, engine2014, type ItemOptionForm2014, type ItemUsesFacts2014, type Size2014 } from "../engine/engine-2014.ts";
 
 /** The recharge of the uses: a rest, each turn, none, or another string, which is the text of Other ("7 days"). */
 export type Recharge = "short-rest" | "long-rest" | "dawn" | "turn" | "none" | (string & {});
@@ -15,6 +15,8 @@ export interface ItemOption {
   cost?: number | "choice";
   /** Its own uses, in place of a cost. */
   uses?: { amount: number; recharge?: Recharge; recover?: Recover };
+  /** The form that it gives at once (ORC-666). Uses by hand have none. */
+  form?: ItemOptionForm2014;
 }
 
 /** The uses of an item (inventory.md "The parts of the uses"). An item with only options has no amount. */
@@ -51,16 +53,20 @@ export function compact<T extends object>(value: T): T | undefined {
   return Object.keys(kept).length > 0 ? (kept as T) : undefined;
 }
 
+/** The uses of an item as the engine has them: by hand, or of the item data, where an option can give a form. */
+type UsesOfItem = Omit<ItemUsesFacts2014, "options"> & { options?: readonly (NonNullable<ItemUsesFacts2014["options"]>[number] & Pick<ItemOption, "form">)[] };
+
 /**
  * The uses of the engine in the shape of the controls. The limits of a cost range stay text (inventory.md "What stays
  * text"), thus a range is a cost that the player chooses.
  */
-export function shownUses({ unit, amount, recharge, recover, options }: ItemUsesFacts2014): ItemUses | undefined {
+export function shownUses({ unit, amount, recharge, recover, options }: UsesOfItem): ItemUses | undefined {
   const shown = (options ?? []).map(
-    ({ name, cost, uses }): ItemOption => ({
+    ({ name, cost, uses, form }): ItemOption => ({
       name,
       ...(cost !== undefined && { cost: typeof cost === "number" ? cost : "choice" }),
       ...(uses && { uses: { ...uses } }),
+      ...(form && { form }),
     }),
   );
   return compact({ unit, amount, recharge, recover, options: shown.length > 0 ? shown : undefined });

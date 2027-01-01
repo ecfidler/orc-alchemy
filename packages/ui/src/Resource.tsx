@@ -6,6 +6,7 @@ import { Button } from "./Button.tsx";
 import { type ClosesProps, ClosingName } from "./ChevronButton.tsx";
 import type { PixelIconName } from "./Icon.tsx";
 import { NumberField } from "./NumberField.tsx";
+import { ReasonButton } from "./ReasonButton.tsx";
 import { SmallPopup } from "./SmallPopup.tsx";
 import { ItemsMenu, type SplitButtonItem } from "./SplitButton.tsx";
 import { isAllSpent, UseBubble, type UseBubbleProps } from "./UseBubble.tsx";
@@ -91,6 +92,11 @@ export type CostButtonProps = {
   unit?: CostUnit;
   /** Gets the amount to spend: the cost, or the number of the popup. An Unlimited resource gets it too. */
   onSpend: (amount: number) => void;
+  /**
+   * For a fixed cost with one more rule than its count: why it cannot act now, as a full sentence, or null (ORC-666). The
+   * reason shows in a tooltip, as with a ReasonButton. Undefined for a cost with no such rule.
+   */
+  reason?: string | null;
 };
 
 /**
@@ -100,16 +106,29 @@ export type CostButtonProps = {
  * count left) and Spend. When the resource has less than the cost, the
  * button is disabled and keeps its place.
  */
-export function CostButton({ name, cost, left, unit = USE, onSpend }: CostButtonProps) {
+export function CostButton({ name, cost, left, unit = USE, onSpend, reason: rule }: CostButtonProps) {
   const disabled = cost !== "choose" && left !== "unlimited" && left < cost;
   const reason = useNotEnough(disabled, unit);
   if (cost === "choose") return <ChosenCost name={name} left={left} unit={unit} onSpend={onSpend} />;
   const text = `${cost} ${cost === 1 ? unit.one : unit.many}`;
+  const label = `${name}: spend ${text}${leftText(left)}`;
+  if (rule !== undefined) {
+    return (
+      <ReasonButton
+        className="ui-cost-button ui-tap-area"
+        aria-label={label}
+        reason={rule ?? (disabled ? `${notEnoughText(unit)}.` : null)}
+        onClick={() => onSpend(cost)}
+      >
+        {text}
+      </ReasonButton>
+    );
+  }
   return (
     <>
       <Button
         className="ui-cost-button ui-tap-area"
-        aria-label={`${name}: spend ${text}${leftText(left)}`}
+        aria-label={label}
         aria-describedby={reason.describedBy}
         disabled={disabled}
         focusableWhenDisabled
@@ -125,6 +144,8 @@ export function CostButton({ name, cost, left, unit = USE, onSpend }: CostButton
 /** The end of the name of a cost button (ORC-481): the count that is left, ", 5 left". An Unlimited resource has none. */
 const leftText = (left: number | "unlimited") => (left === "unlimited" ? "" : `, ${left} left`);
 
+const notEnoughText = (unit: CostUnit) => `Not enough ${unit.many}`;
+
 /**
  * The description of a disabled cost button (ORC-481): the reason, "Not enough points", which does not show. Gives the
  * `aria-describedby` of the button and the node of the reason; both are undefined when the button is not disabled.
@@ -136,7 +157,7 @@ function useNotEnough(disabled: boolean, unit: CostUnit) {
     describedBy: id,
     node: (
       <span id={id} hidden>
-        Not enough {unit.many}
+        {notEnoughText(unit)}
       </span>
     ),
   };

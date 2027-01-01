@@ -2,6 +2,7 @@
 // the text of the status toast. Out of sheet.ts so that the sheet file stays
 // short (ORC-486).
 
+import type { ItemFormPlay } from "../forms/item-forms.ts";
 import type { Coin } from "../items/coins.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import type { AddOption, CustomFields } from "../items/item-adds.ts";
@@ -14,8 +15,8 @@ import type { HitDiceAction } from "./hit-dice.ts";
 import type { HitPointAction } from "./hit-points.ts";
 import type { AcPick } from "./play.ts";
 
-/** The note of a new level (ORC-607): its text, its Undo and its X. */
-export interface LevelUpNote {
+/** A note that stays, with its text, its Undo and its X: that of a new level (ORC-607), and that of a form that ended by itself (ORC-663). */
+export interface UndoNote {
   text: string;
   onUndo: () => void;
   onDismiss: () => void;
@@ -57,6 +58,12 @@ export interface SheetPlay extends FeaturesRecord {
   onUses: (id: string, spent: number) => void;
   /** Opens the popup that picks a form after a click on "Transform…" of Wild Shape (ORC-657). */
   onTransform?: () => void;
+  /** Opens the popup of the forms from a spell of somebody else, after a pick of "Transformed by a spell" in the Add condition menu (ORC-665). */
+  onSpellForm?: () => void;
+  /** Opens the popup that picks another form for Shapechange or Animal Shapes, after a click on "Change form" (ORC-665). */
+  onChangeForm?: () => void;
+  /** Ends the concentration on an own True Polymorph and keeps the form, as one sheet change (ORC-665). */
+  onKeepForm?: () => void;
   /** Counts the Transforms of the page: with a new one, the sheet opens the tab of the form (ORC-662). */
   formStarts?: number;
   /** Writes the spent circles of a limited action of the form, by the name of its entry (ORC-662). */
@@ -67,6 +74,8 @@ export interface SheetPlay extends FeaturesRecord {
   onTurnBack?: () => void;
   /** Spends the cost of an option after a click on its cost button, as one sheet change, and shows its text (ORC-469). */
   onCost: (spend: CostSpend) => void;
+  /** The options of items that give a form at once, such as the Cloak of the Bat (ORC-666). Without it, their button only spends the use. */
+  itemForm?: ItemFormPlay;
   /** Applies an action of the Conditions and statuses box: add or remove a condition, or end the concentration mark (ORC-322). */
   onConditions: (action: ConditionAction) => void;
   /** Sets inspiration (true) or removes it (false) after a click on the Inspiration box, as one sheet change (ORC-324). */
@@ -123,5 +132,7 @@ export interface SheetPlay extends FeaturesRecord {
   /** Takes the concentration note away after a click on its X (ORC-326). */
   onDismissNote: () => void;
   /** The note of a new level, with its Undo and its X (ORC-607). It takes the place of the concentration note. */
-  levelUpNote?: LevelUpNote | null;
+  levelUpNote?: UndoNote | null;
+  /** The note of a form that ended by itself, with its Undo and its X (ORC-663). It is under the concentration note. */
+  formNote?: UndoNote | null;
 }

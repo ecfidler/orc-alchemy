@@ -84,7 +84,7 @@ test("the menu adds Exhaustion at level 1 at the end of the tokens; the circles 
   await page.setViewportSize({ width: 1280, height: 900 });
   await openSheet(page, { "~:orc-alchemy.play/conditions": { "~#set": ["~:prone"] } });
   await addButton(page).click();
-  await expect(page.getByRole("menu").getByRole("menuitem").last()).toHaveText("Exhaustion");
+  await expect(page.getByRole("menu").getByRole("menuitem").nth(-2)).toHaveText("Exhaustion");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
   await addExhaustion(page);
@@ -94,7 +94,7 @@ test("the menu adds Exhaustion at level 1 at the end of the tokens; the circles 
   // No "Level n" label, and no Exhaustion entry in the menu while the token shows.
   await expect(token(page)).not.toContainText(/level/i);
   await addButton(page).click();
-  await expect(page.getByRole("menu").getByRole("menuitem").last()).toHaveText(/^Unconscious/);
+  await expect(page.getByRole("menu").getByRole("menuitem").nth(-2)).toHaveText(/^Unconscious/);
   await expect(page.getByRole("menu").getByRole("menuitem", { name: "Exhaustion" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);

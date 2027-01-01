@@ -4,6 +4,7 @@
 import type { Character2014 } from "./character-2014.ts";
 import { concentrationEnded, speedAt, statusOf } from "./conditions.ts";
 import { engine2014, type MonsterRecord2014, type PlayForm } from "./engine-2014.ts";
+import { transformedText, turnedBackText } from "./form-end.ts";
 import { type FormActions, formActions } from "./form-play.ts";
 import { dieName, hitDiceOf } from "./hit-dice.ts";
 import type { AcPick } from "./play.ts";
@@ -29,6 +30,10 @@ export interface SheetForm {
   senses: [label: string, values: string[]][];
   /** True for a form that keeps the class features, the race traits and the feats, such as Wild Shape. */
   keeps: boolean;
+  /** True for a form that the button "Change form" can change: Animal Shapes, and an own Shapechange. */
+  canChange: boolean;
+  /** True for a form that "Keep the form without concentration" can keep: an own True Polymorph. */
+  canKeep: boolean;
   /** The stat block of the creature. */
   monster: MonsterRecord2014;
   /** The attacks, the other actions and the limits of the creature. */
@@ -132,6 +137,8 @@ export function sheetInForm(normal: Sheet): Sheet {
       speedText: isMoving ? (built.form?.speedText ?? null) : null,
       senses: sensesInForm(formed),
       keeps,
+      canChange: form.source === "animal-shapes" || (form.source === "shapechange" && form.ownCast === true),
+      canKeep: engine2014().formMayLast(form),
       monster: form.creature,
       actions: formActions(form),
       unmerged: keeps ? form.unmerged : [],
@@ -183,12 +190,11 @@ export function speedsText({ speeds, form }: Sheet): string {
 /** Turn back (wild-shape.md "Turn back" and "Undo of a form"). It changes nothing for a character with no form. */
 export const turnBackChange: PlayAction = (play, character) => {
   if (!play.form) return { play, status: "" };
-  const { name } = play.form.creature;
   const next = engine2014().turnBack(play);
   return {
     play: next,
-    status: `Turned back from ${name}.${concentrationEnded(play, next, character)}`,
-    undo: { text: `Transformed: ${name}.`, play },
+    status: `${turnedBackText(play.form)}${concentrationEnded(play, next, character)}`,
+    undo: { text: transformedText(play.form), play },
   };
 };
 

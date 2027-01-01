@@ -448,3 +448,18 @@ test("a step of a pool that its click disables keeps the focus (ORC-570)", () =>
   expect(spend.getAttribute("aria-disabled")).toBe("true");
   expect(document.activeElement).toBe(spend);
 });
+
+test("a cost button with a reason is disabled with it, and without one it follows the count", async () => {
+  const onSpend = vi.fn();
+  const glide = (reason: string | null, left = 2) => <CostButton name="Glide" cost={1} left={left} reason={reason} onSpend={onSpend} />;
+  const { rerender } = render(glide("You cannot glide on the ground."));
+  const button = screen.getByRole("button", { name: "Glide: spend 1 use, 2 left", description: "You cannot glide on the ground." });
+  expect(disabled(button)).toBe(true);
+  fireEvent.click(button);
+  expect(onSpend).not.toHaveBeenCalled();
+  rerender(glide(null));
+  fireEvent.click(button);
+  expect(onSpend).toHaveBeenCalledWith(1);
+  rerender(glide(null, 0));
+  expect(screen.getByRole("button", { description: "Not enough uses." })).toBe(button);
+});

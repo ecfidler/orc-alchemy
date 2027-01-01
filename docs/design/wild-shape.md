@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T20:51:58Z }
+generated: { by: claude-code/agent, at: 2026-12-31T21:36:15Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -229,7 +229,9 @@ The Polymorph option of the Cloak of the Bat transforms at once, with no
 popup, because it has one form.[^orc-637] [^orc-639]
 
 * One click spends the use, sets the concentration to Polymorph and
-  gives the form Bat.
+  gives the form Bat. The tab of the form opens.
+* The option is in Features & traits and in the Inventory. A click there
+  also closes the Inventory, so the player sees the sheet.
 * The character keeps the normal Intelligence, Wisdom and Charisma. In
   each other way the form is one of Polymorph.
 * The question of a cast comes first when the character concentrates on
@@ -241,12 +243,19 @@ popup, because it has one form.[^orc-637] [^orc-639]
 * At 0 hit points and in a form that cannot cast, the button of the option
   is disabled, with the reason of [Transform](#why-transform-is-disabled)
   or of [Cast](#casting). The circle of the count still works.
+* The creatures load at the first click. When they do not load, nothing
+  changes, and the toast says "The creatures could not load. Try again."
 
 Scenarios:
 
 * **Given** a rogue with Wisdom 14 and the cloak, **when** the player
   clicks the Polymorph option, **then** the sheet shows the Bat with
   Wisdom 14, the mark is on Polymorph, and the note has Undo.
+* **When** the player clicks the option in the Inventory, **then** the
+  Inventory closes, and the tab of the form has the focus.
+* **Given** creatures that do not load, **when** the player clicks the
+  option, **then** no use is spent, and the toast says "The creatures
+  could not load. Try again."
 
 # Which forms a source gives
 
@@ -355,8 +364,8 @@ source gives.
   uncheck it. It works again when the pack is back.
 * These rows are at the very end of the list, under the heading "--", after
   the creatures with no challenge rating. The search finds them by their
-  name. A pressed movement button hides them, because the app does not know
-  how they move.
+  name. A pressed movement button and a creature type hide them, because the
+  app does not know how they move or what they are.
 
 Scenarios:
 
@@ -432,9 +441,12 @@ One popup serves each source. It is the frame of the
 selected form at the right, and two views on a phone.[^orc-639]
 
 * The title is the name of the source, or "Transformed by a spell". The
-  line under it says what sets the limit: "Druid 5 · No flying speed",
-  "4th-level spell, on yourself", or the class and level of the
-  character.
+  line under it says what sets the limit:
+  * Wild Shape: "Druid 5 · No flying speed".
+  * An own cast, also at "Change form": "4th-level spell, on yourself",
+    with the level of the spell, not of the slot.
+  * A spell of somebody else: the classes of the character with their
+    levels, "Fighter 9".
 * The header has boxes. The body does not repeat them, except in the line of
   the cost and in a requirement that is not met.
 
@@ -475,10 +487,11 @@ Scenarios:
 * **Movement:** the three buttons "Climbs", "Flies" and "Swims". Two
   pressed buttons show only the forms that do both.
 * **Creature type:** Shapechange and True Polymorph have a menu that
-  starts at "All types". It is between the search and the three buttons.
+  starts at "All types" and has the types of the creatures that the source
+  gives. It is between the search and the three buttons.
 * A source that gives more than beasts opens with its headings closed.
-  Each closed heading shows its count. Only the heading of the current
-  form is open.
+  Each heading shows its count, "CR 5 (12)". Only the heading of the
+  current form is open.
 
 Scenarios:
 
@@ -653,6 +666,7 @@ Scenarios:
 | Druid level 20 | "Transformed: Wolf." |
 | Own cast | "Transformed: Giant Ape. 4th-level slots −1 (0 left)." |
 | Transformed by a spell | "Transformed: Giant Ape." |
+| Change form | "Transformed: Adult White Dragon." |
 | The Cloak of the Bat | "Transformed: Bat. Cloak of the Bat −1 (0 left)." |
 
 Scenarios:
@@ -773,6 +787,8 @@ These end a form with no question:
 * The text is the text of the cause, and then "Turned back from Wolf."
   Examples: "Unconscious added. Turned back from Wolf." and
   "Concentration on Polymorph ended. Turned back from Giant Ape."
+* A third failed death save has no text of its own, so the note starts with
+  what ended: "Turned back from Wolf."
 * A long rest that turns the character back is not in this list. Its
   dialog says it before.
 
@@ -803,6 +819,9 @@ concentration and the conditions. It is one sheet change.
 | Damage that ended the form | "10 damage undone. Transformed: Wolf." |
 | A condition that ended the form | "Unconscious removed. Transformed: Wolf." |
 | The end of a concentration | "Transformed: Giant Ape." |
+| Set HP with 0, or a third failed death save | "Transformed: Wolf." |
+| Exhaustion level 6 | "Exhaustion 6 → 5. Transformed: Wolf." |
+| A cast that ended the concentration of the form | "Cast of Web undone. Transformed: Giant Ape." |
 
 These notes follow the rules of
 [Undo a cast](sheet-interactivity.md#undo-a-cast): only the last change
@@ -835,7 +854,8 @@ A character has one form at a time.[^orc-635]
     for Animal Shapes also when somebody else cast it.
 * **Another source** replaces the form. At its end, the character has no
   form: the form before it does not come back. When the form before it
-  came from their own cast, the concentration on that spell ends.
+  came from their own cast, the concentration on that spell ends, and the
+  note of the new form adds "Concentration on Polymorph ended."
 * A new form starts with each item merged and each limited action full.
 
 Scenarios:
@@ -857,8 +877,8 @@ form.
 
 * The section for the hit dice, and the rows "Hit points" and "Hit dice",
   have the numbers of the form.
-* Each [limited action](#limited-actions-and-traits) that a short rest
-  gives back has a row.
+* Each spent [limited action](#limited-actions-and-traits) that a short rest
+  gives back has a row, with its name and "+1".
 * The resources, the uses and the slots of the character come back as
   usual, also the uses of Wild Shape.
 
@@ -888,7 +908,8 @@ start. When it is on:
   of the form, or "No change".
 * The form and the normal hit points both go to full. The Hit Dice of
   both come back by the rule of a long rest.
-* The limited actions of the form come back.
+* The limited actions of the form come back. They and the Hit Dice of the
+  form have no row in the list.
 * A True Polymorph that is not lasting ends with its concentration, which
   a long rest clears. Thus, when the player checks the box for their own
   cast, the rest makes the form a lasting one.
@@ -1541,7 +1562,8 @@ Scenarios:
 * A closed heading says its count. The tags of a row are part of its
   name: "Giant Eagle, Flies".
 * Transform has the name "Transform into Wolf" and has the cost, the
-  requirement or the reason as its description.
+  requirement or the reason as its description. When it is the split
+  button of a cast, the group of its two buttons has that name.
 * The notes are in the live region of the status toast. A note that stays
   is read once.
 * The mark has no name of its own. The button around the number says what

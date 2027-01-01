@@ -38,7 +38,7 @@ const wren = () => named(bard2(), "Wren Calloway");
 const KNOWN = "class/bard/bard-spells-known";
 const LEVEL_3 = "Wren Calloway is now level 3.";
 /** The text of the level note, or of the concentration note at its place. */
-const note = () => screen.getByRole("status", { name: /note$/ }).textContent;
+const note = () => screen.getByRole("status", { name: /^(Level up|Concentration) note$/ }).textContent;
 const status = () => document.querySelector("[data-toast-status]")!.textContent;
 const undoButton = () => screen.getByRole("button", { name: "Undo the level" });
 const open = () => {

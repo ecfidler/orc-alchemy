@@ -3,7 +3,7 @@
 import type { ToastNote } from "@orc-alchemy/ui";
 import { useCallback, useState } from "react";
 import type { SavedCharacter } from "../engine/character-2014.ts";
-import type { LevelUpNote } from "../engine/sheet-play.ts";
+import type { UndoNote } from "../engine/sheet-play.ts";
 import { useCharacter } from "../state/character.ts";
 
 /** The name of the region of the note, for a screen reader. */
@@ -16,7 +16,7 @@ export interface LevelUpEnd extends SavedCharacter {
 }
 
 /** The note of the toast, with the Undo button and the X. */
-export const levelUpToastNote = ({ text, onUndo, onDismiss }: LevelUpNote): ToastNote => ({
+export const levelUpToastNote = ({ text, onUndo, onDismiss }: UndoNote): ToastNote => ({
   text,
   action: { label: "Undo", name: "Undo the level", onClick: onUndo },
   dismiss: { name: "Dismiss the level up note", onClick: onDismiss },
@@ -24,7 +24,7 @@ export const levelUpToastNote = ({ text, onUndo, onDismiss }: LevelUpNote): Toas
 
 export interface LevelUpNoteState {
   /** The note that shows now, or null. */
-  note: LevelUpNote | null;
+  note: UndoNote | null;
   /** Gives the open character the level, as one change, and shows the note. */
   end: (end: LevelUpEnd) => void;
   /** Hides the note while the Level up popup is open. */

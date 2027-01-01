@@ -13,7 +13,7 @@ export {
   castSpell,
 } from "./cast.ts";
 export type { PlayedCharacter } from "./character.ts";
-export { concentrationSaveDc, endConcentration } from "./concentration.ts";
+export { concentrationSaveDc, endConcentration, setConcentration } from "./concentration.ts";
 export {
   type ActiveCondition,
   activeConditions,
@@ -45,12 +45,16 @@ export {
   usesLeft,
 } from "./counts.ts";
 export {
+  changeForm,
   creatureLimits,
+  creatureOfForm,
   type FormLimit,
   type FormStart,
   formHitPoints,
+  formMayLast,
   formMayStay,
   type HitPoints,
+  keepForm,
   setFormSpent,
   startForm,
   turnBack,
@@ -86,5 +90,6 @@ export {
   type PlayState,
   type SlotsSpent,
   type StoredPlay,
+  withoutForm,
 } from "./state.ts";
 export { type HigherAmount, type HigherLevels, type HigherLevelsText, higherLevels, type Upcast, upcast } from "./upcast.ts";

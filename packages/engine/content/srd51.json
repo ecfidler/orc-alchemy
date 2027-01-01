@@ -8581,7 +8581,16 @@
           {
             "name": "Polymorph",
             "cost": 1,
-            "note": "Transform into a bat"
+            "note": "Transform into a bat",
+            "form": {
+              "creature": "bat",
+              "spell": "polymorph",
+              "keeps": [
+                "int",
+                "wis",
+                "cha"
+              ]
+            }
           }
         ]
       },

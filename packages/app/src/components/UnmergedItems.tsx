@@ -5,6 +5,9 @@ import { Checkbox, ChevronButton } from "@orc-alchemy/ui";
 
 const UNMERGED = "Unmerged items";
 
+/** The line of a form that cannot wear items. */
+export const ALL_MERGE = "Your items merge into this form and have no effect until you turn back.";
+
 /** An equipped item: its identity and its name. */
 export interface FormItem {
   identity: string;

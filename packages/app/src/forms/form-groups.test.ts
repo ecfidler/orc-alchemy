@@ -75,11 +75,11 @@ test("outside the check mode only the seen forms that Wild Shape gives show, and
 
 test("a search finds a name, and two movements show only the forms that do both", () => {
   const seen = seenOf("Wolf", "Ash Elk");
-  expect(names(all(5, { text: " WOLF ", movements: [] }))).toEqual(["Giant Wolf Spider", "Wolf", "Dire Wolf"]);
-  expect(names(only(seen, { text: "elk", movements: [] }))).toEqual(["Ash Elk"]);
-  expect(names(only(seen, { text: "", movements: ["Climbs"] }))).toEqual([]);
-  expect(only(seen, { text: "zzz", movements: [] })).toEqual([]);
-  const both = all(5, { text: "", movements: ["Flies", "Swims"] }).flatMap(rowsIn);
+  expect(names(all(5, { text: " WOLF ", movements: [], type: null }))).toEqual(["Giant Wolf Spider", "Wolf", "Dire Wolf"]);
+  expect(names(only(seen, { text: "elk", movements: [], type: null }))).toEqual(["Ash Elk"]);
+  expect(names(only(seen, { text: "", movements: ["Climbs"], type: null }))).toEqual([]);
+  expect(only(seen, { text: "zzz", movements: [], type: null })).toEqual([]);
+  const both = all(5, { text: "", movements: ["Flies", "Swims"], type: null }).flatMap(rowsIn);
   expect(both.map(({ name }) => name)).toEqual(["Flying Snake"]);
   expect(movementsOf(both[0]!.creature!.record)).toEqual(["Flies", "Swims"]);
 });

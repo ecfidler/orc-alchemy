@@ -199,6 +199,11 @@ function GroupExamples() {
           The tokens come back each week.
         </ResourceGroup>
       </Example>
+      <Example label="A cost with one more rule: disabled with the reason in a tooltip" className="w-full max-w-xl">
+        <ResourceOption name="Glide" cost={<CostButton name="Glide" cost={1} left={2} reason="You cannot glide on the ground." onSpend={() => {}} />}>
+          Glide from a high place.
+        </ResourceOption>
+      </Example>
       <Example label="A name that opens something: the chevron alone closes the group" className="w-full max-w-xl">
         <NameButtonGroup />
       </Example>

@@ -33,6 +33,7 @@ export type {
   Feature2014,
   InventoryItem2014,
   ItemList2014,
+  ItemOptionForm2014,
   ItemUsesEntry2014,
   ItemUsesFacts2014,
   LevelStep2014,

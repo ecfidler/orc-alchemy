@@ -33,7 +33,7 @@
 import { type AccentColor, accentStyle, Button, Checkbox, Dialog, Label, LockIcon, PixelIcon, UseBubble } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { type CastAction, castChoices } from "../engine/cast.ts";
+import { type CastAction, type CastChoices, castChoices, needsConcentration } from "../engine/cast.ts";
 import type { PrepareKind } from "../engine/engine-2014.ts";
 import type { PrepareCount, PrepareSpell, Sheet, Spellcasting, SpellRef, SpellUses, SpendSlots } from "../engine/sheet.ts";
 import { recoveryTag } from "../engine/sheet-features.ts";
@@ -41,10 +41,12 @@ import type { SheetPlay } from "../engine/sheet-play.ts";
 import { bonusStr, keyToName } from "../engine/sheet-text.ts";
 import { type ListedSpell, type SourceNumbers, sourceNumbers, spellClassLine, spellGroups, spellId, spellSources } from "../engine/spell-list.ts";
 import { hasPrepareBox, prepareCountText } from "../engine/spell-prepare.ts";
-import { spellName } from "../engine/spells.ts";
+import { type SpellRecord, spellName } from "../engine/spells.ts";
+import type { SelfCast } from "../forms/form-ways.ts";
+import { isFormSpell, selfCastLabel } from "../forms/spell-forms.ts";
 import { useSpellLookup } from "../state/character.ts";
 import { useSpellSlotsFolded } from "../state/spell-slots-fold.ts";
-import { CastControl, ConcentratingLine } from "./CastControl.tsx";
+import { CastControl, type CastControlProps, ConcentratingLine } from "./CastControl.tsx";
 import { bubbleUses } from "./EntrySection.tsx";
 import { HeaderBoxes, PopupHeader } from "./PopupHeader.tsx";
 import { PrepareCountText } from "./PrepareCount.tsx";
@@ -92,6 +94,12 @@ export interface SpellsPanelProps {
    * (ORC-543). Without it, as in the builder, the spell view has no bubble.
    */
   onUses?: SheetPlay["onUses"];
+  /** Opens the popup of the forms for a spell that the character casts on itself, such as Polymorph (ORC-665). */
+  onSelfCast?: (cast: SelfCast) => void;
+  /** That popup. It is in the panel, so that Escape and a click outside of it do not close the panel. */
+  formPopup?: ReactNode;
+  /** Gives the element that gets the focus when the panel closes, or null for the control that opened it. */
+  finalFocus?: () => HTMLElement | null;
 }
 
 /**
@@ -116,6 +124,9 @@ export function SpellsPanel({
   noCasting = null,
   onCast,
   onUses,
+  onSelfCast,
+  formPopup,
+  finalFocus,
 }: SpellsPanelProps) {
   // The two panes, so the initial focus is found in this panel only.
   const panes = useRef<HTMLDivElement>(null);
@@ -132,6 +143,7 @@ export function SpellsPanel({
       style={accent && accentStyle(accent)}
       header={<PanelHeader spellcasting={spellcasting} classes={classes} sources={sources} />}
       initialFocus={() => panes.current?.querySelector<HTMLElement>(`[${INITIAL_FOCUS}]`) ?? null}
+      finalFocus={finalFocus}
     >
       <PanelBody
         spellcasting={spellcasting}
@@ -146,7 +158,9 @@ export function SpellsPanel({
         noCasting={noCasting}
         onCast={onCast}
         onUses={onUses}
+        onSelfCast={onSelfCast}
       />
+      {formPopup}
     </Dialog>
   );
 }
@@ -302,6 +316,7 @@ function PanelBody({
   noCasting,
   onCast,
   onUses,
+  onSelfCast,
 }: {
   spellcasting: Spellcasting;
   /** True with two or more sources: each row has a source tag. */
@@ -316,6 +331,7 @@ function PanelBody({
   noCasting: string | null;
   onCast: ((action: CastAction) => void) | undefined;
   onUses: SheetPlay["onUses"] | undefined;
+  onSelfCast: SpellsPanelProps["onSelfCast"];
 }) {
   const lookup = useSpellLookup();
   const [prepareMode, setPrepareMode] = useState(onDone !== undefined);
@@ -463,6 +479,7 @@ function PanelBody({
                       noCasting={noCasting}
                       onCast={onCast}
                       phone={phone}
+                      self={onSelfCast && selfCastOf(selected, record?.record, choices, onSelfCast)}
                     />
                   )
                 )
@@ -485,6 +502,13 @@ function PanelBody({
       />
     </>
   );
+}
+
+/** The control that opens the popup of the forms for this spell, or undefined for a spell that gives no form. */
+function selfCastOf(spell: ListedSpell, record: SpellRecord | undefined, choices: CastChoices, onSelfCast: (cast: SelfCast) => void): CastControlProps["self"] {
+  const { key, name } = spell;
+  if (!isFormSpell(key) || choices.kind === "none" || choices.kind === "unlinked") return undefined;
+  return { label: selfCastLabel(key), onOpen: () => onSelfCast({ source: key, spell, name, concentration: needsConcentration(record), choices }) };
 }
 
 /** The uses of a spell with uses of its own, as a Mystic Arcanum: the use bubble of the sheet. Its circles spend a use and give one back. */

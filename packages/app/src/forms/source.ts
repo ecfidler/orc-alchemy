@@ -1,5 +1,6 @@
 // What a source of a form gives and limits (docs/design/wild-shape.md "Which forms a source gives"), as the popup and its
 // list take it. Each source makes its value in a file of its own, so the popup has no rule of a source.
+import type { SlotChoices } from "../engine/cast.ts";
 import type { MonsterRecord2014 } from "../engine/engine-2014.ts";
 import { challengeLabel, isGiven } from "../engine/stat-block.ts";
 
@@ -9,6 +10,8 @@ export interface FormCost {
   line: string;
   /** Why the character cannot pay it now, in place of the line; null when it can. */
   refusal: string | null;
+  /** For a form from an own cast with a spell slot, what Cast can spend: Transform then has its menu. */
+  slots?: SlotChoices;
 }
 
 /** A source of a form: Wild Shape, or a spell. */
@@ -27,6 +30,14 @@ export interface FormSource {
   allowedLater: (creature: MonsterRecord2014) => boolean;
   /** The cost of a form. */
   cost: FormCost;
+  /** True for Wild Shape and Shapechange: the list has the seen forms, and the popup has the check mode. */
+  usesSeen: boolean;
+  /** True for a source that gives more than beasts: the list has the menu of the creature types, and its headings close. */
+  manyTypes: boolean;
+  /** True for a form that can wear items. In the other forms each item merges. */
+  keepsItems: boolean;
+  /** The stat block of a creature as its form has it. */
+  formOf: (creature: MonsterRecord2014) => MonsterRecord2014;
 }
 
 const speeds = (word: string) => {
@@ -37,6 +48,9 @@ const speeds = (word: string) => {
 export const climbs = speeds("climb");
 export const flies = speeds("fly");
 export const swims = speeds("swim");
+
+/** True for a beast. The type of a creature whose pack gives none is a value that the converter filled in, so it counts as no type. */
+export const isBeast = (creature: MonsterRecord2014) => isGiven(creature, "type") && creature.type === "beast";
 
 /** True when the challenge rating of a creature is above `max`. A creature with no challenge rating is not past a limit. */
 export const isPastChallenge = (creature: MonsterRecord2014, max: number) => isGiven(creature, "challenge") && creature.challenge > max;
@@ -57,13 +71,16 @@ export interface FormChoice {
   cost: FormCost;
   /** False for a creature that the content does not have. */
   inContent: boolean;
-  /** False for a form that the user must check as seen first. */
+  /** False for a form that the user must check as seen first. A source with no seen list has none. */
   seen: boolean;
 }
 
+/** Why a character with no hit points cannot transform. */
+export const AT_ZERO = "You cannot transform at 0 hit points.";
+
 /** Why Transform is disabled, or null (wild-shape.md "Why Transform is disabled"). The first reason that applies counts. */
 export function transformRefusal({ atZero, cost, inContent, seen }: FormChoice): string | null {
-  if (atZero) return "You cannot transform at 0 hit points.";
+  if (atZero) return AT_ZERO;
   if (cost.refusal !== null) return cost.refusal;
   if (!inContent) return "This creature is not in your content.";
   return seen ? null : "Check this form as seen first.";
