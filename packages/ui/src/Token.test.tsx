@@ -175,7 +175,16 @@ test("marker draws the token as a page marker in its color", () => {
   expect(marker.style.getPropertyValue("--marker")).toBe("var(--flag-green)");
 });
 
-test("the three label modes do not mix: props of two modes together are a type error", () => {
+test("endAction: a button with a text in the end of a page marker", () => {
+  const putBack = vi.fn();
+  render(<Token label="Figs" marker="var(--flag-green)" endAction={{ label: "Put back", onClick: putBack }} />);
+  const button = within(document.querySelector<HTMLElement>(".ui-token")!).getByRole("button");
+  expect([button.textContent, button.className]).toEqual(["Put back", "ui-token-end"]);
+  fireEvent.click(button);
+  expect(putBack).toHaveBeenCalledOnce();
+});
+
+test("the three label modes and the two ends do not mix: props of two modes together are a type error", () => {
   const popup = { open: false, onOpenChange: () => {}, title: "Plums", children: "Sweet and dark." };
   const wrong = [
     // @ts-expect-error onOpen and popup are two modes.
@@ -186,6 +195,10 @@ test("the three label modes do not mix: props of two modes together are a type e
     <Token key="hover-plain" label="Plums" popupOnHover />,
     // @ts-expect-error openName needs a button: onOpen or popup.
     <Token key="name-plain" label="Plums" openName="Change Plums" />,
+    // @ts-expect-error endAction is in the place of the X.
+    <Token key="end-remove" label="Plums" marker="red" endAction={{ label: "Put back", onClick: () => {} }} onRemove={() => {}} />,
+    // @ts-expect-error endAction needs a marker.
+    <Token key="end-plain" label="Plums" endAction={{ label: "Put back", onClick: () => {} }} />,
   ];
-  expect(wrong).toHaveLength(4);
+  expect(wrong).toHaveLength(6);
 });

@@ -245,12 +245,13 @@ function TokensExamples() {
           <Token label="A long text that wraps inside the token on a narrow page" />
         </Tokens>
       </Example>
-      <Example label="Page markers: with an X, with no X, with a border, and one that the app added">
+      <Example label="Page markers: with an X, with no X, with a border, one that the app added, and with a button">
         <Tokens>
           <Token label="Ripe" marker="var(--flag-green)" onRemove={() => {}} />
           <Token label="Read only" marker="var(--flag-purple)" />
           <Token label="Important" marker="var(--flag-yellow)" className="[--marker-border:2px]" onRemove={() => {}} />
           <Token label="Added" marker="var(--flag-orange)" look="dashed" note="by the app" />
+          <Token label="On loan" marker="var(--flag-green)" endAction={{ label: "Put back", onClick: () => {} }} />
         </Tokens>
       </Example>
       <Example label="Busy X: click it">

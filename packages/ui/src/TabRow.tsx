@@ -2,8 +2,8 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { type KeyboardEvent, type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 
-/** A tab of a TabRow: its id, and its name. */
-export type TabRowTab = { id: string; label: string };
+/** A tab of a TabRow: its id, and its name. `full`: its name is not cut, at most at the width of the row. */
+export type TabRowTab = { id: string; label: string; full?: boolean };
 
 export type TabRowProps = {
   /** The name of the tab list. */
@@ -58,7 +58,7 @@ function fitCount(widths: readonly number[], row: number, gap: number, more: num
  * A row of tabs on a rule, in small capitals. The open tab has an ink line
  * below it, or a strip of tape with `line="tape"`. The row is one line: when the tabs do not fit, the last place is
  * a More button with a menu of the other tabs, in row order. When the open
- * tab is in the menu, the More button shows its name. The text of a name is cut at 128px;
+ * tab is in the menu, the More button shows its name. The text of a name is cut at 128px, but for a `full` tab;
  * its title and its accessible name are the full name. The owner shows the
  * panel; see `panelId`. A ResizeObserver measures the row. With no layout
  * (a width of 0), the row shows all the tabs.
@@ -133,6 +133,7 @@ export function TabRow({ label, tabs, value, onChange, panelId, className, end, 
             aria-controls={panelId}
             tabIndex={i === current ? 0 : -1}
             title={tab.label}
+            data-full={tab.full ? "" : undefined}
             onClick={() => onChange(tab.id)}
             className="ui-tab-row-tab"
           >
@@ -152,6 +153,7 @@ export function TabRow({ label, tabs, value, onChange, panelId, className, end, 
               aria-label={openInMenu && open ? open.label : "More tabs"}
               title={openInMenu && open ? open.label : undefined}
               tabIndex={current === shown ? 0 : -1}
+              data-full={openInMenu && open?.full ? "" : undefined}
               className="ui-tab-row-tab ui-tab-row-more"
             >
               <span className="ui-tab-row-more-text">{moreText}</span>
@@ -183,12 +185,12 @@ export function TabRow({ label, tabs, value, onChange, panelId, className, end, 
       {/* A copy of each name and of the More button, out of sight, so the row can measure the tabs that are in the menu. */}
       <div ref={measureRef} aria-hidden className="ui-tab-row-list ui-tab-row-measure">
         {tabs.map((tab) => (
-          <span key={tab.id} data-measure-tab className="ui-tab-row-tab">
+          <span key={tab.id} data-measure-tab data-full={tab.full ? "" : undefined} className="ui-tab-row-tab">
             {tab.label}
           </span>
         ))}
         {[MORE, open?.label ?? MORE].map((text, i) => (
-          <span key={i} data-measure-more className="ui-tab-row-tab ui-tab-row-more">
+          <span key={i} data-measure-more data-full={i === 1 && open?.full ? "" : undefined} className="ui-tab-row-tab ui-tab-row-more">
             <span className="ui-tab-row-more-text">{text}</span>
             <span className="ui-tab-row-caret" />
           </span>

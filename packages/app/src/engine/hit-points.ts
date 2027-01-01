@@ -5,6 +5,10 @@ import type { Character2014 } from "./character-2014.ts";
 import { concentrationEnded } from "./conditions.ts";
 import { type DamageOutcome, type DamageResult, engine2014 } from "./engine-2014.ts";
 import type { PlayAction } from "./play-change.ts";
+import type { Sheet } from "./sheet.ts";
+
+/** The hit points now: none stored means full. */
+export const hitPointsNow = ({ currentHitPoints, maxHitPoints }: Pick<Sheet, "currentHitPoints" | "maxHitPoints">) => currentHitPoints ?? maxHitPoints;
 
 /** An action of the two popups. The amount is a whole number of 0 or more. */
 export type HitPointAction =
@@ -42,6 +46,8 @@ export const hitPointsChange =
     const engine = engine2014();
     const amount = action.kind !== "remove-temp" && Number.isFinite(action.amount) ? Math.max(0, Math.trunc(action.amount)) : 0;
     const markName = "markName" in action ? action.markName : undefined;
+    // In a form the two actions work on the hit points of the form, and the normal ones wait.
+    const setsNormal = character.hasLimits && !play.form;
     switch (action.kind) {
       case "damage": {
         const result = engine.damage(play, amount, character);
@@ -50,13 +56,13 @@ export const hitPointsChange =
         return { play: result.play, status, ...(note && { note }) };
       }
       case "heal":
-        return { play: engine.heal(play, amount, character), status: `${amount} healed.`, setsHitPoints: amount > 0 && character.hasLimits };
+        return { play: engine.heal(play, amount, character), status: `${amount} healed.`, setsHitPoints: amount > 0 && setsNormal };
       case "set": {
         const next = engine.setHitPoints(play, amount, character);
         return {
           play: next,
-          status: `Hit points set to ${next.currentHp}.${concentrationEnded(play, next, character, markName)}`,
-          setsHitPoints: character.hasLimits,
+          status: `Hit points set to ${play.form && !next.form ? 0 : engine.playValues(next, character).currentHitPoints}.${concentrationEnded(play, next, character, markName)}`,
+          setsHitPoints: setsNormal,
         };
       }
       default:

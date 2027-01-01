@@ -18,8 +18,8 @@ const TEXT = 4.5;
 
 beforeAll(() => loadEngine2014());
 
-test("each condition, the concentration mark and exhaustion have the color of a page marker", () => {
-  expect(words("condition").sort()).toEqual(["concentration", ...engine2014().CONDITION_KEYS, "exhaustion"].sort());
+test("each condition, the concentration mark, the form and exhaustion have the color of a page marker", () => {
+  expect(words("condition").sort()).toEqual(["concentration", "form", ...engine2014().CONDITION_KEYS, "exhaustion"].sort());
 });
 
 test.each(["light", "dark"] as const)("the label and the X are at least 4.5 : 1 on each page marker in %s mode", (mode) => {

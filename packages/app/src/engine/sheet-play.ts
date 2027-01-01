@@ -57,6 +57,14 @@ export interface SheetPlay extends FeaturesRecord {
   onUses: (id: string, spent: number) => void;
   /** Opens the popup that picks a form after a click on "Transform…" of Wild Shape (ORC-657). */
   onTransform?: () => void;
+  /** Counts the Transforms of the page: with a new one, the sheet opens the tab of the form (ORC-662). */
+  formStarts?: number;
+  /** Writes the spent circles of a limited action of the form, by the name of its entry (ORC-662). */
+  onFormUses?: (name: string, spent: number) => void;
+  /** Writes the identities of the items that the form wears, after a check in "Unmerged items" (ORC-662). */
+  onFormItems?: (unmerged: readonly string[]) => void;
+  /** Ends the form after a click on "Turn back", as one sheet change. Its toast has an Undo button (ORC-659). */
+  onTurnBack?: () => void;
   /** Spends the cost of an option after a click on its cost button, as one sheet change, and shows its text (ORC-469). */
   onCost: (spend: CostSpend) => void;
   /** Applies an action of the Conditions and statuses box: add or remove a condition, or end the concentration mark (ORC-322). */

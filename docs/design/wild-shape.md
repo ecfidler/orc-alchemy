@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T19:22:33Z }
+generated: { by: claude-code/agent, at: 2026-12-31T20:51:58Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -1123,7 +1123,8 @@ Scenarios:
   the form.
 * **In a keeping form**, Extra Attack stays on the sheet beside
   Multiattack, and a breath weapon of the race stays, with the
-  Constitution of the form. In a replacing form both go.
+  Constitution of the form. The unarmed strike of a monk stays too, because
+  Martial Arts is a class feature. In a replacing form all three go.
 * **Attack cantrips** are not in the box while the character cannot cast.
 * A row of the box has no form mark. The disadvantage mark of a condition
   is on each row, as with no form.
@@ -1134,6 +1135,8 @@ Scenarios:
   and no row for the Scimitar.
 * **Given** a Scimitar that the form wears, **when** the box shows, **then**
   it has the rows Bite and Scimitar.
+* **Given** a monk and druid as a Wolf, **when** the box shows, **then** it
+  has the rows Bite and Unarmed Strike.
 * **Given** a homebrew beast with the attack text "Claws. A big swipe.",
   **when** the box shows, **then** the text is under the table, and the
   table has no row Claws.
@@ -1151,8 +1154,9 @@ sheet it has circles to click, as a feature with uses has.[^orc-638]
 | Another text | None | It shows as text |
 
 * The dash of a range can be a hyphen.
-* The circles are in the Attacks box and in the tab. The two show the same
-  count.
+* The circles of an action are in the Attacks box and in the tab. The two
+  show the same count. The circles of a trait or a reaction are in the tab,
+  because the Attacks box has only the actions.
 * A new form starts with each circle free.
 * The spent circles are a part of the form in the play state. They go with
   the form, and Undo brings them back.
@@ -1220,8 +1224,9 @@ Scenarios:
   items". A merged item has no effect on the form. In a replacing form
   each item is merged. This document says that the form wears an unmerged
   item.
-* In the Items tab, the row of a merged item is muted and has the tag
-  "Merged". Its uses still work.
+* The row of a merged item is muted and has the tag "Merged". Its uses
+  still work. So is each entry that a merged item gives, such as the one
+  of the Boots of Speed.
 * A merged item stays equipped, attuned and in the Inventory, with its
   weight.
 * An item that the form wears gives its bonuses to the form.
@@ -1234,6 +1239,8 @@ Scenarios:
 
 * **Given** a druid as a Wolf who wears nothing, **when** the Items tab
   shows, **then** the row of the Staff of Fire has the tag "Merged".
+* **Given** a druid as a Wolf with merged Boots of Speed, **when** the All
+  tab shows, **then** the entry Boots of Speed has the tag "Merged".
 * **Given** a Wolf form, **when** the player attunes to a Ring of Protection
   and checks it in "Unmerged items", **then** the Armor Class and the
   saves have its bonus.
@@ -1543,8 +1550,14 @@ Scenarios:
   the name of the action.
 * The muted entries of a replacing form keep a contrast of 4.5:1, and the
   line over them says the reason, so the color is not the only sign.
-* After Turn back from the tab, the focus goes to the tab that opens. After
-  Turn back from the token, it goes to "+ Add condition".
+* After Turn back from the tab, and after the Undo of a Transform, the
+  focus goes to the tab that opens. After Turn back from the token, it goes
+  to "+ Add condition".
+
+Scenarios:
+
+* **Given** the open tab Druid and then a Transform, **when** the player
+  clicks Undo, **then** the tab Druid opens and has the focus.
 
 # On a phone
 
@@ -1555,12 +1568,20 @@ Scenarios:
 * The items of the bar open above it, to at most 40% of the height of the
   screen, and scroll there.
 * Below 720px, each button of this document has a tap area 40px high or
-  more.
+  more. A marked save or skill is the exception: its tap area ends at the
+  lines above and below it, so that a tap never opens the wrong number.
 * The third part of the Hit Points box stays. The box is on the Stats tab
   with the token of the form, and the tab of the form is on the Features
+  tab. A Transform, and a tap on the name of the token, open the Features
   tab.
 * A tap on a marked number opens the popup with the normal value, and a
   second tap outside closes it.
+
+Scenarios:
+
+* **Given** the Stats tab in a Wolf form, **when** the player taps the name
+  of the token, **then** the Features tab opens on the tab "Wild Shape -
+  Wolf".
 
 # What 2024 needs
 
@@ -1797,6 +1818,8 @@ New in this document:
     and "Air Elemental from level 10, 2 uses" and the note "not in your
     content" of the subclass form, and "On the sheet: 40 ft., climb 30 ft."
     of the Monster form.
+28. The unarmed strike of a monk stays in the Attacks box in a keeping
+    form.
 
 # Out of scope
 

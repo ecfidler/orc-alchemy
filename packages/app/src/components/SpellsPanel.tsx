@@ -80,6 +80,8 @@ export interface SpellsPanelProps {
   onPrepare: PrepareSpell;
   /** The spell key of the concentration mark, or null (play state). */
   concentration?: string | null;
+  /** Why the character cannot cast in its form: each Cast button is then disabled with this reason (ORC-659). */
+  noCasting?: string | null;
   /**
    * Casts a spell as one sheet change; the sheet page says what it did in its status toast (ORC-320, ORC-326). Without
    * it, as outside the sheet page, the spell view has no Cast control.
@@ -111,6 +113,7 @@ export function SpellsPanel({
   onPrepare,
   prepareOnly = false,
   concentration = null,
+  noCasting = null,
   onCast,
   onUses,
 }: SpellsPanelProps) {
@@ -140,6 +143,7 @@ export function SpellsPanel({
         onPrepare={onPrepare}
         onDone={prepareOnly ? () => onOpenChange(false) : undefined}
         concentration={concentration}
+        noCasting={noCasting}
         onCast={onCast}
         onUses={onUses}
       />
@@ -295,6 +299,7 @@ function PanelBody({
   onPrepare,
   onDone,
   concentration,
+  noCasting,
   onCast,
   onUses,
 }: {
@@ -308,6 +313,7 @@ function PanelBody({
   onPrepare: PrepareSpell;
   onDone: (() => void) | undefined;
   concentration: string | null;
+  noCasting: string | null;
   onCast: ((action: CastAction) => void) | undefined;
   onUses: SheetPlay["onUses"] | undefined;
 }) {
@@ -454,6 +460,7 @@ function PanelBody({
                       choices={choices}
                       concentration={concentration}
                       concentrationName={concentration && spellName(lookup, concentration, keyToName(concentration))}
+                      noCasting={noCasting}
                       onCast={onCast}
                       phone={phone}
                     />

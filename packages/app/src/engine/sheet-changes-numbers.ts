@@ -2,6 +2,7 @@
 import { UNLIMITED, type Unlimited } from "../resources/amount.ts";
 import { type ResourceEntry, resourceEntries, restTag } from "../resources/sheet-resources.ts";
 import { dieName, type HitDie } from "./hit-dice.ts";
+import { hitPointsNow } from "./hit-points.ts";
 import type { AttackDamage, CantripAttack, Sheet, SheetFeature, Speed, Spellcaster, WeaponAttack } from "./sheet.ts";
 import { allFeatures, specialAttackParts, usesDisplay } from "./sheet-features.ts";
 import { ABILITY_NAMES, beamsNote, bonusStr, capitalized, weaponNotes } from "./sheet-text.ts";
@@ -86,9 +87,8 @@ const single = (label: string, changes: ValueChange[]): NumberLine => ({ label, 
 
 /** Hit points that are full before and after say the same as the maximum, so they have no line. */
 function currentHitPointChange(before: Sheet, after: Sheet): ValueChange[] {
-  const current = (sheet: Sheet) => sheet.currentHitPoints ?? sheet.maxHitPoints;
-  const full = (sheet: Sheet) => current(sheet) >= sheet.maxHitPoints;
-  return full(before) && full(after) ? [] : countChange(null, current(before), current(after));
+  const full = (sheet: Sheet) => hitPointsNow(sheet) >= sheet.maxHitPoints;
+  return full(before) && full(after) ? [] : countChange(null, hitPointsNow(before), hitPointsNow(after));
 }
 
 /** "5d10 and 1d6". */

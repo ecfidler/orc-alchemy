@@ -137,6 +137,14 @@ export function characterOf({ entity, play: storedPlay = engine2014().NEW_PLAY }
   return { ...evaluation, storedPlay, play, ...(play.form && { inForm: formBuildOf(evaluation, play.form) }) };
 }
 
+/** The character with no form: its normal hit points, Hit Dice and values. */
+export function normalCharacter(character: Character2014): Character2014 {
+  if (!character.play.form) return character;
+  const { inForm: _, ...normal } = character;
+  const { form: _form, ...play } = character.play;
+  return { ...normal, play };
+}
+
 /** The id that the engine gives to an id of a feature in an older record, as `class/fighter/Second Wind`. An unknown id stays. */
 export const currentId = ({ built, options }: Pick<CharacterBuild, "built" | "options">, id: string): string => engine2014().featureIdOf(id, built, options);
 

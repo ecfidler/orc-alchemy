@@ -26,15 +26,20 @@ import { useMarkName } from "../state/character.ts";
 type StatusKey = ConditionKey | typeof EXHAUSTION;
 
 export interface ConditionsBoxProps {
-  sheet: Pick<Sheet, "concentration" | "conditions" | "conditionMenu" | "exhaustion">;
+  sheet: Pick<Sheet, "form" | "concentration" | "conditions" | "conditionMenu" | "exhaustion">;
   /** Applies an action of the box. Without it, as on a read-only sheet, the tokens have no X and there is no Add condition menu. */
   onAction?: (action: ConditionAction) => void;
+  /** Ends the form after a click on "Turn back" of its token (ORC-659). */
+  onTurnBack?: () => void;
+  /** Opens the tab of the form after a click on the name of its token (ORC-662). Without it the name is a text. */
+  onOpenForm?: () => void;
   /** On a narrow sheet, the panel that gives a rule popup its width. */
   popupWidthOf?: RefObject<HTMLElement | null> | null;
 }
 
 /**
- * The box "Conditions and statuses": the token of the concentration mark,
+ * The box "Conditions and statuses": the token of the form with its button
+ * "Turn back" (ORC-659), whose name opens the tab of the form, the token of the concentration mark,
  * the condition tokens in the order of the menu, the Unconscious token that
  * the app adds at 0 hit points, the Exhaustion token, then "+ Add
  * condition". A click on the name of a condition opens its rule text; on a
@@ -45,7 +50,7 @@ export interface ConditionsBoxProps {
  * narrow sheet the Add condition menu has the width of the panel (ORC-486).
  * On a read-only sheet the box shows only when it has a token.
  */
-export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxProps) {
+export function ConditionsBox({ sheet, onAction, onTurnBack, onOpenForm, popupWidthOf }: ConditionsBoxProps) {
   const [rule, setRule] = useState<StatusKey | null>(null);
   // What the user added last while this box is open. Its token lands with a slap, and the tokens of a sheet that opens do not.
   const [added, setAdded] = useState<StatusKey | null>(null);
@@ -60,8 +65,15 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
     if (from === 0 || sheet.exhaustion > 0) return;
     const active = document.activeElement;
     if (active && active !== document.body && active.isConnected) return;
-    box.current?.querySelector<HTMLElement>(".ui-chip-add")?.focus();
+    focusAdd(box.current);
   }, [sheet.exhaustion]);
+  // The same after Turn back of the token. Each other end of a form, such as the Undo of a Transform, has a focus of its own.
+  const turnedBack = useRef(false);
+  const inForm = sheet.form !== undefined;
+  useLayoutEffect(() => {
+    if (!inForm && turnedBack.current) focusAdd(box.current);
+    turnedBack.current = false;
+  }, [inForm]);
   if (!onAction && tokens.length === 0) return null;
   return (
     // The wrapper marks the box, so that a layout test can measure the panel without the tokens.
@@ -69,6 +81,25 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
       <FramedBox label="Conditions and statuses">
         <Tokens className="min-h-[30px] max-[719px]:gap-y-2.5">
           {tokens.map((token) => {
+            if (token.kind === "form")
+              return (
+                <Token
+                  key="form"
+                  label={token.name}
+                  groupName={token.name}
+                  marker={markerColor("form")}
+                  {...(onOpenForm ? { onOpen: onOpenForm, openName: `${token.name}: show the stat block` } : { onOpen: undefined })}
+                  endAction={
+                    onTurnBack && {
+                      label: "Turn back",
+                      onClick: () => {
+                        turnedBack.current = true;
+                        onTurnBack();
+                      },
+                    }
+                  }
+                />
+              );
             if (token.kind === "concentration") return <ConcentrationToken key="concentration" spell={token.spell} onAction={onAction} />;
             const status = token.kind === "exhaustion" ? EXHAUSTION : token.condition;
             const shared = {
@@ -107,8 +138,11 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
   );
 }
 
+/** Gives the focus to "+ Add condition". */
+const focusAdd = (box: HTMLElement | null) => box?.querySelector<HTMLElement>(".ui-chip-add")?.focus();
+
 /** The color of the page marker of a token (sheet-colors.css). */
-const markerColor = (status: StatusKey | "concentration") => `var(--condition-${status})`;
+const markerColor = (status: StatusKey | "concentration" | "form") => `var(--condition-${status})`;
 
 /** The props of a token whose name opens a popup. */
 interface StatusTokenProps {

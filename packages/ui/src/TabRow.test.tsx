@@ -136,6 +136,14 @@ test("with the open tab in the menu, the More button makes room for its name", a
   expect(screen.getByRole("menuitemradio", { name: LONG }).getAttribute("aria-checked")).toBe("true");
 });
 
+test("a full tab keeps its whole name, also on the More button", () => {
+  const full = MANY.map((t) => (t.label === LONG ? { ...t, full: true } : t));
+  setWidths(230);
+  render(<Row tabs={full} start={LONG.toLowerCase()} />);
+  expect(screen.getByRole("tab", { name: LONG }).hasAttribute("data-full")).toBe(true);
+  expect(screen.getByRole("tab", { name: "One" }).hasAttribute("data-full")).toBe(false);
+});
+
 test("an end control shows after the tabs, outside the tab list, and is a Tab stop of its own (ORC-475)", () => {
   render(<TabRow label="Shelves" tabs={FEW} value="one" onChange={() => {}} panelId="panel" end={<button type="button">New shelf</button>} />);
   const end = screen.getByRole("button", { name: "New shelf" });

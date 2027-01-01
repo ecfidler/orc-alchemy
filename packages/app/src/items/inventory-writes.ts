@@ -2,6 +2,7 @@
 // one sheet change, which saves at once. item-handlers.ts gives them to the page.
 import { evaluationOf } from "../engine/character-2014.ts";
 import { type Content, type Entity2014, engine2014, type RemovedItem2014 } from "../engine/engine-2014.ts";
+import { withItemMerged } from "../engine/form-play.ts";
 import type { AcPick } from "../engine/play.ts";
 import { useCharacter } from "../state/character.ts";
 import { changeWith, changeWithStatus } from "../state/sheet-change.ts";
@@ -19,10 +20,12 @@ const inventoryOf = (entity: Entity2014, content: Content) => evaluationOf(entit
 
 /**
  * Checks or clears the checkbox "Equipped" or "Attuned" of an item, as one sheet change: it saves at once (ORC-557).
- * Returns the text of the status toast: the toast of an armor swap, or "".
+ * Returns the text of the status toast: the toast of an armor swap, or "". An item that the player equips in the form of a
+ * creature starts merged (ORC-662).
  */
 export const changeEquipped = (content: Content, item: InventoryItem, on: boolean): string =>
-  changeWithStatus(({ entity }) => equipItem(evaluationOf(entity, content), item.identity, on)).status;
+  changeWithStatus(({ entity, play }) => ({ ...equipItem(evaluationOf(entity, content), item.identity, on), play: withItemMerged(play, item.identity) }))
+    .status;
 
 /** Equips the pair of a row of the menu "Show AC for", as one sheet change (ORC-557). Returns the text of the status toast. */
 export const changeWornPair = (content: Content, pick: AcPick): string =>

@@ -8,6 +8,7 @@ import { type FeatureSection, recoveryTag, usesDisplay } from "../engine/sheet-f
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { type Closer, openProps } from "../features/closing.ts";
 import { SheetText } from "./LongText.tsx";
+import { Merged } from "./Merged.tsx";
 import { type CostForm, type Costs, optionCost } from "./ResourceEntries.tsx";
 
 /** The heading of each section of "Features & traits". */
@@ -54,14 +55,23 @@ export function EntrySection({
   closer,
   sticky,
   plainHeading,
+  merged,
   ...costs
-}: { section: FeatureSection; items: SheetFeature[]; onUses?: OnUses; closer?: Closer; sticky?: boolean; plainHeading?: boolean } & Costs) {
+}: {
+  section: FeatureSection;
+  items: SheetFeature[];
+  onUses?: OnUses;
+  closer?: Closer;
+  sticky?: boolean;
+  plainHeading?: boolean;
+  merged?: ReadonlySet<string>;
+} & Costs) {
   return (
     <div className="grid gap-2.5">
       <SectionHeading sticky={sticky} plain={plainHeading}>
         {FEATURE_SECTION_TITLES[section]}
       </SectionHeading>
-      <Features items={items} onUses={onUses} closer={closer} {...costs} />
+      <Features items={items} merged={merged} onUses={onUses} closer={closer} {...costs} />
     </div>
   );
 }
@@ -86,64 +96,77 @@ export const bubbleUses = (id: string, uses: NonNullable<SheetFeature["uses"]>, 
  * resource has its cost button at the right; with uses of its own, the button is under the tag of its bubble.
  * `marks`: each name has the type mark after it, as in a tab other than All. `form`: the form of the cost buttons.
  * `closer`: each name has its chevron, and a closed entry shows its name, its mark, its uses and its cost button
- * (ORC-473).
+ * (ORC-473). `merged`: the identities of the merged items; an entry that such an item gives is muted, with its tag
+ * (ORC-662).
  */
-export function Features({
-  items,
-  onUses,
-  marks = false,
-  form = "all",
-  closer,
-  ...costs
-}: { items: SheetFeature[]; onUses?: OnUses; marks?: boolean; form?: CostForm; closer?: Closer } & Costs) {
+export function Features({ items, merged, ...props }: { items: SheetFeature[]; merged?: ReadonlySet<string> } & EntryProps) {
   return (
     <div className="grid gap-2.5 text-[14.5px]">
-      {items.map((item, i) => {
-        const cost = optionCost(item, costs, form);
-        const mark = marks ? typeMark(item.type) : undefined;
-        const closing = openProps(closer, item.id);
-        const open = closing.open ?? true;
-        return item.uses ? (
-          <UseBubble
-            key={`${i}-${item.name}`}
-            title={item.name}
-            mark={mark}
-            tag={recoveryTag(item.uses)}
-            facts={item.facts}
-            action={cost ?? undefined}
-            {...bubbleUses(item.id, item.uses, onUses)}
-            {...closing}
-          >
-            {item.category && <FeatCategory category={item.category} />}
-            <SheetText name={item.name} text={item.text} />
-          </UseBubble>
-        ) : (
-          <WithCost key={`${i}-${item.name}`} cost={cost}>
-            <div className="grid min-w-0 gap-px" data-closes={closer ? "" : undefined}>
-              <b className="font-semibold">
-                <ClosingName name={item.name} {...closing}>
-                  {item.name}
-                </ClosingName>
-                {/* The 8px gap and the 10.5px text of the mark of a use bubble, so the marks line up; not a word space. */}
-                {mark && <span className="ml-2 font-normal text-[10.5px]">{mark}</span>}
-                {item.category && (
-                  <>
-                    {" "}
-                    <FeatCategory category={item.category} />
-                  </>
-                )}
-              </b>
-              {open && (
-                <div className="ui-closes-text">
-                  <SheetText name={item.name} text={item.text} />
-                  {item.facts && <FactLine facts={item.facts} />}
-                </div>
-              )}
-            </div>
-          </WithCost>
-        );
-      })}
+      {items.map((item, i) => (
+        <Merged key={`${i}-${item.name}`} on={item.source.kind === "item" && (merged?.has(item.source.key) ?? false)}>
+          {(tag) => <Entry item={item} tag={tag} {...props} />}
+        </Merged>
+      ))}
     </div>
+  );
+}
+
+type EntryProps = { onUses?: OnUses; marks?: boolean; form?: CostForm; closer?: Closer } & Costs;
+
+/** A feature. `tag`: a tag after its name and its type mark. */
+function Entry({ item, tag, onUses, marks = false, form = "all", closer, ...costs }: { item: SheetFeature; tag?: ReactNode } & EntryProps) {
+  const cost = optionCost(item, costs, form);
+  const type = marks ? typeMark(item.type) : undefined;
+  const mark =
+    type && tag ? (
+      <>
+        {type} {tag}
+      </>
+    ) : (
+      (type ?? tag)
+    );
+  const closing = openProps(closer, item.id);
+  const open = closing.open ?? true;
+  if (item.uses) {
+    return (
+      <UseBubble
+        title={item.name}
+        mark={mark}
+        tag={recoveryTag(item.uses)}
+        facts={item.facts}
+        action={cost ?? undefined}
+        {...bubbleUses(item.id, item.uses, onUses)}
+        {...closing}
+      >
+        {item.category && <FeatCategory category={item.category} />}
+        <SheetText name={item.name} text={item.text} />
+      </UseBubble>
+    );
+  }
+  return (
+    <WithCost cost={cost}>
+      <div className="grid min-w-0 gap-px" data-closes={closer ? "" : undefined}>
+        <b className="font-semibold">
+          <ClosingName name={item.name} {...closing}>
+            {item.name}
+          </ClosingName>
+          {/* The 8px gap and the 10.5px text of the mark of a use bubble, so the marks line up; not a word space. */}
+          {mark && <span className="ml-2 font-normal text-[10.5px]">{mark}</span>}
+          {item.category && (
+            <>
+              {" "}
+              <FeatCategory category={item.category} />
+            </>
+          )}
+        </b>
+        {open && (
+          <div className="ui-closes-text">
+            <SheetText name={item.name} text={item.text} />
+            {item.facts && <FactLine facts={item.facts} />}
+          </div>
+        )}
+      </div>
+    </WithCost>
   );
 }
 

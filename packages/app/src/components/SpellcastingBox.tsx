@@ -33,12 +33,15 @@ export function SpellcastingBox({
   spellcasting,
   classes,
   narrow,
+  noCasting = false,
   onSpendSlots,
   onOpenSpells,
 }: {
   spellcasting: Spellcasting;
   classes: Sheet["classes"];
   narrow: boolean;
+  /** The character is in a form that cannot cast: the label row says so in red (ORC-659). The slots and the panel still work. */
+  noCasting?: boolean;
   onSpendSlots?: SpendSlots;
   onOpenSpells?: OpenSpells;
 }) {
@@ -72,6 +75,7 @@ export function SpellcastingBox({
     <FramedBox
       label="Spellcasting"
       className="gap-2.5"
+      lead={noCasting ? <span className="block font-sans text-[13px] leading-snug font-semibold text-danger">No casting in this form</span> : undefined}
       action={
         onOpenSpells && (
           <Button icon="sparkles" onClick={() => onOpenSpells()}>

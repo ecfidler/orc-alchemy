@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T18:59:16Z }
+generated: { by: claude-code/agent, at: 2026-12-31T20:51:58Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -267,6 +267,8 @@ The homebrew forms (ORC-195) add these parts. The
   its reason. The tooltip is an ink box with paper text, Inter 13px, at
   most 260px wide, under the button and on top of the page. It shows under
   a mouse, on keyboard focus and after a tap, and Escape hides it.
+  Another control can have the same tooltip (`useTooltip`, ORC-659), for
+  example the normal value of a number with [the form mark](#the-form-mark).
 * **ListRow** (ORC-285): a row of a list as a button, the full width,
   flat, with a hairline under it, and an optional part at its end. It has
   the panel fill under a mouse or the focus. While it is current
@@ -432,7 +434,10 @@ homebrew forms. They have no game words: the app gives the lists.
   lists them. The X stays in `--flag-ink`, and a hover darkens the end
   behind it. Under 720px the name and the X have a tap area 40px high,
   and a marker with a note is set tighter, so Unconscious at 0 hit points
-  and "+ Add condition" stay on one row at 390px.
+  and "+ Add condition" stay on one row at 390px. The end can hold a button
+  with a text in the place of the X, as "Turn back" of the form of the
+  character has (ORC-659): 12.5px in `--flag-ink`, not in caps, and
+  underlined. The end is then as wide as the text, with 10px at each side.
 * **Source tag** (ORC-345): a small box that only shows where a value
   comes from, for example "+2 Race" in an ability box of the builder. It
   is not a Token and not a ui control: it has no X and no action. It has
@@ -731,6 +736,23 @@ round applies them and does not ask the question again.
 A section of this document that names a solid button follows these
 rules. A solid button that does not follow them needs a decision of the
 owner.
+
+## The form mark
+
+A number that the form of a creature changes has a green mark at its top
+right (ORC-659). The [Wild Shape spec](wild-shape.md#the-mark) says which
+numbers have it and what its popup says. The mark is the smaller spark of
+the `sparkles` icon: four blocks around an empty center, in `--success`,
+with no edge and no shadow. It has two sizes:
+
+| Size | Block | Where |
+| --- | --- | --- |
+| 9px | 3px | Armor Class, Initiative, Speed and the modifier of an ability box. |
+| 6px | 2px | A save, a skill, the score of an ability box, Proficiency Bonus, Passive Perception and Hit dice. |
+
+Its top is one block above the top of the digits, and it starts 1px after
+the number. It is out of the flow, so no number moves when it comes or
+goes. On the stroke of the highlighter it has the color of the text there.
 
 # Paper patterns
 
@@ -1468,8 +1490,10 @@ use the same rule: "1d4−1". The builder uses the same rule.
 * Inspiration and proficiency bonus. The Inspiration box is a button, and
   it shows the sticker of The Star when the character has inspiration
   (ORC-647).
-* Saving throws and skills, one line each, with square proficiency marks.
-  Expertise is a ring around the filled square, as on the paper sheet, with
+* Saving throws and skills, one line each, with square proficiency
+  marks. The space between the bonus and the name is 6px wider than a
+  word space, for [the form mark](#the-form-mark) (ORC-659). Expertise
+  is a ring around the filled square, as on the paper sheet, with
   "Expertise" as its accessible name. There is no "expertise" text tag
   (ORC-176). The ability tag after a skill is Inter caps in the label
   size, 10.5px (ORC-485). The tags "worn" and "not proficient", and the
@@ -1619,6 +1643,12 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
   (ORC-486). The caption does not wrap. Where the part is narrow, it runs
   into the padding on both sides, and in a vitals panel narrower than
   330px its letter spacing is −0.03em.
+  In the form of a creature (ORC-659) the box has a third part after a
+  `--rule` line: the normal hit points as text, 17px, with the label
+  "Normal HP". The current / max number has smaller digits when it has
+  no space: 22px from a maximum of 100 in a panel narrower than 330px or
+  of 600px or more, and 24px with the caption, which then has two lines.
+  The box keeps its height.
 * Hit dice: a button with the dice left for each die size ("3 / 5" and
   "d10") and the "Hit dice" label. It opens a popup.
 * Death saves: two rows of three slot circles, successes `--success` and
@@ -1682,6 +1712,12 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     "1d10 Force (2 beams)". A cantrip takes the numbers of the class that
     knows it. A cantrip of a source with no caster numbers, such as a race
     cantrip, has no row.
+
+    In a form (ORC-662), the attacks of the creature are the first rows.
+    The rest of the text of an attack is in 13px `--ink-muted` under its
+    numbers, across the columns, with no line between the two. The other
+    actions are under the table in the form of the stat block. A limited
+    action has its circles after its name, 15px, in the blue of the uses.
 * **Names.** The 2014 sheet takes the name of an item and of a language
   from the content lists of the engine, from the custom magic items and
   from the languages of the loaded packs (ORC-105): "Crossbow, light",
@@ -1707,7 +1743,18 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     is off (ORC-646). The row is one line and does not wrap. The tabs that
     do not fit go in a **More** menu at the end of the row. When the open
     tab is in the menu, the More button shows its name. The text of a name
-    is cut at 128px with three dots, and its title is the full name.
+    is cut at 128px with three dots, and its title is the full name. The
+    tab of a form keeps its full name, at most the width of the row
+    (ORC-662).
+  * **The tab of a form** (ORC-662) has the name of the creature in 24px
+    semibold and its size, type and alignment in 15px italic, with "Turn
+    back" at the right. "Unmerged items" is one line in 13.5px semibold
+    Inter with a chevron. Then comes [the stat block](#the-stat-block).
+  * **An entry with no effect in a form** (ORC-662) has its text and its
+    controls in `--ink-muted`. An item that merged into the form also has
+    the box tag "Merged" after its name. In a replacing form, the line
+    "Your class features, race traits and feats have no effect in this
+    form." is at the top of the tab, in 13px muted Inter.
   * **The All tab** has six sections, each with a small caps heading on a
     rule: Resources (one bubble for each count), Items, Actions, Bonus
     Actions, Reactions, and Features, Traits, and Feats.
@@ -1798,7 +1845,8 @@ that name it are a summary.
   rule, the label row at the bottom of the section. It opens the Spells
   panel. Each spell name is a button with the
   look of plain text, and opens the panel at that spell. The builder
-  preview has neither.
+  preview has neither. In a form that cannot cast, "No casting in this
+  form" is at the start of the rule, in semibold `--danger` (ORC-659).
 
 * **The boxes:** a shaded row of large boxes in the style of the AC row:
   spell save DC, spell attack and spellcasting ability. Sources with the
@@ -1876,8 +1924,8 @@ The stat block of a creature prints as lines, as the SRD does (ORC-655).
 What it shows, and in which order, is in
 [`wild-shape.md` § The stat block](wild-shape.md#the-stat-block).
 
-* **The text** is 16px. Each fact is a semibold label and its value on one
-  line. A long value wraps.
+* **The text** is 16px, and 15px in the tab of a form. Each fact is a
+  semibold label and its value on one line. A long value wraps.
 * **The groups** are the defenses, the ability scores and the other facts.
   A 1.5px rule in `--ink` is over the first group, between two groups and
   under the last one. A group with no line has no rule.

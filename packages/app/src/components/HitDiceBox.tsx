@@ -6,6 +6,8 @@
 import { Button, CurrentMax, FramedBox, Label, NumberField, SmallPopup, selectOnFocus } from "@orc-alchemy/ui";
 import { type KeyboardEvent, type RefObject, useId, useRef, useState } from "react";
 import { dieName, type HitDiceAction, type HitDie, rollDie, validRoll } from "../engine/hit-dice.ts";
+import type { FormMark } from "../engine/sheet-form.ts";
+import { useMarkPopup, WithMark } from "./FormMark.tsx";
 
 /** The note when the Roll field of a row has no valid roll. */
 export const rollProblem = (die: number) => `Type a roll from 1 to ${die} for the ${dieName(die)}.`;
@@ -90,6 +92,8 @@ export function HitDiceRow({ hitDie, onSpend, onRegain, disabled = false, onRefu
 }
 
 export interface HitDiceBoxProps {
+  /** The form mark of the dice, with the normal ones; null or absent for none (ORC-659). */
+  mark?: FormMark | null;
   /** The hit dice by die size, the largest die first. */
   dice: HitDie[];
   /** Applies an action of the popup. Without it, the box shows the dice and is not a button, as in the builder preview. */
@@ -108,9 +112,10 @@ export interface HitDiceBoxProps {
  * The dice left and the dice in all for each die size: "3 / 5" with "d10".
  * One die size shows large, with the size under it; more sizes show one
  * line each. The number left keeps the width of the number in all, so a
- * spent die moves nothing.
+ * spent die moves nothing. A form has one die size, so only that one can
+ * have the form mark.
  */
-function DicePairs({ dice }: { dice: HitDie[] }) {
+function DicePairs({ dice, mark = null }: { dice: HitDie[]; mark?: FormMark | null }) {
   const pair = ({ left, total }: HitDie) => <CurrentMax current={left} max={total} reserve={total} />;
   const die = (hitDie: HitDie) => (
     <span className="font-sans text-[11px] leading-none font-semibold tracking-[0.06em] text-ink-muted">{dieName(hitDie.die)}</span>
@@ -119,7 +124,9 @@ function DicePairs({ dice }: { dice: HitDie[] }) {
     const [only] = dice as [HitDie];
     return (
       <span className="grid justify-items-center gap-0.5 tabular-nums">
-        <span className="text-2xl leading-[1.1]">{pair(only)}</span>
+        <span className="text-2xl leading-[1.1]">
+          <WithMark mark={mark}>{pair(only)}</WithMark>
+        </span>
         {die(only)}
       </span>
     );
@@ -145,10 +152,11 @@ function DicePairs({ dice }: { dice: HitDie[] }) {
  * the popup keeps no space for it (ORC-486). After an action, the popup
  * closes. On a hover or the focus, the box gets an inset ring.
  */
-export function HitDiceBox({ dice, onAction, popupWidthOf, random, onRefusal, className }: HitDiceBoxProps) {
+export function HitDiceBox({ mark = null, dice, onAction, popupWidthOf, random, onRefusal, className }: HitDiceBoxProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const popup = useMarkPopup(mark);
 
   if (!onAction)
     return (
@@ -184,8 +192,9 @@ export function HitDiceBox({ dice, onAction, popupWidthOf, random, onRefusal, cl
               data-hd-button
               aria-label={hitDiceName(dice)}
               className="touch-mark -mx-2.5 -mt-2 grid cursor-pointer content-center px-1 pt-2 outline-none"
+              {...popup.trigger}
             >
-              <DicePairs dice={dice} />
+              <DicePairs dice={dice} mark={mark} />
             </Button>
           }
         >
@@ -203,6 +212,7 @@ export function HitDiceBox({ dice, onAction, popupWidthOf, random, onRefusal, cl
             ))}
           </div>
         </SmallPopup>
+        {popup.tooltip}
       </FramedBox>
     </div>
   );

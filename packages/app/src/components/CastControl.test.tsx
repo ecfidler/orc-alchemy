@@ -18,7 +18,7 @@ const sheetOfFile = (name: string): Sheet => sheetOf(strictCharacter(name));
 const cleric = () => sheetOfFile("life-cleric-9");
 
 /** Renders the open panel at a spell, as the sheet page does; `onCast` undefined is a panel with no Cast control. */
-async function renderPanel(at: SpellRef, onCast?: (action: CastAction) => void, concentration: string | null = null, sheet = cleric()) {
+async function renderPanel(at: SpellRef, onCast?: (action: CastAction) => void, concentration: string | null = null, sheet = cleric(), noCasting?: string) {
   const router = createMemoryRouter(
     [
       {
@@ -35,6 +35,7 @@ async function renderPanel(at: SpellRef, onCast?: (action: CastAction) => void, 
             onPrepare={() => {}}
             concentration={concentration}
             onCast={onCast}
+            noCasting={noCasting}
           />
         ),
       },
@@ -194,4 +195,15 @@ test("a spell with no Cast control shows the concentrating line while the mark i
   cleanup();
   const other = await renderPanel({ key: "light", source: "Cleric" }, () => {}, "bless");
   expect(other.queryByText(CONCENTRATING)).toBeNull();
+});
+
+test("in a form that cannot cast, each control of a cast is disabled with the reason, and the mark stays (ORC-659)", async () => {
+  const onCast = vi.fn();
+  const reason = "You cannot cast spells in Wild Shape before druid level 18.";
+  const view = await renderPanel(BLESS, onCast, "bless", cleric(), reason);
+  const cast = view.getByRole("button", { name: /^Cast/, description: new RegExp(reason) });
+  expect(cast.getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(cast);
+  expect(onCast).not.toHaveBeenCalled();
+  expect(view.getByText(CONCENTRATING)).toBeTruthy();
 });

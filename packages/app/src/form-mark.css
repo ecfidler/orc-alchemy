@@ -1,0 +1,25 @@
+/*
+ * The mark of a number that the form of a creature changes (ORC-659, docs/design/wild-shape.md "The mark" and
+ * docs/design/theme.md "The form mark"): the small spark of the `sparkles` icon, four blocks around an empty center. It is
+ * out of the flow, so no number moves when it comes or goes. Its top is one block above the top of the digits.
+ */
+.form-mark {
+  --block: 2px;
+  position: absolute;
+  left: calc(100% + 1px);
+  top: calc(0.03em - var(--block));
+  width: calc(3 * var(--block));
+  height: calc(3 * var(--block));
+  background: var(--success);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h1v1H1zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z'/%3E%3C/svg%3E")
+    0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.form-mark[data-large] {
+  --block: 3px;
+}
+/* On the stroke of the highlighter, the mark has the color of the text there. */
+.ui-highlighter .form-mark {
+  background: currentColor;
+}

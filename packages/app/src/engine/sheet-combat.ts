@@ -1,6 +1,6 @@
 // The Armor Class, the speeds and the attacks of the 2014 sheet, from the character of the new engine (character-2014.ts).
 import type { Character2014 } from "./character-2014.ts";
-import type { Built2014 } from "./engine-2014.ts";
+import { type Built2014, engine2014 } from "./engine-2014.ts";
 import type { ArmorClassOption, CantripAttack, Named, Sheet, Speed, WeaponAttack } from "./sheet.ts";
 import { bonusStr, byName, capitalized } from "./sheet-text.ts";
 
@@ -14,6 +14,21 @@ const byPair = (a: ArmorClassOption, b: ArmorClassOption) =>
 const armorName = ({ carriedArmors }: Built2014, key: string | null): Named | null =>
   key === null ? null : { key, name: carriedArmors.findLast((armor) => armor.key === key)?.name ?? key };
 
+type AcOption = Built2014["armorClassOptions"][number];
+
+/** A row for each pair of an armor and a shield, with the best AC of its options. `armorOf` names the armor of an option. */
+function pairRows(
+  built: Built2014,
+  armorOf: (option: AcOption) => Named | null,
+  stateOf: (options: readonly AcOption[], first: AcOption) => Pick<ArmorClassOption, "worn" | "shown">,
+): ArmorClassOption[] {
+  const pairs = Map.groupBy(built.armorClassOptions, (option) => `${armorOf(option)?.key ?? ""}/${option.shield ?? ""}`);
+  return [...pairs.values()].map((options) => {
+    const [first] = options as [AcOption];
+    return { armor: armorOf(first), shield: armorName(built, first.shield), ac: Math.max(...options.map(({ ac }) => ac)), ...stateOf(options, first) };
+  });
+}
+
 /**
  * The AC and the rows of the table "AC by armor". The row of the worn pair shows. It is worn when the user chose the pair;
  * else the pair is the best one, and no row has the tag (inventory.md "How the app reads a saved character").
@@ -23,17 +38,36 @@ export function armorRows({ entity, built }: Character2014): Pick<Sheet, "armorC
   // An AC pick of an older record that is not in the table is not the worn pair.
   const isPicked = (acPick?.armor ?? null) === (built.wornArmor ?? null) && (acPick?.shield ?? null) === (built.shield ?? null);
   const isChosen = wornArmor !== undefined || wieldedShield !== undefined || (acPick !== undefined && isPicked);
-  const pairs = Map.groupBy(built.armorClassOptions, ({ armor, shield }) => `${armor ?? ""}/${shield ?? ""}`);
-  const rows = [...pairs.values()].map((options): ArmorClassOption => {
-    const [{ armor, shield }] = options as [(typeof options)[number]];
-    const shown = armor === built.wornArmor && shield === built.shield;
-    return { armor: armorName(built, armor), shield: armorName(built, shield), ac: Math.max(...options.map(({ ac }) => ac)), worn: shown && isChosen, shown };
-  });
+  const rows = pairRows(
+    built,
+    ({ armor }) => armorName(built, armor),
+    (_, { armor, shield }) => {
+      const shown = armor === built.wornArmor && shield === built.shield;
+      return { worn: shown && isChosen, shown };
+    },
+  );
   return { armorClass: built.armorClass, armorClassOptions: rows.sort(byPair) };
 }
 
+/**
+ * The rows in the form of a creature (wild-shape.md "Armor Class"): the one of the stat block first, with its name as the
+ * name of the armor, then the ones of the formulas and of the armor that the form wears. The row whose AC counts shows.
+ */
+export function armorRowsInForm(built: Built2014): Pick<Sheet, "armorClass" | "armorClassOptions"> {
+  const { FORM_AC_KEY, isFormulaOption } = engine2014();
+  const armorOf = (option: AcOption): Named | null => {
+    if (!isFormulaOption(option, FORM_AC_KEY)) return armorName(built, option.armor);
+    // The name of the option has the shield too, which the sheet adds by itself.
+    const shield = armorName(built, option.shield);
+    return { key: FORM_AC_KEY, name: shield ? option.name.replace(` + ${shield.name}`, "") : option.name };
+  };
+  const rows = pairRows(built, armorOf, (options) => ({ worn: false, shown: options.some(({ key }) => key === built.armorClassFormula) }));
+  const isForm = ({ armor }: ArmorClassOption) => armor?.key === FORM_AC_KEY;
+  return { armorClass: built.armorClass, armorClassOptions: rows.sort((a, b) => Number(isForm(b)) - Number(isForm(a)) || byPair(a, b)) };
+}
+
 /** The special speeds that the sheet shows after the walking speed, in their order. */
-const SPECIAL_SPEEDS = ["swim", "fly", "climb", "burrow"] as const;
+export const SPECIAL_SPEEDS = ["swim", "fly", "climb", "burrow"] as const;
 
 /**
  * The speeds: the walking speed, then the special ones. A bonus that ends in some armor, such as Fast Movement, gives the

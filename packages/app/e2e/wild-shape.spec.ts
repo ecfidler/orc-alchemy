@@ -3,7 +3,7 @@
 // of the browser, the keys, and the two views of a phone.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { openWithValues, showFeatures, storedPlay, storedValues } from "./play-helpers.ts";
+import { layoutOf, openWithValues, showFeatures, statusLine, storedPlay, storedValues, toast } from "./play-helpers.ts";
 
 /** Druid 5 with a quarterstaff and a shield. */
 const DRUID = join(import.meta.dirname, "druid-5.strict.json");
@@ -135,4 +135,128 @@ test("on a phone the popup has two views, 40px controls and no sideways scroll",
   expect(await small()).toEqual([]);
   await back.click();
   await expect(row(page, "Wolf")).toBeFocused();
+});
+
+// ORC-659, "The sheet in a form".
+const box = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
+async function becomeWolf(page: Page) {
+  await openPopup(page);
+  await row(page, "Wolf").click();
+  await transform(page).click();
+  await expect(popup(page)).toHaveCount(0);
+}
+/** The sizes of the saves and the skills, and the place of each line in them. */
+const numbers = async (page: Page) => {
+  const parts = [];
+  for (const name of ["Saving Throws", "Skills"]) parts.push(await layoutOf(box(page, name), "[data-form-mark]"));
+  return parts.map((lines) => lines.filter((line, i) => i === 0 || line.startsWith("LI ")));
+};
+
+test("a form moves no line of the saves and the skills, and its values stay after a reload; Turn back and its Undo are stored", async ({ page }) => {
+  await openWithValues(page, DRUID, seen(["wolf", "Wolf"]));
+  await showFeatures(page);
+  const before = await numbers(page);
+  const hitPoints = page.getByRole("button", { name: /^Hit points, / });
+  const { height } = (await hitPoints.boundingBox())!;
+  await becomeWolf(page);
+  expect(await numbers(page)).toEqual(before);
+  expect((await hitPoints.boundingBox())!.height).toBe(height);
+
+  await page.reload();
+  await expect(hitPoints).toHaveText("11 / 11");
+  await page.getByRole("button", { name: "Turn back" }).click();
+  await expect(statusLine(page)).toHaveText("Turned back from Wolf.");
+  await expect(page.getByRole("button", { name: "Add condition" })).toBeFocused();
+  await expect.poll(async () => (await storedPlay(page)).form ?? null).toBeNull();
+  await toast(page).getByRole("button", { name: "Undo" }).click();
+  await expect(hitPoints).toHaveText("11 / 11");
+  await expect.poll(() => storedPlay(page)).toMatchObject({ form: { source: "wild-shape", creature: { key: "wolf" } } });
+});
+
+// Only a browser scrolls a list and measures the tab row.
+test("the tab of the form opens at the start of a scrolled list", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await openWithValues(page, DRUID, seen(["wolf", "Wolf"]));
+  // By its CSS, because the popup hides the page from the roles.
+  const list = page.locator('[data-features-box] [role="tabpanel"]');
+  const toEnd = () => list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  const top = () => list.evaluate((element) => element.scrollTop);
+  await openPopup(page);
+  await toEnd();
+  expect(await top()).toBeGreaterThan(0);
+  await row(page, "Wolf").click();
+  await transform(page).click();
+  await expect(page.getByRole("tab", { name: "Wild Shape - Wolf" })).toBeFocused();
+  expect(await top()).toBe(0);
+  await toEnd();
+  expect(await top()).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Wild Shape - Wolf: show the stat block" }).click();
+  expect(await top()).toBe(0);
+  await toEnd();
+  await toast(page).getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("tab", { name: "All", exact: true })).toBeFocused();
+  expect(await top()).toBe(0);
+});
+
+test("the normal value shows under a mouse and with the keyboard focus, and Escape and a scroll hide it", async ({ page }) => {
+  await openWithValues(page, DRUID, seen(["wolf", "Wolf"]));
+  await becomeWolf(page);
+  const stealth = page.getByRole("button", { name: /^Stealth \+4\. Value modified by Wild Shape\. Normal Value: / });
+  const normal = page.locator(".ui-tooltip").filter({ hasText: "Value modified by Wild Shape" });
+  await stealth.hover();
+  await expect(normal).toContainText("Normal Value: ");
+  await page.mouse.wheel(0, 40);
+  await expect(normal).toHaveCount(0);
+  await page.mouse.move(0, 0);
+  // The keyboard focus of the number before it moves to this one.
+  await stealth.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(stealth).toBeFocused();
+  await expect(normal).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(normal).toHaveCount(0);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("a tap on a marked number shows its normal value, and a tap outside hides it; Turn back has a tap area of 40px", async ({ page }) => {
+    await openWithValues(page, DRUID, seen(["wolf", "Wolf"]));
+    await becomeWolf(page);
+    await expect(page.getByRole("tab", { name: "Wild Shape - Wolf" })).toBeFocused();
+    await page.getByRole("tab", { name: "Stats", exact: true }).tap();
+    const normal = page.locator(".ui-tooltip");
+    await page.getByRole("button", { name: /^Stealth \+4\. / }).tap();
+    await expect(normal).toContainText("Normal Value: ");
+    await page.getByRole("heading", { level: 1 }).tap();
+    await expect(normal).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    const turnBack = page.getByRole("button", { name: "Turn back" });
+    await turnBack.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = (await turnBack.boundingBox())!;
+    expect(height).toBeLessThan(40);
+    await page.touchscreen.tap(x + width / 2, y - 4);
+    await expect(turnBack).toHaveCount(0);
+  });
+
+  test("the tab of a form with a long name fills the row, and the Undo of the Transform gives the focus to the tab that opens", async ({ page }) => {
+    const tabs = ["Combat", "Exploration", "Conversation"].map((name, i) => ({ "~:id": `user/${i + 1}`, "~:name": name }));
+    await openWithValues(page, DRUID, { ...seen(["giant-wolf-spider", "Giant Wolf Spider"]), "~:orc-alchemy.sheet/organization": { "~:user-tabs": tabs } });
+    await openPopup(page);
+    await row(page, "Giant Wolf Spider, Climbs").tap();
+    await transform(page).tap();
+    const name = "Wild Shape - Giant Wolf Spider";
+    const form = page.getByRole("tab", { name });
+    await expect(form).toBeFocused();
+    // The name is not cut.
+    expect(await form.evaluate((element) => [element, ...element.children].every((part) => part.scrollWidth <= part.clientWidth + 1))).toBe(true);
+    // The page scrolls here, and not the list.
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const listTop = async () => (await page.locator('[data-features-box] [role="tabpanel"]').boundingBox())!.y;
+    expect(await listTop()).toBeLessThan(0);
+    await toast(page).getByRole("button", { name: "Undo" }).tap();
+    await expect(page.getByRole("tab", { name: "All", exact: true })).toBeFocused();
+    expect(await listTop()).toBeGreaterThan(0);
+  });
 });

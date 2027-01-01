@@ -2,65 +2,55 @@
 
 import { ShadedPanel } from "@orc-alchemy/ui";
 import { useRef } from "react";
-import { AC_MENU_TITLE, acBoxName, acMenu } from "../engine/ac-pick.ts";
+import { acBoxName, acMenu, acMenuTitle } from "../engine/ac-pick.ts";
 import { DEAD_CAUSE, isDeadOfExhaustion, maxCaption } from "../engine/conditions.ts";
-import type { Sheet } from "../engine/sheet.ts";
+import { hitPointsNow } from "../engine/hit-points.ts";
+import type { Sheet, Speed } from "../engine/sheet.ts";
+import { formMark, hitDiceText, speedsText } from "../engine/sheet-form.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
 import { useMarkName } from "../state/character.ts";
 import { ConditionsBox } from "./ConditionsBox.tsx";
 import { DeathSavesBox } from "./DeathSavesBox.tsx";
+import { MarkedNumber, useMarkPopup, WithMark } from "./FormMark.tsx";
 import { HitDiceBox } from "./HitDiceBox.tsx";
 import { HitPointsBox } from "./HitPointsBox.tsx";
 import { RowBox, type RowBoxMenu } from "./sheet-parts.tsx";
 
+interface VitalsPanelProps {
+  sheet: Sheet;
+  preview: boolean;
+  narrow: boolean;
+  play: SheetPlay | undefined;
+  /** Opens the tab of the form, after a click on the name of its token. */
+  onOpenForm?: () => void;
+}
+
 /** The vitals panel. `preview` and `play` are the props of CharacterSheet; `narrow` is a sheet under 720px. */
-export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; preview: boolean; narrow: boolean; play: SheetPlay | undefined }) {
+export function VitalsPanel({ sheet, preview, narrow, play, onOpenForm }: VitalsPanelProps) {
   const vitals = useRef<HTMLDivElement>(null);
   // The name of the spell of the concentration mark, for the status text when the hit points go to 0 and it ends (ORC-486).
   const markName = useMarkName(sheet.concentration ?? "");
+  const acMark = formMark(sheet, ({ armorClass }) => String(armorClass));
+  const acPopup = useMarkPopup(acMark);
+  const menu = armorClassMenu(sheet, play, acMark?.normal);
   return (
     // The wrapper gives the panel's width to a popup of the Hit points box on a narrow sheet.
     <div ref={vitals} className="grid">
       <ShadedPanel className="@container/vitals">
         <div className="flex justify-evenly gap-2">
           {/* With play, the box is a button that opens the menu "Show AC for" (ORC-325, ORC-486). A pick equips its pair (ORC-557). */}
-          <RowBox label="Armor Class" shield menu={armorClassMenu(sheet, play)}>
-            {sheet.armorClass}
+          <RowBox label="Armor Class" shield menu={menu && { ...menu, tooltipTrigger: acPopup.trigger }}>
+            <WithMark mark={acMark} large>
+              {sheet.armorClass}
+            </WithMark>
           </RowBox>
+          {acPopup.tooltip}
           <RowBox label="Initiative" besideShield>
-            {bonusStr(sheet.initiative)}
+            <MarkedNumber name="Initiative" text={bonusStr(sheet.initiative)} mark={formMark(sheet, ({ initiative }) => bonusStr(initiative))} large />
           </RowBox>
           <RowBox label="Speed" besideShield>
-            {/* Only the first speed's number is large. Its qualifier and the other speeds are small lines under it. When a
-            condition changes the speed, a caption in red caps gives the cause in the place of the qualifier (ORC-322).
-            On the sheet with play controls, the first speed keeps the line of the caption, so a cause moves nothing. A
-            character with no race has no speed: "—" with the muted caption "No race", or the cause of a condition (ORC-485).
-            A dead character has no speed: "—" with the caption "Dead" (ORC-486). */}
-            {sheet.speeds.map((speed, i) => {
-              const noSpeed = i === 0 && ((sheet.race === null && speed.feet === 0) || sheet.speedCause === DEAD_CAUSE);
-              const caption = i === 0 ? (sheet.speedCause ?? (noSpeed ? "No race" : speed.label)) : speed.label;
-              return (
-                <span key={i} className={i === 0 ? "block" : "block font-sans text-[11px] leading-snug text-ink-muted"}>
-                  {noSpeed ? "—" : `${speed.feet} ft.`}
-                  {(caption || (i === 0 && play)) && (
-                    <>
-                      {" "}
-                      <span
-                        data-speed-caption={i === 0 ? "" : undefined}
-                        className={
-                          i === 0
-                            ? `block min-h-[1lh] font-sans text-[10.5px] leading-tight tracking-[0.08em] uppercase ${sheet.speedCause ? "font-semibold text-danger" : "font-medium text-ink-muted"}`
-                            : undefined
-                        }
-                      >
-                        {caption}
-                      </span>
-                    </>
-                  )}
-                </span>
-              );
-            })}
+            <Speeds sheet={sheet} keepsCaption={play !== undefined} />
           </RowBox>
         </div>
         {/* The three boxes share a row only when the panel is wide enough for the death save circles. The Death saves box
@@ -76,12 +66,13 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
           }
         >
           <HitPointsBox
-            current={sheet.currentHitPoints ?? sheet.maxHitPoints}
+            current={hitPointsNow(sheet)}
             // A character with no class has no hit points: the box is empty (ORC-342).
             max={sheet.classes.length > 0 ? sheet.maxHitPoints : null}
             caption={maxCaption(sheet)}
             temp={sheet.tempHitPoints}
             temporary={!preview}
+            normal={sheet.form && { current: hitPointsNow(sheet.form.normal), max: sheet.form.normal.maxHitPoints }}
             onAction={play && ((action) => play.onHitPoints(action.kind === "remove-temp" || !sheet.concentration ? action : { ...action, markName }))}
             onRefusal={play?.onRefusal}
             popupWidthOf={narrow ? vitals : null}
@@ -89,6 +80,7 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
           />
           <HitDiceBox
             dice={sheet.hitDice}
+            mark={formMark(sheet, hitDiceText)}
             onAction={sheet.hitDice.length > 0 ? play?.onHitDice : undefined}
             onRefusal={play?.onRefusal}
             popupWidthOf={narrow ? vitals : null}
@@ -103,9 +95,63 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
             />
           )}
         </div>
-        <ConditionsBox sheet={sheet} onAction={play?.onConditions} popupWidthOf={narrow ? vitals : null} />
+        <ConditionsBox
+          sheet={sheet}
+          onAction={play?.onConditions}
+          onTurnBack={play?.onTurnBack}
+          onOpenForm={play && onOpenForm}
+          popupWidthOf={narrow ? vitals : null}
+        />
       </ShadedPanel>
     </div>
+  );
+}
+
+/**
+ * The speeds. Only the first speed's number is large. Its qualifier and the other speeds are small lines under it. When a
+ * condition changes the speed, a caption in red caps gives the cause in the place of the qualifier (ORC-322). On the
+ * sheet with play controls, the first speed keeps the line of the caption, so a cause moves nothing. A character with no
+ * race has no speed: "—" with the muted caption "No race", or the cause of a condition (ORC-485). A dead character has no
+ * speed: "—" with the caption "Dead" (ORC-486). In a form, the box has one form mark for all its speeds, on the first one,
+ * and a speed of the stat block that has no numbers shows as its text, in the size of the small lines (ORC-659).
+ */
+function Speeds({ sheet, keepsCaption }: { sheet: Sheet; keepsCaption: boolean }) {
+  const [first, ...others] = sheet.speeds;
+  return (
+    <>
+      {first && <FirstSpeed sheet={sheet} speed={first} keepsCaption={keepsCaption} />}
+      {others.map(({ feet, label }, i) => (
+        <span key={i} className="block font-sans text-[11px] leading-snug text-ink-muted">
+          {feet} ft. {label}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function FirstSpeed({ sheet, speed, keepsCaption }: { sheet: Sheet; speed: Speed; keepsCaption: boolean }) {
+  const { race, form, speedCause } = sheet;
+  const hasNoRace = race === null && !form && speed.feet === 0;
+  const noSpeed = hasNoRace || speedCause === DEAD_CAUSE;
+  const caption = speedCause ?? (noSpeed ? "No race" : speed.label);
+  const text = noSpeed ? null : form?.speedText;
+  return (
+    <span className="block">
+      <span className={text ? "block max-w-32 font-sans text-[11px] leading-snug" : undefined}>
+        <MarkedNumber name="Speed" text={noSpeed ? "—" : (text ?? `${speed.feet} ft.`)} mark={formMark(sheet, speedsText)} large />
+      </span>
+      {(caption || keepsCaption) && (
+        <>
+          {" "}
+          <span
+            data-speed-caption=""
+            className={`block min-h-[1lh] font-sans text-[10.5px] leading-tight tracking-[0.08em] uppercase ${speedCause ? "font-semibold text-danger" : "font-medium text-ink-muted"}`}
+          >
+            {caption}
+          </span>
+        </>
+      )}
+    </span>
   );
 }
 
@@ -114,13 +160,13 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
  * row: then the box is not a button. Until the handler is there (the Inventory data loads), the rows are disabled, so
  * the box does not change from a box to a button after the page shows (sheet-interactivity.md "No layout shift").
  */
-function armorClassMenu(sheet: Sheet, play: SheetPlay | undefined): RowBoxMenu | undefined {
+function armorClassMenu(sheet: Sheet, play: SheetPlay | undefined, normal: string | undefined): RowBoxMenu | undefined {
   if (!play || sheet.armorClassOptions.length === 0) return undefined;
   const onAcPick = play.onAcPick;
   const { entries, checked, pickOf } = acMenu(sheet.armorClassOptions);
   return {
     name: acBoxName(sheet.armorClass),
-    title: AC_MENU_TITLE,
+    title: acMenuTitle(normal),
     items: entries.map((entry) => [entry.value, entry.text, entry.note] as const),
     checked,
     disabledValues: onAcPick ? undefined : entries.map((entry) => entry.value),

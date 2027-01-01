@@ -34,12 +34,14 @@ import { currentId, evaluationOf } from "../engine/character-2014.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import { type ConcentrationNote, conditionsChange } from "../engine/conditions.ts";
 import { EngineGate } from "../engine/EngineGate.tsx";
+import { formItemsChange, formSpentChange } from "../engine/form-play.ts";
 import { hitDiceChange } from "../engine/hit-dice.ts";
 import { hitPointsChange } from "../engine/hit-points.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
 import { deathSavesChange, inspirationChange, type PlayUndo, slotsChange, undoChange, usesChange } from "../engine/play-change.ts";
 import { restChange } from "../engine/rest.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
+import { formAcChange, sheetInForm, turnBackChange } from "../engine/sheet-form.ts";
 import type { SlotGroup } from "../engine/spells.ts";
 import type { Inventory } from "../items/inventory.ts";
 import { itemHandlers } from "../items/item-handlers.ts";
@@ -62,13 +64,14 @@ type OpenCharacterProps = { inventory?: Inventory | null; actions: SheetRender; 
  * change on its way to the record is not one), then the page's
  * `actions`, which get the id and the sheet, as `children` do. A draft found on open saves at
  * once; a note under the row says so only when that save fails (ORC-488).
- * With `inventory`, the sheet has the item rows, without the engine entries that the items replace (ORC-562).
+ * With `inventory`, the sheet has the item rows, without the engine entries that the items replace (ORC-562). The sheet of
+ * a character in the form of a creature has the values of the form (ORC-659).
  */
 function OpenCharacter({ inventory, actions, children }: OpenCharacterProps) {
   const { id } = useParams() as { id: string };
   const openId = useCharacter((state) => state.id);
   const { sheet: engineSheet, dirty, unsaved } = useOpenCharacter();
-  const sheet = useMemo(() => engineSheet && sheetWithItems(engineSheet, inventory), [engineSheet, inventory]);
+  const sheet = useMemo(() => engineSheet && sheetWithItems(sheetInForm(engineSheet), inventory), [engineSheet, inventory]);
   // The problem keeps the id of its character: at the address of another character, the frame of this one does not show.
   const [problem, setProblem] = useState<{ id: string; kind: "missing" | "unreadable" } | null>(null);
   const shown = problem?.id === id ? problem.kind : null;
@@ -197,6 +200,7 @@ function SheetPage() {
   const [spells, setSpells] = useState<{ open: boolean; at?: SpellRef }>({ open: false });
   // The popup that picks a form (ORC-657).
   const [transforming, setTransforming] = useState(false);
+  const [formStarts, setFormStarts] = useState(0);
   // The status toast of the sheet (ORC-326): what the last action changed, also a cast in the Spells panel. It starts
   // empty, and it belongs to its character. Each action gives the text a new key, so that the toast shows a text that
   // is the same as the last one again, and a screen reader reads it again. The concentration note comes with Damage;
@@ -307,6 +311,21 @@ function SheetPage() {
                 say("");
               },
               ...itemHandlers(content, { say, refuse }),
+              // In a form, the menu "Show AC for" picks the row for this form and equips nothing.
+              ...(sheet.form && { onAcPick: (pick) => say(changePlay(formAcChange(pick)).status) }),
+              formStarts,
+              onFormUses: (name, spent) => {
+                changePlay(formSpentChange(name, spent));
+                say("");
+              },
+              onFormItems: (unmerged) => {
+                changePlay(formItemsChange(unmerged));
+                say("");
+              },
+              onTurnBack: () => {
+                const { status: text, undo } = changePlay(turnBackChange);
+                say(text, { undo });
+              },
               statusItem,
               // A chevron changes the view, not the play state, so the toast keeps its text.
               closed,
@@ -315,7 +334,14 @@ function SheetPage() {
               onOrganization: changeOrganization,
             }}
           />
-          <WildShapePopup open={transforming} onOpenChange={setTransforming} accent={sheet.style.color} inventory={inventory} say={say} />
+          <WildShapePopup
+            open={transforming}
+            onOpenChange={setTransforming}
+            accent={sheet.style.color}
+            inventory={inventory}
+            say={say}
+            onStart={() => setFormStarts((n) => n + 1)}
+          />
           {sheet.spellcasting && (
             <SpellsPanel
               open={spells.open}
@@ -329,6 +355,7 @@ function SheetPage() {
               onPrepare={prepareSpell}
               onUses={changeUses}
               concentration={sheet.concentration}
+              noCasting={sheet.form?.noCasting}
               onCast={(action) => {
                 const { status: text, undo } = changePlay(castChange(action));
                 say(text, { undo });

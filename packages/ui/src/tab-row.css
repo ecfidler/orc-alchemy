@@ -22,7 +22,7 @@
   /* The text of a name is cut at 128px with three dots. The ink line of the open tab covers the rule. */
   .ui-tab-row-tab {
     flex: none;
-    max-width: 132px;
+    max-width: var(--tab-max, 132px);
     margin-bottom: -1px;
     padding: 6px 2px;
     overflow: hidden;
@@ -54,9 +54,17 @@
     margin-left: auto;
   }
   .ui-tab-row-more-text {
-    max-width: 132px;
+    max-width: var(--tab-max, 132px);
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* A tab with its full name: a name wider than the row is cut at the row. The measured copy keeps its own width. */
+  .ui-tab-row-tab[data-full] {
+    --tab-max: 100%;
+  }
+  .ui-tab-row-list:not(.ui-tab-row-measure) > .ui-tab-row-more[data-full] {
+    flex: 0 1 auto;
+    min-width: 0;
   }
   .ui-tab-row-caret {
     flex: none;
@@ -122,7 +130,7 @@
   }
   .ui-tab-row[data-line="tape"] .ui-tab-row-tab {
     min-width: 56px;
-    max-width: 146px;
+    max-width: var(--tab-max, 146px);
     padding-inline: 9px;
     padding-bottom: 14px;
     text-align: center;
@@ -169,7 +177,7 @@
       padding-inline: 7px;
     }
     .ui-tab-row[data-line="tape"] .ui-tab-row-tab:not(.ui-tab-row-more) {
-      max-width: 142px;
+      max-width: var(--tab-max, 142px);
     }
     .ui-tab-row[data-line="tape"] .ui-tab-row-tab,
     .ui-tab-row[data-line="tape"] > .ui-tab-row-end > .ui-button:where([data-variant="bare"]) {

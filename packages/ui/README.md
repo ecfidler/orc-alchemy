@@ -76,6 +76,14 @@ bun run test       # vitest
     `Button`, and it stays the same element, so it keeps the focus. It
     takes the other props of `Button` and gives a ref. Styles:
     `src/dialog.css`.
+  - `useTooltip`: the tooltip of a `ReasonButton` for another control
+    (ORC-659). It takes the `content`, or null for no tooltip, and gives
+    `trigger` (`TooltipTriggerProps`, the props for the control) and
+    `tooltip` (put it beside the control). The content is always the
+    description of the control. `press: "hide"` is for a control that
+    keeps its click: a press hides the tooltip, and a tap does not show
+    it. `align: "center"` is for a small control. With `hidesOnScroll`, a
+    scroll hides it.
   - `ButtonLink`: a link with the look of a button. Like `FlagTab`, it
     takes the link element as `render`. It takes `className` and `icon` as
     `Button` does. Its variant is "ghost" or "solid".
@@ -354,7 +362,8 @@ bun run test       # vitest
     menu. Do not give `checked` and `checkedValues` together. `variant="bare"`
     gives a button with no look of its own: its `className` draws it all,
     and `children` is its content, for example a box of the page that
-    opens the menu. Then `label` is its name only. The props are a union:
+    opens the menu. Then `label` is its name only. `tooltipTrigger` takes
+    the `trigger` of a `useTooltip` for that button. The props are a union:
     a ghost button takes `size` and `icon` and no `children`, and a bare
     button needs `children` and takes no `size` or `icon`. A prop of the
     other variant is a type error.
@@ -462,10 +471,12 @@ bun run test       # vitest
     group with that name. `marker` draws it as a page marker in a CSS
     color, for a row of status tokens in a box: 30px high, a pale body
     with caps, and a darker end that holds the X. With no X the end is
-    narrow. The class `[--marker-border:2px]` gives a marker an ink border.
-    The class `ui-slap` makes a token land with a short slap when it mounts.
-    SlotCircles that change, as a child, draw 15px circles with a 24px
-    tap area, so the row fits in the token.
+    narrow. `endAction` puts a button with a text in the end, in place of
+    the X, for a removal that is an action of its own. The class
+    `[--marker-border:2px]` gives a marker an ink border. The class
+    `ui-slap` makes a token land with a short slap when it mounts.
+    SlotCircles that change, as a child, draw 15px circles with a 24px tap
+    area, so the row fits in the token.
   - `Tokens`: tokens on one line that wraps. After an X removes its token,
     the focus goes to the next X, or else to the first button after the
     tokens. When the X goes and its token stays, the focus goes to the
@@ -570,14 +581,15 @@ bun run test       # vitest
       hangs from the bottom edge. The label names the oval and the value
       together, the oval first. `name` names them when the label is short.
     - `toggle` (`BoxToggleProps`) on `SmallBox` or `StatBox` makes the
-      whole box one bare `Toggle`, with the props of a Toggle:
-      `pressed`, `onPressedChange`, `aria-label`, and the pointer and
-      focus events. The box keeps its look and its size. Under a mouse and
-      with the keyboard focus it has an inset ring. A small box is named by its label, and its value
-      shows the state, so give a mark in the value `aria-hidden`. A stat
-      box is named by `aria-label`, else by `name` or the label. The oval
-      and the value describe it. A pressed stat box has the inset ring and
-      an ink label.
+      whole box one bare `Toggle`, with the props of a Toggle: `pressed`,
+      `onPressedChange`, `aria-label`, and the pointer and focus events.
+      The box keeps its look and its size. Under a mouse and with the
+      keyboard focus it has an inset ring. A small box is named by its
+      label, and its value shows the state, so give a mark in the value
+      `aria-hidden`. A stat box is named by `aria-label`, else by `name`
+      or the label. The oval and the value describe it, and then its own
+      `aria-describedby`. A pressed stat box has the inset ring and an ink
+      label.
     - `ShadedPanel`: a shaded area that groups boxes.
     - `SectionRule`: a section title on a rule, a heading of `level` 2
       (or 3, 4 or 5). With `id`, a section or a table can take its name from
@@ -743,7 +755,8 @@ bun run test       # vitest
     parent, which has `position: relative`, and out of the flow: "Skip to
     Next" after the title of a builder step (ORC-504).
   - `Tabs`: flag tabs that switch panels. It takes a `label` and `tabs`, each
-    `{ value, label, color, content }`. The first tab is open at first. The
+    `{ value, label, color, content }`. The first tab is open at first, or the
+    owner holds the open tab with `value` and `onValueChange` (ORC-662). The
     tab row sticks to the top of the page, and after a switch with the row
     stuck, the page scrolls back so the new panel starts under the row.
     Left and Right, Home and End move between the tabs. The root holds the
@@ -763,21 +776,22 @@ bun run test       # vitest
     gives the panel `role="tabpanel"`, `tabIndex={0}` and
     `aria-labelledby={tabRowOpenId(panelId)}`, a hidden copy of the open
     tab's name. The row is one line: a ResizeObserver measures it, and
-    when the tabs do not fit, the last place is a More tabs button (a tab with
-    `aria-haspopup="menu"`, text and name "More tabs") with a menu of the other
-    tabs in row order, as radio items. When the open tab is in the menu,
-    the More tabs button is the open tab and shows its name. A long menu
-    scrolls. The text of a name is cut at 128px with three dots; its title
-    and its accessible name are the full name. Left and Right, Home and End move
-    the focus between the tabs and the More tabs button; Enter or Space opens
-    a tab or the menu. With no layout (a width of 0, as in jsdom), the row
-    shows all the tabs. `end` is a small control after the tabs on the
-    same rule, for example a button that adds a tab (ORC-475). It is not
-    in the tab list, so it is a Tab stop of its own, and the tabs fit in
-    the room before it. A `variant="bare"` Button in `end` has the look of
-    a tab name: muted, ink on hover. For a drawing of a row with no
-    controls, use its classes with `data-open` on the open tab (ORC-651).
-    Styles: `src/tab-row.css`.
+    when the tabs do not fit, the last place is a More tabs button (a tab
+    with `aria-haspopup="menu"`, text and name "More tabs") with a menu of
+    the other tabs in row order, as radio items. When the open tab is in
+    the menu, the More tabs button is the open tab and shows its name. A
+    long menu scrolls. The text of a name is cut at 128px with three dots,
+    but a tab with `full` keeps its whole name, at most the width of the
+    row (ORC-662). The title and the accessible name are the full name.
+    Left and Right, Home and End move the focus between the tabs and the
+    More tabs button; Enter or Space opens a tab or the menu. With no
+    layout (a width of 0, as in jsdom), the row shows all the tabs. `end`
+    is a small control after the tabs on the same rule, for example a
+    button that adds a tab (ORC-475). It is not in the tab list, so it is
+    a Tab stop of its own, and the tabs fit in the room before it. A
+    `variant="bare"` Button in `end` has the look of a tab name: muted,
+    ink on hover. For a drawing of a row with no controls, use its classes
+    with `data-open` on the open tab (ORC-651). Styles: `src/tab-row.css`.
   - `GroupPart`: a `heading` in bold with its `children` below it on a
     grey line at the left (ORC-472). It is a group named by its heading,
     and shows no count. With `open` and `onOpenChange` (ORC-473) a chevron

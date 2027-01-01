@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { Menu } from "./Menu.tsx";
+import { useTooltip } from "./Tooltip.tsx";
 import { optionNames, pickOption } from "./testing/index.ts";
 
 afterEach(cleanup);
@@ -25,6 +26,27 @@ test("a menu is a ghost button that lists its items; a pick calls onPick", async
   fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
   await pickOption(button, "Row 3");
   expect(pick).toHaveBeenCalledWith(3);
+});
+
+test("a bare menu button takes a tooltip: a mouse shows it, and a press opens the menu and hides it", async () => {
+  function PlaceMenu() {
+    const { trigger, tooltip } = useTooltip({ content: "The shelf was full.", press: "hide" });
+    return (
+      <>
+        <Menu label="Place" variant="bare" tooltipTrigger={trigger} items={[["a", "Shelf"]]} onPick={() => {}}>
+          Shelf
+        </Menu>
+        {tooltip}
+      </>
+    );
+  }
+  render(<PlaceMenu />);
+  const button = screen.getByRole("button", { name: "Place", description: "The shelf was full." });
+  fireEvent.pointerEnter(button, { pointerType: "mouse" });
+  expect(document.querySelector(".ui-tooltip")).not.toBeNull();
+  fireEvent.click(button);
+  expect(await screen.findByRole("menuitem", { name: "Shelf" })).toBeTruthy();
+  expect(document.querySelector(".ui-tooltip")).toBeNull();
 });
 
 test("optionNames reads a menu's items", async () => {

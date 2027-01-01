@@ -28,6 +28,8 @@ export const isIncapacitating = (condition: ConditionKey): boolean => engine2014
 
 /** A token of the box, in the order of the box. */
 export type StatusToken =
+  /** The form that the character is in, with its name: "Wild Shape - Wolf". */
+  | { kind: "form"; name: string }
   /** The concentration mark, with the spell key. */
   | { kind: "concentration"; spell: string }
   /** A condition. The automatic one is the Unconscious of 0 hit points: it has no X, and it is not in the record. */
@@ -36,10 +38,16 @@ export type StatusToken =
   | { kind: "exhaustion"; level: number };
 
 /**
- * The tokens of the box: the concentration mark, the conditions in the order of the menu, then the Unconscious token of
+ * The tokens of the box: the form, the concentration mark, the conditions in the order of the menu, then the Unconscious token of
  * 0 hit points, then the Exhaustion token above level 0. The button "+ Add condition" comes after them.
  */
-export const statusTokens = ({ concentration, conditions, exhaustion }: Pick<Sheet, "concentration" | "conditions" | "exhaustion">): StatusToken[] => [
+export const statusTokens = ({
+  form,
+  concentration,
+  conditions,
+  exhaustion,
+}: Pick<Sheet, "form" | "concentration" | "conditions" | "exhaustion">): StatusToken[] => [
+  ...(form ? [{ kind: "form" as const, name: form.name }] : []),
   ...(concentration === null ? [] : [{ kind: "concentration" as const, spell: concentration }]),
   ...conditions.map((condition) => ({ kind: "condition" as const, ...condition })),
   ...(exhaustion > 0 ? [{ kind: "exhaustion" as const, level: exhaustion }] : []),

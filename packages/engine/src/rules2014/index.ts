@@ -200,6 +200,7 @@ export {
   computeUnarmedAttack2014,
   computeWeaponAttack2014,
   formulaValue2014,
+  isFormulaOption,
   isMonkWeapon2014,
   isProficient2014,
   shieldValue2014,

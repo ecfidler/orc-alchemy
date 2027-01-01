@@ -30,6 +30,10 @@ const MANY = [
   "Other",
 ].map(tab);
 
+/** A name that is longer than the 128px of the other tabs. */
+const LONG_TAB: TabRowTab = { ...tab("Recipes of the summer garden"), full: true };
+const WITH_FULL = [...FEW.slice(0, 1), LONG_TAB, ...FEW.slice(1)];
+
 /** A tab row with a panel that it names, in a box of the width of a sheet column. */
 function RowExample({ label, tabs, start, line }: { label: string; tabs: readonly TabRowTab[]; start: string; line?: "tape" }) {
   const [value, setValue] = useState(start);
@@ -52,6 +56,7 @@ function TabRowExamples() {
       <RowExample label="Few tabs" tabs={FEW} start="all" />
       <RowExample label="Twelve tabs and a long name: a More menu" tabs={MANY} start="recipes" />
       <RowExample label="The open tab is in the menu" tabs={MANY} start="other" />
+      <RowExample label="A tab with its full name" tabs={WITH_FULL} start={LONG_TAB.id} />
       <div style={tapeStyle("stars", "blue")}>
         <RowExample label="A strip of tape under the open tab" tabs={FEW} start="all" line="tape" />
       </div>
