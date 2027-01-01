@@ -24,8 +24,8 @@ export interface Derived<S, T> {
   readonly derive: (q: Reader<S>) => T;
 }
 
-/** The entity before any modifier: a constant or a derived value for every key. */
-export type Base<S> = { readonly [K in Key<S>]: S[K] | Derived<S, S[K]> };
+/** The entity before any modifier: a constant or a derived value for every key. An optional key of `S` can be absent. */
+export type Base<S> = { readonly [K in keyof S as K & string]: S[K] | Derived<S, S[K]> };
 
 export function isDerived<S>(value: unknown): value is Derived<S, unknown> {
   return typeof value === "object" && value !== null && DERIVED in value;

@@ -131,6 +131,23 @@ export type SpecialSpeedKind2014 = Exclude<SpeedKind2014, "walk">;
 /** How Hit Points after level 1 are calculated. */
 export type HitPointsMethod2014 = "average" | "rolled";
 
+/** The keys of the damage types, as the catalog `damageTypes` of the SRD has them. */
+export const DAMAGE_TYPES_2014: readonly string[] = [
+  "acid",
+  "bludgeoning",
+  "cold",
+  "fire",
+  "force",
+  "lightning",
+  "necrotic",
+  "piercing",
+  "poison",
+  "psychic",
+  "radiant",
+  "slashing",
+  "thunder",
+];
+
 /** Unarmored or natural-armor AC calculation formula. */
 export interface ArmorClassFormula2014 {
   key: string;

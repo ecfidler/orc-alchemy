@@ -4,12 +4,14 @@
 
 import { isStoredMap } from "@orc-alchemy/engine/2014/stored";
 import {
+  type Built2014,
   type Content,
   type Content2014,
   type Entity2014,
   type EvaluateOptions2014,
   type Evaluation2014,
   engine2014,
+  type PlayForm,
   type PlayState,
   type StoredPlay,
   type StoredPlugin,
@@ -48,6 +50,8 @@ export interface Character2014 extends CharacterBuild {
   play: PlayState;
   /** The play state of the record, also with counts above a limit. */
   storedPlay: StoredPlay;
+  /** The build in the form of the play state. Absent with no form. The rules of the play state read the normal build. */
+  inForm?: CharacterBuild;
 }
 
 /** The content of a character without a pack. */
@@ -105,13 +109,32 @@ export function evaluationOf(entity: Entity2014, content: Content = SRD_ONLY): C
   return result;
 }
 
+const formBuilds = new WeakMap<Built2014, { form: string; evaluation: Evaluation2014 }>();
+
+/**
+ * The build of a character in a form. Each read of the play state makes a new form object, so the kept one is found by its
+ * content. The hit points, the Hit Dice and the spent counts change no value of the build.
+ */
+function formBuildOf(normal: CharacterBuild, { source, creature, keeps, unmerged, shownAc }: PlayForm): CharacterBuild {
+  const { entity, options, built } = normal;
+  const form = JSON.stringify([source, creature, keeps, unmerged, shownAc]);
+  let kept = formBuilds.get(built);
+  if (kept?.form !== form) {
+    const read: PlayForm = { source, creature, keeps, unmerged, shownAc, currentHp: null, hitDiceSpent: 0, spent: {} };
+    kept = { form, evaluation: engine2014().evaluate(entity, options, read, normal) };
+    formBuilds.set(built, kept);
+  }
+  return { ...normal, ...kept.evaluation };
+}
+
 /** An entity with its stored play state. With no play state, it has full hit points and nothing spent. */
 export type UnbuiltCharacter = Pick<PlayedEntity, "entity"> & Partial<PlayedEntity>;
 
 /** The character of an entity and its stored play state, with its content (characterContent). */
 export function characterOf({ entity, play: storedPlay = engine2014().NEW_PLAY }: UnbuiltCharacter, content?: Content): Character2014 {
   const evaluation = evaluationOf(entity, content);
-  return { ...evaluation, storedPlay, play: engine2014().readStoredPlay(storedPlay, evaluation.built, evaluation) };
+  const play = engine2014().readStoredPlay(storedPlay, evaluation.built, evaluation);
+  return { ...evaluation, storedPlay, play, ...(play.form && { inForm: formBuildOf(evaluation, play.form) }) };
 }
 
 /** The id that the engine gives to an id of a feature in an older record, as `class/fighter/Second Wind`. An unknown id stays. */

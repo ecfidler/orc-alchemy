@@ -10,9 +10,10 @@ import { setPreparedSpells } from "../rules2014/spell-helpers.ts";
 import { getRecord as getRecord2024 } from "../rules2024/evaluate.ts";
 import { type CastableSpell, type CastPick, castEligibility, castSpell } from "./cast.ts";
 import type { PlayedCharacter } from "./character.ts";
+import { startForm } from "./form.ts";
 import { slotPools, spendSlot } from "./slots.ts";
 import type { PlayState } from "./state.ts";
-import { classCharacter2014, classCharacter2024, played2014, played2024, playedEntity, playedEntity2024, playOf } from "./testing.ts";
+import { classCharacter2014, classCharacter2024, creature, played2014, played2024, playedEntity, playedEntity2024, playOf } from "./testing.ts";
 
 const spell = (key: string): CastableSpell => {
   const record = getRecord2014("spells", key);
@@ -141,6 +142,14 @@ describe("the concentration of a cast", () => {
     expect(expectCast(castSpell(blessed, sorcerer, spell("bless"), slot(1))).play.concentration).toBe("bless");
     expect(expectCast(castSpell(blessed, sorcerer, spell("magic-missile"), slot(1))).play.concentration).toBe("bless");
     expect(expectCast(castSpell(playOf(sorcerer), sorcerer, spell("bless"), slot(1))).play.concentration).toBe("bless");
+  });
+
+  it("ends the form that the old concentration carried, also for the same spell", () => {
+    const wolf = startForm(blessed, { source: "polymorph", creature: creature("wolf"), ownCast: true });
+    const castInForm = (key: string, pick: CastPick) => expectCast(castSpell(wolf, sorcerer, spell(key), pick, { endConcentration: true }));
+    expect(castInForm("hold-person", slot(2)).play).not.toHaveProperty("form");
+    expect(castInForm("bless", slot(1)).play).not.toHaveProperty("form");
+    expect(castInForm("magic-missile", slot(1)).play.form).toBe(wolf.form);
   });
 
   it("starts with a cantrip, which spends nothing", () => {

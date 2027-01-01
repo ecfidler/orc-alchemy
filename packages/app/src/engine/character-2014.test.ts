@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import { type Character2014, characterOf, currentId, evaluationOf, optionsOf, type PlayedEntity, playToStore } from "./character-2014.ts";
 import { characterContent, newCopy } from "./custom.ts";
-import { type Content, engine2014, type Homebrew, loadEngine2014, type PlayState, type StoredMap } from "./engine-2014.ts";
-import { fromStrict, strictCharacter, strictEntity, withOldValues } from "./test-characters.ts";
+import { type Content, engine2014, type Homebrew, loadEngine2014, type PlayForm, type PlayState, type StoredMap } from "./engine-2014.ts";
+import { buildCharacter, fromStrict, strictCharacter, strictEntity, withOldValues } from "./test-characters.ts";
 import { withPlay } from "./test-play.ts";
 
 const fixtures = join(import.meta.dirname, "../../../../fixtures");
@@ -152,4 +152,45 @@ test("an old record without a number has full hit points, and its old spent uses
   const FEATURES_USED = "orcpub.dnd.e5.character/features-used";
   const used = withOldValues(strictEntity("fighter-11"), { [FEATURES_USED]: { "~:orcpub.dnd.e5.units/rest": { "~#set": ["Action Surge-0"] } } });
   expect(fromStrict(used).play).toEqual(engine2014().NEW_PLAY);
+});
+
+describe("the build in a form", () => {
+  const formPlay = (key: string, changes: Partial<PlayForm> = {}): PlayForm => {
+    const creature = engine2014().getRecord("monsters", key)!;
+    return { source: "wild-shape", creature, currentHp: null, hitDiceSpent: 0, unmerged: [], spent: {}, ...changes };
+  };
+  const druid = () => buildCharacter([["druid", 5]]);
+  const inForm = (character: PlayedEntity, form: PlayForm) => characterOf(withPlay(character, { form: structuredClone(form) }));
+
+  test("is beside the normal one, and only with a form", () => {
+    const character = druid();
+    expect(characterOf(character)).not.toHaveProperty("inForm");
+    const wolf = inForm(character, formPlay("wolf"));
+    expect(wolf.built).toBe(characterOf(character).built);
+    expect(wolf.inForm?.built.abilities).toMatchObject({ str: 12, dex: 15, con: 12, wis: 15 });
+    expect(wolf.inForm?.built.maxHitPoints).toBe(wolf.built.maxHitPoints);
+    expect(wolf.inForm?.entity).toBe(character.entity);
+  });
+
+  test("stays after a change of the hit points, the Hit Dice, the spent counts and the notes", () => {
+    const character = druid();
+    const first = inForm(character, formPlay("wolf")).inForm?.built;
+    expect(inForm(character, formPlay("wolf", { currentHp: 3, hitDiceSpent: 1, spent: { Bite: 1 }, ownCast: true })).inForm?.built).toBe(first);
+    const entity = { ...character.entity, values: { ...character.entity.values, details: { notes: "New" } } };
+    expect(inForm({ ...character, entity }, formPlay("wolf")).inForm?.built).toBe(first);
+  });
+
+  test.each<[string, Partial<PlayForm>]>([
+    ["the source", { source: "polymorph" }],
+    ["the creature", { creature: { armorClass: 20 } as PlayForm["creature"] }],
+    ["the abilities that stay", { source: "polymorph", keeps: ["wis"] }],
+    ["the unmerged items", { unmerged: ["armor/shield"] }],
+    ["the pick of the Armor Class", { shownAc: "form" }],
+  ])("is new after a change of %s", (_, changes) => {
+    const character = druid();
+    const wolf = formPlay("wolf");
+    const first = inForm(character, wolf).inForm?.built;
+    const creature = { ...wolf.creature, ...changes.creature };
+    expect(inForm(character, { ...wolf, ...changes, creature }).inForm?.built).not.toBe(first);
+  });
 });

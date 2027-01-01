@@ -43,6 +43,8 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
     old app, `spent-ids.ts` gives its spent uses the ids of this engine, and
     `removed-items.ts` makes custom items from the magic items that the SRD 5.1
     does not have.
+  - `play-form.ts` checks the form of a creature in a stored play state or a
+    file.
   - `record-validators.ts` checks one record, and `character-custom.ts` checks
     the custom content of a character.
   - The main entry point exports the pipeline alone. The subpath
@@ -62,6 +64,8 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   - `counts.ts` lists each count that can be spent, `slots.ts` the spell
     slots, and `rest.ts` what a rest gives back.
   - `cast.ts`, `upcast.ts`, and `prepare.ts` have the rules of the spells.
+  - `form.ts` has the start, the end, the hit points and the limited actions
+    of the form of a creature (ORC-654).
 - `format/` is the content format for both editions:
   - `schema.ts` (Zod 4) and `load.ts` validate and upgrade 2024 packs;
     `keys.ts` is the 2024 reference key scheme. The spec is
@@ -114,6 +118,10 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
     innate spells, Mystic Arcanum, and structured cantrip attacks.
   - `template.ts`, `evaluate.ts`, and `lifecycle.ts` build the 2014 template,
     evaluate `Entity2014`, and run tree and class lifecycle mutations.
+  - `form.ts` gives the values of a character in the form of a creature, and
+    `form-items.ts` takes the items that merged out of use for it.
+    `creature-texts.ts` has the strict readers for the speed, the senses, the
+    attacks and the defenses of a stat block (ORC-656).
 - `rules2024/` is the 2024 (SRD 5.2.1) rules engine.
   - `built.ts` is the built character (`Built2024`). `base-rules.ts` has
     its base and the rules that every character has (`RULES`).

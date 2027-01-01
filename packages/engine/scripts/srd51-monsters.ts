@@ -1,7 +1,8 @@
 // Offline SRD 5.1 (2014) monsters converter and pack writer for
 // packages/engine/content/srd51-monsters.json (ORC-541).
 // Normalizes top-level `persuasion`/`stealth` typos into `skills` and
-// `flying-snake`'s `trait` key into `traits`.
+// `flying-snake`'s `trait` key into `traits`. `srd51-monster-corrections.ts`
+// has the corrections of the content (ORC-642).
 
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -10,6 +11,7 @@ import { loadPack2014 } from "../src/format/srd51-load.ts";
 import type { MonsterEntry2014, MonsterLegendaryActions2014, MonsterRecord2014 } from "../src/format/srd51-monster-schema.ts";
 import { type Pack2014, RECORD_TYPES_2014, SRD51_MONSTERS_PACK } from "../src/format/srd51-schema.ts";
 import type { Ability2014, Skill2014 } from "../src/rules2014/built.ts";
+import { correctMonsters } from "./srd51-monster-corrections.ts";
 
 type RawRecord = Record<string, unknown>;
 
@@ -132,7 +134,7 @@ function convertMonster(raw: RawRecord): MonsterRecord2014 {
 
 /** Converts DMV `monsters.json`, validates via `loadPack2014`, and writes `srd51-monsters.json` + provenance. */
 export function writeSrd51MonstersPack(rawList: RawRecord[], engineDir: string, sourcePackage: { name: string; version: string }): { monsters: number } {
-  const monsters = rawList.map(convertMonster);
+  const monsters = correctMonsters(rawList.map(convertMonster));
   const emptyLists = Object.fromEntries(RECORD_TYPES_2014.map((type) => [type, []]));
   const pack = {
     format: FORMAT,

@@ -218,6 +218,20 @@ export {
   srd51Catalogs,
 } from "./content.ts";
 export { type CopiedPick2014, copiedId2014, pickCopy2014 } from "./copy-pick.ts";
+export {
+  type CreatureAttack2014,
+  type CreatureDamage2014,
+  type CreatureSense2014,
+  type CreatureSenses2014,
+  type CreatureSpeed2014,
+  isCreatureAttack2014,
+  readCreatureAttack2014,
+  readCreatureConditions2014,
+  readCreatureDamageTypes2014,
+  readCreatureSenses2014,
+  readCreatureSpeed2014,
+  type SenseKind2014,
+} from "./creature-texts.ts";
 export { CUSTOM_ORIGIN_TAG_2014, isOriginSlotKey2014, originValueOf2014 } from "./custom-origin.ts";
 export { type EditableRecordIdentity2014, type EditableRecordType2014, editableRecord2014 } from "./editable-record.ts";
 export {
@@ -240,6 +254,7 @@ export {
   type MutationOptions2014,
   needsMonsters2014,
 } from "./evaluate.ts";
+export { FORM_AC_KEY, type FormValues2014 } from "./form.ts";
 export {
   buildBoonOption2014,
   buildInvocationOption2014,

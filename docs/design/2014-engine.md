@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T16:44:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T18:18:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -239,6 +239,8 @@ At runtime, `Entity2014` is plain typed JSON with no Transit tags and no namespa
 
 Each entry of `packs`, and `characterCustom`, is a content pack or a stored `.orcbrew` pack: `{ format: "orcbrew", name, plugin }`. The engine converts the stored packs in memory, all together, and leaves them unchanged. It keeps the last few results by the identity of the `plugin` objects, so a caller must replace a changed plugin and not edit it in place. The same rule holds for a content pack given as a `Pack2014`: the engine identifies it by the pack object itself. `convertHomebrew` returns the issues of the conversion. `evaluate` does not.
 
+`evaluate2014(entity, options, form, normal)` also takes the `form` of the play state, and then `built` and `contributions` are those of the character in that form ([Wild Shape § The table of the values](wild-shape.md#the-table-of-the-values)). `normal` is the evaluation of the same entity with no form: a caller that has it saves one evaluation. The facade `evaluate` takes neither.
+
 Scenarios:
 
 * **Given** a plain typed JSON `Entity2014` with no Transit tags, **when** `evaluate(entity, { rules: "2014" })` runs, **then** it returns `built`, `selections`, `problems`, and `contributions`.
@@ -272,6 +274,8 @@ Scenarios:
 | Features and resources | `features` (`id`, `source`, `level`, `pickGroup`, `section`: `"action" | "bonus-action" | "reaction" | "trait"`, evaluated scaled `uses`, evaluated `facts`); `resources` (7 SRD class resources, pack resources, shared pools, option costs, and slot-cost features). |
 | Spellcasting | `spellcasting` (ability, `saveDc`, `attackBonus`, `knownMode`: `"schedule" | "all" | "acquire"`, cantrips, known/spellbook/prepared spells, `alwaysPrepared`, `ritualOnly`, `atWill`, `invocationCost`, `castNote`); `innateSpells` (race and feat spells with `saveDc`, `attackBonus`, structured uses, cast notes); separate `spellSlots` (9 levels) and `pactSlots`. |
 | Equipment, weight, and magic items | `inventory`, `magicItems`, `attunedItems` (no cap; the app marks more than 3), `itemUses`, `coins` (`cp`, `sp`, `ep`, `gp`, `pp`), `totalGoldValue`, `totalWeight`, `carryingCapacity`, `encumbranceStatus`. |
+
+In the form of a creature, `Built2014` also has `form`: whether the form hovers, its senses with their notes, and the text of a speed or of the senses that the engine cannot read. Without a form, the field is absent.
 
 # 2014 rules
 
@@ -574,7 +578,7 @@ Concentration save DC branches by edition:
 - `"2014"`: `Math.max(10, Math.floor(damage / 2))` (uncapped).
 - `"2024"`: `Math.min(30, Math.max(10, Math.floor(damage / 2)))`.
 
-Concentration ends automatically at `0` HP, when an `INCAPACITATING` condition is added, at exhaustion level 6, or on Long Rest. When a character casts a new concentration spell, the cast helper reports a conflict before replacement.
+Concentration ends automatically at `0` HP of the character (for a form at `0`, see [Wild Shape § At 0 hit points](wild-shape.md#at-0-hit-points)), when an `INCAPACITATING` condition is added, at exhaustion level 6, or on Long Rest. When a character casts a new concentration spell, the cast helper reports a conflict before replacement.
 
 Scenarios:
 
@@ -586,6 +590,8 @@ Scenarios:
 * **Given** a character with `concentration: "bless"`, **when** `castSpell` runs for Hold Person with confirmation, **then** `concentration` becomes `"hold-person"`.
 
 ## Hit points, death saves, and Hit Dice
+
+A character in the form of a creature is the exception: damage, healing, Set HP and Hit Dice work on the form, and at `0` the form ends and the damage that is left goes to `currentHp` ([Wild Shape § Hit points in a form](wild-shape.md#hit-points-in-a-form) and [§ At 0 hit points](wild-shape.md#at-0-hit-points)).
 
 - Damage subtracts from `tempHp` first, then `currentHp` (floored at `0`). Overflow damage greater than or equal to effective max HP (halved under 2014 exhaustion `>= 4`) causes instant death (`deathSaves.failures = 3`).
 - Damage taken at `0` HP adds `1` death-save failure (`2` on a critical hit) and clears Stable.

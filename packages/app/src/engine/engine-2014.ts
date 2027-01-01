@@ -69,6 +69,7 @@ export type {
   DamageResult,
   DeathSaves,
   PlayCause,
+  PlayForm,
   PlayState,
   PrepareKind,
   RestKind,

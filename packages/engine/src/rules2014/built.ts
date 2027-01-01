@@ -22,6 +22,7 @@ import type {
   Skill2014,
   SpecialSpeedKind2014,
 } from "./constants.ts";
+import type { FormValues2014 } from "./form.ts";
 import type { InventoryItem2014, ItemEntityValues2014, ItemUsesEntry2014 } from "./item-types.ts";
 import type { PendingFeature2014, PendingPickFact2014, PendingResource2014, PendingResourceOption2014, SlotCostTag2014 } from "./resources.ts";
 import type { PactSlots2014, SpellProgression2014 } from "./spell-slots.ts";
@@ -570,6 +571,9 @@ export interface Built2014 {
   variantEncumbrance: boolean;
   carryingCapacity: number;
   encumbranceStatus: EncumbranceStatus2014;
+
+  /** Only for a character in the form of a creature (form.ts). */
+  form?: FormValues2014;
 }
 
 /** Modifier constructors typed for `Built2014`. */

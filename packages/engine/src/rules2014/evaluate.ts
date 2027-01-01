@@ -7,6 +7,7 @@ import { flattenOptions, optionsAt, type StrictEntity } from "../core/entity.ts"
 import type { Contributions, Modifier, Reader } from "../core/modifiers.ts";
 import type { Template } from "../core/template.ts";
 import { MAGIC_ITEM_LISTS_2014, type Records2014, type RecordType2014 } from "../format/srd51-schema.ts";
+import type { PlayForm } from "../play/state.ts";
 import {
   ABILITIES_2014,
   ADD_ORDER_2014,
@@ -22,6 +23,7 @@ import { withSrd51Monsters } from "./built-in.ts";
 import type { WornChoice2014 } from "./combat.ts";
 import { type Content2014, findRecord2014, type RecordEntry2014, recordsOf2014 } from "./content.ts";
 import { armorStatsOf2014 } from "./equipment.ts";
+import { evaluateInForm2014 } from "./form.ts";
 import { inventoryModifiers2014, LATE_ORDER_2014, removedArmorKeys2014 } from "./inventory-rows.ts";
 import { customItemRows2014, itemIdentity2014, readItemValues2014, resolveItemUses, storedItemFlags2014 } from "./item-facts.ts";
 import { attuneModifier2014, carryMagicArmor2014, failedItemPrereqs2014 } from "./magic-items.ts";
@@ -254,9 +256,7 @@ export function buildCharacter2014(entity: Entity2014, options: EvaluateOptions2
   return build<Built2014>(buildEntity, template);
 }
 
-/** Evaluates a 2014 character entity, returning `built`, `selections`, `problems`, and `contributions`. */
-export function evaluate2014(entity: Entity2014, options: EvaluateOptions2014 = DEFAULT_OPTIONS_2014): Evaluation2014 {
-  const content = contentFor2014(options);
+function evaluateNormal(entity: Entity2014, content: Content2014, options: EvaluateOptions2014): Evaluation2014 {
   const { buildEntity, template, valueProblems } = prepareBuild2014(entity, content, templateFor2014(options));
   const { built, contributions } = buildWithContributions<Built2014>(buildEntity, template);
   const coreProblems = findProblems(buildEntity, built, template);
@@ -272,4 +272,25 @@ export function evaluate2014(entity: Entity2014, options: EvaluateOptions2014 = 
     problems,
     contributions,
   };
+}
+
+/**
+ * Evaluates a 2014 character entity, returning `built`, `selections`, `problems`, and `contributions`. With a form of the
+ * play state, `built` and `contributions` are those of the character in that form, and the rest is the normal one.
+ * `normal` is the evaluation of the same entity and options with no form, when the caller has it.
+ */
+export function evaluate2014(
+  entity: Entity2014,
+  options: EvaluateOptions2014 = DEFAULT_OPTIONS_2014,
+  form?: PlayForm,
+  normal?: Evaluation2014,
+): Evaluation2014 {
+  const content = contentFor2014(options);
+  const evaluation = normal ?? evaluateNormal(entity, content, options);
+  if (!form) return evaluation;
+  return evaluateInForm2014(form, evaluation, entity, (inForm, { base, modifiers, adapt }) => {
+    const { buildEntity, template } = prepareBuild2014(inForm, content, templateFor2014(options));
+    const body = { ...template, base: { ...template.base, ...base }, modifiers: [...(template.modifiers ?? []), ...modifiers] };
+    return buildWithContributions<Built2014>(buildEntity, body, adapt);
+  });
 }

@@ -38,7 +38,15 @@ describe("damage", () => {
 
   it("of 0 changes nothing", () => {
     const play = hurt({ tempHp: 4, concentration: "bless" });
-    expect(damage(play, 0, old)).toEqual({ play, outcome: "none", fromTemp: 0, concentrationSave: null, concentrationEnded: null });
+    expect(damage(play, 0, old)).toEqual({
+      play,
+      outcome: "none",
+      fromTemp: 0,
+      concentrationSave: null,
+      concentrationEnded: null,
+      formEnded: null,
+      leftover: 0,
+    });
     expect(damage(play, 0, old).play).toBe(play);
   });
 

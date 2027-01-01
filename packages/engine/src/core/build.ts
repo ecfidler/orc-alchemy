@@ -126,12 +126,16 @@ export function collectModifiers<S>(flatOptions: readonly FlatOption[], selectio
   });
 }
 
-/** The built entity and the contributions to each of its keys. */
-export function buildWithContributions<S>(entity: StrictEntity<NoInfer<S>>, template: Template<S>): Applied<S> {
+/** The built entity and the contributions to each of its keys. `adapt` can change a modifier of a choice, or leave it out with null. */
+export function buildWithContributions<S>(
+  entity: StrictEntity<NoInfer<S>>,
+  template: Template<S>,
+  adapt: (modifier: Modifier<NoInfer<S>>) => Modifier<NoInfer<S>> | null = (modifier) => modifier,
+): Applied<S> {
   const flatOptions = flattenOptions(entity);
   const selections = activeSelections(template, chosenPaths(flatOptions));
   const base = { ...template.base, ...entity.values } as Base<S>;
-  return applyModifiers(base, [...(template.modifiers ?? []), ...collectModifiers(flatOptions, selections)]);
+  return applyModifiers(base, [...(template.modifiers ?? []), ...collectModifiers(flatOptions, selections).flatMap((modifier) => adapt(modifier) ?? [])]);
 }
 
 /** The built entity: the base, the entity's values, and the modifiers of its choices (entity/build). */

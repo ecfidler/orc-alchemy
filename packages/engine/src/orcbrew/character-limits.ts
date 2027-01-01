@@ -4,12 +4,14 @@
 // Spec: docs/design/2014-engine.md ("Legacy DMV character and magic-item
 // import/export").
 
+import { formWithinLimits } from "../play/form.ts";
 import { withinLimits2014 } from "../play/limits.ts";
 import type { PlayState, StoredPlay } from "../play/state.ts";
 import type { Built2014, Entity2014 } from "../rules2014/built.ts";
 import type { Evaluation2014 } from "../rules2014/evaluate.ts";
 import { itemCountId2014, storedItemFlags2014 } from "../rules2014/item-facts.ts";
 import { contentFor2014, type EvaluateOptions2014 } from "../rules2014/options.ts";
+import { withValidForm } from "./play-form.ts";
 import { type SpentCount, spentCountsOf } from "./spent-ids.ts";
 import { type UnresolvedKey, type UnresolvedKind, unresolvedOf } from "./unresolved.ts";
 
@@ -37,9 +39,17 @@ export function characterLimits(entity: Entity2014, evaluation: Evaluation2014, 
   };
 }
 
-/** The play state of a record as the character has it: full hit points as a number, and no count above a known limit. */
+/**
+ * The play state of a record as the character has it: full hit points as a number, and no count above a known limit. The
+ * limits of a form are always known, because it has its stat block. A form that is not valid reads as no form.
+ */
 export function readStoredPlay(stored: StoredPlay, built: Built2014, { hasLimits, counts }: Omit<CharacterLimits, "unresolved">): PlayState {
-  const play = { ...stored, currentHp: stored.currentHp ?? built.maxHitPoints };
+  const { form, ...normal } = withValidForm(stored);
+  const play: PlayState = {
+    ...normal,
+    currentHp: stored.currentHp ?? built.maxHitPoints,
+    ...(form && { form: formWithinLimits(form, stored.exhaustion) }),
+  };
   if (!hasLimits) return play;
   const amounts = new Map(counts.flatMap(({ id, amount }) => (amount === undefined ? [] : [[id, amount] as const])));
   return withinLimits2014(play, { ...built, amounts });

@@ -6,6 +6,7 @@
 import type { Built2014, ClassSpellcasting2014, ClassSpellEntry2014 } from "../rules2014/built.ts";
 import type { Built2024 } from "../rules2024/built.ts";
 import type { PlayedCharacter } from "./character.ts";
+import { setConcentration } from "./concentration.ts";
 import { classSpellCountId, grantedSpellCountId, innateSpellCountId, playCounts, spendUses, usesLeft } from "./counts.ts";
 import { isPickedPool, type SlotPick, type SlotPool, slotPools, spendSlot } from "./slots.ts";
 import type { PlayState } from "./state.ts";
@@ -224,7 +225,7 @@ export function castSpell(
   const level = way.kind === "free" ? spell.level : way.level;
   return {
     ok: true,
-    play: spell.concentration ? { ...paid, concentration: spell.key } : paid,
+    play: spell.concentration ? setConcentration(paid, spell.key) : paid,
     undo: play,
     level,
     upcast: upcast(spell, level),

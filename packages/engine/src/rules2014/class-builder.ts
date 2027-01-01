@@ -175,6 +175,7 @@ function buildExplicitOption(ctx: ChoiceCtx, opt: ClassOptionChoice2014, minClas
     key: opt.key,
     name: opt.name,
     ...(opt.text ? { help: withoutLinks2014(opt.text) } : {}),
+    grant: grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, undefined, { parentKey: ctx.subclassKey && ctx.classKey }),
     modifiers: mods,
     selections,
     prereqs: buildExplicitPrereqs(ctx, opt),
@@ -517,7 +518,15 @@ export function buildClassOption2014(content: Content2014, record: ClassRecord20
       ...(asiSet.has(level) ? [asiOrFeatSelection2014(content, record.key, record.name, level, buildFeatOption)] : []),
       hitPointsSelection2014(record.key, record.name, level, record.hitDie),
     ];
-    return option<Built2014>({ key: `level-${level}`, name: `Level ${level}`, modifiers: levelMods, selections: levelSelections, prereqs: [totalLevelCap] });
+    return option<Built2014>({
+      key: `level-${level}`,
+      name: `Level ${level}`,
+      // The build in a form tells the features of the class from a feat at one of its levels by this record type.
+      grant: grantFor2014(content, record.key, "classes"),
+      modifiers: levelMods,
+      selections: levelSelections,
+      prereqs: [totalLevelCap],
+    });
   });
 
   const level1Choices = (record.choices ?? [])

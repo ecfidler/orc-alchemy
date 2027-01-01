@@ -73,9 +73,12 @@ export interface AcSummary2014 extends WornPair2014 {
   bestKey: string;
   baseAc: number;
   armorClass: number;
+  /** The base AC of each option by its key, without the bonuses and the shield. */
+  bases: ReadonlyMap<string, number>;
 }
 
-function isFormulaOption(opt: ArmorClassOption2014, formulaKey: string): boolean {
+/** True for the row of a formula, also for the one with a shield. */
+export function isFormulaOption(opt: ArmorClassOption2014, formulaKey: string): boolean {
   return opt.armor === null && (opt.key === formulaKey || opt.key.startsWith(`${formulaKey}+`));
 }
 
@@ -86,10 +89,10 @@ function withoutLizardfolkForTortle(options: readonly ArmorClassOption2014[]): r
   return others.length > 0 ? others : options;
 }
 
-const samePair = (a: WornPair2014, b: WornPair2014) => a.armor === b.armor && a.shield === b.shield;
+export const samePair = (a: WornPair2014, b: WornPair2014) => a.armor === b.armor && a.shield === b.shield;
 
 /** The first option with the highest AC. An option with an armor comes before one without, as in the table of the old app. */
-function bestOption(options: readonly ArmorClassOption2014[]): ArmorClassOption2014 {
+export function bestOption(options: readonly ArmorClassOption2014[]): ArmorClassOption2014 {
   const armoredFirst = [...options.filter((opt) => opt.armor !== null), ...options.filter((opt) => opt.armor === null)];
   return armoredFirst.reduce((best, opt) => (opt.ac > best.ac ? opt : best));
 }
@@ -127,12 +130,12 @@ export function computeArmorClass2014(input: {
   const shields = collectByKey(carriedArmors, true);
 
   const options: ArmorClassOption2014[] = [];
-  const baseByKey = new Map<string, number>();
+  const bases = new Map<string, number>();
 
   for (const formula of allFormulas) {
     const base = formulaValue2014(formula, modifiers);
     options.push({ key: formula.key, name: formula.name, armor: null, shield: null, ac: base + always + unarmoredOnly });
-    baseByKey.set(formula.key, base);
+    bases.set(formula.key, base);
     if (formula.shield) {
       for (const s of shields) {
         const key = `${formula.key}+${s.key}`;
@@ -143,7 +146,7 @@ export function computeArmorClass2014(input: {
           shield: s.key,
           ac: base + shieldValue2014(s) + always,
         });
-        baseByKey.set(key, base);
+        bases.set(key, base);
       }
     }
   }
@@ -151,7 +154,7 @@ export function computeArmorClass2014(input: {
   for (const armor of armors) {
     const base = armorValue2014(armor, modifiers);
     options.push({ key: armor.key, name: armor.name, armor: armor.key, shield: null, ac: base + always + armoredOnly });
-    baseByKey.set(armor.key, base);
+    bases.set(armor.key, base);
     for (const s of shields) {
       const key = `${armor.key}+${s.key}`;
       options.push({
@@ -161,7 +164,7 @@ export function computeArmorClass2014(input: {
         shield: s.key,
         ac: base + shieldValue2014(s) + always + armoredOnly,
       });
-      baseByKey.set(key, base);
+      bases.set(key, base);
     }
   }
 
@@ -171,8 +174,9 @@ export function computeArmorClass2014(input: {
     armor: best.armor,
     shield: best.shield,
     bestKey: best.key,
-    baseAc: baseByKey.get(best.key) ?? best.ac,
+    baseAc: bases.get(best.key) ?? best.ac,
     armorClass: best.ac,
+    bases,
   };
 }
 

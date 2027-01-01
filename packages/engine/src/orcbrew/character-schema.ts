@@ -10,10 +10,9 @@ import { isObject } from "../format/zod-issues.ts";
 import { CONDITION_KEYS, MAX_DEATH_SAVES, MAX_EXHAUSTION, type StoredPlay } from "../play/state.ts";
 import { CARRY_SIZE_FACTORS, type Entity2014, type Size2014 } from "../rules2014/built.ts";
 import { CharacterImportError } from "./import-error.ts";
+import { Count, KeyOrNone, WornPair, withValidForm } from "./play-form.ts";
 
-const Count = z.int().min(0);
 export const Text = z.string().min(1);
-const KeyOrNone = Text.nullable();
 export const Amount = z.number().min(0);
 
 // The items.
@@ -85,7 +84,7 @@ const Values = z.looseObject({
   wieldedShield: KeyOrNone.optional(),
   mainHandWeapon: KeyOrNone.optional(),
   offHandWeapon: KeyOrNone.optional(),
-  acPick: z.object({ armor: KeyOrNone, shield: KeyOrNone }).optional(),
+  acPick: WornPair.optional(),
   carryingSizeOverride: z
     .enum(Object.keys(CARRY_SIZE_FACTORS) as Size2014[])
     .nullable()
@@ -111,6 +110,8 @@ const Play = z.object({
   conditions: z.array(z.enum(CONDITION_KEYS)),
   exhaustion: Count.max(MAX_EXHAUSTION),
   inspiration: z.boolean(),
+  /** Checked by withValidForm: a form that is not valid is no error of the file. */
+  form: z.unknown().optional(),
 });
 
 function parsed<T>(schema: z.ZodType<T>, value: unknown, part: string): T {
@@ -127,5 +128,5 @@ export function parseEntity(value: unknown): Entity2014 {
   return parsed(Entity, value, "entity") as Entity2014;
 }
 
-/** The play state of a file of version 3. Throws a CharacterImportError with the path of the part that is not valid. */
-export const parsePlay = (value: unknown): StoredPlay => parsed(Play, value, "play");
+/** The play state of a file of version 3. Throws a CharacterImportError with the path of the part that is not valid. A form that is not valid is left out. */
+export const parsePlay = (value: unknown): StoredPlay => withValidForm(parsed(Play, value, "play"));

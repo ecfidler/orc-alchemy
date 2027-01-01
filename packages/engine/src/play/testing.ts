@@ -1,7 +1,9 @@
 // What the tests of the play-state rules share: built characters of both
 // editions, and characters with only some fields.
 
+import type { MonsterRecord2014 } from "../format/srd51-monster-schema.ts";
 import type { Entity2014 } from "../rules2014/built.ts";
+import { getSrd51Monsters } from "../rules2014/built-in.ts";
 import { evaluate2014 } from "../rules2014/evaluate.ts";
 import { addClass2014, autofill2014, select2014, setClassLevel2014 } from "../rules2014/lifecycle.ts";
 import { setAbilityScores } from "../rules2014/template.ts";
@@ -21,6 +23,13 @@ const EMPTY_2024 = evaluate2024({ selections: [] }, { rules: "2024" }).built;
 export const played2014 = (fields: Partial<Played2014["built"]> = {}): Played2014 => ({ rules: "2014", built: { ...EMPTY_2014, ...fields } });
 /** A 2024 character with these fields, and the fields of a character with no choices. */
 export const played2024 = (fields: Partial<Built2024> = {}): Played2024 => ({ rules: "2024", built: { ...EMPTY_2024, ...fields } });
+
+/** The record of an SRD 5.1 creature, with some changes. */
+export function creature(key: string, changes: Partial<MonsterRecord2014> = {}): MonsterRecord2014 {
+  const found = getSrd51Monsters().monsters?.find((monster) => monster.key === key);
+  if (!found) throw new Error(`No creature ${key}`);
+  return { ...found, ...changes };
+}
 
 /** The build of a 2014 entity. */
 export const playedEntity = (entity: Entity2014): Played2014 => ({ rules: "2014", built: evaluate2014(entity).built });

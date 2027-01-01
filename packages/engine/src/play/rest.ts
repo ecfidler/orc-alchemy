@@ -1,15 +1,19 @@
 // The rests: what a Short Rest, a Long Rest and Dawn give back, and the
 // recovery of spell slots at a Short Rest.
-// Spec: docs/design/2014-engine.md ("Short Rest, Long Rest, and Dawn").
+// Spec: docs/design/2014-engine.md ("Short Rest, Long Rest, and Dawn") and
+// docs/design/wild-shape.md ("A short rest in a form" and "A long rest in a
+// form").
 
 import type { PlayedCharacter } from "./character.ts";
-import { maxHitPointsAt, setExhaustion } from "./conditions.ts";
+import { endConcentration } from "./concentration.ts";
+import { maxHitPointsAt, setExhaustion, shownHitPoints } from "./conditions.ts";
 import { type PlayCount, playCounts, type RecoverAmount, type RestKind, regainUses, setSpent, spentOf, usesLeft } from "./counts.ts";
+import { formMayStay, longRestForm, shortRestForm } from "./form.ts";
 import { type HitDieRoll, regainLongRestDice, spendHitDie } from "./hit-dice.ts";
 import { setHitPoints, setTempHitPoints } from "./hit-points.ts";
 import { wholeNumber } from "./numbers.ts";
 import { setSlotsSpent, slotPools } from "./slots.ts";
-import { NO_DEATH_SAVES, type PlayState } from "./state.ts";
+import { NO_DEATH_SAVES, type PlayState, withoutForm } from "./state.ts";
 
 /** One term of a roll: dice ("1d6", "d6") or a number. */
 const ROLL_TERM = /^(?:(\d{1,4})?d(\d{1,4})|(\d{1,4}))$/i;
@@ -130,10 +134,14 @@ export interface ShortRestPicks {
   slotRecovery?: Readonly<Record<string, SlotPicks>>;
 }
 
-/** A Short Rest: Hit Dice, the Pact Magic slots, the counts, and the slot recoveries. */
+/** A Short Rest: Hit Dice, the Pact Magic slots, the counts, and the slot recoveries. In a form, the dice and the hit points are its own. */
 export function shortRest(play: PlayState, character: PlayedCharacter, { hitDice: dice = [], slotRecovery = {} }: ShortRestPicks = {}): PlayState {
-  const max = maxHitPointsAt(character, play.exhaustion);
-  const healed = dice.reduce((next, die) => (next.currentHp >= max ? next : (spendHitDie(next, die, character)?.play ?? next)), play);
+  const isFull = (next: PlayState) => {
+    const { current, max } = shownHitPoints(next, character);
+    return current >= max;
+  };
+  const start = play.form ? { ...play, form: shortRestForm(play.form) } : play;
+  const healed = dice.reduce((next, die) => (isFull(next) ? next : (spendHitDie(next, die, character)?.play ?? next)), start);
   const rested = giveBack({ ...healed, slotsSpent: { ...healed.slotsSpent, pact: 0 } }, restUses(healed, character, "short"));
   return Object.entries(slotRecovery).reduce((next, [featureId, picks]) => recoverSlots(next, featureId, picks, character), rested);
 }
@@ -146,20 +154,31 @@ export interface LongRestPicks {
   dawn?: boolean;
   /** The uses that Dawn gives back, by count id. Without a number, a count gets its `back`. */
   dawnBack?: Readonly<Record<string, number>>;
+  /** True to stay in the form. Only a form that may stay does (`formMayStay`). */
+  stayInForm?: boolean;
 }
 
-/** A Long Rest: the hit points, the Hit Dice, the slots, the counts and the exhaustion. The conditions and Inspiration stay. */
-export function longRest(play: PlayState, character: PlayedCharacter, { ateAndDrank, dawn: dawnCame = false, dawnBack }: LongRestPicks): PlayState {
-  const lessExhausted = ateAndDrank ? setExhaustion(play, play.exhaustion - 1, character) : play;
+/**
+ * A Long Rest: the hit points, the Hit Dice, the slots, the counts and the exhaustion. The conditions and Inspiration stay.
+ * It ends a form that the user does not stay in. The normal hit points and Hit Dice come back in both cases.
+ */
+export function longRest(
+  play: PlayState,
+  character: PlayedCharacter,
+  { ateAndDrank, dawn: dawnCame = false, dawnBack, stayInForm = false }: LongRestPicks,
+): PlayState {
+  const normal = withoutForm(play);
+  const lessExhausted = ateAndDrank ? setExhaustion(normal, normal.exhaustion - 1, character) : normal;
   const healed = setTempHitPoints(setHitPoints(lessExhausted, maxHitPointsAt(character, lessExhausted.exhaustion), character), 0);
-  const rested: PlayState = {
+  const rested = endConcentration({
     ...regainLongRestDice(healed, character),
     deathSaves: NO_DEATH_SAVES,
     slotsSpent: { regular: {}, pact: 0 },
-    concentration: null,
-  };
+  });
   const used = giveBack(rested, restUses(rested, character, "long"));
-  return dawnCame ? dawn(used, character, dawnBack) : used;
+  const done = dawnCame ? dawn(used, character, dawnBack) : used;
+  if (!stayInForm || !play.form || !formMayStay(play.form, character)) return done;
+  return regainLongRestDice({ ...done, form: longRestForm(play.form) }, character);
 }
 
 /** Dawn: the counts that come back at dawn. `back` has the numbers of the user by count id, such as the result of a roll. */
