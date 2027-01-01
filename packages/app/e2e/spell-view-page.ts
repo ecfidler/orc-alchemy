@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 
 // The page of the spell view alone (e2e/spell-view-demo.ts), which e2e/spell-view.spec.ts and e2e/cast.spec.ts
 // share. Bun bundles the page's script once, at the first use. See e2e/picker.spec.ts for the reasons.
+// The script is not a module, so the bundle has a fixed value for import.meta.url, which the loader of the monsters names.
 
 let script: string | undefined;
 const pageScript = () =>
@@ -11,7 +12,7 @@ const pageScript = () =>
     [
       "--eval",
       `
-    const result = await Bun.build({ entrypoints: ["./spell-view-demo.ts"], define: { "process.env.NODE_ENV": '"development"' } });
+    const result = await Bun.build({ entrypoints: ["./spell-view-demo.ts"], define: { "process.env.NODE_ENV": '"development"', "import.meta.url": '"http://localhost/"' } });
     if (!result.success) throw new AggregateError(result.logs);
     process.stdout.write(await result.outputs[0].text());`,
     ],

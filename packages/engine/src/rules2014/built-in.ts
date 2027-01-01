@@ -81,14 +81,32 @@ export function isMonstersLoaded2014(): boolean {
   return cachedMonsters !== null;
 }
 
-/** Loads and caches the SRD 5.1 monsters pack asynchronously (browser and Node/Bun). */
+/**
+ * Reads the monsters file with a plain request. Chrome keeps the failure of an import until the page reloads, so a second
+ * import of the same file fails with no request (ORC-655). Throws `importError` when this request fails too.
+ */
+async function fetchMonsters(importError: unknown): Promise<unknown> {
+  try {
+    const response = await fetch(new URL("../../content/srd51-monsters.json", import.meta.url));
+    if (response.ok) return await response.json();
+  } catch {
+    // The error of the import names the file, so the caller gets that one.
+  }
+  throw importError;
+}
+
+/**
+ * Loads and caches the SRD 5.1 monsters pack asynchronously (browser and Node/Bun). After a load that fails, the next
+ * call tries again.
+ */
 export function loadMonsters2014(): Promise<Pack2014> {
   if (cachedMonsters) return Promise.resolve(cachedMonsters);
   if (!pendingMonsters) {
     // No import attribute: the Vite dev server serves JSON as a JS module, and the browser refuses it for an
     // import with `type: "json"` (ORC-555). Vite, Vitest and Bun read the JSON with no attribute.
     pendingMonsters = import("../../content/srd51-monsters.json")
-      .then(({ default: raw }) => {
+      .then(({ default: raw }): unknown => raw, fetchMonsters)
+      .then((raw) => {
         cachedMonsters = validatePack(SRD51_MONSTERS_PACK, raw);
         return cachedMonsters;
       })

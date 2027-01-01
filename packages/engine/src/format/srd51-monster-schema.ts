@@ -42,6 +42,10 @@ export const MonsterLegendaryActions2014Schema = z.strictObject({
 });
 export type MonsterLegendaryActions2014 = z.infer<typeof MonsterLegendaryActions2014Schema>;
 
+/** The values of a monster that a pack can miss, and that the converter then fills in. `hitDice` is absent alone when the pack has the hit points without the dice. */
+export const MonsterAbsent2014Schema = z.enum(["size", "type", "armorClass", "hitPoints", "hitDice", ...Ability.options, "challenge"]);
+export type MonsterAbsent2014 = z.infer<typeof MonsterAbsent2014Schema>;
+
 /** Strict 2014 (SRD 5.1) monster record schema matching all 317 SRD 5.1 monsters. */
 export const MonsterRecord2014Schema = z.strictObject({
   key: DmvKey,
@@ -69,5 +73,7 @@ export const MonsterRecord2014Schema = z.strictObject({
   actions: z.array(MonsterEntry2014Schema).min(1).optional(),
   reactions: z.array(MonsterEntry2014Schema).min(1).optional(),
   legendaryActions: MonsterLegendaryActions2014Schema.optional(),
+  /** The values that the converter of a pack filled in, so that a stat block does not show them. An SRD record has none. */
+  absent: z.array(MonsterAbsent2014Schema).min(1).optional(),
 });
 export type MonsterRecord2014 = z.infer<typeof MonsterRecord2014Schema>;

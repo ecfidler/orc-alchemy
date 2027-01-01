@@ -10,6 +10,8 @@ export type ChevronButtonProps = {
   open: boolean;
   /** Gets the new state after a click: false closes the row, true opens it. */
   onOpenChange: (open: boolean) => void;
+  /** True when the row opens above the button, for example in a bar at the bottom: the chevron of the closed row points up. */
+  opensUp?: boolean;
   /** The visible name, after the chevron. A click on it does the same as a click on the chevron. Without it, the button is the chevron alone. */
   children?: ReactNode;
 };
@@ -19,14 +21,15 @@ export const chevronName = (name: string, open: boolean) => `${name}, ${open ? "
 
 /**
  * A chevron before the visible name, in one bare button. The chevron points to the right when the row is closed and
- * down when it is open. The name is in the button, so a click on it does the same, and it is one Tab stop.
+ * down when it is open; with `opensUp` it points up when the row is closed. The name is in the button, so a click on it does the same, and it is one Tab stop.
  */
-export function ChevronButton({ name, open, onOpenChange, children }: ChevronButtonProps) {
+export function ChevronButton({ name, open, onOpenChange, opensUp = false, children }: ChevronButtonProps) {
   return (
     <Button
       variant="bare"
       className={children === undefined ? "ui-chevron-button ui-chevron-alone ui-tap-area" : "ui-chevron-button"}
       data-open={open ? "" : undefined}
+      data-opens-up={opensUp ? "" : undefined}
       aria-label={chevronName(name, open)}
       onClick={() => onOpenChange(!open)}
     >

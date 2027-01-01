@@ -141,6 +141,7 @@
   /*
    * ChevronButton (ORC-473): the chevron and the name in one bare button.
    * The chevron points to the right on a closed row and down on an open row.
+   * On a closed row that opens above the button (`opensUp`) it points up.
    * The text of a row with a chevron starts below the name: 10px of chevron
    * and 6px of gap.
    */
@@ -162,6 +163,9 @@
   .ui-chevron {
     flex: none;
     transition: transform 0.12s;
+  }
+  .ui-chevron-button:where([data-opens-up]) > .ui-chevron {
+    transform: rotate(-90deg);
   }
   .ui-chevron-button:where([data-open]) > .ui-chevron {
     transform: rotate(90deg);

@@ -528,6 +528,12 @@ The frame of a list of the Compendium, from the top: the Back button, the headin
 - **Feature and trait headings:** the name of a feature or a trait is a heading in the entry heading style of Typography.
 - **Spells of a subclass:** a Table with the columns Level and Spells. The spells of a row are links, with commas between them.
 
+### Stat block
+
+The stat block of a creature prints as lines, as the SRD does, in 16px. Each fact is a semibold label and its value on one line, and a long value wraps. The groups are the defenses, the ability scores and the other facts, with a 1.5px Ink rule over the first group, between two groups and under the last one. A group with no line has no rule. The ability row has "STR" in semibold over "12 (+1)", centered, and the scores share the width in equal columns. On a phone the numbers are 15px.
+
+The name of a trait or an action is in semibold italic, and its text follows on the same line, at most 62 characters long. "Melee Weapon Attack:" and "Hit:" are in italic. The headings "Actions", "Reactions" and "Legendary actions" are 22px with a 1px Ink rule under them, and the traits have no heading. The flavor text is last, in italic Muted Ink under a Rule hairline. What the block shows, and in which order, is in `docs/design/wild-shape.md`, "The stat block".
+
 ### My Content tables
 
 My Content shows the packs in a Table. A row has five cells: the name of the pack, what the pack holds, the number of its items, the "Review N" link, and the On box. The Items, Uses and On columns fit their content, so the name and the content of a pack get the rest of the row. The name is a link to the page of the pack. Above the table are the "New content" menu with the `plus` icon, the "Import a file" link, "Export all" and the pretty-print box. The magic items are in a second Table below the packs. "Packs", "Magic items" and "Packs that could not be read" are section titles on a rule, as the sections of Preferences.
@@ -666,8 +672,9 @@ Each icon has one use:
 - **save:** the Save button of the action row, which writes the character and closes nothing.
 - **lock:** a value that cannot change, for example an always-prepared spell. `LockIcon` draws it with no space after it.
 - **up** and **down:** the sort mark of a table heading that sorts: up for the ascending order, down for the descending order. `up` is also the icon of the Level up button on the sheet.
+- **paw:** only the Transform button of the popup that picks a form of Wild Shape.
 - **Class icons:** each SRD class has one icon, with the name of its drawing: `anger` (Barbarian), `note` (Bard), `sun` (Cleric), `leaf` (Druid), `helmet` (Fighter), `figure` (Monk), `shield` (Paladin), `arrow` (Ranger), `dagger` (Rogue), `spiral` (Sorcerer), `chain` (Warlock) and `book` (Wizard). A class icon goes only with the name of its class, but a character of each class can have it as its sticker. In the Class step of the builder, it is in a class card (32px), in the modal of a class and in the header of a class block. In the Compendium, it is in a card of the classes list (32px) and before the name of the entry of a class (32px).
-- **Sticker icons:** 67 more icons, for example `paw`, `potion` and the 22 major arcana, are only for stickers. No control uses them. Their names are in `docs/design/notebook.md`, "The icons".
+- **Sticker icons:** 67 more icons, for example `paw`, `potion` and the 22 major arcana, are there for the stickers. Of these, only `paw` is also in a control. Their names are in `docs/design/notebook.md`, "The icons".
 
 A confirm dialog shows the check and the x only when its cancel text is "Cancel". A control with no entry in this list has no icon. The full rules are in `docs/design/theme.md`, "Icons".
 

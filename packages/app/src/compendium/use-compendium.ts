@@ -1,13 +1,12 @@
 // The index of the Compendium for a component (ORC-391): the pages of the Compendium read it, and so does the item view
 // of the Inventory, for an item with links to the entries (ORC-566).
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { Homebrew, StoredMap } from "../engine/engine-2014.ts";
-import { restorePacks, useHomebrew } from "../state/homebrew.ts";
+import { useHomebrew } from "../state/homebrew.ts";
+import { useLoaded } from "../state/use-loaded.ts";
 import { displayNames } from "../storage/packs.ts";
 import { type CompendiumIndex, loadSrd, makeIndex, type SrdContent } from "./index.ts";
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 type IndexParts = [srd: SrdContent, homebrew: Homebrew | undefined, packs: Parameters<typeof displayNames>[0], magicItems?: readonly StoredMap[]];
 
@@ -31,25 +30,7 @@ export function useCompendium(wanted = true) {
   const homebrew = useHomebrew((state) => state.homebrew);
   const packs = useHomebrew((state) => state.packs);
   const magicItems = useHomebrew((state) => state.magicItemsOn);
-  const [srd, setSrd] = useState<SrdContent>();
-  const [problem, setProblem] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt runs the load again.
-  useEffect(() => {
-    if (!wanted) return;
-    let current = true;
-    setProblem(null);
-    const restored = restorePacks().catch((e) => {
-      if (current) setProblem(`The stored homebrew could not be read from this browser: ${message(e)}`);
-    });
-    Promise.all([loadSrd(), restored]).then(
-      ([content]) => current && setSrd(content),
-      (e) => current && setProblem(`The Compendium could not load: ${message(e)}`),
-    );
-    return () => {
-      current = false;
-    };
-  }, [attempt, wanted]);
+  const { loaded: srd, problem, retry } = useLoaded(loadSrd, "The Compendium could not load", wanted);
   const index = useMemo(() => (wanted && srd ? indexOf(srd, homebrew, packs, magicItems) : undefined), [wanted, srd, homebrew, packs, magicItems]);
-  return { index, problem, retry: () => setAttempt((n) => n + 1) };
+  return { index, problem, retry };
 }

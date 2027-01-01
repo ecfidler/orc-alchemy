@@ -138,7 +138,7 @@ export function ResourcePreview({
       >
         {shown ? (
           <ResourceGroup
-            {...resourceBubbleProps(shown.entry, (_, next) => setSpent(next))}
+            {...resourceBubbleProps(shown.entry, { onUses: (_, next) => setSpent(next) })}
             options={
               shown.options.length > 0
                 ? shown.options.map((option) => (

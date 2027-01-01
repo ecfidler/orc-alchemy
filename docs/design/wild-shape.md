@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T18:27:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T19:22:33Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -353,6 +353,10 @@ source gives.
   content". The panel says "This creature is not in your content. Turn
   its pack on in My Content to see its stat block." The player can
   uncheck it. It works again when the pack is back.
+* These rows are at the very end of the list, under the heading "--", after
+  the creatures with no challenge rating. The search finds them by their
+  name. A pressed movement button hides them, because the app does not know
+  how they move.
 
 Scenarios:
 
@@ -363,6 +367,14 @@ Scenarios:
   character also has Wild Shape, **then** the dragon is not in that list.
 * **Given** a checked creature of a pack, **when** the user turns the pack
   off, **then** the row stays, muted, and Transform is disabled.
+* **Given** the checked Ash Elk of a pack that is off, and a checked
+  Lantern Moth with no challenge rating, **when** the list shows, **then**
+  the two are at its end under "--", first the Lantern Moth and then the
+  Ash Elk.
+* **Given** the same Ash Elk, **when** the player searches for "elk",
+  **then** its row shows.
+* **Given** the same Ash Elk, **when** the player presses "Climbs",
+  **then** its row does not show.
 
 ## The limits of a circle
 
@@ -490,6 +502,10 @@ over the list. It starts the check mode, where the button says
   forms of the circle.
 * The panel has the checkbox "Seen" in the two modes. A form that the
   player unchecks stays selected.
+* "Done" can take the selected form out of the list. The first row that
+  shows is then selected, as at the open. With no row, the selection
+  stays. A form that only the search or a movement button hides is still
+  in the list. The focus stays on the button.
 * The other forms of a circle have no checkbox.
 * The popup opens in check mode when the character has no seen form of
   this source.
@@ -503,6 +519,14 @@ Scenarios:
   **then** it is in check mode and each checkbox is off.
 * **When** the player checks the Wolf and clicks "Done", **then** the
   list has the Wolf only, and a reload keeps it.
+* **Given** a new druid with the Ape selected, **when** the player checks
+  the Wolf by its box and clicks "Done", **then** the Wolf is selected,
+  and the focus is on "Choose forms".
+* **Given** the Ape selected and no checked creature, **when** the player
+  clicks "Done", **then** the list has no row, and the Ape stays selected.
+* **Given** a checked Cat and Wolf, the Cat selected, and a search for
+  "wolf", **when** the player clicks "Done", **then** the Cat stays
+  selected.
 
 ## The panel of a form
 
@@ -1483,16 +1507,16 @@ Scenarios:
   the names of creatures, and with the index of the Compendium.
 * A sheet in a form does not need the file, because the play state has the
   stat block. The Cloak of the Bat needs it at the click.
-* While the file loads, the list of the popup shows the loading state of
-  the app. When it fails, it shows the error with a button to try again,
-  as the other lazy parts do.
+* While the file loads, the list of the popup says "Loading creatures…".
+  When it fails, it says "The creatures could not load: {reason}" with the
+  button "Try again", as the other lazy parts do.
 
 Scenarios:
 
 * **Given** a druid as a Wolf, **when** the sheet opens, **then** the app
   does not load the monsters file.
-* **Given** a load that fails, **when** the player clicks the button to try
-  again and the load works, **then** the list shows.
+* **Given** a load that fails, **when** the player clicks "Try again" and
+  the load works, **then** the list shows.
 
 # Keyboard and screen reader
 

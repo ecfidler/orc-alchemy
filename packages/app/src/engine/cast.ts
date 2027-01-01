@@ -244,19 +244,6 @@ function slotIn(play: PlayState, character: Character2014, group: SlotGroup | nu
   return pool && group !== null ? { group, level: pool.level, left: pool.left } : undefined;
 }
 
-/**
- * What the Undo button of the toast of a cast needs (ORC-502, sheet-interactivity.md "Undo a cast"). The status toast
- * keeps it while it shows the text of the cast. It is not a general undo stack: only the last cast has an undo.
- */
-export interface CastUndo {
-  /** The spell name, for the status text after the undo. */
-  name: string;
-  /** True for the Concentrate button: the status text after the undo names the concentration, not a cast. */
-  concentrate: boolean;
-  /** The play state before the cast. */
-  play: PlayState;
-}
-
 function pickOf(action: CastAction): CastPick {
   if (action.kind === "concentrate") return { kind: "free" };
   return action.kind === "uses" ? { kind: "uses", id: action.feature } : { kind: "slot", slot: slotPickOf(action.group) };
@@ -279,17 +266,9 @@ export const castChange =
     return {
       play: result.play,
       status: castStatus(action, slot, count && engine.usesLeft(result.play, count)),
-      undo: { name: action.name, concentrate: action.kind === "concentrate", play: result.undo },
+      undo: { text: `${action.kind === "concentrate" ? "Concentration on" : "Cast of"} ${action.name} undone.`, play: result.undo },
     };
   };
-
-/**
- * The Undo button of the toast of a cast (ORC-502): the play state is again as it was before the cast. Any other sheet
- * change ends the undo (the sheet page takes it away), so nothing else changed since the cast.
- */
-export const undoChange =
-  ({ name, concentrate, play: before }: CastUndo): PlayAction =>
-  () => ({ play: before, status: concentrate ? `Concentration on ${name} undone.` : `Cast of ${name} undone.` });
 
 /** An entry of the menu of a slot cost: the slot group, its label as in the menu of a cast, and the count left. */
 export type SlotCostEntry = Omit<CastEntry, "amount">;

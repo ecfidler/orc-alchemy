@@ -27,8 +27,9 @@ import { ReviewUses } from "../components/ReviewUses.tsx";
 import { SheetPhoto } from "../components/SheetPhoto.tsx";
 import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
+import { WildShapePopup } from "../components/WildShapePopup.tsx";
 import { SPELLS_STEP, type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
-import { type CastUndo, castChange, slotCostChange, undoChange } from "../engine/cast.ts";
+import { castChange, slotCostChange } from "../engine/cast.ts";
 import { currentId, evaluationOf } from "../engine/character-2014.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import { type ConcentrationNote, conditionsChange } from "../engine/conditions.ts";
@@ -36,7 +37,7 @@ import { EngineGate } from "../engine/EngineGate.tsx";
 import { hitDiceChange } from "../engine/hit-dice.ts";
 import { hitPointsChange } from "../engine/hit-points.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
-import { deathSavesChange, inspirationChange, slotsChange, usesChange } from "../engine/play-change.ts";
+import { deathSavesChange, inspirationChange, type PlayUndo, slotsChange, undoChange, usesChange } from "../engine/play-change.ts";
 import { restChange } from "../engine/rest.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import type { SlotGroup } from "../engine/spells.ts";
@@ -171,10 +172,10 @@ function changeOrganization(next: Organization) {
 }
 
 /**
- * What a toast of the sheet keeps with its text: the concentration note, the undo of a cast, the undo of a change of an
+ * What a toast of the sheet keeps with its text: the concentration note, the undo of a cast or of a form, the undo of a change of an
  * item (a remove, a Use, the way back to the source of the uses) as one sheet change, and the added item.
  */
-type StatusParts = { note?: ConcentrationNote; undo?: CastUndo; itemUndo?: () => void; item?: string };
+type StatusParts = { note?: ConcentrationNote; undo?: PlayUndo; itemUndo?: () => void; item?: string };
 
 function SheetPage() {
   // The closed entries and the organization of "Features & traits" are in the record (ORC-473, ORC-474).
@@ -194,6 +195,8 @@ function SheetPage() {
   // The Spells panel (ORC-285): open or not, and the spell it opened at. It is not in the URL, so a reload shows the sheet.
   // The spell stays while the panel closes, so the panel does not change during its close.
   const [spells, setSpells] = useState<{ open: boolean; at?: SpellRef }>({ open: false });
+  // The popup that picks a form (ORC-657).
+  const [transforming, setTransforming] = useState(false);
   // The status toast of the sheet (ORC-326): what the last action changed, also a cast in the Spells panel. It starts
   // empty, and it belongs to its character. Each action gives the text a new key, so that the toast shows a text that
   // is the same as the last one again, and a screen reader reads it again. The concentration note comes with Damage;
@@ -209,7 +212,7 @@ function SheetPage() {
   const statusText = status.id === openId ? status.text : "";
   const noUndo = { undo: undefined, itemUndo: undefined, item: undefined };
   // The undo and the item of the toast stay only while the toast of this character shows its text.
-  const { undo: castUndo, itemUndo, item: statusItem } = statusText !== "" ? status : noUndo;
+  const { undo: playUndo, itemUndo, item: statusItem } = statusText !== "" ? status : noUndo;
   const say = (text: string, parts: StatusParts = {}) => setStatus((last) => ({ id: openId, text, key: last.key + 1, ...parts }));
   const refuse = (text: string) => setStatus((last) => ({ ...last, ...noUndo, id: openId, text, key: last.key + 1, refused: true }));
   // A change of the spent slots keeps the text of the toast, but it is the next action, so it takes the note and the
@@ -268,8 +271,8 @@ function SheetPage() {
               statusKey: status.key,
               statusRefused: status.refused,
               // The Undo of a change of an item has no text of its own: the item is back as it was.
-              onUndo: castUndo
-                ? () => say(changePlay(undoChange(castUndo)).status)
+              onUndo: playUndo
+                ? () => say(changePlay(undoChange(playUndo)).status)
                 : itemUndo &&
                   (() => {
                     itemUndo();
@@ -290,6 +293,7 @@ function SheetPage() {
                 say("");
               },
               onUses: changeUses,
+              onTransform: () => setTransforming(true),
               // A cost button spends from the count of its resource; from an Unlimited resource it only says so (ORC-469).
               // A slot cost spends one slot with the slot write of a cast (ORC-470).
               onCost: (cost) => {
@@ -311,6 +315,7 @@ function SheetPage() {
               onOrganization: changeOrganization,
             }}
           />
+          <WildShapePopup open={transforming} onOpenChange={setTransforming} accent={sheet.style.color} inventory={inventory} say={say} />
           {sheet.spellcasting && (
             <SpellsPanel
               open={spells.open}
@@ -483,12 +488,12 @@ export const routes: RouteObject[] = [
             handle: page("standard"),
             lazy: () => import("../components/Dev2024Sheet.tsx").then(({ Dev2024Sheet }) => ({ Component: Dev2024Sheet })),
           },
-          // The gallery of the UI package (ORC-417), with the item view of the app (ORC-555). Its own chunk; Preferences has
-          // the only link to it.
+          // The gallery of the UI package (ORC-417), with the sections of the app (gallery-page.tsx). Its own chunk;
+          // Preferences has the only link to it.
           {
             path: "dev/ui",
             handle: page("full", "UI gallery"),
-            lazy: () => import("../items/item-view-gallery.tsx").then(({ GalleryPage }) => ({ Component: GalleryPage })),
+            lazy: () => import("./gallery-page.tsx").then(({ GalleryPage }) => ({ Component: GalleryPage })),
           },
           {
             path: "*",

@@ -152,6 +152,7 @@ function ClosingGroup({ closed }: { closed?: readonly string[] }) {
 
 function ClosedRowExamples() {
   const [open, setOpen] = useState(true);
+  const [openUp, setOpenUp] = useState(false);
   const row = useClosed(["Short pause"]);
   const group = useClosed(["Ways to serve"]);
   return (
@@ -159,6 +160,11 @@ function ClosedRowExamples() {
       <Example label="The chevron alone">
         <ChevronButton name="Lamp" open={open} onOpenChange={setOpen}>
           <b>Lamp</b>
+        </ChevronButton>
+      </Example>
+      <Example label="The chevron of a row that opens upward">
+        <ChevronButton name="Lamp shades" open={openUp} onOpenChange={setOpenUp} opensUp>
+          <b>Lamp shades</b>
         </ChevronButton>
       </Example>
       <Example label="A use bubble, open and closed" className="grid w-full max-w-[520px] gap-2.5">

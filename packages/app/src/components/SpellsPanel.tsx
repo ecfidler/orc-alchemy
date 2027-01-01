@@ -30,8 +30,8 @@
 // under the header, with a "Try again" button. The sheet behind the panel
 // shows the same note.
 
-import { type AccentColor, accentStyle, Button, Checkbox, Dialog, FramedBox, Label, LockIcon, PixelIcon, UseBubble } from "@orc-alchemy/ui";
-import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type AccentColor, accentStyle, Button, Checkbox, Dialog, Label, LockIcon, PixelIcon, UseBubble } from "@orc-alchemy/ui";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { type CastAction, castChoices } from "../engine/cast.ts";
 import type { PrepareKind } from "../engine/engine-2014.ts";
@@ -43,10 +43,10 @@ import { type ListedSpell, type SourceNumbers, sourceNumbers, spellClassLine, sp
 import { hasPrepareBox, prepareCountText } from "../engine/spell-prepare.ts";
 import { spellName } from "../engine/spells.ts";
 import { useSpellLookup } from "../state/character.ts";
-import { usePhone } from "../state/phone.ts";
 import { useSpellSlotsFolded } from "../state/spell-slots-fold.ts";
 import { CastControl, ConcentratingLine } from "./CastControl.tsx";
 import { bubbleUses } from "./EntrySection.tsx";
+import { HeaderBoxes, PopupHeader } from "./PopupHeader.tsx";
 import { PrepareCountText } from "./PrepareCount.tsx";
 import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
 import { INITIAL_FOCUS, type RowMark } from "./SpellList.tsx";
@@ -157,32 +157,19 @@ export function SpellsPanel({
 function PanelHeader({ spellcasting, classes, sources }: { spellcasting: Spellcasting; classes: Sheet["classes"]; sources: string[] }) {
   const classLine = spellClassLine(classes, spellcasting);
   const caster = sources.length === 1 ? spellcasting.casters.find((c) => c.name === sources[0]) : undefined;
-  const Cell = usePhone() ? HeaderNumber : HeaderBox;
   return (
-    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 max-[600px]:gap-x-2.5">
-      {/* The title keeps its width: when the boxes do not fit beside it, they go on the next line. */}
-      <div className="min-w-fit flex-1">
-        <h2 className="text-[26px] leading-[1.1] font-semibold max-[600px]:text-[22px]">Spells</h2>
-        {classLine && <p className="font-sans text-[13px] text-ink-muted max-[600px]:leading-[1.3]">{classLine}</p>}
-      </div>
+    <PopupHeader title="Spells" line={classLine}>
       {caster && (
-        // On a phone the three numbers are on one line beside the title, with no frames (ORC-501).
-        <div className="flex gap-2">
-          {(
-            [
-              ["Save DC", "Spell save DC", caster.saveDc],
-              ["Attack", "Spell attack", bonusStr(caster.attackBonus)],
-              ["Ability", "Spellcasting ability", caster.ability.toUpperCase()],
-            ] as const
-          ).map(([label, name, value]) => (
-            <Cell key={label} label={label} name={name}>
-              {value}
-            </Cell>
-          ))}
-        </div>
+        <HeaderBoxes
+          boxes={[
+            { label: "Save DC", name: "Spell save DC", value: caster.saveDc },
+            { label: "Attack", name: "Spell attack", value: bonusStr(caster.attackBonus) },
+            { label: "Ability", name: "Spellcasting ability", value: caster.ability.toUpperCase() },
+          ]}
+        />
       )}
       {sources.length > 1 && <SourceLines lines={sourceNumbers(classes, spellcasting)} />}
-    </div>
+    </PopupHeader>
   );
 }
 
@@ -224,44 +211,6 @@ function LineNumber({ name, children }: { name: string; children: ReactNode }) {
     <span role="group" aria-label={name} className="text-right text-[15px] leading-[1.3] font-medium tabular-nums">
       {children}
     </span>
-  );
-}
-
-/**
- * A number of the header on a phone: the short label above the value, with no
- * frame. As in a box, the value is a group with the full name, and the short
- * label is hidden from a screen reader.
- */
-function HeaderNumber({ label, name, children }: { label: string; name: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center">
-      <span aria-hidden className="ui-label">
-        {label}
-      </span>
-      <span role="group" aria-label={name} className="text-[17px] leading-[1.2] font-medium tabular-nums">
-        {children}
-      </span>
-    </div>
-  );
-}
-
-/**
- * A framed box of the header, with more space above its value than the
- * boxes of the sheet. The value is a group with the full name, so a screen
- * reader reads "Spell save DC 15", and not the short label as well.
- */
-function HeaderBox({ label, name, children }: { label: string; name: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <FramedBox
-      label={<span aria-hidden>{label}</span>}
-      labelId={id}
-      className="min-w-[60px] gap-1 px-2.5 pt-3 pb-1 text-center max-[600px]:min-w-0 max-[600px]:px-1.5"
-    >
-      <span role="group" aria-label={name} className="text-[19px] leading-[1.15] font-medium tabular-nums">
-        {children}
-      </span>
-    </FramedBox>
   );
 }
 

@@ -42,8 +42,8 @@ const PHONE_TOP = "grid gap-2.5 scroll-mt-[var(--ui-tabs-height,0px)] [--ui-stic
 /** The organization of a character with no change: the layout of the app. */
 const APP_LAYOUT: Organization = {};
 
-/** What an item of a tab needs: the spent uses, the cost buttons, the open state and the stuck headings. */
-type ItemProps = { onUses?: OnUses; costs: Costs; closer: Closer; sticky?: boolean };
+/** What an item of a tab needs: the spent uses, the popup of Wild Shape, the cost buttons, the open state and the stuck headings. */
+type ItemProps = { onUses?: OnUses; onTransform?: SheetPlay["onTransform"]; costs: Costs; closer: Closer; sticky?: boolean };
 
 /** True when the box has something to show: a resource, the row of an item, or an entry. A sheet with none has no box. */
 export function hasFeatures(sheet: Sheet): boolean {
@@ -100,7 +100,7 @@ export function FeaturesBox({
   const panel = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const costs: Costs = { resources: sheet.resources, slots: sheet.spellcasting, onCost: play?.onCost };
-  const onUses = play?.onUses;
+  const { onUses, onTransform } = play ?? {};
   const itemControls: ItemRowControls = { onUses, onCost: play?.onCost, onUseItem: play?.onUseItem, onOpenItem };
 
   // The closed ids: in the record with play.onClosed, else in React state.
@@ -188,7 +188,7 @@ export function FeaturesBox({
           open.id !== "all" && <OrganizeList tab={open} organization={organization} onChange={onOrganization} onSaid={setSaid} />
         ) : open.id === "all" ? (
           <div className="grid gap-4">
-            {all.resources.length > 0 && <ResourceSection entries={all.resources} onUses={onUses} closer={closer} sticky />}
+            {all.resources.length > 0 && <ResourceSection entries={all.resources} controls={{ onUses, onTransform }} closer={closer} sticky />}
             {all.items.length > 0 && <ItemSection rows={all.items} controls={itemControls} closer={closer} sticky />}
             {all.sections.map(
               ([section, items]) =>
@@ -203,7 +203,15 @@ export function FeaturesBox({
               item.kind === "item" ? (
                 <ItemRowView key={item.id} row={item} controls={itemControls} closer={closer} sticky />
               ) : (
-                <Item key={item.kind === "entry" ? item.feature.id : item.id} item={item} onUses={onUses} costs={costs} closer={closer} sticky />
+                <Item
+                  key={item.kind === "entry" ? item.feature.id : item.id}
+                  item={item}
+                  onUses={onUses}
+                  onTransform={onTransform}
+                  costs={costs}
+                  closer={closer}
+                  sticky
+                />
               ),
             )}
           </div>
@@ -277,7 +285,7 @@ function PhoneFrame({ top, lead, footer, tabRow, dialogs, children }: FrameProps
  * full name and its type mark. A group closes by its id, and its heading sticks with `sticky`.
  */
 function Item({ item, ...props }: { item: Exclude<TabItem, { kind: "item" }> } & ItemProps) {
-  const { onUses, costs, closer, sticky } = props;
+  const { onUses, onTransform, costs, closer, sticky } = props;
   if (item.kind === "entry") return <Features items={[item.feature]} onUses={onUses} marks form="tab" closer={closer} {...costs} />;
   if (item.kind === "pick") {
     return (
@@ -291,8 +299,7 @@ function Item({ item, ...props }: { item: Exclude<TabItem, { kind: "item" }> } &
   const group = item.entry.resource.name;
   return (
     <ResourceGroup
-      {...resourceBubbleProps(item.entry, onUses)}
-      {...openProps(closer, item.id)}
+      {...resourceBubbleProps(item.entry, { onUses, onTransform }, openProps(closer, item.id))}
       sticky={sticky}
       options={item.options.map((option) => <GroupOption key={option.id} feature={option} group={group} {...props} />)}
     />

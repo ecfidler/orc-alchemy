@@ -36,6 +36,7 @@ export type {
   ItemUsesEntry2014,
   ItemUsesFacts2014,
   LevelStep2014,
+  MonsterRecord2014,
   PrereqFailure,
   ProseBlock2014,
   ProseTrait2014,
@@ -110,6 +111,8 @@ const rulesOf = (rules: typeof Rules) => ({
   srd51Catalogs: rules.srd51Catalogs,
   listRecords: rules.listRecords2014,
   getRecord: rules.getRecord2014,
+  // The monsters are in a file of their own: listRecords and getRecord read them after this load only.
+  loadMonsters: rules.loadMonsters2014,
   classTextFeatures: rules.classTextFeatures2014,
   // A character and its choices.
   evaluate: rules.evaluate2014,

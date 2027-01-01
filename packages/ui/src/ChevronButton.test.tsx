@@ -29,6 +29,13 @@ test("a chevron is a button named by the row and its state, and a click on the n
   expect(screen.getAllByRole("button")).toHaveLength(1);
 });
 
+test("a chevron of a row that opens above it has the mark for the arrow that points up", () => {
+  const { rerender } = render(<ChevronButton name="Lamp" open={false} onOpenChange={() => {}} opensUp />);
+  expect(screen.getByRole("button").hasAttribute("data-opens-up")).toBe(true);
+  rerender(<ChevronButton name="Lamp" open={false} onOpenChange={() => {}} />);
+  expect(screen.getByRole("button").hasAttribute("data-opens-up")).toBe(false);
+});
+
 test("a row without onOpenChange has no chevron", () => {
   render(<UseBubble title="Lamp" uses={2} />);
   expect(screen.queryByRole("button")).toBeNull();

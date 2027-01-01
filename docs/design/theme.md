@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T17:43:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T18:59:16Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -630,6 +630,7 @@ sticker icons are in the `icons-*.ts` files beside it. `Button` and
 | `dice` | A control that makes a random result: Random character and Re-roll, and the roll buttons and "Roll all" of the hit points of a class block in the builder (ORC-351). |
 | `save` | The Save button of the action row, which writes the character and closes nothing. |
 | `lock` | A value that cannot change. `LockIcon` draws it with no space after it. |
+| `paw` | Only the Transform button of the popup that picks a form ([Wild Shape spec](wild-shape.md#the-button-transform), ORC-657). |
 | `up`, `down` | The sort mark of a table heading that sorts: `up` for the ascending order, `down` for the descending order (ORC-390). Each is a small triangle and not an arrow (ORC-404). `up` is also the icon of the Level up button on the sheet (ORC-600). |
 
 A confirm dialog shows the check and the x only when its cancel text is
@@ -672,8 +673,9 @@ sticker.
 its shape: a dark outline, then a white edge, then a soft shadow. The shape
 has the sticker color of an accent color, with a lighter edge above it and
 a darker shadow below it. A sticker is 24px, 48px or 72px, so its pixels
-stay sharp. It is decoration, with `aria-hidden`. 67 pixel icons are only
-for stickers, and no control uses them. Their names are in
+stay sharp. It is decoration, with `aria-hidden`. 67 pixel icons are
+there for the stickers, and of these only `paw` is also in a control (the
+table above). Their names are in
 [Notebook look § The icons](notebook.md#the-icons), and the look is in
 [Notebook look § Stickers](notebook.md#stickers).
 
@@ -1867,6 +1869,28 @@ that name it are a summary.
   * The comma after a spell stays on the line of the spell name. A line
     never starts with a comma. The line breaks after the space (ORC-485).
 * The sheet does not show how many spells the character can prepare.
+
+## The stat block
+
+The stat block of a creature prints as lines, as the SRD does (ORC-655).
+What it shows, and in which order, is in
+[`wild-shape.md` § The stat block](wild-shape.md#the-stat-block).
+
+* **The text** is 16px. Each fact is a semibold label and its value on one
+  line. A long value wraps.
+* **The groups** are the defenses, the ability scores and the other facts.
+  A 1.5px rule in `--ink` is over the first group, between two groups and
+  under the last one. A group with no line has no rule.
+* **The ability row** has "STR" in semibold over "12 (+1)", centered. The
+  scores that the creature has share the width in equal columns. On a
+  phone, the numbers are 15px.
+* **The entries:** the name of a trait or an action is in semibold italic,
+  and its text follows on the same line. "Melee Weapon Attack:" and "Hit:"
+  are in italic. The lines are at most 62 characters long.
+* **The headings** "Actions", "Reactions" and "Legendary actions" are 22px
+  with a 1px rule in `--ink` under them. The traits have no heading.
+* **The flavor text** is last, in italic `--ink-muted` under a rule in
+  `--rule`.
 
 ## Touch marks
 

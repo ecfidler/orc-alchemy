@@ -1,14 +1,13 @@
 // The section "Item view" of the gallery at /dev/ui (ORC-555): the item view of each item type, in a frame of the width
-// of the item panel. The gallery of the UI package shows it after its own sections. This module is the page of the
-// route, in the chunk of the gallery.
+// of the item panel. The page of the gallery is routes/gallery-page.tsx.
 
-import { Example, Examples, Gallery, type GallerySection } from "@orc-alchemy/ui/gallery";
+import { Example, Examples, type GallerySection } from "@orc-alchemy/ui/gallery";
 import type { ReactNode } from "react";
 import { EngineGate } from "../engine/EngineGate.tsx";
 import { ItemView, type ItemViewProps } from "./ItemView.tsx";
 
 /** One state: its label, the name that the frame draws, and the view. */
-function Framed({ label, name, children }: { label: string; name: string; children: ReactNode }) {
+export function Framed({ label, name, children }: { label: string; name: string; children: ReactNode }) {
   return (
     <Example label={label} className="w-full max-w-[28rem]">
       <div className="rounded-md border border-rule p-4">
@@ -56,9 +55,4 @@ function ItemViews() {
   );
 }
 
-const ITEM_VIEW_SECTIONS: readonly GallerySection[] = [{ id: "item-view", title: "Item view", shows: [], Body: ItemViews }];
-
-/** The page at /dev/ui: the gallery of the UI package, with the section of the item view. */
-export function GalleryPage() {
-  return <Gallery sections={ITEM_VIEW_SECTIONS} />;
-}
+export const ITEM_VIEW_SECTION: GallerySection = { id: "item-view", title: "Item view", shows: [], Body: ItemViews };

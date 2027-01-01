@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-31T07:55:00Z",
+  "generatedAt": "2026-12-31T19:20:43Z",
   "title": "Design System: Alchemy 5e",
   "extensions": {
     "colorMeta": {
@@ -985,6 +985,14 @@
       "description": "A pick group with a chevron before its heading and its options on a Strong Rule line; each option has a chevron, a type mark, and its text below the name, past the chevron. The second option is closed.",
       "html": "<div class=\"ds-fe\" role=\"group\" aria-labelledby=\"ds-fe-h\"><button class=\"ds-fe-chev\" data-open aria-label=\"Fighting Style, open\"><svg aria-hidden=\"true\" width=\"10\" height=\"10\" viewBox=\"0 0 10 10\"><path d=\"M3 1.5 7 5 3 8.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><strong id=\"ds-fe-h\">Fighting Style</strong></button><div class=\"ds-fe-body\"><div><button class=\"ds-fe-chev\" data-open aria-label=\"Protection, open\"><svg aria-hidden=\"true\" width=\"10\" height=\"10\" viewBox=\"0 0 10 10\"><path d=\"M3 1.5 7 5 3 8.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><strong>Protection</strong></button> <span class=\"ds-fe-mark\" role=\"img\" aria-label=\"Reaction\" title=\"Reaction\">R</span><p class=\"ds-fe-text\">Impose disadvantage on an attack against a creature next to you.</p></div><div><button class=\"ds-fe-chev\" aria-label=\"Defense, closed\"><svg aria-hidden=\"true\" width=\"10\" height=\"10\" viewBox=\"0 0 10 10\"><path d=\"M3 1.5 7 5 3 8.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><strong>Defense</strong></button></div></div></div>",
       "css": ".ds-fe { width: 360px; color: var(--ink); } .ds-fe-chev { display: inline-flex; align-items: center; gap: 6px; padding: 0; color: inherit; font: inherit; text-align: left; background: none; border: 0; cursor: pointer; } .ds-fe-chev svg { flex: none; transition: transform 0.12s; } .ds-fe-chev[data-open] svg { transform: rotate(90deg); } .ds-fe-chev:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; } .ds-fe-body { display: grid; gap: 10px; margin: 4px 0 0 4px; padding: 4px 0 2px 14px; border-left: 1.5px solid var(--rule-strong); } .ds-fe-text { margin: 2px 0 0; padding-left: 16px; } .ds-fe-mark { box-sizing: border-box; display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 3px; vertical-align: middle; border: 1.5px solid var(--ink); border-radius: 3px; color: var(--ink); background: var(--paper-raised); font-family: var(--font-sans, 'Inter Variable', system-ui, sans-serif); font-size: 10.5px; font-weight: 700; line-height: 1; letter-spacing: 0.02em; } @media (prefers-reduced-motion: reduce) { .ds-fe-chev svg { transition: none; } }"
+    },
+    {
+      "name": "Stat block",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "The stat block of a creature as lines, as the SRD prints it: semibold labels, an ink rule over each group and under the last one, a centered ability row, and entries whose name is in semibold italic on the line of their text.",
+      "html": "<div class=\"ds-stat\"><div class=\"ds-stat-group\"><p><b>Armor Class</b> 13 (natural armor)</p><p><b>Hit points</b> 11 (2d8 + 2)</p><p><b>Speed</b> 40 ft.</p></div><div class=\"ds-stat-group ds-stat-scores\"><p><b>STR</b>12 (+1)</p><p><b>DEX</b>15 (+2)</p><p><b>CON</b>12 (+1)</p><p><b>INT</b>3 (−4)</p><p><b>WIS</b>12 (+1)</p><p><b>CHA</b>6 (−2)</p></div><div class=\"ds-stat-group ds-stat-last\"><p><b>Skills</b> Perception +3, Stealth +4</p><p><b>Challenge</b> 1/4 (50 XP)</p></div><p class=\"ds-stat-entry\"><b>Bite.</b> <i>Melee Weapon Attack:</i> +4 to hit, reach 5 ft., one target. <i>Hit:</i> 7 (2d4 + 2) piercing damage.</p></div>",
+      "css": ".ds-stat { width: 420px; max-width: 100%; font-size: 16px; line-height: 1.45; color: var(--ink); } .ds-stat p { margin: 0; } .ds-stat b { font-weight: 600; } .ds-stat-group { padding: 6px 0; border-top: 1.5px solid var(--ink); } .ds-stat-last { border-bottom: 1.5px solid var(--ink); } .ds-stat-scores { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); text-align: center; } .ds-stat-scores b { display: block; } .ds-stat-entry { max-width: 62ch; padding-top: 10px; } .ds-stat-entry b { font-style: italic; }"
     },
     {
       "name": "List row",

@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T18:18:00Z }
+generated: { by: claude-code/agent, at: 2026-12-31T19:35:07Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -395,6 +395,7 @@ ORC-541 implements all remaining SRD 5.1 character options and lazy-loaded monst
 - The Grappler feat, all SRD 5.1 Eldritch Invocations with prerequisites, and all 3 Pact Boons (Chain, Blade, Tome).
 - The darkvision of a subrace replaces the darkvision of its race, even when it is shorter.
 - Lazy-loaded `srd51-monsters.json` for Wild Shape, Find Familiar, and compendium lookup.
+- A pack monster can miss values that the engine needs, such as the Armor Class or the challenge rating. The converter fills them in, and the optional list `absent` of the record names them, so that a stat block leaves them out. A value that the converter cannot read is absent too. Hit points without a mean are the average of the dice, and are not absent; `hitDice` is absent alone when the pack has the mean without the dice. An SRD record has no `absent` (ORC-655).
 
 Scenarios:
 
@@ -403,6 +404,12 @@ Scenarios:
 * **Given** a Warlock 3 with Pact of the Tome, **when** `evaluate()` runs, **then** Book of Ancient Secrets is available and Thirsting Blade has unmet prerequisites.
 * **Given** a race with darkvision 120 and a subrace with darkvision 60, **when** `evaluate()` runs, **then** `darkvision` is 60.
 * **Given** a Druid 2 before `loadMonsters("2014")` runs, **when** `needsMonsters(entity, { rules: "2014" })` runs, **then** it returns `true` and does not load `srd51-monsters.json`.
+* **Given** a pack monster with a name only, **when** the converter reads it, **then** its Armor Class is 10 and its challenge rating is 0, and `absent` names `armorClass`, `challenge` and each other value that the converter filled in.
+* **Given** a pack monster that has each value, but with the size "vast" and the Wisdom 40, **when** the converter reads it, **then** `absent` is `["size", "wis"]`.
+* **Given** hit points with the dice `2d6 + 2` and no mean, **when** the converter reads them, **then** the mean is 9 and `absent` does not name the hit points.
+* **Given** a pack monster that has each value, but only the mean 9 for its hit points, **when** the converter reads it, **then** `absent` is `["hitDice"]`.
+* **Given** the monsters of the SRD, **when** `loadMonsters2014()` runs, **then** no record has `absent`.
+* **Given** a browser in which the import of `srd51-monsters.json` failed, **when** `loadMonsters2014()` runs again with a connection, **then** the monsters load. Chrome keeps the failure of an import until the page reloads, so the engine then reads the file with a plain request.
 
 ## Magic item charges, uses, and attunement
 
