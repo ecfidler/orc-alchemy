@@ -702,8 +702,9 @@ bun run test       # vitest
     `ResourceOption` is an option as a normal entry: `name` in bold,
     `mark`, its text (`children`) and its `cost` at the right, so the cost
     buttons of a group are in one column. When the group (a
-    `ResourceGroup` or a `GroupPart`) is 380px wide or less, the cost of
-    an open option goes on the line below its text, at the right (ORC-481).
+    `ResourceGroup` or a `GroupPart`) is 380px wide or less, the cost
+    stays at the right of the name and the text below uses the full width
+    (ORC-672).
     An option with free uses is a
     `UseBubble` with its `CostButton` as `action`. `CostButton` takes the
     option `name`, a `cost` (a number, or `"choose"`), the count `left`
@@ -823,10 +824,12 @@ bun run test       # vitest
     which keeps the name "{name}, open" or "{name}, closed". On a screen
     with no hover the name has a dotted line under it. The class
     `ui-touch-underline` gives this line to a `Button`, and
-    `ui-touch-underline-open` to a `Token` with `onOpen` or `popup`. Two classes
+    `ui-touch-underline-open` to a `Token` with `onOpen` or `popup`. Three classes
     let an app row match these rows: in an element with `data-closes`,
     `ui-closes-text` indents the text under the name past the chevron, and
     `ui-sticky` sticks a heading as `sticky` does, on `--ui-sticky-fill`.
+    `ui-name-line` around a `ClosingName` and a mark puts the two on one
+    baseline, at the first line of a name that wraps (ORC-672).
     Styles: `src/resource.css`.
   - `MoveList`, `MoveListItem`, `MoveListMove` and `MoveListProps`: a
     list of rows that move (ORC-474). `MoveList` takes a `label` (the
@@ -849,7 +852,8 @@ bun run test       # vitest
     small square with an ink outline, after a name (ORC-472). Its title
     and its accessible name are the `label` ("Quick step"); a screen
     reader does not read the letters. It fits the `mark` slot of
-    `ResourceOption` and `UseBubble`. Styles: `src/resource.css`.
+    `ResourceOption` and `UseBubble`, where its letters are on the baseline
+    of the name (ORC-672). Styles: `src/resource.css`.
   - `Table`: a real table of `rows` (any type) with column headings, and
     the first cell of each row as the row heading. Name it with
     `aria-label` or `aria-labelledby`. Each of its `columns`

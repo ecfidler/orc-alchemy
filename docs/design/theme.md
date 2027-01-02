@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T21:41:21Z }
+generated: { by: claude-code/agent, at: 2027-01-02T03:54:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -938,10 +938,9 @@ The outline around a limited-use feature (ORC-146).
   spent, the line is dashed `--ink-muted` also. The text of the options
   stays in ink. An option with free uses keeps its own bubble, with its
   cost button under its rest type. When the group is 380px wide or less,
-  the cost button of an open option goes on the line below its text, at
-  the right (ORC-481). The group is a CSS container, so this also
-  applies in a narrow desktop column. Under 720px, an open option with no
-  text keeps its cost button beside its name (ORC-570).
+  the cost button stays at the right of the name, on its baseline, and
+  the text below uses the full width (ORC-672). The group is a CSS
+  container, so this also applies in a narrow desktop column.
 * **Closed bubble** (ORC-473). With a chevron before the name, a bubble
   can close. A closed bubble keeps its name, its mark, its count, its die,
   its rest type and its action, and hides its text, its facts and its
@@ -1773,7 +1772,9 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     or a reaction has a letter square after its name: "A", "BA" or "R" in
     10.5px bold Inter, in a 17px square with a 1.5px ink border, a small
     radius and the `--paper-raised` fill. Its title and its accessible name
-    are the word ("Bonus action").
+    are the word ("Bonus action"). The letters are on the baseline of the
+    name. When the name wraps, the mark and the chevron stay beside its
+    first line (ORC-672).
   * **Closed entries** (ORC-473). A chevron before the name of each entry,
     group and option closes and opens it. A click on the name does the
     same. Under a mouse, the name gets a line under it on hover
@@ -2092,9 +2093,8 @@ behaviour: which rows stick, what scrolls, the footer row and the dialogs.
   name, so the name stays on the rule. The `ui-tap-area` and
   `ui-tap-links` classes of `@orc-alchemy/ui` give the areas.
 * A resource group and a group part are CSS containers. When one is
-  380px wide or less, the cost button of an open option goes on the line
-  below its text, at the right. A closed option stays one line, and so
-  does an open option with no text.
+  380px wide or less, the cost button of an option stays in its heading
+  ([Use bubble](#use-bubble)).
 * In a use bubble of 380px or less, the cost button is on the line under
   the name, beside the rest type. The unit and the rest type of a pool
   are in two lines beside its number ([Use bubble](#use-bubble)).

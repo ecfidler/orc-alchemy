@@ -1,6 +1,6 @@
 // The box "Features & traits" on a phone (ORC-481, docs/design/features-and-traits.md "On a phone"): at 390px the page
 // scrolls, the tab row of the box sticks below the flag tabs, a heading sticks below the two rows, the footer controls
-// are a row below the tab row, a cost button is below the text of its option, and the dialogs fill the screen.
+// are a row below the tab row, a cost button is in the heading of its option (ORC-672), and the dialogs fill the screen.
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openWithValues } from "./play-helpers.ts";
@@ -56,15 +56,55 @@ test("the tab row sticks below the flag tabs, a heading below the two rows; the 
   expect((await box(organize)).y).toBeLessThan(0);
 });
 
-test("a cost button is on the line below the text of its option, at the right", async ({ page }) => {
+/** The y of the baseline of the text in an element: the bottom of an empty inline block that is at its end for a moment. */
+const baseline = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const probe = document.createElement("span");
+    probe.style.cssText = "display: inline-block; width: 0; height: 0";
+    element.append(probe);
+    const { bottom } = probe.getBoundingClientRect();
+    probe.remove();
+    return bottom;
+  });
+
+test("a cost button is in the heading of its option, at the right, and the text below uses the full width", async ({ page }) => {
   await openPhone(page, MONK);
   await boxTab(page, "Monk").click();
   const option = panel(page).locator(".ui-resource-option").filter({ hasText: "Flurry of Blows" }).first();
-  const text = await box(option.locator(".ui-resource-option-text"));
-  const cost = await box(option.getByRole("button", { name: /^Flurry of Blows: spend/ }));
-  const whole = await box(option);
-  expect(cost.y).toBeGreaterThanOrEqual(text.y + text.height);
+  const name = option.locator(".ui-resource-option-name");
+  const button = option.getByRole("button", { name: /^Flurry of Blows: spend/ });
+  const [whole, text, cost] = [await box(option), await box(option.locator(".ui-closes-text")), await box(button)];
   expect(Math.round(whole.x + whole.width - (cost.x + cost.width))).toBe(0);
+  expect(cost.y + cost.height).toBeLessThanOrEqual(text.y + 1);
+  expect(Math.round(text.width)).toBe(Math.round(whole.width));
+  expect(Math.abs((await baseline(button)) - (await baseline(name)))).toBeLessThanOrEqual(1);
+});
+
+test("a type mark is in line with its name, and beside the first line of a name that wraps", async ({ page }) => {
+  await openPhone(page, MONK);
+  await boxTab(page, "Monk").click();
+  // An option of a group, a use bubble and a plain entry, on a phone and on a desktop.
+  const line = (name: string) => panel(page).locator(".ui-name-line").filter({ hasText: name }).first();
+  const expectInLine = async (name: string) => {
+    const square = await box(line(name).locator(".ui-letter-mark"));
+    // The middle of the square is at the middle of the capitals of the name, 4 to 5px above their baseline.
+    const above = (await baseline(line(name).getByRole("button"))) - (square.y + square.height / 2);
+    expect(above, name).toBeGreaterThan(3);
+    expect(above, name).toBeLessThan(6);
+  };
+  const names = ["Flurry of Blows", "Wholeness of Body", "Martial Arts"];
+  for (const name of names) await expectInLine(name);
+  // "Empty Body: Astral Projection" has two lines beside its cost button at this width.
+  const long = line("Empty Body: Astral Projection");
+  const name = await box(long.locator(".ui-resource-option-name"));
+  const mark = await box(long.locator(".ui-letter-mark"));
+  expect(name.height).toBeGreaterThan(30);
+  expect(mark.y + mark.height).toBeLessThan(name.y + name.height / 2 + 4);
+  expect(mark.x).toBeGreaterThanOrEqual(name.x + name.width);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boxTab(page, "Monk").click();
+  for (const name of names) await expectInLine(name);
 });
 
 test("the More menu opens and picks a tab; nothing scrolls to the side", async ({ page }) => {

@@ -186,7 +186,7 @@ export function UseBubble({
       {/* The bubble is a size container, so its own width sets the layout; the grid is inside it. */}
       <div className="ui-use-bubble-grid">
         <span className="ui-use-bubble-head">
-          <span className="ui-use-bubble-name">
+          <span className="ui-use-bubble-name ui-name-line">
             <ClosingName name={title} open={open} onOpenChange={onOpenChange} onOpenPopup={onOpenPopup}>
               <span id={id} className="ui-use-bubble-title">
                 {title}

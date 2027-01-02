@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T20:51:58Z }
+generated: { by: claude-code/agent, at: 2027-01-02T03:54:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -785,8 +785,9 @@ The other tabs have no sections. They show groups.
 
 * **The type mark.** An entry that is an action, a bonus action or a
   reaction shows a letter mark after its name: "A", "BA" or "R". The mark
-  is a small square with an ink outline. A screen reader reads the word,
-  and the word shows on hover.
+  is a small square with an ink outline, in line with the
+  name.[^orc-672] A screen reader reads the word, and the word shows on
+  hover.
 * **A class tab** starts with the resources of the class and of its
   subclass, by level and then by name. Below them are the pick groups and
   the plain entries, by level, and by name in one level. The class and
@@ -1192,10 +1193,9 @@ No prototype shows this layout. ORC-481 built it, with screenshots at
   buttons, the arrows and the grip have a tap area 44px high. The tap
   area is out of sight, and each control keeps its size.
 * When a resource group or a group part is 380px wide or less, the cost
-  button of an open option goes on the line below its text, at the
-  right. The group is a CSS container, so the rule also applies in a
-  narrow desktop column. A closed option stays one line. Below 720px, an
-  open option with no text stays one line too (ORC-570).
+  button of an option stays in its heading, as in the All
+  tab.[^orc-672] [Theme § Use bubble](theme.md#use-bubble) has the
+  layout.
 * When a use bubble is 380px wide or less, its cost button goes on the
   line under the name, beside the rest tag, as the circles do. Below
   720px, the unit and the rest tag of a pool are in two lines beside the
@@ -1419,3 +1419,4 @@ the rule "No layout shift".
 [^orc-476]: Pack resources: the stored keys, the reader, and the new amounts of a plain use, <https://linear.app/orc-alchemy/issue/ORC-476>
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
 [^orc-547]: Review the word "uses" in the texts that the user reads, <https://linear.app/orc-alchemy/issue/ORC-547>
+[^orc-672]: Features & traits on a phone: use buttons in the heading of a group, and type boxes in line with the text, <https://linear.app/orc-alchemy/issue/ORC-672>
