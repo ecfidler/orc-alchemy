@@ -785,9 +785,8 @@ The other tabs have no sections. They show groups.
 
 * **The type mark.** An entry that is an action, a bonus action or a
   reaction shows a letter mark after its name: "A", "BA" or "R". The mark
-  is a small square with an ink outline. Its letters are on the baseline
-  of the name, and it stays beside the first line of a name that
-  wraps.[^orc-672] A screen reader reads the word, and the word shows on
+  is a small square with an ink outline, in line with the
+  name.[^orc-672] A screen reader reads the word, and the word shows on
   hover.
 * **A class tab** starts with the resources of the class and of its
   subclass, by level and then by name. Below them are the pick groups and
@@ -1194,11 +1193,9 @@ No prototype shows this layout. ORC-481 built it, with screenshots at
   buttons, the arrows and the grip have a tap area 44px high. The tap
   area is out of sight, and each control keeps its size.
 * When a resource group or a group part is 380px wide or less, the cost
-  button of an option stays in its heading: at the right of the name, on
-  the same baseline, as in the All tab.[^orc-672] The text is below the
-  two and uses the full width. A long name wraps beside the button. The
-  group is a CSS container, so the rule also applies in a narrow desktop
-  column.
+  button of an option stays in its heading, as in the All
+  tab.[^orc-672] [Theme § Use bubble](theme.md#use-bubble) has the
+  layout.
 * When a use bubble is 380px wide or less, its cost button goes on the
   line under the name, beside the rest tag, as the circles do. Below
   720px, the unit and the rest tag of a pool are in two lines beside the

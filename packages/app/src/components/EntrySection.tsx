@@ -147,8 +147,7 @@ function Entry({ item, tag, onUses, marks = false, form = "all", closer, ...cost
     <WithCost cost={cost}>
       <div className="grid min-w-0 gap-px" data-closes={closer ? "" : undefined}>
         <b className="font-semibold">
-          {/* The mark is on the baseline of the name, and beside the first line of a name that wraps, as in a use bubble. */}
-          <span className="inline-flex max-w-full items-baseline">
+          <span className="ui-name-line">
             <ClosingName name={item.name} {...closing}>
               {item.name}
             </ClosingName>

@@ -824,10 +824,12 @@ bun run test       # vitest
     which keeps the name "{name}, open" or "{name}, closed". On a screen
     with no hover the name has a dotted line under it. The class
     `ui-touch-underline` gives this line to a `Button`, and
-    `ui-touch-underline-open` to a `Token` with `onOpen` or `popup`. Two classes
+    `ui-touch-underline-open` to a `Token` with `onOpen` or `popup`. Three classes
     let an app row match these rows: in an element with `data-closes`,
     `ui-closes-text` indents the text under the name past the chevron, and
     `ui-sticky` sticks a heading as `sticky` does, on `--ui-sticky-fill`.
+    `ui-name-line` around a `ClosingName` and a mark puts the two on one
+    baseline, at the first line of a name that wraps (ORC-672).
     Styles: `src/resource.css`.
   - `MoveList`, `MoveListItem`, `MoveListMove` and `MoveListProps`: a
     list of rows that move (ORC-474). `MoveList` takes a `label` (the

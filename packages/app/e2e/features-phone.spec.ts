@@ -83,20 +83,28 @@ test("a cost button is in the heading of its option, at the right, and the text 
 test("a type mark is in line with its name, and beside the first line of a name that wraps", async ({ page }) => {
   await openPhone(page, MONK);
   await boxTab(page, "Monk").click();
-  const option = (name: string) => panel(page).locator(".ui-resource-option").filter({ hasText: name }).first();
-  const flurry = option("Flurry of Blows");
-  // The middle of the square is at the middle of the capitals of the name, 4 to 5px above their baseline.
-  const square = await box(flurry.locator(".ui-letter-mark"));
-  const above = (await baseline(flurry.locator(".ui-resource-option-name"))) - (square.y + square.height / 2);
-  expect(above).toBeGreaterThan(3);
-  expect(above).toBeLessThan(6);
+  // An option of a group, a use bubble and a plain entry, on a phone and on a desktop.
+  const line = (name: string) => panel(page).locator(".ui-name-line").filter({ hasText: name }).first();
+  const expectInLine = async (name: string) => {
+    const square = await box(line(name).locator(".ui-letter-mark"));
+    // The middle of the square is at the middle of the capitals of the name, 4 to 5px above their baseline.
+    const above = (await baseline(line(name).getByRole("button"))) - (square.y + square.height / 2);
+    expect(above, name).toBeGreaterThan(3);
+    expect(above, name).toBeLessThan(6);
+  };
+  const names = ["Flurry of Blows", "Wholeness of Body", "Martial Arts"];
+  for (const name of names) await expectInLine(name);
   // "Empty Body: Astral Projection" has two lines beside its cost button at this width.
-  const long = option("Empty Body: Astral Projection");
+  const long = line("Empty Body: Astral Projection");
   const name = await box(long.locator(".ui-resource-option-name"));
   const mark = await box(long.locator(".ui-letter-mark"));
   expect(name.height).toBeGreaterThan(30);
   expect(mark.y + mark.height).toBeLessThan(name.y + name.height / 2 + 4);
   expect(mark.x).toBeGreaterThanOrEqual(name.x + name.width);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boxTab(page, "Monk").click();
+  for (const name of names) await expectInLine(name);
 });
 
 test("the More menu opens and picks a tab; nothing scrolls to the side", async ({ page }) => {

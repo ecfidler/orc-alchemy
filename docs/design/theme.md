@@ -2093,9 +2093,8 @@ behaviour: which rows stick, what scrolls, the footer row and the dialogs.
   name, so the name stays on the rule. The `ui-tap-area` and
   `ui-tap-links` classes of `@orc-alchemy/ui` give the areas.
 * A resource group and a group part are CSS containers. When one is
-  380px wide or less, the cost button of an option stays at the right of
-  its name, and the text below uses the full width ([Use
-  bubble](#use-bubble)).
+  380px wide or less, the cost button of an option stays in its heading
+  ([Use bubble](#use-bubble)).
 * In a use bubble of 380px or less, the cost button is on the line under
   the name, beside the rest type. The unit and the rest type of a pool
   are in two lines beside its number ([Use bubble](#use-bubble)).

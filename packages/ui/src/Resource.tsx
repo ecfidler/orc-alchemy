@@ -60,7 +60,7 @@ export function ResourceOption({ name, mark, children, cost, open = true, onOpen
   return (
     <div className="ui-resource-option" data-closes={onOpenChange ? "" : undefined} data-closed={open ? undefined : ""}>
       <div className="ui-resource-option-text">
-        <span className="ui-resource-option-head">
+        <span className="ui-name-line">
           <ClosingName name={name} open={open} onOpenChange={onOpenChange}>
             <b className="ui-resource-option-name">{name}</b>
           </ClosingName>

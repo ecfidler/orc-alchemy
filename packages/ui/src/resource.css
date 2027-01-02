@@ -2,16 +2,24 @@
 
 @layer components {
   /*
-   * The name and its mark on one baseline. A name that wraps keeps the mark
-   * beside its first line (ORC-672). The mark is small caps, as the tag
-   * (src/paper.css).
+   * The name of an entry and its mark, on one baseline (ORC-672). Beside a
+   * name that wraps, the mark and the chevron are at the first line. An app
+   * puts the class on a name and a mark of its own.
    */
-  .ui-use-bubble-name,
-  .ui-resource-option-head {
-    display: flex;
+  .ui-name-line {
+    display: inline-flex;
     align-items: baseline;
     min-width: 0;
+    max-width: 100%;
   }
+  .ui-name-line :is(.ui-chevron-name, .ui-chevron-button:not(.ui-chevron-alone)) {
+    align-items: baseline;
+  }
+  .ui-name-line .ui-chevron-button:not(.ui-chevron-alone) > .ui-chevron {
+    align-self: flex-start;
+    margin-top: calc((1lh - 10px) / 2);
+  }
+  /* The mark is small caps, as the tag (src/paper.css). */
   .ui-use-bubble-mark {
     margin-left: 8px;
   }
@@ -152,12 +160,11 @@
    * The chevron points to the right on a closed row and down on an open row.
    * On a closed row that opens above the button (`opensUp`) it points up.
    * The text of a row with a chevron starts below the name: 10px of chevron
-   * and 6px of gap. The name gives the button its baseline, so a mark after
-   * the button is in line with the name (ORC-672).
+   * and 6px of gap.
    */
   .ui-button.ui-chevron-button {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 6px;
     min-width: 0;
     text-align: left;
@@ -172,13 +179,7 @@
   }
   .ui-chevron {
     flex: none;
-    align-self: center;
     transition: transform 0.12s;
-  }
-  /* Beside a name that wraps, the chevron is at the middle of the first line, where the mark and the cost button are. */
-  .ui-chevron-button:where(:not(.ui-chevron-alone)) > .ui-chevron {
-    align-self: flex-start;
-    margin-top: calc((1lh - 10px) / 2);
   }
   .ui-chevron-button:where([data-opens-up]) > .ui-chevron {
     transform: rotate(-90deg);
@@ -197,7 +198,7 @@
    */
   .ui-chevron-name {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     max-width: 100%;
     min-width: 0;
   }
@@ -347,7 +348,7 @@
     }
     @container ui-option-group (max-width: 380px) {
       .ui-resource-option:not([data-closed], :has(.ui-closes-text)) {
-        align-items: center;
+        align-content: center;
         min-height: 30px;
       }
     }
