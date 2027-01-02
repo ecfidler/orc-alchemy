@@ -12,7 +12,7 @@ import { undoChange } from "./play-change.ts";
 import { sheetOf } from "./sheet.ts";
 import { formAcChange, formMark, sheetInForm, speedsText, turnBackChange } from "./sheet-form.ts";
 import { bonusStr } from "./sheet-text.ts";
-import { buildCharacter } from "./test-characters.ts";
+import { buildCharacter, strictCharacter } from "./test-characters.ts";
 import { inForm } from "./test-form.ts";
 import { applied, playOf, withPlay } from "./test-play.ts";
 
@@ -45,6 +45,12 @@ test("a number that the form changes has a mark with its normal value, and a num
   expect(formMark(sheet, skill("arcana"))).toBeNull();
   expect(formMark(sheet, ({ proficiencyBonus }) => bonusStr(proficiencyBonus))).toBeNull();
   expect(formMark(normal, stealth)).toBeNull();
+});
+
+test("a Champion keeps the critical hits in Wild Shape, and has them on a 20 only in Polymorph (ORC-593)", () => {
+  const champion = strictCharacter("fighter-5");
+  expect(played(inForm(champion, "wolf")).criticalHitMinimum).toBe(19);
+  expect(played(inForm(champion, "wolf", { source: "polymorph" })).criticalHitMinimum).toBe(20);
 });
 
 test("a condition that takes the speed to 0 leaves no mark on the speed", () => {

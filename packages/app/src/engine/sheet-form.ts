@@ -128,6 +128,7 @@ export function sheetInForm(normal: Sheet): Sheet {
     speeds: speedsInForm(formed),
     darkvision: built.darkvision,
     numberOfAttacks: built.attacksPerAction,
+    criticalHitMinimum: built.criticalHitMinimum,
     weaponAttacks: weaponRows(built),
     cantripAttacks: noCasting === null ? cantripRows(built) : [],
     specialAttacks: toSpecialAttacks(formed),

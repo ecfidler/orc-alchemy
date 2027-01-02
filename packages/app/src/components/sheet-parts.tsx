@@ -146,8 +146,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Each label with its values, one after the other: "Resistances: Cold, Fire". A field with no value does not show. `draw` draws a value. */
+/** Each label with its values, one after the other: "Resistances: Cold, Fire". A field with no value does not show, and with no field there is no list. `draw` draws a value. */
 export function FieldList({ fields, draw = (value) => value }: { fields: [string, string[]][]; draw?: (value: string) => ReactNode }) {
+  if (fields.every(([, values]) => values.length === 0)) return null;
   return (
     <dl className="text-[14.5px]">
       {fields.map(

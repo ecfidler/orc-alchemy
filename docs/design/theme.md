@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T21:41:21Z }
+generated: { by: claude-code/agent, at: 2027-01-02T04:00:35Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1722,6 +1722,20 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     numbers, across the columns, with no line between the two. The other
     actions are under the table in the form of the stat block. A limited
     action has its circles after its name, 15px, in the blue of the uses.
+  * **Critical hits** (ORC-593). When a weapon attack is a critical hit on
+    a roll lower than 20, as for a Champion, a line under the table says
+    which rolls: "Critical Hit with Weapons: 19 or 20 on the d20", or "18
+    to 20 on the d20". It comes after "Number of Attacks". With a critical
+    hit on 20 only, there is no line. A character with no attack has no
+    Attacks box, so also no line. It is the same in the two editions.
+
+    Scenarios:
+
+    * **When** a Champion with a weapon is at Fighter level 5, **then**
+      the line says "19 or 20 on the d20".
+    * **When** a Champion with a weapon is at Fighter level 15, **then**
+      the line says "18 to 20 on the d20".
+    * **When** a Fighter is at level 2, **then** the line does not show.
 * **Names.** The 2014 sheet takes the name of an item and of a language
   from the content lists of the engine, from the custom magic items and
   from the languages of the loaded packs (ORC-105): "Crossbow, light",

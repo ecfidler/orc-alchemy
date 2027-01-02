@@ -49,6 +49,7 @@ const sheet: Sheet = {
   speedCause: null,
   darkvision: 0,
   numberOfAttacks: 1,
+  criticalHitMinimum: 20,
   weaponAttacks: [],
   cantripAttacks: [],
   specialAttacks: [],

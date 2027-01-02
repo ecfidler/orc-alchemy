@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
+generated: { by: claude-code/agent, at: 2027-01-02T04:00:35Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -1355,8 +1355,8 @@ changed" on two cards of ORC-591 (2026-12-23).
   list of its own.
 * The texts of options in the builder. The builder still shows only the
   names of invocations and Metamagic options.
-* The critical range of the Champion on the sheet
-  ([ORC-593](https://linear.app/orc-alchemy/issue/ORC-593)).
+* A line in "Numbers" for the critical range of the Champion. "New
+  features" names Improved Critical and Superior Critical with their text.
 * Channel Divinity on a character whose second class is Paladin 1
   ([ORC-592](https://linear.app/orc-alchemy/issue/ORC-592)).
 * Backward compatibility with the old app.

@@ -107,5 +107,8 @@ export function weaponNotes({ versatileDamage, offHandDamage, offHandDamageModif
 /** The note after the damage of a cantrip with more than one beam, "(2 beams)", or null. */
 export const beamsNote = (beams: number | null): string | null => (beams !== null && beams > 1 ? `(${beams} beams)` : null);
 
+/** The rolls of the d20 that are a critical hit, from the lowest one: "19 or 20 on the d20", "18 to 20 on the d20". */
+export const criticalHitRolls = (minimum: number) => `${minimum} ${minimum === 19 ? "or" : "to"} 20 on the d20`;
+
 /** The classes with their levels: "Cleric 5 / Warlock 3". */
 export const classLevels = (classes: readonly { name: string; level: number }[]) => classes.map(({ name, level }) => `${name} ${level}`).join(" / ");

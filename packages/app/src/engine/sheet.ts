@@ -315,6 +315,8 @@ export interface Sheet {
   darkvision: number;
 
   numberOfAttacks: number;
+  /** The lowest d20 roll of a weapon attack that is a critical hit: 20, or lower for a Champion. */
+  criticalHitMinimum: number;
   weaponAttacks: WeaponAttack[];
   /** The attack cantrips, by name. */
   cantripAttacks: CantripAttack[];
@@ -522,6 +524,7 @@ export function toSheet(given: Character2014): Sheet {
     darkvision: built.darkvision,
 
     numberOfAttacks: built.attacksPerAction,
+    criticalHitMinimum: built.criticalHitMinimum,
     weaponAttacks: weaponRows(built),
     cantripAttacks: cantripRows(built),
     specialAttacks: toSpecialAttacks(character),

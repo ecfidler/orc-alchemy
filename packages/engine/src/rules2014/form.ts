@@ -74,6 +74,7 @@ const FROM_SECOND = [
   "weaponAttacks",
   "specialAttacks",
   "attacksPerAction",
+  "criticalHitMinimum",
 ] as const satisfies readonly (keyof Built2014)[];
 const saveOf = ({ savingThrows, abilities }: MonsterRecord2014, ability: Ability2014) => savingThrows?.[ability] ?? abilityModifier2014(abilities[ability]);
 const skillOf = ({ skills, abilities }: MonsterRecord2014, skill: Skill2014) => skills?.[skill] ?? abilityModifier2014(abilities[SKILLS_2014[skill]]);
@@ -296,6 +297,7 @@ function replacingForm({ source, creature, keeps = [] }: PlayForm, { built }: Ev
     weaponAttacks: [],
     specialAttacks: [],
     attacksPerAction: 1,
+    criticalHitMinimum: 20,
   };
 }
 

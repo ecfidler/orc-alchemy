@@ -89,6 +89,17 @@ describe("a keeping form", () => {
     expect(elemental.conditionImmunities).toContain("grappled");
   });
 
+  it("keeps the critical hits of a Champion, but not in a form that replaces the character", () => {
+    const champion = select2014(
+      character({ fighter: 15, druid: 2 }, { scores: { str: 13, wis: 13 } }),
+      ["class", "fighter", "levels", "level-3", "martial-archetype"],
+      "champion",
+    );
+    expect(built(champion).criticalHitMinimum).toBe(18);
+    expect(built(champion, formOf("wolf")).criticalHitMinimum).toBe(18);
+    expect(built(champion, formOf("wolf", { source: "polymorph" })).criticalHitMinimum).toBe(20);
+  });
+
   it("keeps Extra Attack and a breath weapon with the Constitution of the form", () => {
     const dragonborn = select2014(character({ fighter: 5 }, { race: "dragonborn" }), ["race", "dragonborn", "draconic-ancestry"], "red");
     const normal = built(dragonborn);

@@ -1,13 +1,14 @@
 // The Attacks box of the character sheet (docs/design/theme.md, "Attacks"): the weapon rows, then the attack cantrips
-// (ORC-497), the number of attacks and the special attacks. In a form, the attacks of the creature are the first rows,
-// and its other actions are under the table (ORC-662, docs/design/wild-shape.md "The attacks").
+// (ORC-497), the number of attacks, the rolls that are a critical hit (ORC-593) and the special attacks. In a form, the
+// attacks of the creature are the first rows, and its other actions are under the table (ORC-662,
+// docs/design/wild-shape.md "The attacks").
 import { FramedBox } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode } from "react";
 import { DrawText } from "../compendium/EntryText.tsx";
 import type { FormAttack } from "../engine/form-play.ts";
 import type { AttackDamage, CantripAttack, Sheet } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
-import { beamsNote, bonusStr, weaponNotes } from "../engine/sheet-text.ts";
+import { beamsNote, bonusStr, criticalHitRolls, weaponNotes } from "../engine/sheet-text.ts";
 import { damageType, damageWords } from "./DamageWords.tsx";
 import { Features } from "./EntrySection.tsx";
 import { limitCircles } from "./FormLimit.tsx";
@@ -129,7 +130,12 @@ export function AttacksBox({ sheet, onFormUses }: { sheet: Sheet; onFormUses?: S
           </DrawText.Provider>
         </div>
       )}
-      {sheet.numberOfAttacks > 1 && <FieldList fields={[["Number of Attacks", [String(sheet.numberOfAttacks)]]]} />}
+      <FieldList
+        fields={[
+          ["Number of Attacks", sheet.numberOfAttacks > 1 ? [String(sheet.numberOfAttacks)] : []],
+          ["Critical Hit with Weapons", sheet.criticalHitMinimum < 20 ? [criticalHitRolls(sheet.criticalHitMinimum)] : []],
+        ]}
+      />
       <Features items={sheet.specialAttacks} />
     </FramedBox>
   );

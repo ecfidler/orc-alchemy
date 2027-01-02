@@ -4,7 +4,7 @@ title: 2014 engine spec
 description: The spec of the 2014 rules port in packages/engine - shared core and facade upgrades, rules2014 and Built2014, srd51.json content and contract C3 keys, .orcbrew storage and import pipelines, edition-aware play-state rules, settled magic-item charges and weight rules, app cutover, test strategy, and the run order of the Build and Cutover tickets.
 tags: [engine, design, homebrew, play-state, compatibility]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T19:35:07Z }
+generated: { by: claude-code/agent, at: 2027-01-02T04:00:35Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-97/port-2014-onto-the-new-engine-and-retire-the-clojure-build
 sources:
   - id: orc-97
@@ -270,7 +270,7 @@ Scenarios:
 | Abilities | `baseAbilities`, `abilityIncreases` (with provenance), `abilityMinimums`, `abilityMinimumBoosts`, `abilities`, `abilityModifiers`. Constants: `STANDARD_ARRAY` `[15, 14, 13, 12, 10, 8]`, 27-point buy (8 to 15), 4d6-drop-lowest, ASI cap 20, manual bounds 1 to 30. |
 | Classes, HP, and Hit Dice | `classes`, `classLevels`, `subclasses`, `totalLevel`, `proficiencyBonus`, `hitPointsPerLevel`, `classHitPoints`, `maxHitPoints`, `hitPointDice`. |
 | Proficiencies and defenses | `savingThrowProficiencies`, `saveBonuses`, `skillProficiencies`, `expertise`, `skillBonuses`, `passivePerception`, `passiveInvestigation`, `toolProficiencies`, `toolExpertise`, `weaponProficiencies`, `armorProficiencies`, `languages`, `resistances`, `immunities`, `vulnerabilities`, `conditionImmunities`, `limitedConditionImmunities`. |
-| Armor Class and attacks | `wornArmor`, `shield`, `armorClassOptions`, `armorClassFormula`, `baseArmorClass`, `armorClass` (with natural-armor formulas such as Lizardfolk `13 + DEX` and Tortle `17`), `initiative`, `attacksPerAction`, `weaponAttacks` (damage dice, versatile dice, off-hand/dual-wield, damage type, display name), `cantripAttacks`, `specialAttacks` (typed melee, ranged, and area geometry). |
+| Armor Class and attacks | `wornArmor`, `shield`, `armorClassOptions`, `armorClassFormula`, `baseArmorClass`, `armorClass` (with natural-armor formulas such as Lizardfolk `13 + DEX` and Tortle `17`), `initiative`, `attacksPerAction`, `criticalHitMinimum`, `weaponAttacks` (damage dice, versatile dice, off-hand/dual-wield, damage type, display name), `cantripAttacks`, `specialAttacks` (typed melee, ranged, and area geometry). |
 | Features and resources | `features` (`id`, `source`, `level`, `pickGroup`, `section`: `"action" | "bonus-action" | "reaction" | "trait"`, evaluated scaled `uses`, evaluated `facts`); `resources` (7 SRD class resources, pack resources, shared pools, option costs, and slot-cost features). |
 | Spellcasting | `spellcasting` (ability, `saveDc`, `attackBonus`, `knownMode`: `"schedule" | "all" | "acquire"`, cantrips, known/spellbook/prepared spells, `alwaysPrepared`, `ritualOnly`, `atWill`, `invocationCost`, `castNote`); `innateSpells` (race and feat spells with `saveDc`, `attackBonus`, structured uses, cast notes); separate `spellSlots` (9 levels) and `pactSlots`. |
 | Equipment, weight, and magic items | `inventory`, `magicItems`, `attunedItems` (no cap; the app marks more than 3), `itemUses`, `coins` (`cp`, `sp`, `ep`, `gp`, `pp`), `totalGoldValue`, `totalWeight`, `carryingCapacity`, `encumbranceStatus`. |
@@ -294,11 +294,15 @@ ORC-539 implements the 2014 core character calculations:
 - `weaponAttacks` computes attack bonuses, damage dice, versatile dice, off-hand/dual-wield lines, magic bonuses, damage types, and display names. It lists only the equipped weapons ([Inventory § Equipped](inventory.md#equipped)).
 - There are no weapon hands. The entity keeps a stored main-hand and off-hand weapon, and no rule reads them. Only a light weapon has an off-hand line. Dueling gives its `+2` damage to each melee weapon that is not two-handed, and not to the versatile damage.
 - `specialAttacks` emits typed melee, ranged, and area attack geometry.
+- `criticalHitMinimum` is the lowest d20 roll of a weapon attack that is a critical hit (ORC-593). It is `20`, and a class feature can lower it with its effect: Improved Critical of the Champion to `19`, and Superior Critical to `18`. The lowest one counts. It does not change the attack roll of a spell.
 
 Scenarios:
 
 * **Given** a level 5 Fighter with 16 Constitution on average HP (d10), **when** `evaluate()` runs, **then** `proficiencyBonus` is `3` and `maxHitPoints` is `10 + 4 * 6 + 5 * 3 = 49`.
 * **Given** a character with Lizardfolk (`13 + DEX`) and Tortle (`17`) natural armor and Dexterity 14, **when** `evaluate()` runs, **then** `armorClassOptions` lists both and Tortle `17` wins.
+* **Given** a Champion at Fighter level 3, **when** `evaluate()` runs, **then** `criticalHitMinimum` is `19`.
+* **Given** a Champion at Fighter level 15, **when** `evaluate()` runs, **then** `criticalHitMinimum` is `18`.
+* **Given** a Fighter 20 with no subclass, **when** `evaluate()` runs, **then** `criticalHitMinimum` is `20`.
 * **Given** a Longsword and a Dagger (no Two-Weapon Fighting), **when** `evaluate()` runs, **then** `weaponAttacks` lists versatile `1d10` on Longsword, and the Dagger has the modifier in its damage and not in its off-hand damage.
 * **Given** a Fighter with Dueling, a Longsword, and a Shield, **when** `evaluate()` runs, **then** the Longsword damage has `+2` and its versatile damage does not, with no stored hands and with an old stored off-hand weapon.
 * **Given** Leather armor and Plate in the inventory and no stored worn pair, **when** `evaluate()` runs, **then** the character wears the Plate.

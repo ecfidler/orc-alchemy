@@ -25,6 +25,7 @@ interface ExpectedGolden {
   "proficiency-bonus": number;
   "max-hit-points": number;
   "number-of-attacks": number;
+  "critical-hit-values": number[];
   "saving-throws": string[];
   "ability-bonuses": Record<string, number>;
   "base-land-speed": number;
@@ -327,9 +328,10 @@ describe("14 golden characters against fixtures/characters/*.expected.json", () 
       expect(built.hitPointDice).toEqual(expectedHitDice(expected));
       expect(built.maxHitPoints).toBe(expected["max-hit-points"]);
 
-      // Saving throw proficiencies & attacks per action
+      // Saving throw proficiencies, attacks per action & critical hits
       expect([...built.savingThrowProficiencies].sort()).toEqual(expected["saving-throws"].map(bareKey).sort());
       expect(built.attacksPerAction).toBe(expected["number-of-attacks"]);
+      expect(built.criticalHitMinimum).toBe(Math.min(...expected["critical-hit-values"]));
 
       // Spell slots & native Wizard spell modifiers (save DC / attack bonus)
       expect(built.spellSlots).toEqual(expectedSpellSlots(expected));
