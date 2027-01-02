@@ -20,12 +20,16 @@ export const canAddClass = (characterLevel: number) => characterLevel < maxLevel
 export const classSelection = (steps: BuilderStep[]) => steps.find(({ name }) => name === "Class")?.selections.find(({ key }) => key === "class");
 
 /**
- * The class options of the character, in the order of its picks and not of the options: the first pick is the first
- * class. A class of a pack that is not loaded has no option, so it is not in the list.
+ * The picked options of the class selection, in the order of the picks and not of the options: the first pick is the
+ * first class. A class of a pack that is not loaded has no option, so it is not in the list.
  */
+export const pickedClasses = ({ selected, options }: BuilderSelection): BuilderOption[] =>
+  selected.flatMap((key) => options.find((option) => option.key === key) ?? []);
+
+/** The pickedClasses of the builder steps of a character. */
 export function characterClasses(steps: BuilderStep[]): BuilderOption[] {
   const selection = classSelection(steps);
-  return (selection?.selected ?? []).flatMap((key) => selection!.options.find((option) => option.key === key) ?? []);
+  return selection === undefined ? [] : pickedClasses(selection);
 }
 
 /** The level of a class option: the picks of its levels selection. */

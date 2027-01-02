@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:45:00Z }
+generated: { by: claude-code/agent, at: 2027-01-02T04:05:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -643,6 +643,11 @@ After the pick, each class is a **class block**.
 * The buttons of the header have the height of the level buttons,
   34px. Level up is beside the level control. About and Change are one group. Remove and the button that
   closes the block are a second group, apart from Change.[^orc-488]
+* A class of a pack that is not loaded has no block, and the step does
+  not count it as one of its classes: with one other class, that block
+  has no Remove. Its choices stay stored, and its block comes back when
+  the pack is loaded. With no other class, the step shows only "Add a
+  class".[^orc-613]
 
 ## Choices
 
@@ -1645,6 +1650,7 @@ one depends only on parts of the frame.
 [^orc-585]: Where the Level up button is, and how it works beside the plus button of the builder, <https://linear.app/orc-alchemy/issue/ORC-585>
 [^orc-572]: Builder: make the count labels specific ("Choose 2", "15 options"), <https://linear.app/orc-alchemy/issue/ORC-572>
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
+[^orc-613]: The Class step crashes for a character with a class from a pack that is not loaded, <https://linear.app/orc-alchemy/issue/ORC-613>
 [^orc-651]: Sheet style in the Description step: tape pattern, accent color and sticker icon, <https://linear.app/orc-alchemy/issue/ORC-651>
 [^orc-623]: Let a homebrew race offer an ability score choice, and read ##NaN in a pack file, <https://linear.app/orc-alchemy/issue/ORC-623>
 [^orc-595]: The step rail of the builder shows a vertical scrollbar when the browser shows scrollbars, <https://linear.app/orc-alchemy/issue/ORC-595>
