@@ -185,6 +185,8 @@ export const ClassEffectSpec2014Schema = z.strictObject({
     })
     .optional(),
   attacksPerAction: z.int().min(1).optional(),
+  /** The lowest d20 roll of a weapon attack that is a critical hit, such as 19. */
+  criticalHitMinimum: z.int().min(2).max(19).optional(),
   twoWeaponFighting: z.boolean().optional(),
   archeryBonus: z.int().optional(),
   duelingBonus: z.int().optional(),

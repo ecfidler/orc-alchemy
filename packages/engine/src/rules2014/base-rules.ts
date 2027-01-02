@@ -254,6 +254,7 @@ export const base2014: Base<Built2014> = {
   armorClassFormulas: [],
   initiative: m2014.derived(["abilityModifiers"], (q) => q("abilityModifiers").dex),
   attacksPerAction: 1,
+  criticalHitMinimum: 20,
   twoWeaponFighting: false,
   dualWieldOneHanded: false,
   weapons: [],

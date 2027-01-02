@@ -4,7 +4,7 @@ title: Wild Shape spec
 description: The settled design of a character in the form of a creature - Wild Shape with its seen forms, and Polymorph, True Polymorph, Shapechange and Animal Shapes - with the popup that picks a form, the limits and the circle of a druid, the life of a form, the values, the mark and the tab on the sheet, the stat block, the monsters of the Compendium, the Monster form, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T23:25:51Z }
+generated: { by: claude-code/agent, at: 2027-01-02T04:00:35Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-630/map-wild-shape
 sources:
   - id: orc-630
@@ -1034,6 +1034,7 @@ From the round of ORC-634.[^orc-634]
 | Proficiency bonus | Normal | The form, from its challenge rating |
 | Armor Class | See [Armor Class](#armor-class) | The stat block |
 | Initiative | Dexterity of the form, plus the bonuses of the character | Dexterity of the form |
+| Critical hits with weapons (ORC-593) | Normal | On a 20 |
 | Speeds | The form, plus class features and the items that the form wears | The form |
 | Senses | The form, plus the items that the form wears | The form |
 | Resistances, immunities | Those of the character and of the form | The form |

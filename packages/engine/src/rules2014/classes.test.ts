@@ -453,6 +453,13 @@ describe("All 12 classes and 12 subclasses mechanics across levels 1-20", () => 
     expect(evaluate(withClassAt(makeHero(), "fighter", 20), OPTS).built.attacksPerAction).toBe(4);
   });
 
+  it("lowers the critical hit roll of a Champion at levels 3 and 15, and of no other fighter", () => {
+    const minimumAt = (entity: Entity2014) => evaluate(entity, OPTS).built.criticalHitMinimum;
+    const championAt = (level: number) => withSubclass(withClassAt(makeHero(), "fighter", level), "fighter", 3, "martial-archetype", "champion");
+    expect([3, 14, 15, 20].map((level) => minimumAt(championAt(level)))).toEqual([19, 19, 18, 18]);
+    expect(minimumAt(withClassAt(makeHero(), "fighter", 20))).toBe(20);
+  });
+
   it("applies speed bonuses, Martial Arts die, Sneak Attack, half-proficiency, auras, immunities, saves, and Primal Champion", () => {
     // Barbarian Fast Movement (+10 unarmored/medium, 0 heavy) + Primal Champion (+4 STR/CON max 24)
     let barb20 = withClassAt(makeHero({ str: 20, con: 20 }), "barbarian", 20);

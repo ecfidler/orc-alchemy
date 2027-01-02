@@ -36884,7 +36884,10 @@
           "name": "Improved Critical",
           "level": 3,
           "text": "Beginning when you choose this archetype at 3rd level, your weapon attacks score a critical hit on a roll of 19 or 20.",
-          "section": "trait"
+          "section": "trait",
+          "effects": {
+            "criticalHitMinimum": 19
+          }
         },
         {
           "name": "Remarkable Athlete",
@@ -36935,7 +36938,10 @@
           "name": "Superior Critical",
           "level": 15,
           "text": "Starting at 15th level, your weapon attacks score a critical hit on a roll of 18–20.",
-          "section": "trait"
+          "section": "trait",
+          "effects": {
+            "criticalHitMinimum": 18
+          }
         },
         {
           "name": "Survivor",

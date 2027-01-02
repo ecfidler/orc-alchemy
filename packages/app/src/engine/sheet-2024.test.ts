@@ -43,6 +43,7 @@ describe("toSheet2024, the golden Fighter at level 20", () => {
     expect(sheet.passivePerception).toBe(18);
     expect(sheet.skills.find((s) => s.key === "athletics")).toMatchObject({ bonus: 11, proficient: true, expertise: false });
     expect(sheet.numberOfAttacks).toBe(4);
+    expect(sheet.criticalHitMinimum).toBe(18);
     expect(sheet.speeds).toEqual([{ feet: 30, label: null }]);
     expect(sheet.darkvision).toBe(120);
     expect(sheet.resistances).toEqual(["Poison"]);

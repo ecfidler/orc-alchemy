@@ -47,6 +47,15 @@ test("a weapon attack shows its damage dice, or the damage modifier for a weapon
   expect(within(screen.getByRole("table", { name: "Weapon attacks" })).getByRole("columnheader", { name: "Damage modifier" })).toBeTruthy();
 });
 
+test("Attacks says which rolls are a critical hit with weapons, only when it is not 20 alone (ORC-593)", () => {
+  const { rerender } = render(<CharacterSheet sheet={sheet} />);
+  expect(screen.queryByLabelText("Critical Hit with Weapons")).toBeNull();
+  rerender(<CharacterSheet sheet={{ ...sheet, criticalHitMinimum: 19 }} />);
+  expect(screen.getByLabelText("Critical Hit with Weapons").textContent).toBe("19 or 20 on the d20");
+  rerender(<CharacterSheet sheet={{ ...sheet, criticalHitMinimum: 18 }} />);
+  expect(screen.getByLabelText("Critical Hit with Weapons").textContent).toBe("18 to 20 on the d20");
+});
+
 test("a magical damage type is in color in Attacks and in Defenses, and a name is ink (ORC-649)", () => {
   const colors = (part: HTMLElement) =>
     [...part.querySelectorAll<HTMLElement>("[style*='--damage-']")].map((word) => [word.textContent, word.style.getPropertyValue("--damage")]);

@@ -113,6 +113,7 @@ test("fighter-20", () => {
     },
   ]);
   expect(sheet.numberOfAttacks).toBe(4);
+  expect(sheet.criticalHitMinimum).toBe(18);
 
   expect(sheet.features.actions.map((f) => f.name)).toEqual(["Action Surge", "Grappler: Pin"]);
   expect(sheet.features.bonusActions.map((f) => f.name)).toEqual(["Second Wind"]);

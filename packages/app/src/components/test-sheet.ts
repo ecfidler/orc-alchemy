@@ -76,6 +76,7 @@ export const sheet: Sheet = {
   speedCause: null,
   darkvision: 60,
   numberOfAttacks: 1,
+  criticalHitMinimum: 20,
   weaponAttacks: [
     {
       key: "longsword",

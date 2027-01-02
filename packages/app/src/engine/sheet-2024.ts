@@ -307,6 +307,7 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     darkvision: built.darkvision,
 
     numberOfAttacks: built.attacksPerAction,
+    criticalHitMinimum: built.criticalHitMinimum,
     weaponAttacks: byName(
       built.weaponAttacks.map((attack) => {
         const weapon = weaponOf(attack.weapon);

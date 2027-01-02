@@ -514,6 +514,8 @@ export interface Built2014 {
   armorClass: number;
   initiative: number;
   attacksPerAction: number;
+  /** The lowest d20 roll of a weapon attack that is a critical hit: 20, or lower for a Champion. */
+  criticalHitMinimum: number;
   twoWeaponFighting: boolean;
   /** Two-weapon fighting works with one-handed melee weapons that are not light. */
   dualWieldOneHanded: boolean;

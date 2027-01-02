@@ -31,6 +31,10 @@ function applyCombatEffects(
     const attacks = effects.attacksPerAction;
     mods.push(m2014.update("attacksPerAction", (cur) => Math.max(cur, attacks), base));
   }
+  if (effects.criticalHitMinimum !== undefined) {
+    const minimum = effects.criticalHitMinimum;
+    mods.push(m2014.update("criticalHitMinimum", (cur) => Math.min(cur, minimum), base));
+  }
   if (effects.twoWeaponFighting) mods.push(m2014.set("twoWeaponFighting", true, base));
   if (effects.archeryBonus !== undefined) mods.push(m2014.add("archeryBonus", effects.archeryBonus, { ...base, order: ADD_ORDER_2014 }));
   if (effects.duelingBonus !== undefined) mods.push(m2014.add("duelingBonus", effects.duelingBonus, { ...base, order: ADD_ORDER_2014 }));

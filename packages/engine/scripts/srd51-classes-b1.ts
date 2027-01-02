@@ -123,7 +123,7 @@ export const CHAMPION_SUBCLASS: SubclassRecord2014 = {
   classKey: "fighter",
   choices: [fightingStyleChoice("fighter", 10, FIGHTER_STYLES, ["champion", "class", "fighter"])],
   features: [
-    feat(3, "Improved Critical", "trait", "Your weapon attacks score a critical hit on a roll of 19 or 20."),
+    feat(3, "Improved Critical", "trait", "Your weapon attacks score a critical hit on a roll of 19 or 20.", { effects: { criticalHitMinimum: 19 } }),
     feat(
       7,
       "Remarkable Athlete",
@@ -134,7 +134,7 @@ export const CHAMPION_SUBCLASS: SubclassRecord2014 = {
       },
     ),
     feat(10, "Additional Fighting Style", "trait", "You can choose a second option from the Fighting Style class feature."),
-    feat(15, "Superior Critical", "trait", "Your weapon attacks score a critical hit on a roll of 18-20."),
+    feat(15, "Superior Critical", "trait", "Your weapon attacks score a critical hit on a roll of 18-20.", { effects: { criticalHitMinimum: 18 } }),
     feat(
       18,
       "Survivor",
