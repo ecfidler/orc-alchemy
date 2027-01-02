@@ -1106,6 +1106,10 @@ Scenarios:
 * **Given** a druid whose subclass adds 10 feet to the speed and gives a
   swimming speed of 30 feet, **when** the druid is a Wolf, **then** the
   speeds are 50 feet and swim 30 feet.
+* **Given** a Champion with a critical hit on 19 or 20, **when** the
+  Champion is a Wolf by Wild Shape, **then** it stays 19 or 20.
+* **Given** the same Champion, **when** it is a Wolf by Polymorph, **then**
+  a critical hit is a 20 only, and Attacks has no line for it.
 
 ## Armor Class
 

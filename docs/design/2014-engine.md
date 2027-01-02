@@ -300,6 +300,9 @@ Scenarios:
 
 * **Given** a level 5 Fighter with 16 Constitution on average HP (d10), **when** `evaluate()` runs, **then** `proficiencyBonus` is `3` and `maxHitPoints` is `10 + 4 * 6 + 5 * 3 = 49`.
 * **Given** a character with Lizardfolk (`13 + DEX`) and Tortle (`17`) natural armor and Dexterity 14, **when** `evaluate()` runs, **then** `armorClassOptions` lists both and Tortle `17` wins.
+* **Given** a Champion at Fighter level 3, **when** `evaluate()` runs, **then** `criticalHitMinimum` is `19`.
+* **Given** a Champion at Fighter level 15, **when** `evaluate()` runs, **then** `criticalHitMinimum` is `18`.
+* **Given** a Fighter 20 with no subclass, **when** `evaluate()` runs, **then** `criticalHitMinimum` is `20`.
 * **Given** a Longsword and a Dagger (no Two-Weapon Fighting), **when** `evaluate()` runs, **then** `weaponAttacks` lists versatile `1d10` on Longsword, and the Dagger has the modifier in its damage and not in its off-hand damage.
 * **Given** a Fighter with Dueling, a Longsword, and a Shield, **when** `evaluate()` runs, **then** the Longsword damage has `+2` and its versatile damage does not, with no stored hands and with an old stored off-hand weapon.
 * **Given** Leather armor and Plate in the inventory and no stored worn pair, **when** `evaluate()` runs, **then** the character wears the Plate.
@@ -343,7 +346,6 @@ ORC-240 implements all 12 SRD 5.1 classes and their 12 SRD subclasses from level
 
 Scenarios:
 
-* **Given** a Champion at Fighter level 3 and at level 15, **when** `evaluate()` runs, **then** `criticalHitMinimum` is `19` and `18`. For a Fighter 20 with no subclass it is `20`.
 * **Given** a Cleric 6 / Paladin 3 character, **when** `evaluate()` runs, **then** `resources` merges Channel Divinity under `shared/channel-divinity` with maximum `2`.
 * **Given** a level 20 Barbarian, **when** `evaluate()` runs, **then** the Rage resource has maximum `"unlimited"`.
 * **Given** a level 5 Paladin, **when** `evaluate()` runs, **then** Divine Smite appears as a slot-cost feature linked to spell slots rather than a counted pool.

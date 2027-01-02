@@ -1726,14 +1726,15 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     a roll lower than 20, as for a Champion, a line under the table says
     which rolls: "Critical Hit with Weapons: 19 or 20 on the d20", or "18
     to 20 on the d20". It comes after "Number of Attacks". With a critical
-    hit on 20 only, there is no line. It is the same in the two editions.
+    hit on 20 only, there is no line. A character with no attack has no
+    Attacks box, so also no line. It is the same in the two editions.
 
     Scenarios:
 
-    * **When** a Champion is at Fighter level 5, **then** the line says "19
-      or 20 on the d20".
-    * **When** a Champion is at Fighter level 15, **then** the line says "18
-      to 20 on the d20".
+    * **When** a Champion with a weapon is at Fighter level 5, **then**
+      the line says "19 or 20 on the d20".
+    * **When** a Champion with a weapon is at Fighter level 15, **then**
+      the line says "18 to 20 on the d20".
     * **When** a Fighter is at level 2, **then** the line does not show.
 * **Names.** The 2014 sheet takes the name of an item and of a language
   from the content lists of the engine, from the custom magic items and

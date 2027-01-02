@@ -1,6 +1,7 @@
 // The Attacks box of the character sheet (docs/design/theme.md, "Attacks"): the weapon rows, then the attack cantrips
-// (ORC-497), the number of attacks, the rolls that are a critical hit (ORC-593) and the special attacks. In a form, the attacks of the creature are the first rows,
-// and its other actions are under the table (ORC-662, docs/design/wild-shape.md "The attacks").
+// (ORC-497), the number of attacks, the rolls that are a critical hit (ORC-593) and the special attacks. In a form, the
+// attacks of the creature are the first rows, and its other actions are under the table (ORC-662,
+// docs/design/wild-shape.md "The attacks").
 import { FramedBox } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode } from "react";
 import { DrawText } from "../compendium/EntryText.tsx";

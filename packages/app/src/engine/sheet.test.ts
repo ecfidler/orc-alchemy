@@ -40,6 +40,11 @@ const srdGolden = readdirSync(charactersDir)
   .map((file) => file.slice(0, -".meta.json".length))
   .filter((name) => readFixture(`${name}.meta.json`).orcbrew.length === 0);
 
+test("a Champion at level 5 has a critical hit on 19, and a level 1 fighter on 20 only (ORC-593)", () => {
+  expect(sheetOf(strictCharacter("fighter-5")).criticalHitMinimum).toBe(19);
+  expect(sheetOf(strictCharacter("fighter-1")).criticalHitMinimum).toBe(20);
+});
+
 test.each(srdGolden)("sheetOf(%s) maps without throwing", (name) => {
   const sheet = sheetOf(strictCharacter(name));
   expect(sheet.abilities).toHaveLength(6);

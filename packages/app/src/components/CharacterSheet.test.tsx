@@ -50,6 +50,8 @@ test("a weapon attack shows its damage dice, or the damage modifier for a weapon
 test("Attacks says which rolls are a critical hit with weapons, only when it is not 20 alone (ORC-593)", () => {
   const { rerender } = render(<CharacterSheet sheet={sheet} />);
   expect(screen.queryByLabelText("Critical Hit with Weapons")).toBeNull();
+  // An empty list would still take the gap of the box.
+  expect(screen.getByRole("group", { name: "Attacks" }).querySelector("dl")).toBeNull();
   rerender(<CharacterSheet sheet={{ ...sheet, criticalHitMinimum: 19 }} />);
   expect(screen.getByLabelText("Critical Hit with Weapons").textContent).toBe("19 or 20 on the d20");
   rerender(<CharacterSheet sheet={{ ...sheet, criticalHitMinimum: 18 }} />);
