@@ -18,6 +18,7 @@ import {
 } from "./level-up-replacement.ts";
 import { homes } from "./picks-over-max.ts";
 import { character, choice, levelUp, type Picks, pick, SRD } from "./test-level-up.ts";
+import { casterSubclass } from "./test-subclasses.ts";
 
 beforeAll(() => loadEngine2014());
 
@@ -302,13 +303,7 @@ const pack = {
       },
     },
     "~:orcpub.dnd.e5/subclasses": {
-      "~:spell-blade": {
-        "~:key": "~:spell-blade",
-        "~:name": "Spell Blade",
-        "~:option-pack": PACK,
-        "~:class": "~:fighter",
-        "~:spellcasting": { "~:level-factor": 3 },
-      },
+      "~:spell-blade": casterSubclass("spell-blade", "Spell Blade", "fighter", PACK),
     },
   },
 } as unknown as Homebrew;
@@ -338,4 +333,15 @@ test("a homebrew subclass with two lists of known spells: a replacement in one l
   expect([draft.list(any).closed, draft.list(school).closed]).toEqual([false, true]);
   // The new spells of the level are in the other list, which locks Sleep only when it has it.
   expect(choice(draft.choices, school).locked.size).toBe(0);
+});
+
+test("a homebrew subclass offers the spells of each level that the character has, as new spells and as replacements (ORC-612)", () => {
+  const content = { homebrew: pack };
+  const archetype = "class/fighter/levels/level-3/martial-archetype";
+  const any = `${archetype}/spell-blade/spells-known-any-school`;
+  const { first, at } = popup(character("fighter", 7, { [archetype]: ["spell-blade"], [any]: ["sleep"] }, content), "fighter", content);
+  const draft = at(first);
+  const levels = ({ options }: { options: { spellLevel?: number }[] }) => [...new Set(options.map((o) => o.spellLevel))];
+  expect(levels(choice(draft.choices, any).selection)).toEqual([1, 2]);
+  expect(levels(draft.list(any))).toEqual([1, 2]);
 });

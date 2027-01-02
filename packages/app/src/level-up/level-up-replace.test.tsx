@@ -7,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 import { type Entity2014, engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { toEdn } from "../engine/test-edn.ts";
 import { character } from "../engine/test-level-up.ts";
+import { casterSubclass } from "../engine/test-subclasses.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { able, closeApp, openHitPoints, openPage, openPopup, openStep, openSummary, popup, popupClosed, press, railNames } from "./test-level-up-popup.tsx";
@@ -258,13 +259,7 @@ test("a Bard 1 as the new class of a Fighter has the page Spells with no Replace
 
 test("a homebrew subclass with two lists of known spells: a replacement in one list disables the other, with the reason", async () => {
   const PACK = "Blade Pack";
-  const blade = {
-    "~:key": "~:spell-blade",
-    "~:name": "Spell Blade",
-    "~:option-pack": PACK,
-    "~:class": "~:fighter",
-    "~:spellcasting": { "~:level-factor": 3 },
-  };
+  const blade = casterSubclass("spell-blade", "Spell Blade", "fighter", PACK);
   await useHomebrew.getState().load(`${PACK}.orcbrew`, toEdn({ "~:orcpub.dnd.e5/subclasses": { "~:spell-blade": blade } }));
   const archetype = "class/fighter/levels/level-3/martial-archetype";
   const picks = {
