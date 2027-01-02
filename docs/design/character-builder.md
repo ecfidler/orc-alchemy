@@ -699,6 +699,12 @@ After the pick, each class is a **class block**.
 * The buttons of the header have the height of the level buttons,
   34px. Level up is beside the level control. About and Change are one group. Remove and the button that
   closes the block are a second group, apart from Change.[^orc-488]
+* A class of a pack that is not loaded has no block, and the step does
+  not count it as one of its classes: with one other class, that block
+  has no Remove. Its levels do not count for the character level, so
+  they do not count for the limit of 20. Its choices stay stored, and
+  its block comes back when the pack is loaded. With no other class, the
+  step shows only "Add a class".[^orc-613]
 
 ## Choices
 
@@ -1741,6 +1747,7 @@ one depends only on parts of the frame.
 [^orc-585]: Where the Level up button is, and how it works beside the plus button of the builder, <https://linear.app/orc-alchemy/issue/ORC-585>
 [^orc-572]: Builder: make the count labels specific ("Choose 2", "15 options"), <https://linear.app/orc-alchemy/issue/ORC-572>
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
+[^orc-613]: The Class step crashes for a character with a class from a pack that is not loaded, <https://linear.app/orc-alchemy/issue/ORC-613>
 [^orc-651]: Sheet style in the Description step: tape pattern, accent color and sticker icon, <https://linear.app/orc-alchemy/issue/ORC-651>
 [^orc-623]: Let a homebrew race offer an ability score choice, and read ##NaN in a pack file, <https://linear.app/orc-alchemy/issue/ORC-623>
 [^orc-595]: The step rail of the builder shows a vertical scrollbar when the browser shows scrollbars, <https://linear.app/orc-alchemy/issue/ORC-595>

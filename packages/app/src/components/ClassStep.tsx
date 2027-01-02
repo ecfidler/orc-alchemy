@@ -18,6 +18,7 @@ import {
   classStepLines,
   levelRefusal,
   levelUpRefusal,
+  pickedClasses,
   raiseLevel,
 } from "../engine/class-block.ts";
 import { type ClassHitPoints, type ClassHitPointsMethod, classHitPoints, rollLevels, setHitPointsMethod, typeHitPoints } from "../engine/classes.ts";
@@ -36,8 +37,8 @@ import { useMutation } from "./use-mutation.ts";
 
 /**
  * The class selection: the class cards while the character has no class, and else a class block for each class, in the
- * entity's order, and "Add a class". After a pick, a change of class or an added class, the focus goes to the Change
- * button of the block of the class.
+ * entity's order, and "Add a class". A class of a pack that is not loaded has no block (pickedClasses). After a pick, a
+ * change of class or an added class, the focus goes to the Change button of the block of the class.
  */
 export function ClassStep({ selection }: { selection: BuilderSelection }) {
   const headingId = useId();
@@ -46,9 +47,8 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
   const [change, question] = useChangeQuestion();
   const { entity, built } = useBuilderEvaluation();
   const { options } = selection;
-  const optionOf = (key: string) => selection.options.find((o) => o.key === key)!;
   const free = options.filter((o) => !o.selected);
-  const picked = useMemo(() => selection.selected.map((key) => selection.options.find((o) => o.key === key)!), [selection]);
+  const picked = useMemo(() => pickedClasses(selection), [selection]);
   const hitPoints = useMemo(() => (entity === null || built === null ? [] : classHitPoints(entity, built, picked)), [entity, built, picked]);
   // The method that the player set for a class with no level that can change: the stored levels give no method then.
   const [chosen, setChosen] = useState<Record<string, ClassHitPointsMethod>>({});
@@ -87,7 +87,7 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
 
   /** Removes the class; then the focus goes to the Change button of the next block, or of the one before the last. */
   async function remove(key: string) {
-    const list = selection.selected;
+    const list = picked.map((option) => option.key);
     const at = list.indexOf(key);
     const stays = list[at + 1] ?? list[at - 1];
     // After Cancel, the focus goes back to the Remove button.
@@ -132,11 +132,11 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
       </section>
     );
 
-  const many = selection.selected.length > 1;
+  const many = picked.length > 1;
   return (
     <section aria-label={selection.name} className="space-y-3.5">
-      {selection.selected.map((key, index) => {
-        const option = optionOf(key);
+      {picked.map((option, index) => {
+        const { key } = option;
         const level = classLevel(option);
         const hp = hitPoints[index];
         const method = hp ? methodOf(hp) : "average";
