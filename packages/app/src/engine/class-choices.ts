@@ -94,15 +94,6 @@ export function asksBeforeClassPick({ actualPath, multiselect, max, tags }: Buil
   return actualPath[0] === "class" && actualPath.length > 2 && !multiselect && max === 1 && movedStep(tags) === undefined;
 }
 
-/**
- * True when the removal of the option asks first (ORC-594): an option of a class that has picks of its own, such as the
- * rituals of Book of Ancient Secrets.
- */
-export function asksBeforeClassRemoval({ actualPath, options }: BuilderSelection, key: string): boolean {
-  const option = options.find((o) => o.key === key);
-  return actualPath[0] === "class" && actualPath.length > 2 && (option?.selections.some(({ selected }) => selected.length > 0) ?? false);
-}
-
 /** The line of the row "Ability Score Improvement or Feat" after its pick: the step that has the pick, and its state. */
 export interface ImprovementLine {
   step: StepName;

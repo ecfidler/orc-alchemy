@@ -117,6 +117,38 @@ test("the Book of Ancient Secrets as a new invocation opens its rituals below it
   expect(invocations.compareDocumentPosition(rituals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
+test("another new invocation in the place of a Book of Ancient Secrets with a ritual asks first (ORC-594)", async () => {
+  const tome = { "class/warlock/levels/level-3/pact-boon": ["pact-of-the-tome"], "class/warlock/eldritch-invocations": ["devils-sight", "mask-of-many-faces"] };
+  await openSpells(character("warlock", 4, tome));
+  const invocations = await section(INVOCATIONS);
+  clickIn(invocations, "Add new invocation: Eldritch Invocations");
+  const list = () => screen.getByRole("dialog", { name: INVOCATIONS });
+  clickIn(list(), "Book of Ancient Secrets");
+  clickIn(list(), "Choose Book of Ancient Secrets");
+  await within(list()).findByText("Chosen");
+  clickIn(list(), "Done");
+  fireEvent.click(within(await section("Book of Ancient Secrets Rituals")).getByRole("button", { name: /^Add new spells: / }));
+  const rituals = screen.getByRole("dialog", { name: "Book of Ancient Secrets Rituals" });
+  fireEvent.click(box(rituals, "Alarm"));
+  await waitFor(() => expect(box(rituals, "Alarm")).toBeChecked());
+  clickIn(rituals, "Done");
+
+  clickIn(await section(INVOCATIONS), "Add new invocation: Eldritch Invocations");
+  const swap = () => {
+    clickIn(list(), "Beast Speech");
+    clickIn(list(), "Choose Beast Speech");
+    return screen.findByRole("alertdialog");
+  };
+  expect((await swap()).textContent).toContain("Book of Ancient Secrets Rituals: Alarm");
+  expect(await answerConfirmDialog("Cancel")).toBe("Replace Book of Ancient Secrets with Beast Speech?");
+  await swap();
+  await answerConfirmDialog("Replace");
+  await within(list()).findByText("Chosen");
+  clickIn(list(), "Done");
+  expect(chosen(await section(INVOCATIONS))).toBe("Beast Speech");
+  expect(within(popup()).queryByRole("region", { name: /^Book of Ancient Secrets Rituals/ })).toBeNull();
+});
+
 test("an invocation of a pack shows the text and the name of its pack", async () => {
   const rune = { "~:key": "~:rune-sight", "~:name": "Rune Sight", "~:option-pack": "Rune Pack", "~:description": "You read each rune." };
   await useHomebrew.getState().load("Rune Pack.orcbrew", toEdn({ "~:orcpub.dnd.e5/invocations": { "~:rune-sight": rune } }));

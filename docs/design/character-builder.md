@@ -176,7 +176,7 @@ These changes ask:
 | A different class in the place of a class, at each level | Each pick of the class on each step | "Replace Fighter with Rogue?" | Replace |
 | A lower level | The picks of the levels that go | "Lower Fighter to level 3?" | Remove |
 | Remove a class | Each pick of the class on each step | "Remove Rogue?" | Remove |
-| Remove an option of a class that has picks of its own, such as Book of Ancient Secrets with its rituals (ORC-594) | The picks of the option | "Remove Book of Ancient Secrets?" | Remove |
+| Remove or replace an option that has picks of its own, such as Book of Ancient Secrets with its rituals, or a feat with a skill (ORC-594) | The picks of the option, on each step | "Remove Book of Ancient Secrets?", "Replace Book of Ancient Secrets with Beast Speech?" | Remove, Replace |
 | A different background or race | Each pick of the old one on each step | "Replace Half-Elf with Dwarf?" | Replace |
 | A background or a race that gives a skill, a language or a tool that the player picked for a different source | Those picks | "Change to Acolyte?" | Change |
 | A different starting equipment pick, or a click that removes the pick, when the item of the old pick has a change from the Inventory | The changes of the item | "Change Weapon to Warhammer?", "Remove Mace?" | Change, Remove |
@@ -229,6 +229,9 @@ Scenarios of an option with its own picks:[^orc-594]
   rituals, and Cancel keeps the invocation and the rituals.
 * **When** the user removes an invocation with no picks of its own, **then**
   it goes with no question.
+* **Given** a feat with a skill picked on the Proficiencies step, **when**
+  the user clicks Remove on its block, **then** the question lists the
+  skill.
 
 ## A pick that the character cannot take
 
@@ -547,7 +550,8 @@ control is that of the
   Spell" in the place of Choose. At the maximum, each other option is
   locked with the reason "Remove a choice first.". In a choice of one
   pick, the picked option has the text "Chosen", and Choose on another
-  option changes the pick.
+  option changes the pick. When an imported character has too many picks
+  in such a choice, each picked option has the Remove button.
 * Where a text comes from is in
   [The text of an option](level-up.md#the-text-of-an-option). An option of
   a homebrew pack shows the text of its record.
@@ -567,6 +571,8 @@ Scenarios:
   one, **then** its text shows with the reason "Remove a choice first."
 * **Given** a homebrew subclass with a choice, **when** the user clicks an
   option of that choice, **then** the text from the pack shows.
+* **Given** an imported fighter 1 with two fighting styles, **when** the
+  user opens one of them, **then** it has a Remove button.
 * **Given** a Draconic Bloodline, **when** the Class step opens, **then**
   the dragon ancestors keep their Choose button.
 
@@ -1723,6 +1729,7 @@ one depends only on parts of the frame.
 [^orc-433]: "Also choose" in the builder lists the choices of other steps, with no links and no marks, <https://linear.app/orc-alchemy/issue/ORC-433>
 [^orc-434]: Builder: rename Abilities to Ability scores, and the browser Back and Forward move between steps, <https://linear.app/orc-alchemy/issue/ORC-434>
 [^orc-435]: Builder: show subraces before the race pick, subrace option text, and a feat list with a detail panel, <https://linear.app/orc-alchemy/issue/ORC-435>
+[^orc-594]: Builder: show the text of each option where the user picks it, <https://linear.app/orc-alchemy/issue/ORC-594>
 [^orc-442]: Builder option cards: a one-pick choice swaps on click, a full choice disables the other cards, <https://linear.app/orc-alchemy/issue/ORC-442>
 [^orc-488]: Builder: an Impeccable critique of the whole flow, and the fixes, <https://linear.app/orc-alchemy/issue/ORC-488>
 [^orc-503]: Builder: the SRD text of the Compendium for the race traits in the race panel, <https://linear.app/orc-alchemy/issue/ORC-503>
@@ -1736,5 +1743,4 @@ one depends only on parts of the frame.
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
 [^orc-651]: Sheet style in the Description step: tape pattern, accent color and sticker icon, <https://linear.app/orc-alchemy/issue/ORC-651>
 [^orc-623]: Let a homebrew race offer an ability score choice, and read ##NaN in a pack file, <https://linear.app/orc-alchemy/issue/ORC-623>
-[^orc-594]: Builder: show the text of each option where the user picks it, <https://linear.app/orc-alchemy/issue/ORC-594>
 [^orc-595]: The step rail of the builder shows a vertical scrollbar when the browser shows scrollbars, <https://linear.app/orc-alchemy/issue/ORC-595>

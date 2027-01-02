@@ -30,8 +30,8 @@ export async function pickInList(scope: HTMLElement, name: string): Promise<void
 
 /**
  * Picks the option `name` in the selection of `scope` (its section): a click on its option card, a pick in the list
- * with a detail panel of a main pick or of a class choice, a pick in the subclass dialog, or a pick in the list that its Choose, Change or
- * add button opens. A closed choice row of the Class step opens first. Resolves once a list has closed.
+ * with a detail panel of a main pick or of a class choice, a pick in the subclass dialog, or a pick in the list that
+ * its Choose, Change or add button opens. A closed choice row of the Class step opens first. Resolves once a list has closed.
  */
 export async function pickIn(scope: HTMLElement, name: string): Promise<void> {
   if (scope.hasAttribute("data-main-pick")) {

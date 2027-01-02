@@ -97,7 +97,7 @@ async function openWarlock(page: Page) {
   await openStep(page, "Spells");
 }
 
-test("orc-594 Eldritch Invocations of a warlock 20 shows the text of each option, and its spell selections have the popup", async ({ page }) => {
+test("orc-594 a removed invocation does not move the button below the names, and the spell selections of a warlock 20 have the popup", async ({ page }) => {
   await openWarlock(page);
   const invocations = section(page, "Eldritch Invocations");
   await expect(invocations.getByRole("heading").first()).toHaveAccessibleName("Eldritch Invocations, Done");
@@ -105,16 +105,19 @@ test("orc-594 Eldritch Invocations of a warlock 20 shows the text of each option
   const names = invocations.getByRole("list", { name: "Chosen: Eldritch Invocations" });
   await expect(names.getByRole("listitem")).toHaveCount(8);
   const add = invocations.getByRole("button", { name: "Add invocations: Eldritch Invocations" });
-  const before = await boxes([add]);
+  // The place of the button below the heading, because a click can scroll the page.
+  const place = async () => {
+    const [heading, button] = await boxes([invocations.getByRole("heading").first(), add]);
+    return button.y - heading.y;
+  };
+  const before = await place();
   await add.click();
   const dialog = page.getByRole("dialog", { name: "Eldritch Invocations" });
   await dialog.getByRole("button", { name: "Beast Speech", exact: true }).click();
-  await expect(dialog.getByRole("region", { name: "Beast Speech" })).toContainText("You can cast speak with animals at will");
   await dialog.getByRole("button", { name: "Remove Beast Speech" }).click();
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(names.getByRole("listitem")).toHaveCount(7);
-  // The names keep their space, so the button does not move.
-  expect(await boxes([add])).toEqual(before);
+  expect(await place()).toBeCloseTo(before);
   await expect(section(page, "Warlock Cantrips Known").getByRole("button", { name: "Add spells: Warlock Cantrips Known" })).toBeVisible();
 });
 

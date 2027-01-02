@@ -118,7 +118,8 @@ interface OptionTextPickProps {
 /**
  * The options of the selection in a ListPanel, with their details. A selection of one pick changes its pick on Choose,
  * and asks first when that removes other picks (usePick). In a selection of more than one, a picked option has a Remove
- * button in the place of Choose, and the others are locked when it is full.
+ * button in the place of Choose, and the others are locked when it is full. A selection of one pick that has too many, as
+ * an imported character can have, has the Remove buttons too.
  */
 export function OptionTextPick({ selection, locked, ...list }: OptionTextPickProps) {
   const unavailable = useUnavailable(selection);
@@ -139,7 +140,7 @@ export function OptionTextPick({ selection, locked, ...list }: OptionTextPickPro
         pending={pending}
         focus={focus}
         onChoose={many ? select : replace}
-        onRemove={many ? deselect : undefined}
+        onRemove={many || (selection.multiselect && selection.remaining < 0) ? deselect : undefined}
       />
       {dialog}
     </>

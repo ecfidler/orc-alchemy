@@ -126,8 +126,8 @@ export async function pickSubclass(scope: Locator, name: string) {
 
 /**
  * Picks the option `name` in the selection of `scope` (its section), by its control (ORC-343): a click on its option
- * card, a pick in the list with a detail panel of a main pick (ORC-347) or of a class choice (ORC-594), a pick in the subclass dialog (ORC-350), or a
- * pick in the list that its Choose, Change or add button opens. A closed choice row of the Class step opens first. Its
+ * card, a pick in the list with a detail panel of a main pick (ORC-347) or of a class choice (ORC-594), a pick in the
+ * subclass dialog (ORC-350), or a pick in the list that its Choose, Change or add button opens. A closed choice row of the Class step opens first. Its
  * Vitest twin is pickIn in src/components/test-pick.ts.
  */
 export async function pickIn(scope: Locator, name: string) {
@@ -161,7 +161,7 @@ export async function pickIn(scope: Locator, name: string) {
  * The picks that a selection's control shows: its pressed option cards, its tokens, the picked rows of the list of a
  * class choice (ORC-594), and the name in the block of a main pick (ORC-348), as a locator for toHaveText.
  */
-export const picksIn = (scope: Locator) => scope.locator('[aria-pressed="true"], .ui-token-label, [data-pick-name], [data-choice-row] [data-picked]');
+export const picksIn = (scope: Locator) => scope.locator('[aria-pressed="true"], .ui-token-label, [data-pick-name], .ui-list-panel-row[data-picked]');
 
 /**
  * Opens the Custom Origin dialog from the fixed last row of the race list (ORC-348): Change opens the list after a

@@ -11,6 +11,7 @@ import { useHomebrew } from "../state/homebrew.ts";
 import { useSectionName } from "./builder-context.tsx";
 import { OptionDetailView, useOptionPack } from "./OptionDetail.tsx";
 import { OptionTextPick, TextView } from "./OptionTextPick.tsx";
+import { longestFirst, NAMES_CLASSES, reservedPicks } from "./picked-names.ts";
 import { SelectionSection } from "./SelectionSection.tsx";
 import { CountTitle } from "./selection-heading.tsx";
 
@@ -90,19 +91,16 @@ export function InvocationPick({ selection, addText, locked }: InvocationPickPro
   );
 }
 
-const NAMES_CLASSES = "min-h-6 text-sm leading-6 [grid-area:1/1]";
-
 /**
  * The names of the picks and the button with its dialog. A hidden copy of the longest names, as many as the most picks,
- * keeps their space, so a pick does not move the button and the page below it, as for the spells (Spells.tsx).
+ * keeps their space, so a pick does not move the button and the page below it (picked-names.ts).
  */
 function NamesAndList({ selection, addText, locked }: InvocationPickProps) {
   const [open, setOpen] = useState(false);
   const add = useRef<HTMLButtonElement>(null);
   const name = useSectionName(selection);
   const picks = selection.options.filter((option) => option.selected);
-  const names = selection.options.map((option) => option.name).sort((a, b) => b.length - a.length);
-  const reserved = names.slice(0, selection.max ?? picks.length);
+  const reserved = longestFirst(selection.options.map((option) => option.name)).slice(0, reservedPicks(selection));
   return (
     <>
       <div className="grid">

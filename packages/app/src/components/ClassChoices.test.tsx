@@ -6,7 +6,7 @@ import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { IMPROVEMENT_OPTION } from "../engine/class-choices.ts";
-import { loadEngine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
 import { RUNE_PACK, runeOrcbrew } from "../engine/test-subclasses.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -205,6 +205,20 @@ test("a Sorcerer's Metamagic shows the text of each option, and a full choice lo
   clickIn(metamagic, "Subtle Spell");
   clickIn(metamagic, "Remove Subtle Spell");
   await waitFor(() => expect(picksIn(row("Metamagic"))).toEqual(["Careful Spell"]));
+});
+
+test("an imported fighter with two fighting styles can remove one of them (ORC-594)", async () => {
+  const fighter = buildCharacter([["fighter", 1]], [[FIGHTING_STYLE, "defense"]]);
+  const entity = engine2014().setChosenOption(fighter.entity, FIGHTING_STYLE, { key: "dueling" }, true);
+  openStep("Class", { ...fighter, entity });
+  const style = row("Fighting Style");
+  expect(rowHead(style).textContent).toContain("Remove 1");
+  clickIn(style, "Dueling");
+  clickIn(style, "Remove Dueling");
+  await waitFor(() => expect(picksIn(row("Fighting Style"))).toEqual(["Defense"]));
+  // One pick is the maximum, so it has no Remove button.
+  clickIn(style, "Defense");
+  expect(within(style).getByText("Chosen")).toBeTruthy();
 });
 
 test("a choice whose options have no text keeps its control: the dragon ancestors (ORC-594)", () => {

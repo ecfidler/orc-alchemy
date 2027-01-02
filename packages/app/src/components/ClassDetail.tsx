@@ -7,22 +7,16 @@ import { PlainText } from "../compendium/entry-parts.tsx";
 import type { SubclassText } from "../compendium/option-text.ts";
 import { optionsOf } from "../engine/character-2014.ts";
 import { CLASS_TYPE, type ClassFeatureRow, classFacts, classFeatures, SUBCLASS_TYPE, subclassFeatures } from "../engine/class-detail.ts";
-import type { ContentType } from "../engine/engine-2014.ts";
 import type { OptionDetail } from "../engine/origin-detail.ts";
 import { classIcon } from "../engine/sheet-style.ts";
 import { useBuilderContent } from "../state/builder-character.tsx";
 import { OptionDetailView, useOptionPack, useRecord } from "./OptionDetail.tsx";
 
-/** The help of the record of a pack option or a custom copy of the content type, or undefined for a built-in option. */
-function usePackHelp(contentType: ContentType, key: string): string | undefined {
-  const record = useRecord(contentType, key);
-  return record === undefined ? undefined : String(record.help ?? "");
-}
-
 /** What the class with the key gives (classFacts, classFeatures), with the help of the record of a pack class as its description. */
 function useClassDetail(key: string): { detail: OptionDetail | null; features: ClassFeatureRow[] } {
   const content = useBuilderContent();
-  const help = usePackHelp(CLASS_TYPE, key);
+  const record = useRecord(CLASS_TYPE, key);
+  const help = record && String(record.help ?? "");
   return useMemo(() => {
     const options = optionsOf(content);
     return { detail: classFacts(key, options, help), features: classFeatures(key, options) };

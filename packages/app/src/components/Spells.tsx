@@ -23,19 +23,13 @@ import { useSectionName } from "./builder-context.tsx";
 import { useSplitClassName } from "./ClassCards.tsx";
 import { InvocationPick, isInvocations } from "./InvocationPick.tsx";
 import { PrepareCountText } from "./PrepareCount.tsx";
+import { longestFirst, NAMES_CLASSES, reservedPicks } from "./picked-names.ts";
 import { SelectionControl } from "./SelectionControl.tsx";
 import { SelectionSection } from "./SelectionSection.tsx";
 import { SpellPicker } from "./SpellPicker.tsx";
 import { SpellsPanel } from "./SpellsPanel.tsx";
 import { Comma, HEADING_CLASSES, Heading } from "./selection-heading.tsx";
 import { useMutation } from "./use-mutation.ts";
-
-/**
- * The number of names that the space of the picked names keeps: the maximum of the selection, or with no maximum the
- * picks to make, or the picks when they are more.
- */
-export const reservedPicks = (selection: Pick<BuilderSelection, "max" | "min" | "selected">) =>
-  selection.max ?? Math.max(selection.min ?? 0, selection.selected.length);
 
 /** A line group of the sizer of the picked names: its level label (null with one level), its names, and more labels. */
 export interface SizerGroup {
@@ -55,10 +49,9 @@ export interface SizerGroup {
  * characters, not a measure: a set of names with wide letters can be a little wider than the longest names.
  */
 export function sizerGroups(groups: SpellGroup<OptionSpell>[], reserved: number): SizerGroup[] {
-  const longest = (texts: string[]) => [...texts].sort((a, b) => b.length - a.length);
-  const names = longest(groups.flatMap((group) => group.spells.map((spell) => spell.name))).slice(0, reserved);
+  const names = longestFirst(groups.flatMap((group) => group.spells.map((spell) => spell.name))).slice(0, reserved);
   if (groups.length <= 1) return [{ label: null, names, extraLabels: [] }];
-  const labels = longest(groups.map((group) => levelHeading(group.level))).slice(0, Math.min(Math.max(reserved, 1), groups.length));
+  const labels = longestFirst(groups.map((group) => levelHeading(group.level))).slice(0, Math.min(Math.max(reserved, 1), groups.length));
   return labels.map((label, i) => (i === 0 ? { label, names, extraLabels: labels.slice(1) } : { label, names: names.slice(0, 1), extraLabels: [] }));
 }
 
@@ -154,9 +147,6 @@ function SpellSelection({ selection, lookup, addText = "Add spells", locked }: {
     </>
   );
 }
-
-/** The classes of the text of the picked names and of its sizer. */
-const NAMES_CLASSES = "text-sm leading-6 [grid-area:1/1]";
 
 /**
  * The names of the picks, by level and A to Z in a level, as a comma separated list that wraps as text: "Mage Armor,

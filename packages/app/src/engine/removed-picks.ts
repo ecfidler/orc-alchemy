@@ -1,8 +1,9 @@
 // The picks that a change removes, and the question before it (ORC-344, docs/design/character-builder.md "A change
 // that removes picks"). One plan covers the six changes of the spec's table: a different class in the place of a
-// class, a lower level, a removed class, a different background or race (any one-pick selection), a removed option of a
-// class that has picks of its own (ORC-594), and an option that gives a skill, a language or a tool that the player picked for a different source. The engine drops each of these
-// picks with the change, and the plan names them from the character before it.
+// class, a lower level, a removed class, a different background or race (any one-pick selection), a removed or replaced
+// option that has picks of its own (ORC-594), and an option that gives a skill, a language or a tool that the player
+// picked for a different source. The engine drops each of these picks with the change, and the plan names them from the
+// character before it.
 
 import { isStartingSelection, type LostItem, lostFixedItems, lostPickItems, withoutLostItems } from "../items/starting-picks.ts";
 import { type BuilderSelection, type BuilderStep, EQUIPMENT_STEP, levelOfKey, STEP_NAMES, type StepName } from "./builder.ts";
@@ -17,10 +18,13 @@ import { proficiencyKind } from "./selection-control.ts";
 
 /** A change that can remove picks. Each key is an option key, as the engine takes it. */
 export type PickChange =
-  /** A pick in a selection of one pick, such as the race or the background: `to` in the place of the current pick. */
-  | { kind: "pick"; path: string[]; to: string }
-  /** The pick `option` removed from a selection of more than one pick, such as an eldritch invocation. */
-  | { kind: "remove-pick"; path: string[]; option: string }
+  /**
+   * A pick in a selection of one pick, such as the race or the background: `to` in the place of the current pick. A
+   * multiselect with one pick left to make gives its old picks in `remove`, because it keeps them else.
+   */
+  | { kind: "pick"; path: string[]; to: string; remove?: readonly string[] }
+  /** The pick `option` removed, such as an eldritch invocation or a feat. */
+  | { kind: "remove-pick"; path: string[]; option: string; multiselect: boolean }
   /** The class `from` replaced with `to`, at level 1, in its place. */
   | { kind: "replace-class"; from: string; to: string }
   /** The class lowered to `level` (setClassLevel). */
@@ -91,15 +95,23 @@ export interface ChangePlan {
   apply: () => UnbuiltCharacter;
 }
 
+/** The entity without the pick. The removal of the pick of a selection of one, such as a feat, leaves the selection open. */
+export function removePick(entity: Entity2014, path: string[], key: string, multiselect: boolean, options: EvaluateOptions2014): Entity2014 {
+  const { clearChoice, deselect } = engine2014();
+  return (multiselect ? deselect : clearChoice)(entity, path, key, options);
+}
+
 /** The engine's change. */
 function mutate(entity: Entity2014, options: EvaluateOptions2014, change: PickChange): Entity2014 {
   const { deselect, select, removeClass, setClassLevel } = engine2014();
   switch (change.kind) {
     // The pick of a race with one subrace picks the subrace too (ORC-348).
-    case "pick":
-      return withSoleSubrace(select(entity, change.path, change.to, options), change.path, change.to, options);
+    case "pick": {
+      const less = (change.remove ?? []).reduce((next, key) => deselect(next, change.path, key, options), entity);
+      return withSoleSubrace(select(less, change.path, change.to, options), change.path, change.to, options);
+    }
     case "remove-pick":
-      return deselect(entity, change.path, change.option, options);
+      return removePick(entity, change.path, change.option, change.multiselect, options);
     case "replace-class":
       return replaceClass(entity, change.from, change.to, options);
     case "remove-class":
@@ -245,7 +257,7 @@ export function planChange(input: ChangeInput, change: PickChange): ChangePlan &
   const old = (() => {
     switch (change.kind) {
       case "pick":
-        return nodes.get(pathKey(change.path))?.selected[0];
+        return change.remove?.[0] ?? nodes.get(pathKey(change.path))?.selected[0];
       case "remove-pick":
         return change.option;
       case "replace-class":
@@ -254,8 +266,8 @@ export function planChange(input: ChangeInput, change: PickChange): ChangePlan &
         return change.classKey;
     }
   })();
-  const path = "path" in change ? change.path : ["class"];
-  const target = pathKey([...path, old ?? ""]);
+  const selectionPath = "path" in change ? change.path : ["class"];
+  const target = pathKey([...selectionPath, old ?? ""]);
   const counts = (path: string[]) => {
     const node = nodeOf(path);
     // The one subrace of a race is part of the race, not a pick of the player (ORC-348).
@@ -279,30 +291,26 @@ export function planChange(input: ChangeInput, change: PickChange): ChangePlan &
   if (removed.length === 0 && !fixed.some((item) => item.changed)) return { entity, question: null, removed, lost, apply };
 
   const replaced = dropped.length + fixed.length > 0;
-  const title = (() => {
+  const [title, action] = ((): [title: string, action: ChangeAction] => {
     switch (change.kind) {
-      case "pick":
+      case "pick": {
+        const to = nameIn(pathKey(change.path), change.to);
         return old !== undefined && replaced
-          ? `Replace ${nameIn(pathKey(change.path), old)} with ${nameIn(pathKey(change.path), change.to)}?`
-          : `Change to ${nameIn(pathKey(change.path), change.to)}?`;
+          ? [`Replace ${nameIn(pathKey(change.path), old)} with ${to}?`, "Replace"]
+          : [`Change to ${to}?`, replaced ? "Replace" : "Change"];
+      }
       case "remove-pick":
-        return `Remove ${nameIn(pathKey(change.path), change.option)}?`;
+        return [`Remove ${nameIn(pathKey(change.path), change.option)}?`, "Remove"];
       case "replace-class":
-        return `Replace ${nameIn("class", change.from)} with ${nameIn("class", change.to)}?`;
+        return [`Replace ${nameIn("class", change.from)} with ${nameIn("class", change.to)}?`, "Replace"];
       case "lower-level":
-        return `Lower ${nameIn("class", change.classKey)} to level ${change.level}?`;
+        return [`Lower ${nameIn("class", change.classKey)} to level ${change.level}?`, "Remove"];
       case "remove-class":
-        return `Remove ${nameIn("class", change.classKey)}?`;
+        return [`Remove ${nameIn("class", change.classKey)}?`, "Remove"];
     }
   })();
-  const action: ChangeAction =
-    change.kind === "lower-level" || change.kind === "remove-class" || change.kind === "remove-pick"
-      ? "Remove"
-      : change.kind === "replace-class" || replaced
-        ? "Replace"
-        : "Change";
   // The class of the change: its levels need no class name in the question.
-  const own = "path" in change ? (path[0] === "class" ? path[1] : null) : change.kind === "replace-class" ? change.from : change.classKey;
+  const own = "path" in change ? (selectionPath[0] === "class" ? selectionPath[1] : null) : (old ?? null);
   return {
     entity,
     question: {
