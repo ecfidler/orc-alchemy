@@ -1,11 +1,11 @@
 // The Spells step: the prepared spells, and the popup of a warlock, the one pick, the live region and the focus (ORC-357).
 
-import { notBusy } from "@orc-alchemy/ui/testing";
+import { answerConfirmDialog, notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { strictCharacter, withPicks } from "../engine/test-characters.ts";
-import { box, caster, chosen, entity, marks, open, openPopup, openPreparer, region } from "./spells-step-testing.tsx";
+import { box, caster, chosen, entity, marks, open, openPopup, openPreparer } from "./spells-step-testing.tsx";
 
 // The prepare boxes wait for the spell records (ORC-288), so the records load first.
 beforeAll(() => loadEngine2014());
@@ -88,15 +88,58 @@ test("the Spells step of a paladin 2 is not empty: it has no spell to pick, but 
   expect(screen.getByRole("region", { name: /^Prepared spells: Paladin/ })).toBeTruthy();
 });
 
-test("Eldritch Invocations of warlock-10-drow has the control of its kind, not the Add spells popup (ORC-357)", () => {
+const INVOCATIONS = "Eldritch Invocations";
+/** The names of the picked invocations on the step. */
+const invocationNames = () => screen.getByRole("list", { name: `Chosen: ${INVOCATIONS}`, hidden: true }).textContent;
+/** Opens the list of the invocations, and returns its dialog. */
+function openInvocations() {
+  fireEvent.click(screen.getByRole("button", { name: `Add invocations: ${INVOCATIONS}` }));
+  return within(screen.getByRole("dialog", { name: INVOCATIONS }));
+}
+
+test("Eldritch Invocations of a warlock 2 shows each option with its prerequisite and its text (ORC-594)", async () => {
+  open("spells-warlock-2", caster("warlock", 2));
+  expect(invocationNames()).toBe("None");
+  // The options are not spells, so there is no "Add spells" popup (ORC-357).
+  expect(screen.queryByRole("button", { name: `Add spells: ${INVOCATIONS}` })).toBeNull();
+  const dialog = openInvocations();
+  fireEvent.click(dialog.getByRole("button", { name: "Ascendant Step" }));
+  const text = dialog.getByRole("region", { name: "Ascendant Step" }).textContent;
+  expect(text).toContain("Prerequisite9th level");
+  expect(text).toContain("You can cast levitate on yourself at will");
+  fireEvent.click(dialog.getByRole("button", { name: "Devil's Sight" }));
+  expect(dialog.getByRole("region", { name: "Devil's Sight" }).textContent).toContain("You can see normally in darkness");
+  fireEvent.click(dialog.getByRole("button", { name: "Choose Devil's Sight" }));
+  await dialog.findByRole("button", { name: "Remove Devil's Sight" });
+  fireEvent.click(dialog.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(invocationNames()).toBe("Devil's Sight");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: `Add invocations: ${INVOCATIONS}` }));
+});
+
+test("the removal of the Book of Ancient Secrets with a ritual asks first; of an invocation with no picks it does not (ORC-594)", async () => {
   open("spells-warlock-10", strictCharacter("warlock-10-drow"));
-  const invocations = region("Eldritch Invocations");
-  expect(screen.queryByRole("button", { name: "Add spells: Eldritch Invocations" })).toBeNull();
-  // 5 picks from more than 6 options: the ui Picker, with the picks as tokens and its add button.
-  expect(invocations.getByRole("button", { name: /^Add: Eldritch Invocations/ })).toBeTruthy();
-  // The spell selections of the warlock keep the popup.
+  // The spell selections of the warlock keep the popup (ORC-357).
   for (const name of ["Warlock Cantrips Known", "Warlock Spells Known", "Book of Shadows Cantrips", "Book of Ancient Secrets Rituals"])
     expect(screen.getByRole("button", { name: `Add spells: ${name}` })).toBeTruthy();
+  const before = invocationNames();
+  const dialog = openInvocations();
+  const remove = (name: string) => {
+    fireEvent.click(dialog.getByRole("button", { name }));
+    fireEvent.click(dialog.getByRole("button", { name: `Remove ${name}` }));
+  };
+  remove("Book of Ancient Secrets");
+  expect((await screen.findByRole("alertdialog")).textContent).toContain("Book of Ancient Secrets Rituals: ");
+  expect(await answerConfirmDialog("Cancel")).toBe("Remove Book of Ancient Secrets?");
+  expect(invocationNames()).toBe(before);
+  remove("Book of Ancient Secrets");
+  await answerConfirmDialog("Remove");
+  await waitFor(() => expect(invocationNames()).not.toContain("Book of Ancient Secrets"));
+  expect(screen.queryByRole("region", { name: /^Book of Ancient Secrets Rituals/, hidden: true })).toBeNull();
+  const other = invocationNames()!.split(", ")[0];
+  remove(other);
+  await waitFor(() => expect(invocationNames()).not.toContain(other));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
 test("Mystic Arcanum: a box replaces the one pick, and the box of the pick is disabled with its reason", async () => {

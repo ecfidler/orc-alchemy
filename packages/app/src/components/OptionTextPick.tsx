@@ -1,7 +1,7 @@
 // The choice of a class with the text of each option where the player picks it (ORC-604, docs/design/level-up.md "Class
 // choices" and "The text of an option"): the options in a ListPanel, the text of the current one beside them, and its
 // Choose button. The texts come from compendium/option-text.ts. The page Class choices of the Level up popup has it, and
-// the builder can show it too (ORC-594).
+// the choice rows of the Class step (ORC-594).
 import { Button, ListPanel, type ListPanelItem, type ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef } from "react";
 import { EntryText } from "../compendium/EntryText.tsx";
@@ -22,38 +22,44 @@ import { FULL_SELECTION, isFull, SelectionControl, usePick, useUnavailable } fro
  * The control of a choice of the class with the key: the list with the texts, or the control of the builder for a choice
  * whose options have no text.
  */
-export function ClassChoiceControl({ selection, classKey }: { selection: BuilderSelection; classKey: string }) {
-  const homebrew = useHomebrew((state) => state.content.homebrew);
-  const custom = useBuilderCharacter((state) => state.custom);
-  const sources = useMemo(() => ({ homebrew, custom, srd: srdClassText(classKey) }), [homebrew, custom, classKey]);
-  if (isSubclass(selection)) return <SubclassPick selection={selection} classKey={classKey} sources={sources} />;
-  return <OtherPick selection={selection} sources={sources} />;
+export function ClassChoiceControl({ selection, classKey }: PickProps) {
+  return isSubclass(selection) ? <SubclassPick selection={selection} classKey={classKey} /> : <OptionPick selection={selection} classKey={classKey} />;
 }
 
 interface PickProps {
   selection: BuilderSelection;
-  sources: TextSources;
+  classKey: string;
 }
 
-/** The subclass: its text, the table of its features, and each feature with its level and its full text. */
-function SubclassPick({ selection, classKey, sources }: PickProps & { classKey: string }) {
+/** Where the texts of the options of the class come from. */
+function useTextSources(classKey: string): TextSources {
+  const homebrew = useHomebrew((state) => state.content.homebrew);
+  const custom = useBuilderCharacter((state) => state.custom);
+  return useMemo(() => ({ homebrew, custom, srd: srdClassText(classKey) }), [homebrew, custom, classKey]);
+}
+
+/** The subclasses with the text of each one. */
+function SubclassPick({ selection, classKey }: PickProps) {
   const packOf = useOptionPack(SUBCLASS_TYPE);
   return (
     <OptionTextPick
       selection={selection}
       noun="subclasses"
       packOf={packOf}
-      detail={(option, place) => {
-        const text = subclassText(sources, option.key);
-        return (
-          <SubclassDetail classKey={classKey} optionKey={option.key} name={option.name} place={place} text={text}>
-            {text?.features.map((feature, i) => (
-              <Feature key={i} feature={feature} />
-            ))}
-          </SubclassDetail>
-        );
-      }}
+      detail={(option, place) => <SubclassTextDetail classKey={classKey} optionKey={option.key} name={option.name} place={place} />}
     />
+  );
+}
+
+/** The detail of a subclass: its text, the table of its features, and each feature with its level and its full text. */
+export function SubclassTextDetail({ classKey, optionKey, name, place }: { classKey: string; optionKey: string; name: string; place: ListPanelPlace }) {
+  const text = subclassText(useTextSources(classKey), optionKey);
+  return (
+    <SubclassDetail classKey={classKey} optionKey={optionKey} name={name} place={place} text={text}>
+      {text?.features.map((feature, i) => (
+        <Feature key={i} feature={feature} />
+      ))}
+    </SubclassDetail>
   );
 }
 
@@ -70,8 +76,12 @@ function Feature({ feature: { name, level, text } }: { feature: FeatureText }) {
   );
 }
 
-/** Another choice, such as a Fighting Style. With no text for any option, it has the control of the builder. */
-function OtherPick({ selection, sources }: PickProps) {
+/**
+ * A choice of the class that is not the subclass, such as a Fighting Style. With no text for any option, it has the
+ * control of the builder. `headingLevel` is the level of the name of the option over its text.
+ */
+export function OptionPick({ selection, classKey, headingLevel }: PickProps & { headingLevel?: 4 | 6 }) {
+  const sources = useTextSources(classKey);
   const texts = useMemo(() => new Map(selection.options.map((option) => [option.key, classOptionText(sources, selection, option)])), [selection, sources]);
   if ([...texts.values()].every((text) => text === undefined)) return <SelectionControl selection={selection} />;
   return (
@@ -81,7 +91,7 @@ function OtherPick({ selection, sources }: PickProps) {
       detail={(option, place) => {
         const text = texts.get(option.key);
         return (
-          <OptionDetailView name={option.name} detail={null} place={place}>
+          <OptionDetailView name={option.name} detail={null} place={place} headingLevel={headingLevel}>
             {text && <TextView text={text} />}
           </OptionDetailView>
         );
@@ -108,7 +118,8 @@ interface OptionTextPickProps {
 /**
  * The options of the selection in a ListPanel, with their details. A selection of one pick changes its pick on Choose,
  * and asks first when that removes other picks (usePick). In a selection of more than one, a picked option has a Remove
- * button in the place of Choose, and the others are locked when it is full.
+ * button in the place of Choose, and the others are locked when it is full. A selection of one pick that has too many, as
+ * an imported character can have, has the Remove buttons too.
  */
 export function OptionTextPick({ selection, locked, ...list }: OptionTextPickProps) {
   const unavailable = useUnavailable(selection);
@@ -129,7 +140,7 @@ export function OptionTextPick({ selection, locked, ...list }: OptionTextPickPro
         pending={pending}
         focus={focus}
         onChoose={many ? select : replace}
-        onRemove={many ? deselect : undefined}
+        onRemove={many || (selection.multiselect && selection.remaining < 0) ? deselect : undefined}
       />
       {dialog}
     </>

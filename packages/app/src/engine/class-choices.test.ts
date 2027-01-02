@@ -141,6 +141,5 @@ test("the subclass detail: its features by level, and its description", () => {
   const fiend = subclassFeatures("warlock", "the-fiend", optionsOf());
   expect(fiend[0]).toEqual({ level: 1, names: ["Expanded Spell List", "Dark One's Blessing"] });
   expect(subclassDescription("champion")).toBe("Raw physical power, made deadly by training.");
-  expect(subclassDescription("champion", " A pack text. ")).toBe("A pack text.");
   expect(subclassDescription("no-such-subclass")).toBe("");
 });

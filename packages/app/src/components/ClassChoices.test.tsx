@@ -6,8 +6,10 @@ import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { IMPROVEMENT_OPTION } from "../engine/class-choices.ts";
-import { loadEngine2014 } from "../engine/engine-2014.ts";
+import { engine2014, loadEngine2014 } from "../engine/engine-2014.ts";
 import { buildCharacter } from "../engine/test-characters.ts";
+import { RUNE_PACK, runeOrcbrew } from "../engine/test-subclasses.ts";
+import { useHomebrew } from "../state/homebrew.ts";
 import { openStep, resetBuilder } from "./test-builder.tsx";
 import { pickIn, picksIn, rowHead, section } from "./test-pick.ts";
 
@@ -42,8 +44,8 @@ test("a Fighter 4 has a row for each choice, in groups by level; the rows with p
     "Ability Score Improvement or Feat,Choose 1▴",
   ]);
   expect(["Fighting Style", "Martial Archetype", "Ability Score Improvement or Feat"].map(expanded)).toEqual(["true", "true", "true"]);
-  // The control rule: Fighting Style has 6 options, so cards; the subclass has a Choose button; the improvement two cards.
-  expect(within(row("Fighting Style")).getAllByRole("button", { pressed: false })).toHaveLength(6);
+  // Fighting Style shows the text of its options (ORC-594); the subclass has a Choose button; the improvement two cards.
+  expect(within(row("Fighting Style")).getByRole("region", { name: "Archery" }).textContent).toContain("+2 bonus to attack rolls");
   expect(within(row("Martial Archetype")).getByRole("button", { name: "Choose Martial Archetype" })).toBeTruthy();
   expect(
     within(row("Ability Score Improvement or Feat"))
@@ -115,6 +117,11 @@ test("the subclass dialog: the names, the detail of the selected subclass, and C
   // The features table of the subclass starts at the level of the pick.
   const table = within(dialog).getByRole("table");
   expect(within(table).getAllByRole("row")[1].textContent).toBe("3Improved Critical");
+  // Below the table, each feature has its level and its full text (ORC-594).
+  const feature = within(dialog).getByRole("heading", { level: 5, name: /^Improved Critical/ });
+  expect(feature.textContent).toBe("Improved CriticalLevel 3");
+  expect(table.compareDocumentPosition(feature) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(feature.parentElement!.textContent).toContain("your weapon attacks score a critical hit on a roll of 19 or 20");
   fireEvent.click(within(dialog).getByRole("button", { name: "Choose Champion" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   // The head shows the pick, so the row closes, and its head has the focus.
@@ -176,14 +183,64 @@ test("a class with no choice shows one row: This class has nothing to choose at 
   expect(within(choices()).queryAllByRole("heading", { level: 5 })).toEqual([]);
 });
 
-test("a choice of 7 options or more and two picks has the picker: a Sorcerer's Metamagic", async () => {
+const rowsOf = (region: HTMLElement) => [...region.querySelectorAll(".ui-list-panel-row")].map((r) => r.getAttribute("aria-label"));
+const clickIn = (region: HTMLElement, name: string) => fireEvent.click(within(region).getByRole("button", { name }));
+
+test("a Sorcerer's Metamagic shows the text of each option, and a full choice locks the others (ORC-594)", async () => {
   open("sorcerer", 3);
   const metamagic = row("Metamagic");
   expect(expanded("Metamagic")).toBe("true");
-  expect(within(metamagic).getByRole("button", { name: "Add: Metamagic" })).toBeTruthy();
+  expect(rowsOf(metamagic)).toHaveLength(8);
+  // The text of the first option shows at the start, and a click on a name shows its text.
+  expect(within(metamagic).getByRole("region", { name: "Careful Spell" }).textContent).toContain("you spend 1 sorcery point");
+  clickIn(metamagic, "Quickened Spell");
+  expect(within(metamagic).getByRole("region", { name: "Quickened Spell" }).textContent).toContain("you can spend 2 sorcery points");
   await pickIn(metamagic, "Careful Spell");
   await waitFor(() => expect(picksIn(row("Metamagic"))).toEqual(["Careful Spell"]));
   expect(rowHead(row("Metamagic")).textContent).toBe("Metamagic,Choose 1▴");
+  await pickIn(metamagic, "Subtle Spell");
+  await waitFor(() => expect(picksIn(row("Metamagic"))).toEqual(["Careful Spell", "Subtle Spell"]));
+  clickIn(metamagic, "Twinned Spell");
+  expect(within(metamagic).getByRole("region", { name: "Twinned Spell" }).textContent).toContain("Remove a choice first.");
+  clickIn(metamagic, "Subtle Spell");
+  clickIn(metamagic, "Remove Subtle Spell");
+  await waitFor(() => expect(picksIn(row("Metamagic"))).toEqual(["Careful Spell"]));
+});
+
+test("an imported fighter with two fighting styles can remove one of them (ORC-594)", async () => {
+  const fighter = buildCharacter([["fighter", 1]], [[FIGHTING_STYLE, "defense"]]);
+  const entity = engine2014().setChosenOption(fighter.entity, FIGHTING_STYLE, { key: "dueling" }, true);
+  openStep("Class", { ...fighter, entity });
+  const style = row("Fighting Style");
+  expect(rowHead(style).textContent).toContain("Remove 1");
+  clickIn(style, "Dueling");
+  clickIn(style, "Remove Dueling");
+  await waitFor(() => expect(picksIn(row("Fighting Style"))).toEqual(["Defense"]));
+  // One pick is the maximum, so it has no Remove button.
+  clickIn(style, "Defense");
+  expect(within(style).getByText("Chosen")).toBeTruthy();
+});
+
+test("a choice whose options have no text keeps its control: the dragon ancestors (ORC-594)", () => {
+  open("sorcerer", 1, [[["class", "sorcerer", "levels", "level-1", "sorcerous-origin"], "draconic-bloodline"]]);
+  const ancestry = row("Draconic Ancestry Type");
+  expect(ancestry.querySelector(".ui-list-panel")).toBeNull();
+  expect(within(ancestry).getByRole("button", { name: "Choose Draconic Ancestry Type" })).toBeTruthy();
+});
+
+test("a pack subclass and its choice show the texts of the pack (ORC-594)", async () => {
+  await useHomebrew.getState().load(`${RUNE_PACK}.orcbrew`, runeOrcbrew());
+  open("fighter", 3);
+  fireEvent.click(within(row("Martial Archetype")).getByRole("button", { name: "Choose Martial Archetype" }));
+  const dialog = await screen.findByRole("dialog", { name: "Martial Archetype" });
+  clickIn(dialog, "Rune Path");
+  const text = within(dialog).getByRole("region", { name: "Rune Path" });
+  expect(text.textContent).toContain("You learn the runes of the giants.");
+  expect(within(text).getByRole("heading", { name: /^Rune Lore/ }).parentElement!.textContent).toBe("Rune LoreLevel 3You read each rune.");
+  clickIn(dialog, "Choose Rune Path");
+  const gift = await screen.findByRole("region", { name: /^Rune Gift/ });
+  clickIn(gift, "Fire Rune");
+  expect(within(gift).getByRole("region", { name: "Fire Rune" }).textContent).toContain("Your weapon burns.");
 });
 
 test("the rail counts the improvement on the Class step, and its points on the Ability scores step", async () => {

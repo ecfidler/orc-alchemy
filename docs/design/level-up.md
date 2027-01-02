@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:30:00Z }
+generated: { by: claude-code/agent, at: 2027-01-02T04:20:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -623,7 +623,8 @@ Scenarios:
 * New invocations have the same form: their names, and "Add new
   invocation" or "Add new invocations". The button opens a wide dialog
   with the list, the prerequisite and the text of each invocation, and
-  "Done".
+  "Done". The names keep their space, as in the
+  [builder](character-builder.md#eldritch-invocations).
 * Below the list that it belongs to is the optional replacement. The
   rituals of a new Book of Ancient Secrets come below that.
 
@@ -743,6 +744,10 @@ The new invocation can also be Book of Ancient Secrets, with rituals that
 the user has already chosen for it. The same question comes when the user
 then changes one of the two sides, or clicks "Keep the old invocation".
 
+A new Book of Ancient Secrets with rituals also asks when the user
+chooses another new invocation in its place, as in
+[the builder](character-builder.md#a-change-that-removes-picks) (ORC-594).
+
 Scenarios:
 
 * **Given** Book of Ancient Secrets with the ritual Alarm, **when** the
@@ -753,6 +758,9 @@ Scenarios:
 * **Given** Book of Ancient Secrets as the new invocation, with the ritual
   Alarm, **when** the user clicks "Keep the old invocation", **then** the
   question lists Alarm.
+* **Given** Book of Ancient Secrets as a new invocation, with the ritual
+  Alarm, **when** the user chooses Beast Speech as the new invocation,
+  **then** the question lists Alarm.
 
 # What happens in play
 

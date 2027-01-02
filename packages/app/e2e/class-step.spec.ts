@@ -287,10 +287,15 @@ test("a pick in an open row does not move the rows below it", async ({ page }) =
     hitPointsOf(page, "Fighter"),
     builder(page).getByRole("button", { name: "Next: Background" }),
   ];
-  const before = await Promise.all(below.map(box));
+  // The places below the head of the first row, because a click can scroll the page.
+  const places = async () => {
+    const [, top] = await box(expanded(page, "Fighting Style"));
+    return Promise.all(below.map(async (locator) => (await box(locator)).map((value, i) => (i === 1 ? value - top : value))));
+  };
+  const before = await places();
   await pickIn(section(page, "Fighting Style"), "Defense");
   await expect(picksIn(section(page, "Fighting Style"))).toHaveText(["Defense"]);
-  expect(await Promise.all(below.map(box))).toEqual(before);
+  expect(await places()).toEqual(before);
 
   // The subclass row closes on its pick (ORC-488): its head shows the pick. The improvement does not move the rows
   // below it. The line of the improvement has its place.
@@ -298,13 +303,13 @@ test("a pick in an open row does not move the rows below it", async ({ page }) =
   await expect(rowHead(section(page, "Martial Archetype"))).toContainText("Champion");
   await expect(expanded(page, "Martial Archetype")).toHaveAttribute("aria-expanded", "false");
   below.splice(0, 1);
-  before.splice(0, before.length, ...(await Promise.all(below.map(box))));
+  before.splice(0, before.length, ...(await places()));
   await pickIn(section(page, IMPROVEMENT), "Ability Score Improvement");
   await expect(section(page, IMPROVEMENT).getByRole("button", { name: /^Place 2 points/ })).toBeVisible();
-  expect(await Promise.all(below.map(box))).toEqual(before);
+  expect(await places()).toEqual(before);
   await pickIn(section(page, IMPROVEMENT), "Feat");
   await expect(section(page, IMPROVEMENT).getByRole("button", { name: /^Pick the feat/ })).toBeVisible();
-  expect(await Promise.all(below.map(box))).toEqual(before);
+  expect(await places()).toEqual(before);
 });
 
 test("the subclass dialog has the names, the detail of the selected subclass, and Choose", async ({ page }) => {

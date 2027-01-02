@@ -6,23 +6,17 @@ import { type ReactNode, useMemo } from "react";
 import { PlainText } from "../compendium/entry-parts.tsx";
 import type { SubclassText } from "../compendium/option-text.ts";
 import { optionsOf } from "../engine/character-2014.ts";
-import { CLASS_TYPE, type ClassFeatureRow, classFacts, classFeatures, SUBCLASS_TYPE, subclassDescription, subclassFeatures } from "../engine/class-detail.ts";
-import type { ContentType } from "../engine/engine-2014.ts";
+import { CLASS_TYPE, type ClassFeatureRow, classFacts, classFeatures, SUBCLASS_TYPE, subclassFeatures } from "../engine/class-detail.ts";
 import type { OptionDetail } from "../engine/origin-detail.ts";
 import { classIcon } from "../engine/sheet-style.ts";
 import { useBuilderContent } from "../state/builder-character.tsx";
 import { OptionDetailView, useOptionPack, useRecord } from "./OptionDetail.tsx";
 
-/** The help of the record of a pack option or a custom copy of the content type, or undefined for a built-in option. */
-function usePackHelp(contentType: ContentType, key: string): string | undefined {
-  const record = useRecord(contentType, key);
-  return record === undefined ? undefined : String(record.help ?? "");
-}
-
 /** What the class with the key gives (classFacts, classFeatures), with the help of the record of a pack class as its description. */
 function useClassDetail(key: string): { detail: OptionDetail | null; features: ClassFeatureRow[] } {
   const content = useBuilderContent();
-  const help = usePackHelp(CLASS_TYPE, key);
+  const record = useRecord(CLASS_TYPE, key);
+  const help = record && String(record.help ?? "");
   return useMemo(() => {
     const options = optionsOf(content);
     return { detail: classFacts(key, options, help), features: classFeatures(key, options) };
@@ -78,9 +72,9 @@ function RecordTable({ classKey, optionKey }: { classKey: string; optionKey: str
 
 /**
  * The detail of a subclass (ORC-350): its name as a heading in the panel, the pack, the description, and the features
- * table. Without `text`, as in the subclass dialog, the description is the help of the record of a pack subclass, or
- * else the SRD sentence, and the table is from its record. With `text` (subclassText), the text gives the description and
- * its own table, when it has one, and `children` shows below the table, for the text of each feature.
+ * table. The `text` (subclassText) gives the description and its own table, when it has one; else the table is from the
+ * record. `children` shows below the table, for the text of each feature. Without `text`, for a subclass that neither a
+ * pack nor the SRD has, only the table of the record shows.
  */
 export function SubclassDetail({
   classKey,
@@ -97,12 +91,10 @@ export function SubclassDetail({
   text?: SubclassText;
   children?: ReactNode;
 }) {
-  const help = usePackHelp(SUBCLASS_TYPE, optionKey);
   const pack = useOptionPack(SUBCLASS_TYPE)(optionKey);
-  // A text of a pack can have more than one paragraph.
-  const description = text === undefined ? subclassDescription(optionKey, help) : "";
   return (
-    <OptionDetailView name={name} pack={pack} detail={{ description, facts: [], traits: [] }} place={place}>
+    <OptionDetailView name={name} pack={pack} detail={null} place={place}>
+      {/* A text of a pack can have more than one paragraph. */}
       {text && text.description !== "" && (
         <div className="text-[16px]">
           <PlainText text={text.description} />

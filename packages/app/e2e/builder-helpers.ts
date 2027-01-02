@@ -94,7 +94,7 @@ export const listOpener = (scope: Locator) =>
 export const changeOf = async (scope: Locator) => scope.getByRole("button", { name: `Change ${await scope.getAttribute("aria-label")}`, exact: true });
 
 /**
- * Picks the option `name` in the list with a detail panel of a main pick (ORC-347), such as the background: Change
+ * Picks the option `name` in a list with a detail panel, such as that of the background (ORC-347): Change
  * opens the list again after a pick, then a click on the row shows the option in the panel, or in a modal on a narrow
  * page, and "Choose {name}" picks it. Its Vitest twin is pickInList in src/components/test-pick.ts.
  */
@@ -126,9 +126,9 @@ export async function pickSubclass(scope: Locator, name: string) {
 
 /**
  * Picks the option `name` in the selection of `scope` (its section), by its control (ORC-343): a click on its option
- * card, a pick in the list with a detail panel of a main pick (ORC-347), a pick in the subclass dialog (ORC-350), or a
- * pick in the list that its Choose, Change or add button opens. A closed choice row of the Class step opens first. Its
- * Vitest twin is pickIn in src/components/test-pick.ts.
+ * card, a pick in the list with a detail panel of a main pick (ORC-347) or of a class choice (ORC-594), a pick in the
+ * subclass dialog (ORC-350), or a pick in the list that its Choose, Change or add button opens. A closed choice row of
+ * the Class step opens first. Its Vitest twin is pickIn in src/components/test-pick.ts.
  */
 export async function pickIn(scope: Locator, name: string) {
   await expect(scope.getByRole("heading").first()).toBeVisible();
@@ -142,6 +142,11 @@ export async function pickIn(scope: Locator, name: string) {
     await pickSubclass(scope, name);
     return;
   }
+  // A choice of a class whose options have a text (ORC-594).
+  if ((await scope.locator(".ui-list-panel").count()) > 0) {
+    await pickInList(scope, name);
+    return;
+  }
   const card = scope.locator("[aria-pressed]").and(scope.getByRole("button", { name, exact: true }));
   if ((await card.count()) > 0) {
     await card.click();
@@ -153,10 +158,10 @@ export async function pickIn(scope: Locator, name: string) {
 }
 
 /**
- * The picks that a selection's control shows: its pressed option cards, its tokens, and the name in the block of a
- * main pick (ORC-348), as a locator for toHaveText.
+ * The picks that a selection's control shows: its pressed option cards, its tokens, the picked rows of the list of a
+ * class choice (ORC-594), and the name in the block of a main pick (ORC-348), as a locator for toHaveText.
  */
-export const picksIn = (scope: Locator) => scope.locator('[aria-pressed="true"], .ui-token-label, [data-pick-name]');
+export const picksIn = (scope: Locator) => scope.locator('[aria-pressed="true"], .ui-token-label, [data-pick-name], .ui-list-panel-row[data-picked]');
 
 /**
  * Opens the Custom Origin dialog from the fixed last row of the race list (ORC-348): Change opens the list after a

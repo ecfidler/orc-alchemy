@@ -3,13 +3,15 @@
 // Choose button with the ui ListModal from 7 options with one pick. An option that the character cannot take is not
 // available, with its reason ("A pick that the character cannot take"). A refusal of the engine shows in the status
 // toast, through useMutation. A pick of a race, a subrace or a background that removes picks asks first (ORC-344, "A
-// change that removes picks"). A starting equipment pick asks first when it loses changes of its item from the Inventory,
-// and has the mark "Removed" when the Inventory has none of its item (ORC-565, "The starting equipment").
+// change that removes picks"), and so does the removal of an invocation that has picks of its own (ORC-594). A starting
+// equipment pick asks first when it loses changes of its item from the Inventory, and has the mark "Removed" when the
+// Inventory has none of its item (ORC-565, "The starting equipment").
 import { Button, type ListItem, ListModal, Picker, Toggle, ToggleGroup, Token } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
-import { asksBeforeClassPick } from "../engine/class-choices.ts";
+import { asksBeforeClassPick, asksBeforeOptionGoes } from "../engine/class-choices.ts";
 import { engine2014 } from "../engine/engine-2014.ts";
+import { holdsPicks } from "../engine/picks-over-max.ts";
 import { controlKind, hasSearch, picksMany, unavailableOptions } from "../engine/selection-control.ts";
 import { pickKey } from "../items/removed-mark.ts";
 import { isStartingSelection } from "../items/starting-picks.ts";
@@ -63,7 +65,9 @@ function asksFirst(selection: BuilderSelection): boolean {
 
 /**
  * Selects the option, or deselects it from a selection that takes more than one pick. A pick of the race, a subrace or
- * the background asks first when it removes picks; `dialog` is the element of that question, for the control to render.
+ * the background asks first when it removes picks, and so does a change that takes away an option of a class with picks
+ * of its own, such as Book of Ancient Secrets with its rituals (asksBeforeOptionGoes); `dialog` is the element of that
+ * question, for the control to render.
  * `finalFocus` gets the focus when the question closes; without it, the focus goes back to where it was. A pick
  * happens after the next paint (usePendingMutation): until it shows, `pending` has the key of its option, so the
  * control shows that button as busy (docs/design/character-builder.md, "A pick that is on its way"). A pick that asks
@@ -85,6 +89,7 @@ export function usePick(
   const [change, dialog] = useChangeQuestion();
   const { actualPath: path, multiselect, selected } = selection;
   const heading = useSectionName(selection);
+  const { steps } = useStepFrame();
   /** A way to change the picks: removes the picks of `remove`, and then selects `add`, if there is one. `id` is the busy option. */
   type Way = (id: string, remove: string[], add: string | null) => void;
   const plain: Way = (id, remove, add) =>
@@ -99,7 +104,14 @@ export function usePick(
   const asking: Way = (id, remove, add) =>
     add === null ? plain(id, remove, add) : whileBusy(id, () => void change({ kind: "pick", path, to: add }, finalFocus));
   const starting: Way = (id, remove, add) => whileBusy(id, () => void change({ kind: "starting-pick", path, remove, add, heading }, finalFocus));
-  const make = isStartingSelection(selection) ? starting : asksFirst(selection) ? asking : plain;
+  /** A change that takes away an option with picks of its own. */
+  const removing: Way = (id, remove, add) =>
+    whileBusy(id, () => void change(add === null ? { kind: "remove-pick", path, option: remove[0] } : { kind: "pick", path, to: add, remove }, finalFocus));
+  const make: Way = (id, remove, add) => {
+    if (isStartingSelection(selection)) starting(id, remove, add);
+    else if (asksBeforeOptionGoes(selection) && remove.some((key) => holdsPicks(steps, [...path, key]))) removing(id, remove, add);
+    else (asksFirst(selection) ? asking : plain)(id, remove, add);
+  };
   return {
     select: (key) => make(key, [], key),
     deselect: (key) => make(key, [key], null),
@@ -135,10 +147,10 @@ const lockedByFull = (full: boolean, option: BuilderOption, pending: ReadonlySet
  * selection with an option that has a prerequisite, each card keeps the place of the reason line, so a reason that
  * comes or goes does not move the page. A card of the starting equipment keeps that line too, for the mark "Removed".
  *
- * In a selection of one pick, such as a Fighting Style, a click on another card changes the pick (ORC-442). In a
- * selection of more than one pick, the cards that are not picked are disabled when it has its maximum (isFull), with
- * the reason "Remove a choice first.", as the rows of the Picker are (ORC-370); a click on a picked card still removes
- * it.
+ * In a selection of one pick, such as "Ability Score Improvement or Feat", a click on another card changes the pick
+ * (ORC-442). In a selection of more than one pick, the cards that are not picked are disabled when it has its maximum
+ * (isFull), with the reason "Remove a choice first.", as the rows of the Picker are (ORC-370); a click on a picked card
+ * still removes it.
  */
 function OptionCards({ selection, options, unavailable }: ControlProps) {
   const id = useId();

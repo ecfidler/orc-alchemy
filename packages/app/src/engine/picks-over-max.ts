@@ -32,5 +32,11 @@ export function byPath(steps: BuilderStep[]): Map<string, BuilderSelection> {
   return new Map([...homes(steps).keys()].map((node) => [node.actualPath.join("/"), node]));
 }
 
+/** True when the option at the path has picks of its own on a step, such as the rituals of Book of Ancient Secrets (ORC-594). */
+export function holdsPicks(steps: BuilderStep[], option: readonly string[]): boolean {
+  const under = `${pathKey(option)}/`;
+  return [...byPath(steps)].some(([path, { selected }]) => path.startsWith(under) && selected.length > 0);
+}
+
 /** The selections of the steps of the entity by the text of their actualPath. */
 export const selectionsByPath = (input: ChangeInput): Map<string, BuilderSelection> => byPath(stepsOf(input));
