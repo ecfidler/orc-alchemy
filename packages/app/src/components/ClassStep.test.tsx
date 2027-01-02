@@ -338,16 +338,16 @@ test("after Remove of a class, the focus goes to the Change button of the block 
   await waitFor(() => expect(hitPointsTotal("Wizard")).toBe(built().maxHitPoints));
 });
 
-/** The fixture with the key of its fighter renamed: a class of a pack that is not loaded (ORC-613). */
-const withMissingFighter = (name: string): Entity2014 => JSON.parse(JSON.stringify(fixture(name)).replaceAll('"fighter"', '"rune-knight"'));
+/** The entity with the key of its fighter renamed: a class of a pack that is not loaded (ORC-613). */
+const withMissingFighter = (entity: Entity2014): Entity2014 => JSON.parse(JSON.stringify(entity).replaceAll('"fighter"', '"rune-knight"'));
 const classBlocks = () => [...document.querySelectorAll<HTMLElement>("[data-class-block]")].map((each) => each.dataset.classBlock);
-const storedClasses = () => useCharacter.getState().entity!.selections!.find(({ key }) => key === "class")!;
-const storedClass = (key: string) => [storedClasses().options ?? []].flat().find((option) => option.key === key);
+/** The stored classes of the character, each with its choices. */
+const storedClasses = () => [useCharacter.getState().entity!.selections!.find(({ key }) => key === "class")!.options ?? []].flat();
 
-test("given a class of a pack that is not loaded, the step shows the other class, and its changes keep the class that is missing", async () => {
-  open(withMissingFighter("fighter-3-wizard-2"));
-  const missing = storedClass("rune-knight");
-  expect(missing).toBeTruthy();
+test("given a class of a pack that is not loaded, the step shows the other class, its changes keep the class that is missing, and the pack brings the block back", async () => {
+  open(withMissingFighter(fixture("fighter-3-wizard-2")));
+  const [missing] = storedClasses();
+  expect(missing.key).toBe("rune-knight");
   expect(classBlocks()).toEqual(["wizard"]);
   expect(hitPointsTotal("Wizard")).toBe(built().maxHitPoints);
   // The step has one class block, so the block has no Remove.
@@ -358,15 +358,40 @@ test("given a class of a pack that is not loaded, the step shows the other class
   await changeClass("Wizard", "Cleric");
   await answerConfirmDialog("Replace");
   await waitFor(() => expect(classBlocks()).toEqual(["cleric"]));
-  expect(storedClass("rune-knight")).toEqual(missing);
+  expect(storedClasses().map(({ key }) => key)).toEqual(["rune-knight", "cleric"]);
+  expect(storedClasses()[0]).toEqual(missing);
+
+  await act(async () => {
+    await useHomebrew.getState().load(`${CLASS_PACK}.orcbrew`, runeKnightOrcbrew());
+  });
+  await waitFor(() => expect(classBlocks()).toEqual(["rune-knight", "cleric"]));
 });
 
 test("given only a class of a pack that is not loaded, the step shows no class block, and Add a class adds one", async () => {
-  open(JSON.parse(JSON.stringify(fighter3()).replaceAll('"fighter"', '"rune-knight"')));
+  open(withMissingFighter(fighter3()));
+  const [missing] = storedClasses();
   expect(classBlocks()).toEqual([]);
   await addClass("Wizard");
   await waitFor(() => expect(classBlocks()).toEqual(["wizard"]));
-  expect(storedClass("rune-knight")).toBeTruthy();
+  expect(storedClasses().map(({ key }) => key)).toEqual(["rune-knight", "wizard"]);
+  expect(storedClasses()[0]).toEqual(missing);
+});
+
+test("given a class of a pack that is not loaded between two classes, after Remove of the first class the focus goes to the block of the last", async () => {
+  open(
+    withMissingFighter(
+      buildCharacter([
+        ["cleric", 1],
+        ["fighter", 1],
+        ["wizard", 1],
+      ]).entity,
+    ),
+  );
+  expect(classBlocks()).toEqual(["cleric", "wizard"]);
+  removeClass("Cleric");
+  await waitFor(() => expect(classBlocks()).toEqual(["wizard"]));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change Wizard" })));
+  expect(storedClasses().map(({ key }) => key)).toEqual(["rune-knight", "wizard"]);
 });
 
 // ORC-351: the section Hit points, the other-steps list, "Add a class", Remove and the button that closes a block.

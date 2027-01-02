@@ -645,9 +645,10 @@ After the pick, each class is a **class block**.
   closes the block are a second group, apart from Change.[^orc-488]
 * A class of a pack that is not loaded has no block, and the step does
   not count it as one of its classes: with one other class, that block
-  has no Remove. Its choices stay stored, and its block comes back when
-  the pack is loaded. With no other class, the step shows only "Add a
-  class".[^orc-613]
+  has no Remove. Its levels do not count for the character level, so
+  they do not count for the limit of 20. Its choices stay stored, and
+  its block comes back when the pack is loaded. With no other class, the
+  step shows only "Add a class".[^orc-613]
 
 ## Choices
 
