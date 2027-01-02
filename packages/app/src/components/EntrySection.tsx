@@ -147,11 +147,14 @@ function Entry({ item, tag, onUses, marks = false, form = "all", closer, ...cost
     <WithCost cost={cost}>
       <div className="grid min-w-0 gap-px" data-closes={closer ? "" : undefined}>
         <b className="font-semibold">
-          <ClosingName name={item.name} {...closing}>
-            {item.name}
-          </ClosingName>
-          {/* The 8px gap and the 10.5px text of the mark of a use bubble, so the marks line up; not a word space. */}
-          {mark && <span className="ml-2 font-normal text-[10.5px]">{mark}</span>}
+          {/* The mark is on the baseline of the name, and beside the first line of a name that wraps, as in a use bubble. */}
+          <span className="inline-flex max-w-full items-baseline">
+            <ClosingName name={item.name} {...closing}>
+              {item.name}
+            </ClosingName>
+            {/* The 8px gap and the 10.5px text of the mark of a use bubble, so the marks line up; not a word space. */}
+            {mark && <span className="ml-2 font-normal text-[10.5px]">{mark}</span>}
+          </span>
           {item.category && (
             <>
               {" "}

@@ -1,8 +1,15 @@
 /* The resource parts of the use bubble and the resource group (ORC-469; docs/design/theme.md, "Use bubble"), the group part and the letter mark (ORC-472). */
 
 @layer components {
-  /* The name and its mark. The mark is small caps, as the tag (src/paper.css). */
-  .ui-use-bubble-name {
+  /*
+   * The name and its mark on one baseline. A name that wraps keeps the mark
+   * beside its first line (ORC-672). The mark is small caps, as the tag
+   * (src/paper.css).
+   */
+  .ui-use-bubble-name,
+  .ui-resource-option-head {
+    display: flex;
+    align-items: baseline;
     min-width: 0;
   }
   .ui-use-bubble-mark {
@@ -81,21 +88,23 @@
   }
   /*
    * A resource group and a group part are containers (ORC-481). When one is
-   * 380px wide or less, the cost button of an open option goes on the line
-   * below its text, at the right, as the tag of a narrow use bubble does. A
-   * closed option stays one line.
+   * 380px wide or less, the cost button of an option stays at the right of
+   * its name, and the text below uses the full width (ORC-672).
    */
   .ui-resource-group,
   .ui-group-part {
     container: ui-option-group / inline-size;
   }
   @container ui-option-group (max-width: 380px) {
-    .ui-resource-option:not([data-closed]) {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 4px;
+    .ui-resource-option {
+      align-items: baseline;
     }
-    .ui-resource-option:not([data-closed]) > :not(.ui-resource-option-text) {
-      justify-self: end;
+    .ui-resource-option-text {
+      display: contents;
+    }
+    .ui-resource-option-text > .ui-closes-text {
+      grid-column: 1 / -1;
+      grid-row: 2;
     }
   }
 
@@ -143,11 +152,12 @@
    * The chevron points to the right on a closed row and down on an open row.
    * On a closed row that opens above the button (`opensUp`) it points up.
    * The text of a row with a chevron starts below the name: 10px of chevron
-   * and 6px of gap.
+   * and 6px of gap. The name gives the button its baseline, so a mark after
+   * the button is in line with the name (ORC-672).
    */
   .ui-button.ui-chevron-button {
     display: inline-flex;
-    align-items: center;
+    align-items: baseline;
     gap: 6px;
     min-width: 0;
     text-align: left;
@@ -162,7 +172,13 @@
   }
   .ui-chevron {
     flex: none;
+    align-self: center;
     transition: transform 0.12s;
+  }
+  /* Beside a name that wraps, the chevron is at the middle of the first line, where the mark and the cost button are. */
+  .ui-chevron-button:where(:not(.ui-chevron-alone)) > .ui-chevron {
+    align-self: flex-start;
+    margin-top: calc((1lh - 10px) / 2);
   }
   .ui-chevron-button:where([data-opens-up]) > .ui-chevron {
     transform: rotate(-90deg);
@@ -181,7 +197,7 @@
    */
   .ui-chevron-name {
     display: inline-flex;
-    align-items: center;
+    align-items: baseline;
     max-width: 100%;
     min-width: 0;
   }
@@ -239,15 +255,16 @@
     padding-bottom: 2px;
   }
 
-  /* LetterMark: one or two letters in a small square with an ink outline. */
+  /* LetterMark: one or two letters in a small square with an ink outline. The letters are on the baseline of the name before it. */
   .ui-letter-mark {
     box-sizing: border-box;
     display: inline-grid;
     place-items: center;
     min-width: 17px;
     height: 17px;
-    padding: 0 3px;
-    vertical-align: middle;
+    /* The 2px puts the capitals in the middle: their line box has more room below them than above. */
+    padding: 2px 3px 0;
+    vertical-align: baseline;
     border: 1.5px solid var(--ink);
     border-radius: 3px;
     color: var(--ink);
@@ -265,8 +282,8 @@
    * Under 720px (ORC-570): each control of a count has a tap area 40px high.
    * The area is out of sight. In a narrow bubble, the uses of a pool have
    * their unit and their tag in two lines beside them, thus the tag does not
-   * wrap beside the minus. An option with no text stays on one line with its
-   * cost button.
+   * wrap beside the minus. An option with no text is 30px high, so the tap
+   * areas of the cost buttons have room.
    */
   @media (max-width: 719.98px) {
     .ui-use-pool-step {
@@ -330,7 +347,6 @@
     }
     @container ui-option-group (max-width: 380px) {
       .ui-resource-option:not([data-closed], :has(.ui-closes-text)) {
-        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
         min-height: 30px;
       }
