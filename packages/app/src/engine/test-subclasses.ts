@@ -38,3 +38,12 @@ export const RUNE_PACKS = { [RUNE_PACK]: RUNES } as unknown as Homebrew;
 
 /** The pack as the text of an .orcbrew file. */
 export const runeOrcbrew = () => toEdn(RUNES);
+
+/** The record of a homebrew subclass that gives a fighter or a rogue spells, as a wizard of a third of its levels. */
+export const casterSubclass = (key: string, name: string, classKey: "fighter" | "rogue", pack: string) => ({
+  "~:key": `~:${key}`,
+  "~:name": name,
+  "~:option-pack": pack,
+  "~:class": `~:${classKey}`,
+  "~:spellcasting": { "~:level-factor": 3 },
+});

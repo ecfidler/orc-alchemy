@@ -18,7 +18,8 @@ import {
 import { evaluationOf } from "./character-2014.ts";
 import { type Content, type Entity2014, engine2014, type Homebrew, loadEngine2014 } from "./engine-2014.ts";
 import type { Spellcasting } from "./sheet.ts";
-import { buildCharacter, strictCharacter, withPicks } from "./test-characters.ts";
+import { buildCharacter, srdSubclass, strictCharacter, withPicks } from "./test-characters.ts";
+import { casterSubclass } from "./test-subclasses.ts";
 
 const fixturesDir = join(import.meta.dirname, "../../../../fixtures");
 const charactersDir = join(fixturesDir, "characters");
@@ -29,7 +30,7 @@ const newWith = (classKey: string, ...picks: [path: string[], key: string][]): E
 beforeAll(() => loadEngine2014());
 
 const stepsOf = (entity: Entity2014, content?: Content) => builderSteps(evaluationOf(entity, content).selections);
-const step = (entity: Entity2014, name: string) => stepsOf(entity).find((s) => s.name === name)!;
+const step = (entity: Entity2014, name: string, content?: Content) => stepsOf(entity, content).find((s) => s.name === name)!;
 /** The selection keyed key under the selected option keyed option. */
 const child = (selection: BuilderSelection, option: string, key: string) =>
   selection.options.find((o) => o.key === option)!.selections.find((s) => s.key === key)!;
@@ -272,68 +273,56 @@ test("wizard-20's spell selections are on the Spells step, not under the wizard'
 });
 
 // A pack with a fighter subclass and a rogue subclass that cast spells, and a patron with spells of its own (ORC-612).
-const CASTERS = {
-  Casters: {
-    "~:orcpub.dnd.e5/subclasses": {
-      "~:spell-blade": { "~:key": "~:spell-blade", "~:name": "Spell Blade", "~:class": "~:fighter", "~:spellcasting": { "~:level-factor": 3 } },
-      "~:spell-thief": { "~:key": "~:spell-thief", "~:name": "Spell Thief", "~:class": "~:rogue", "~:spellcasting": { "~:level-factor": 3 } },
-      "~:the-storm": {
-        "~:key": "~:the-storm",
-        "~:name": "The Storm",
-        "~:class": "~:warlock",
-        "~:warlock-spells": { "~i1": { "~i0": "~:thunderwave" }, "~i2": { "~i0": "~:gust-of-wind" }, "~i3": { "~i0": "~:call-lightning" } },
+const CASTER_PACK = "Casters";
+const casters: Content = {
+  homebrew: {
+    [CASTER_PACK]: {
+      "~:orcpub.dnd.e5/subclasses": {
+        "~:spell-blade": casterSubclass("spell-blade", "Spell Blade", "fighter", CASTER_PACK),
+        "~:spell-thief": casterSubclass("spell-thief", "Spell Thief", "rogue", CASTER_PACK),
+        "~:the-storm": {
+          "~:key": "~:the-storm",
+          "~:name": "The Storm",
+          "~:option-pack": CASTER_PACK,
+          "~:class": "~:warlock",
+          "~:warlock-spells": { "~i1": { "~i0": "~:thunderwave" }, "~i2": { "~i0": "~:gust-of-wind" }, "~i3": { "~i0": "~:call-lightning" } },
+        },
       },
     },
-  },
-} as unknown as Homebrew;
+  } as unknown as Homebrew,
+};
+
+/** The options of the one list at the path, on the Spells step of a character with a subclass of the pack. */
+function spellOptions(classKey: string, level: number, subclass: string, path: string[]) {
+  const { entity } = buildCharacter([[classKey, level]], [[srdSubclass(classKey).path, subclass]], undefined, casters);
+  const lists = step(entity, "Spells", casters).selections.filter((s) => s.actualPath.join("/") === path.join("/"));
+  expect(lists, path.join("/")).toHaveLength(1);
+  return lists[0].options;
+}
 
 test.each([
-  ["fighter", "martial-archetype", "spell-blade", "abjuration-or-evocation-spells-known"],
-  ["rogue", "roguish-archetype", "spell-thief", "enchantment-or-illusion-spells-known"],
-])("a homebrew %s subclass that casts spells offers the spells of each level that the character has (ORC-612)", (classKey, type, subclass, school) => {
-  const content = { homebrew: CASTERS };
-  const place = ["class", classKey, "levels", "level-3", type];
-  /** The spell levels in each list of known spells. */
-  const offered = (level: number) => {
-    const { entity } = buildCharacter([[classKey, level]], [[place, subclass]], undefined, content);
-    const spells = stepsOf(entity, content).find((s) => s.name === "Spells")!.selections;
-    return [school, "spells-known-any-school"].map((key) => {
-      const path = [...place, subclass, key].join("/");
-      const lists = spells.filter((s) => s.actualPath.join("/") === path);
-      expect(lists, path).toHaveLength(1);
-      return [...new Set(lists[0].options.map((o) => o.spellLevel))];
-    });
-  };
-  expect(offered(3)).toEqual([[1], [1]]);
-  expect(offered(8)).toEqual([
-    [1, 2],
-    [1, 2],
-  ]);
-  expect(offered(20)).toEqual([
-    [1, 2, 3, 4],
-    [1, 2, 3, 4],
-  ]);
+  ["fighter", "spell-blade", "abjuration-or-evocation-spells-known"],
+  ["rogue", "spell-thief", "enchantment-or-illusion-spells-known"],
+])("a homebrew %s subclass that casts spells offers the spells of each level that the character has (ORC-612)", (classKey, subclass, school) => {
+  const levels = (level: number, list: string) => [
+    ...new Set(spellOptions(classKey, level, subclass, [...srdSubclass(classKey).path, subclass, list]).map((o) => o.spellLevel)),
+  ];
+  for (const list of [school, "spells-known-any-school"]) {
+    expect(levels(3, list)).toEqual([1]);
+    expect(levels(8, list)).toEqual([1, 2]);
+    expect(levels(20, list)).toEqual([1, 2, 3, 4]);
+  }
 });
 
 test("a homebrew patron adds its spells of each spell level that the warlock has (ORC-612)", () => {
-  const content = { homebrew: CASTERS };
-  /** The spells of the patron that the list of the warlock's known spells has. */
-  const offered = (level: number) => {
-    const { entity } = buildCharacter(
-      [["warlock", level]],
-      [[["class", "warlock", "levels", "level-1", "otherworldly-patron"], "the-storm"]],
-      undefined,
-      content,
-    );
-    const lists = stepsOf(entity, content)
-      .find((s) => s.name === "Spells")!
-      .selections.filter((s) => s.key === "warlock-spells-known");
-    expect(lists).toHaveLength(1);
-    return lists[0].options.map((o) => o.key).filter((key) => ["thunderwave", "gust-of-wind", "call-lightning"].includes(key));
-  };
-  expect(offered(1)).toEqual(["thunderwave"]);
-  expect(offered(3)).toEqual(["thunderwave", "gust-of-wind"]);
-  expect(offered(5)).toEqual(["thunderwave", "gust-of-wind", "call-lightning"]);
+  const PATRON_SPELLS = ["thunderwave", "gust-of-wind", "call-lightning"];
+  const offered = (level: number) =>
+    spellOptions("warlock", level, "the-storm", ["class", "warlock", "warlock-spells-known"])
+      .map((o) => o.key)
+      .filter((key) => PATRON_SPELLS.includes(key));
+  expect(offered(1)).toEqual(PATRON_SPELLS.slice(0, 1));
+  expect(offered(3)).toEqual(PATRON_SPELLS.slice(0, 2));
+  expect(offered(5)).toEqual(PATRON_SPELLS);
 });
 
 test("a subrace's cantrips are on the Spells step too", () => {
