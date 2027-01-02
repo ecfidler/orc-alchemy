@@ -463,7 +463,7 @@ test("a removed invocation with picks of its own: its rituals go, and an invocat
   const warlock = strictCharacter("warlock-10-drow").entity;
   const path = ["class", "warlock", "eldritch-invocations"];
   const book = [...path, "book-of-ancient-secrets"];
-  const { question, removed, apply } = plan(warlock, { kind: "remove-pick", path, option: "book-of-ancient-secrets", multiselect: true });
+  const { question, removed, apply } = plan(warlock, { kind: "remove-pick", path, option: "book-of-ancient-secrets" });
   const rituals = one(warlock, [...book, "book-of-ancient-secrets-rituals"].join("/"));
   expect(question).toMatchObject({
     title: "Remove Book of Ancient Secrets?",
@@ -473,7 +473,7 @@ test("a removed invocation with picks of its own: its rituals go, and an invocat
   expect(removed).toEqual(rituals.selected.map((key) => [...book, rituals.key, key]));
   const left = one(apply().entity, path.join("/")).selected;
   expect(left).toEqual(one(warlock, path.join("/")).selected.filter((key) => key !== "book-of-ancient-secrets"));
-  expect(plan(warlock, { kind: "remove-pick", path, option: left[0], multiselect: true }).question).toBeNull();
+  expect(plan(warlock, { kind: "remove-pick", path, option: left[0] }).question).toBeNull();
 });
 
 test("a new invocation in the place of one with picks of its own: the question names the two and lists the rituals (ORC-594)", () => {

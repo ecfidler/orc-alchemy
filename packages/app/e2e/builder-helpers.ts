@@ -127,8 +127,8 @@ export async function pickSubclass(scope: Locator, name: string) {
 /**
  * Picks the option `name` in the selection of `scope` (its section), by its control (ORC-343): a click on its option
  * card, a pick in the list with a detail panel of a main pick (ORC-347) or of a class choice (ORC-594), a pick in the
- * subclass dialog (ORC-350), or a pick in the list that its Choose, Change or add button opens. A closed choice row of the Class step opens first. Its
- * Vitest twin is pickIn in src/components/test-pick.ts.
+ * subclass dialog (ORC-350), or a pick in the list that its Choose, Change or add button opens. A closed choice row of
+ * the Class step opens first. Its Vitest twin is pickIn in src/components/test-pick.ts.
  */
 export async function pickIn(scope: Locator, name: string) {
   await expect(scope.getByRole("heading").first()).toBeVisible();

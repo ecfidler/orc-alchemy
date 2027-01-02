@@ -3,7 +3,7 @@
 // the step opens, and the line of the row "Ability Score Improvement or Feat" to the step that has its pick. The hit
 // points of each level are not choice rows: they are the section Hit points (engine/classes.ts, ORC-351).
 
-import { type BuilderOption, type BuilderSelection, type BuilderStep, levelOfKey, movedStep, type StepName, treeNodes } from "./builder.ts";
+import { type BuilderOption, type BuilderSelection, type BuilderStep, levelOfKey, movedStep, SPELLS_STEP, type StepName, treeNodes } from "./builder.ts";
 import { isHitPoints } from "./classes.ts";
 import type { Ability } from "./sheet.ts";
 import { ABILITY_NAMES } from "./sheet-text.ts";
@@ -92,6 +92,15 @@ export const opensAtStart = (selection: BuilderSelection) => selection.remaining
  */
 export function asksBeforeClassPick({ actualPath, multiselect, max, tags }: BuilderSelection): boolean {
   return actualPath[0] === "class" && actualPath.length > 2 && !multiselect && max === 1 && movedStep(tags) === undefined;
+}
+
+/**
+ * True for a multiselect of a class on the Class step or the Spells step, such as Eldritch Invocations. A change that
+ * takes away one of its options asks first when the option has picks of its own (ORC-594).
+ */
+export function asksBeforeOptionGoes({ actualPath, multiselect, tags }: BuilderSelection): boolean {
+  const step = movedStep(tags);
+  return actualPath[0] === "class" && actualPath.length > 2 && multiselect && (step === undefined || step === SPELLS_STEP);
 }
 
 /** The line of the row "Ability Score Improvement or Feat" after its pick: the step that has the pick, and its state. */

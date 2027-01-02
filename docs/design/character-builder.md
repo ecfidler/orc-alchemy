@@ -176,7 +176,7 @@ These changes ask:
 | A different class in the place of a class, at each level | Each pick of the class on each step | "Replace Fighter with Rogue?" | Replace |
 | A lower level | The picks of the levels that go | "Lower Fighter to level 3?" | Remove |
 | Remove a class | Each pick of the class on each step | "Remove Rogue?" | Remove |
-| Remove or replace an option that has picks of its own, such as Book of Ancient Secrets with its rituals, or a feat with a skill (ORC-594) | The picks of the option, on each step | "Remove Book of Ancient Secrets?", "Replace Book of Ancient Secrets with Beast Speech?" | Remove, Replace |
+| Remove an option of a class on the Class or the Spells step that has picks of its own, such as Book of Ancient Secrets with its rituals, or choose another one in its place (ORC-594) | The picks of the option | "Remove Book of Ancient Secrets?", "Replace Book of Ancient Secrets with Beast Speech?" | Remove, Replace |
 | A different background or race | Each pick of the old one on each step | "Replace Half-Elf with Dwarf?" | Replace |
 | A background or a race that gives a skill, a language or a tool that the player picked for a different source | Those picks | "Change to Acolyte?" | Change |
 | A different starting equipment pick, or a click that removes the pick, when the item of the old pick has a change from the Inventory | The changes of the item | "Change Weapon to Warhammer?", "Remove Mace?" | Change, Remove |
@@ -229,9 +229,6 @@ Scenarios of an option with its own picks:[^orc-594]
   rituals, and Cancel keeps the invocation and the rituals.
 * **When** the user removes an invocation with no picks of its own, **then**
   it goes with no question.
-* **Given** a feat with a skill picked on the Proficiencies step, **when**
-  the user clicks Remove on its block, **then** the question lists the
-  skill.
 
 ## A pick that the character cannot take
 

@@ -2,14 +2,11 @@
 // selection" and "A pick that the character cannot take"). e2e/builder.spec.ts measures in a browser that a pick in a
 // picker or in a list does not move the page.
 import "fake-indexeddb/auto";
-import { answerConfirmDialog, notBusy, pickFromPicker, removeToken } from "@orc-alchemy/ui/testing";
+import { notBusy, pickFromPicker, removeToken } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { loadEngine2014 } from "../engine/engine-2014.ts";
-import { ALL_15, buildCharacter, withPicks } from "../engine/test-characters.ts";
-import { toEdn } from "../engine/test-edn.ts";
-import { FEAT_PACK, SKILL_EXPERT } from "../engine/test-feats.ts";
-import { useHomebrew } from "../state/homebrew.ts";
+import { ALL_15, buildCharacter } from "../engine/test-characters.ts";
 import { openBuild, openStep, resetBuilder } from "./test-builder.tsx";
 import { pickIn, picksIn, section } from "./test-pick.ts";
 
@@ -173,30 +170,6 @@ test("the Feats step (ORC-435): the list with a detail panel, a block after the 
   await waitFor(() => expect(within(feats()).queryByRole("button", { name: "About Grappler" })).toBeNull());
   expect(within(feats()).getByRole("button", { name: "Grappler" })).toBeTruthy();
   await waitFor(() => expect(document.activeElement?.contains(within(feats()).getByRole("heading", { level: 3 }))).toBe(true));
-});
-
-test("Remove of a feat with a skill picked on the Proficiencies step asks first (ORC-594)", async () => {
-  await useHomebrew.getState().load(`${FEAT_PACK}.orcbrew`, toEdn({ "~:orcpub.dnd.e5/feats": { "~:skill-expert": SKILL_EXPERT } }));
-  const { content } = useHomebrew.getState();
-  const improvement = ["class", "fighter", "levels", "level-4", "asi-or-feat"];
-  const feat = [...improvement, "feat", "feats"];
-  const picks: [string[], string][] = [
-    [improvement, "feat"],
-    [feat, "skill-expert"],
-    [[...feat, "skill-expert", "skill-tool-1"], "skill"],
-    [[...feat, "skill-expert", "skill-tool-1", "skill", "skill-proficiency"], "stealth"],
-  ];
-  openStep("Feats", withPicks(buildCharacter([["fighter", 4]]), picks, content));
-  expect(skills()).toContain("stealth");
-  const remove = () => fireEvent.click(screen.getByRole("button", { name: "Remove Skill Expert" }));
-  remove();
-  expect((await screen.findByRole("alertdialog")).textContent).toContain("Stealth");
-  expect(await answerConfirmDialog("Cancel")).toBe("Remove Skill Expert?");
-  expect(skills()).toContain("stealth");
-  remove();
-  await answerConfirmDialog("Remove");
-  await waitFor(() => expect(skills()).not.toContain("stealth"));
-  expect(screen.queryByRole("button", { name: "Remove Skill Expert" })).toBeNull();
 });
 
 test("with a second feat to pick, a pick in the modal of a narrow part gives the focus to About, and the list of the other feat stays (ORC-611)", async () => {

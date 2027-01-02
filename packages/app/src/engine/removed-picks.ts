@@ -1,7 +1,7 @@
 // The picks that a change removes, and the question before it (ORC-344, docs/design/character-builder.md "A change
 // that removes picks"). One plan covers the six changes of the spec's table: a different class in the place of a
 // class, a lower level, a removed class, a different background or race (any one-pick selection), a removed or replaced
-// option that has picks of its own (ORC-594), and an option that gives a skill, a language or a tool that the player
+// option of a class that has picks of its own (ORC-594), and an option that gives a skill, a language or a tool that the player
 // picked for a different source. The engine drops each of these picks with the change, and the plan names them from the
 // character before it.
 
@@ -23,8 +23,8 @@ export type PickChange =
    * multiselect with one pick left to make gives its old picks in `remove`, because it keeps them else.
    */
   | { kind: "pick"; path: string[]; to: string; remove?: readonly string[] }
-  /** The pick `option` removed, such as an eldritch invocation or a feat. */
-  | { kind: "remove-pick"; path: string[]; option: string; multiselect: boolean }
+  /** The pick `option` of a multiselect removed, such as an eldritch invocation. */
+  | { kind: "remove-pick"; path: string[]; option: string }
   /** The class `from` replaced with `to`, at level 1, in its place. */
   | { kind: "replace-class"; from: string; to: string }
   /** The class lowered to `level` (setClassLevel). */
@@ -95,12 +95,6 @@ export interface ChangePlan {
   apply: () => UnbuiltCharacter;
 }
 
-/** The entity without the pick. The removal of the pick of a selection of one, such as a feat, leaves the selection open. */
-export function removePick(entity: Entity2014, path: string[], key: string, multiselect: boolean, options: EvaluateOptions2014): Entity2014 {
-  const { clearChoice, deselect } = engine2014();
-  return (multiselect ? deselect : clearChoice)(entity, path, key, options);
-}
-
 /** The engine's change. */
 function mutate(entity: Entity2014, options: EvaluateOptions2014, change: PickChange): Entity2014 {
   const { deselect, select, removeClass, setClassLevel } = engine2014();
@@ -111,7 +105,7 @@ function mutate(entity: Entity2014, options: EvaluateOptions2014, change: PickCh
       return withSoleSubrace(select(less, change.path, change.to, options), change.path, change.to, options);
     }
     case "remove-pick":
-      return removePick(entity, change.path, change.option, change.multiselect, options);
+      return deselect(entity, change.path, change.option, options);
     case "replace-class":
       return replaceClass(entity, change.from, change.to, options);
     case "remove-class":

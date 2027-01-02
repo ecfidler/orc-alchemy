@@ -106,7 +106,8 @@ test("fighter-1 built from New character through the steps matches its expected 
   await pickIn(section(page, "Background"), "Acolyte");
   await addFirstClass(page, "Fighter");
   await expect(preview.getByLabel("Class", { exact: true })).toHaveText("Fighter 1");
-  await pick("Defense");
+  await pickIn(section(page, "Fighting Style"), "Defense");
+  await expect(picksIn(section(page, "Fighting Style"))).toHaveText(["Defense"]);
   // The human knows one language more and the acolyte two more: one selection, with the fighter's skills.
   await stepButton(page, "Proficiencies").click();
   for (const language of ["Dwarvish", "Elvish", "Giant"]) await pickIn(section(page, "Languages"), language);
