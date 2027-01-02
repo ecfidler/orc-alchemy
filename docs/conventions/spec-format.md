@@ -4,7 +4,7 @@ title: Spec format
 description: The format of a spec in docs/design/ - rule names, scenarios, one home for a shared rule - and the spec changes and the short proposal of an issue.
 tags: [conventions, design, specs, workflow]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-17T21:50:00Z }
+generated: { by: claude-code/agent, at: 2027-01-02T03:42:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-535/borrow-three-openspec-ideas-into-the-spec-and-build-workflow
 sources:
   - id: openspec-report
@@ -114,7 +114,7 @@ Where the section goes:
 |---|---|
 | A build issue of a project | The plan comment of the issue. "None" when the issue builds its spec section as written. |
 | A follow-up or upkeep issue | The issue description, or the plan comment when the description has none. |
-| A note in a feedback stage | The note in the feedback issue, under its number. |
+| A note of the owner on a finished feature | Under the note, in the numbered list of the issue that records the notes. |
 | A PR | The PR description, near the top: the spec changes of each issue in the PR. |
 
 The commit of the issue makes the spec edits that the list names, and
@@ -129,10 +129,10 @@ An issue gets a short proposal when two things are true:
 * It changes what the user sees or does.
 * No section of a spec and no decision of a map covers the change.
 
-Examples: an upkeep issue that adds a control, a large feedback note that
-moves to upkeep, a follow-up of a page pass. An issue that fixes code to
-match a spec needs no proposal. An issue that changes no behaviour needs
-none.
+Examples: an upkeep issue that adds a control, a large note of the
+owner that moves to its own issue, a follow-up of a page pass. An issue
+that fixes code to match a spec needs no proposal. An issue that changes
+no behaviour needs none.
 
 The proposal is part of the plan comment of `linear-issue-workflow`. It
 is about half a page:
