@@ -1,6 +1,6 @@
 // The eldritch invocations with the text of each one (ORC-606, docs/design/level-up.md "Spells" and "The text of an
 // option"): the names of the picks, and a button that opens a wide dialog with the list, the prerequisite and the text.
-// The page Spells of the Level up popup has it, and the builder can show it too (ORC-594).
+// The page Spells of the Level up popup has it, and the Spells step of the builder (ORC-594).
 import { Button, Dialog, type ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { INVOCATION_TYPE, invocationText } from "../compendium/option-text.ts";
@@ -90,25 +90,35 @@ export function InvocationPick({ selection, addText, locked }: InvocationPickPro
   );
 }
 
+const NAMES_CLASSES = "min-h-6 text-sm leading-6 [grid-area:1/1]";
+
 /**
- * The names of the picks, with the space of one line before the first pick, and the button with its dialog.
+ * The names of the picks and the button with its dialog. A hidden copy of the longest names, as many as the most picks,
+ * keeps their space, so a pick does not move the button and the page below it, as for the spells (Spells.tsx).
  */
 function NamesAndList({ selection, addText, locked }: InvocationPickProps) {
   const [open, setOpen] = useState(false);
   const add = useRef<HTMLButtonElement>(null);
   const name = useSectionName(selection);
   const picks = selection.options.filter((option) => option.selected);
+  const names = selection.options.map((option) => option.name).sort((a, b) => b.length - a.length);
+  const reserved = names.slice(0, selection.max ?? picks.length);
   return (
     <>
-      <ul aria-label={`Chosen: ${name}`} className="min-h-6 text-sm leading-6">
-        {picks.length === 0 && <li className="text-ink-muted">None</li>}
-        {picks.map((option, i) => (
-          <li key={option.key} className="inline">
-            {option.name}
-            {i < picks.length - 1 && <span aria-hidden="true">, </span>}
-          </li>
-        ))}
-      </ul>
+      <div className="grid">
+        <ul aria-label={`Chosen: ${name}`} className={NAMES_CLASSES}>
+          {picks.length === 0 && <li className="text-ink-muted">None</li>}
+          {picks.map((option, i) => (
+            <li key={option.key} className="inline">
+              {option.name}
+              {i < picks.length - 1 && <span aria-hidden="true">, </span>}
+            </li>
+          ))}
+        </ul>
+        <div aria-hidden="true" className={`invisible ${NAMES_CLASSES}`}>
+          {reserved.join(", ")}
+        </div>
+      </div>
       <Button ref={add} icon="sparkles" aria-haspopup="dialog" aria-label={`${addText}: ${name}`} onClick={() => setOpen(true)}>
         {addText}
       </Button>

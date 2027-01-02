@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-31T07:45:00Z }
+generated: { by: claude-code/agent, at: 2027-01-02T04:20:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -176,6 +176,7 @@ These changes ask:
 | A different class in the place of a class, at each level | Each pick of the class on each step | "Replace Fighter with Rogue?" | Replace |
 | A lower level | The picks of the levels that go | "Lower Fighter to level 3?" | Remove |
 | Remove a class | Each pick of the class on each step | "Remove Rogue?" | Remove |
+| Remove an option of a class that has picks of its own, such as Book of Ancient Secrets with its rituals (ORC-594) | The picks of the option | "Remove Book of Ancient Secrets?" | Remove |
 | A different background or race | Each pick of the old one on each step | "Replace Half-Elf with Dwarf?" | Replace |
 | A background or a race that gives a skill, a language or a tool that the player picked for a different source | Those picks | "Change to Acolyte?" | Change |
 | A different starting equipment pick, or a click that removes the pick, when the item of the old pick has a change from the Inventory | The changes of the item | "Change Weapon to Warhammer?", "Remove Mace?" | Change, Remove |
@@ -213,12 +214,21 @@ picks that the old option accounts for:[^orc-354]
   Perception", not the option "Two Skills". The row names the option
   only when no skill of the option is picked.
 
-The last row is the way out of the dead end of the research:[^orc-329]
+The row of a background or a race that gives what the player already
+picked is the way out of the dead end of the research:[^orc-329]
 a Cleric that has Insight and Religion, and then takes Acolyte. The
 engine takes the new pick, and removes each pick that repeats a fixed
 proficiency of the new option in the same change. The builder makes the
 change on the side, and asks with the picks that went. A pick that
 repeated a fixed proficiency before the change stays.
+
+Scenarios of an option with its own picks:[^orc-594]
+
+* **Given** Book of Ancient Secrets with two rituals, **when** the user
+  clicks "Remove Book of Ancient Secrets", **then** the question lists the
+  rituals, and Cancel keeps the invocation and the rituals.
+* **When** the user removes an invocation with no picks of its own, **then**
+  it goes with no question.
 
 ## A pick that the character cannot take
 
@@ -487,6 +497,8 @@ One rule gives the control of a selection.[^orc-332]
 | The class | Class cards and a modal. See [The Class step](#the-class-step). |
 | The background, the race | A list with a detail panel. See [The Background and Race steps](#the-background-and-race-steps). |
 | The subclass | A dialog with a list and a detail panel |
+| A choice of a class whose options have a text, such as Metamagic, Fighting Style or Pact Boon | The list with the texts. See [The text of each option](#the-text-of-each-option). |
+| Eldritch Invocations | A button that opens the list with the texts in a dialog. See [Eldritch Invocations](#eldritch-invocations). |
 | 6 options or fewer | Option cards |
 | 7 options or more, more than one pick | The ui `Picker`, with the picks as tokens |
 | 7 options or more, one pick | A Choose button that opens the ui `ListModal` with the mark "Choose". After the pick, the row shows the pick and a Change button. |
@@ -519,6 +531,44 @@ One rule gives the control of a selection.[^orc-332]
   in a block, and do not use a rule at the left.
 * A selection keeps its control when the number of its options changes
   while the step is open.
+
+## The text of each option
+
+A new player does not know the options by name, so a choice of a class
+shows the text of each option where the player picks it.[^orc-594] The
+control is that of the
+[Level up popup](level-up.md#class-choices), and the two share its code.
+
+* The control is the list with a detail panel: the names at the left,
+  the text of the current one at the right, and "Choose Careful Spell"
+  under the text. The list shows its pick, or its first option, when the
+  row opens. The focus stays where it is.
+* In a choice of more than one pick, a picked option has "Remove Careful
+  Spell" in the place of Choose. At the maximum, each other option is
+  locked with the reason "Remove a choice first.". In a choice of one
+  pick, the picked option has the text "Chosen", and Choose on another
+  option changes the pick.
+* Where a text comes from is in
+  [The text of an option](level-up.md#the-text-of-an-option). An option of
+  a homebrew pack shows the text of its record.
+* A choice in which no option has a text, such as a favored enemy, a
+  favored terrain or a dragon ancestor, keeps the control of the table
+  above. The row "Ability Score Improvement or Feat" keeps its two cards.
+* On a part narrower than 560px, a click on a name opens the text in a
+  modal, with Choose in it.
+
+Scenarios:
+
+* **Given** a sorcerer 3, **when** the Class step opens, **then** the row
+  Metamagic shows the eight names and the text of Careful Spell.
+* **When** the user clicks Quickened Spell, **then** its text shows beside
+  the list.
+* **Given** two Metamagic options picked, **when** the user clicks another
+  one, **then** its text shows with the reason "Remove a choice first."
+* **Given** a homebrew subclass with a choice, **when** the user clicks an
+  option of that choice, **then** the text from the pack shows.
+* **Given** a Draconic Bloodline, **when** the Class step opens, **then**
+  the dragon ancestors keep their Choose button.
 
 # The Name step
 
@@ -660,7 +710,9 @@ After the pick, each class is a **class block**.
   dialog, because its head shows the pick. The head then has the
   focus.[^orc-488]
 * An open row shows the control of
-  [The control for each kind of selection](#the-control-for-each-kind-of-selection).
+  [The control for each kind of selection](#the-control-for-each-kind-of-selection):
+  for a choice whose options have a text, the list with
+  [the text of each option](#the-text-of-each-option).[^orc-594]
 * The subclass row has a Choose button. It opens a dialog with the
   names in a list at the left and the detail of the selected subclass at
   the right, with the button "Choose {subclass}".
@@ -690,10 +742,12 @@ After the pick, each class is a **class block**.
   "Ability Score Improvement or Feat", asks first when it removes picks.
   See [A change that removes picks](#a-change-that-removes-picks).[^orc-350]
 * The subclass dialog shows the pick, or else the first subclass, when it
-  opens. The detail of a subclass is its description and a features
-  table with the column headings "Level" and "Features". The table has
-  the features and the choices of the subclass at each level, from its
-  record. The description of a pack subclass is the description
+  opens. The detail of a subclass is its description, a features
+  table with the column headings "Level" and "Features", and below the
+  table each feature with its level and its full text.[^orc-594] The
+  table of an SRD subclass has the feature names of the SRD text. The
+  table of a pack subclass has the features and the choices of the
+  subclass at each level, from its record. The description of a pack subclass is the description
   of its record. The engine has no description of an SRD subclass, so the
   app has one sentence for each. The panel of the picked subclass shows
   "The subclass of this character". After "Choose {subclass}", the focus
@@ -701,6 +755,14 @@ After the pick, each class is a **class block**.
 * The subclass dialog uses the list with a detail panel. When the dialog
   is narrower than 560px, the list fills the dialog, and a click on a name
   opens the detail in a modal over it, with "Choose {subclass}".[^orc-350]
+
+Scenarios of the subclass dialog:[^orc-594]
+
+* **When** the user opens the Martial Archetype of a fighter 3, **then**
+  the features table is at the top, and below it "Improved Critical" shows
+  with "Level 3" and its full text.
+* **Given** a homebrew subclass, **when** the user clicks its name, **then**
+  the text of each of its features shows from the pack.
 
 **Ability Score Improvement or Feat.** The row has two option cards,
 "Ability Score Improvement" and "Feat". After the pick, the row shows
@@ -1310,9 +1372,8 @@ prepared spells stay as today.
 * The step has no option cards, no level filter and no search for a spell
   selection.
 * Eldritch Invocations stays on the Spells step. Its options are not
-  spells, so it has no "Add spells" popup. It gets the control of
-  [The control for each kind of selection](#the-control-for-each-kind-of-selection),
-  as a selection on another step does. A selection is a spell selection
+  spells, so it has no "Add spells" popup. It has its own list: see
+  [Eldritch Invocations](#eldritch-invocations). A selection is a spell selection
   when each of its options has a spell record. The step shows its
   selections when the spell records load.
 * A starting equipment selection gets the control of
@@ -1334,6 +1395,34 @@ Scenarios of the Random character and the class with no spells:[^orc-504]
   show.
 * **Given** a wizard 1 only, **when** the Spells step shows, **then**
   no such line shows.
+
+## Eldritch Invocations
+
+The selection shows the names of its picks and the button "Add
+invocations", with the `sparkles` icon. The button opens a wide dialog
+with the list, and the prerequisite and the text of each invocation. The
+control is that of the [Level up popup](level-up.md#spells), and the two
+share its code.[^orc-594]
+
+* The title of the dialog is the heading of the selection, with the left
+  mark at its right. Choose and Remove work as in
+  [The text of each option](#the-text-of-each-option). Done, the X and
+  Escape close the dialog, and the focus goes back to the button.
+* An invocation that the character cannot take shows its text too, with
+  the reason beside the disabled Choose button.
+* The names keep the space of the longest names, as many as the most
+  picks, so a pick does not move the page below.
+* An invocation of a pack shows the text of its record. Its record has no
+  prerequisite.
+* Remove of an invocation that has picks of its own asks first. See
+  [A change that removes picks](#a-change-that-removes-picks).
+
+Scenarios:
+
+* **Given** a warlock 2, **when** the user opens the list and clicks
+  Ascendant Step, **then** the prerequisite "9th level" and the text show.
+* **When** the user removes an invocation and clicks Done, **then** the
+  button "Add invocations" has not moved.
 
 ## The starting equipment
 
@@ -1647,4 +1736,5 @@ one depends only on parts of the frame.
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
 [^orc-651]: Sheet style in the Description step: tape pattern, accent color and sticker icon, <https://linear.app/orc-alchemy/issue/ORC-651>
 [^orc-623]: Let a homebrew race offer an ability score choice, and read ##NaN in a pack file, <https://linear.app/orc-alchemy/issue/ORC-623>
+[^orc-594]: Builder: show the text of each option where the user picks it, <https://linear.app/orc-alchemy/issue/ORC-594>
 [^orc-595]: The step rail of the builder shows a vertical scrollbar when the browser shows scrollbars, <https://linear.app/orc-alchemy/issue/ORC-595>

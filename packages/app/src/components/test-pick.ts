@@ -15,7 +15,7 @@ export function listOpener(scope: HTMLElement): HTMLElement | null {
 export const changeOf = (scope: HTMLElement) => within(scope).getByRole("button", { name: `Change ${scope.getAttribute("aria-label")}` });
 
 /**
- * Picks the option `name` in the list with a detail panel of a main pick (ORC-347), such as the background: Change
+ * Picks the option `name` in a list with a detail panel, such as that of the background (ORC-347): Change
  * opens the list again after a pick, then a click on the row shows the option, and "Choose {name}" picks it. Resolves
  * once the pick or its question shows.
  */
@@ -30,7 +30,7 @@ export async function pickInList(scope: HTMLElement, name: string): Promise<void
 
 /**
  * Picks the option `name` in the selection of `scope` (its section): a click on its option card, a pick in the list
- * with a detail panel of a main pick, a pick in the subclass dialog, or a pick in the list that its Choose, Change or
+ * with a detail panel of a main pick or of a class choice, a pick in the subclass dialog, or a pick in the list that its Choose, Change or
  * add button opens. A closed choice row of the Class step opens first. Resolves once a list has closed.
  */
 export async function pickIn(scope: HTMLElement, name: string): Promise<void> {
@@ -41,6 +41,11 @@ export async function pickIn(scope: HTMLElement, name: string): Promise<void> {
   openChoiceRow(scope);
   if (scope.getAttribute("data-choice-row") === "subclass") {
     await pickSubclass(scope, name);
+    return;
+  }
+  // A choice of a class whose options have a text (ORC-594).
+  if (scope.querySelector(".ui-list-panel")) {
+    await pickInList(scope, name);
     return;
   }
   const card = within(scope)
@@ -78,9 +83,14 @@ export async function pickSubclass(scope: HTMLElement, name: string): Promise<vo
   await notBusy();
 }
 
-/** The picks that a selection's control shows: its pressed option cards, its tokens, or the name in the block of a main pick. */
+/**
+ * The picks that a selection's control shows: its pressed option cards, its tokens, the picked rows of the list of a
+ * class choice, or the name in the block of a main pick.
+ */
 export function picksIn(scope: HTMLElement): string[] {
-  const pressed = [...scope.querySelectorAll<HTMLElement>("[data-pressed]")].map((button) => button.getAttribute("aria-label") ?? button.textContent ?? "");
+  const pressed = [...scope.querySelectorAll<HTMLElement>("[data-pressed], [data-choice-row] [data-picked]")].map(
+    (button) => button.getAttribute("aria-label") ?? button.textContent ?? "",
+  );
   const tokens = [...scope.querySelectorAll(".ui-token-label, [data-pick-name]")].map((label) => label.textContent ?? "");
   return [...pressed, ...tokens];
 }

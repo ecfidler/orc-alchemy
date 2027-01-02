@@ -183,5 +183,5 @@ export function subclassFeatures(classKey: string, subclassKey: string, options:
   return featureRows(choices, features);
 }
 
-/** The description of a subclass: the help of the record of a pack subclass, or else the SRD sentence, or "". */
-export const subclassDescription = (key: string, help?: string): string => (help ?? SRD_SUBCLASS_DESCRIPTIONS[key] ?? "").trim();
+/** The sentence of an SRD subclass, or "". */
+export const subclassDescription = (key: string): string => SRD_SUBCLASS_DESCRIPTIONS[key] ?? "";

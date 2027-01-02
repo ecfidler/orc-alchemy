@@ -8,7 +8,7 @@
 import { Button, type ListItem, ListModal, Picker, Toggle, ToggleGroup, Token } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
-import { asksBeforeClassPick } from "../engine/class-choices.ts";
+import { asksBeforeClassPick, asksBeforeClassRemoval } from "../engine/class-choices.ts";
 import { engine2014 } from "../engine/engine-2014.ts";
 import { controlKind, hasSearch, picksMany, unavailableOptions } from "../engine/selection-control.ts";
 import { pickKey } from "../items/removed-mark.ts";
@@ -102,7 +102,11 @@ export function usePick(
   const make = isStartingSelection(selection) ? starting : asksFirst(selection) ? asking : plain;
   return {
     select: (key) => make(key, [], key),
-    deselect: (key) => make(key, [key], null),
+    // An option with picks of its own takes them with it, so its removal asks first (page-rules.md, "A removal").
+    deselect: (key) =>
+      asksBeforeClassRemoval(selection, key)
+        ? whileBusy(key, () => void change({ kind: "remove-pick", path, option: key }, finalFocus))
+        : make(key, [key], null),
     /**
      * The pick of a selection of one pick in the place of the old one. A multiselect with a max of 1 loses each old
      * pick first: an imported character can have more than one.

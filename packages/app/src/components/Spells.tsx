@@ -21,8 +21,10 @@ import { useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useSpellLookup } from "../state/character.ts";
 import { useSectionName } from "./builder-context.tsx";
 import { useSplitClassName } from "./ClassCards.tsx";
+import { InvocationPick, isInvocations } from "./InvocationPick.tsx";
 import { PrepareCountText } from "./PrepareCount.tsx";
 import { SelectionControl } from "./SelectionControl.tsx";
+import { SelectionSection } from "./SelectionSection.tsx";
 import { SpellPicker } from "./SpellPicker.tsx";
 import { SpellsPanel } from "./SpellsPanel.tsx";
 import { Comma, HEADING_CLASSES, Heading } from "./selection-heading.tsx";
@@ -70,8 +72,8 @@ interface NewSpellsProps {
 
 /**
  * A selection of the Spells step. A selection whose options are spells (isSpellSelection) has the "Add spells" popup.
- * Another selection, for example Eldritch Invocations, has the control of its kind (SelectionControl). The spell
- * levels of the options tell the two apart.
+ * Eldritch Invocations has the list with the text of each one (InvocationPick, ORC-594). Another selection has the
+ * control of its kind (SelectionControl).
  */
 export function SpellStepSelection({ selection, ...level }: { selection: BuilderSelection } & NewSpellsProps) {
   const lookup = useSpellLookup();
@@ -79,17 +81,19 @@ export function SpellStepSelection({ selection, ...level }: { selection: Builder
 }
 
 /**
- * A selection of the Spells step whose options are not spells, for example Eldritch Invocations: its heading and the
- * control of its kind, as on another step.
+ * A selection of the Spells step whose options are not spells: Eldritch Invocations with its texts, or another one with
+ * its heading and the control of its kind, as on another step.
  */
 function OtherSelection({ selection }: { selection: BuilderSelection }) {
-  const id = useId();
   return (
     <>
-      <section aria-labelledby={id} className="space-y-2">
-        <Heading id={id} selection={selection} />
-        <SelectionControl selection={selection} />
-      </section>
+      {isInvocations(selection) ? (
+        <InvocationPick selection={selection} addText="Add invocations" />
+      ) : (
+        <SelectionSection selection={selection}>
+          <SelectionControl selection={selection} />
+        </SelectionSection>
+      )}
       <OpenedSelections selection={selection} />
     </>
   );

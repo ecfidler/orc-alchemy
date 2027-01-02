@@ -97,14 +97,24 @@ async function openWarlock(page: Page) {
   await openStep(page, "Spells");
 }
 
-test("orc-357 Eldritch Invocations of a warlock 20 has the control of its kind, and its spell selections have the popup", async ({ page }) => {
+test("orc-594 Eldritch Invocations of a warlock 20 shows the text of each option, and its spell selections have the popup", async ({ page }) => {
   await openWarlock(page);
   const invocations = section(page, "Eldritch Invocations");
   await expect(invocations.getByRole("heading").first()).toHaveAccessibleName("Eldritch Invocations, Done");
-  // 8 picks from more than 6 options: the ui Picker, with the picks as tokens.
   await expect(invocations.getByRole("button", { name: /^Add spells/ })).toHaveCount(0);
-  await expect(invocations.locator(".ui-add-button")).toBeVisible();
-  await expect(invocations.locator(".ui-token-label")).toHaveCount(8);
+  const names = invocations.getByRole("list", { name: "Chosen: Eldritch Invocations" });
+  await expect(names.getByRole("listitem")).toHaveCount(8);
+  const add = invocations.getByRole("button", { name: "Add invocations: Eldritch Invocations" });
+  const before = await boxes([add]);
+  await add.click();
+  const dialog = page.getByRole("dialog", { name: "Eldritch Invocations" });
+  await dialog.getByRole("button", { name: "Beast Speech", exact: true }).click();
+  await expect(dialog.getByRole("region", { name: "Beast Speech" })).toContainText("You can cast speak with animals at will");
+  await dialog.getByRole("button", { name: "Remove Beast Speech" }).click();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(names.getByRole("listitem")).toHaveCount(7);
+  // The names keep their space, so the button does not move.
+  expect(await boxes([add])).toEqual(before);
   await expect(section(page, "Warlock Cantrips Known").getByRole("button", { name: "Add spells: Warlock Cantrips Known" })).toBeVisible();
 });
 

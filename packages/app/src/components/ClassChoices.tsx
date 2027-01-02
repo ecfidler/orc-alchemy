@@ -1,7 +1,7 @@
 // The section Choices of a class block (ORC-350, docs/design/character-builder.md "Choices"): a choice row for each
 // choice of the class, in groups by level. A click on the head of a row opens or closes it; a row with picks left is
 // open when the step opens, and a row stays open after a pick, but the subclass row closes on its pick (ORC-488). An
-// open row has the control of its selection, the subclass row a Choose button that opens the subclass dialog, and the
+// open row has the control of its selection, with the text of each option when the options have one (ORC-594), the subclass row a Choose button that opens the subclass dialog, and the
 // row "Ability Score Improvement or Feat" its two cards and a line to the Ability scores step or the Feats step. The rules of the rows are in engine/class-choices.ts.
 import { Button, Dialog, LeftMark, ListPanel, type ListPanelItem, type ListPanelPlace, Token } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -10,9 +10,9 @@ import { type ChoiceRow, choiceLevels, improvementLine, opensAtStart, rowPicks }
 import { SUBCLASS_TYPE } from "../engine/class-detail.ts";
 import { hasSearch } from "../engine/selection-control.ts";
 import { useOpenStep, useStepFrame } from "./builder-context.tsx";
-import { SubclassDetail } from "./ClassDetail.tsx";
 import { ChooseAction, optionItem } from "./MainPick.tsx";
 import { useOptionPack } from "./OptionDetail.tsx";
+import { OptionPick, SubclassTextDetail } from "./OptionTextPick.tsx";
 import { SelectionControl, usePick, useUnavailable } from "./SelectionControl.tsx";
 import { Comma } from "./selection-heading.tsx";
 
@@ -119,8 +119,17 @@ function ChoiceRowView({ row, classKey }: { row: ChoiceRow; classKey: string }) 
       </h5>
       {open && (
         <div id={bodyId} className="pt-0.5 pb-3">
-          {kind === "subclass" ? <SubclassControl selection={selection} classKey={classKey} /> : <SelectionControl selection={selection} />}
-          {kind === "improvement" && <ImprovementLineView selection={selection} />}
+          {kind === "subclass" ? (
+            <SubclassControl selection={selection} classKey={classKey} />
+          ) : kind === "improvement" ? (
+            <>
+              <SelectionControl selection={selection} />
+              <ImprovementLineView selection={selection} />
+            </>
+          ) : (
+            // The head of the row is an h5.
+            <OptionPick selection={selection} classKey={classKey} headingLevel={6} />
+          )}
         </div>
       )}
     </section>
@@ -209,7 +218,7 @@ function SubclassList({ selection, classKey, options, current, onChoose }: Subcl
       defaultCurrent={current?.key ?? options[0]?.key ?? null}
       picked={current?.key ?? null}
       search={hasSearch(options.length) ? { placeholder: `Search ${options.length} subclasses` } : undefined}
-      detail={(item, place) => <SubclassDetail classKey={classKey} optionKey={item.value} name={item.label} place={place} />}
+      detail={(item, place) => <SubclassTextDetail classKey={classKey} optionKey={item.value} name={item.label} place={place} />}
       action={action}
       emptyText="Select a subclass to read about it."
     />

@@ -317,6 +317,7 @@ test("the subclass dialog has the names, the detail of the selected subclass, an
   await expect(dialog.getByRole("columnheader")).toHaveText(["Level", "Features"], { timeout: 15_000 });
   await expect(dialog.getByRole("row").nth(1)).toHaveText("3Improved Critical");
   await expect(dialog.getByRole("row").nth(2)).toHaveText("7Remarkable Athlete");
+  await expect(dialog.getByRole("heading", { name: /^Remarkable Athlete/ })).toBeVisible();
   await dialog.getByRole("button", { name: "Choose Champion" }).click();
   await expect(dialog).toHaveCount(0);
   // The row closes on the pick, and its head, which shows the pick, has the focus (ORC-488).
